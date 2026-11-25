@@ -908,6 +908,7 @@
           },
           "job_ids": {
             "items": {
+              "maxLength": 64,
               "type": "string"
             },
             "maxItems": 500,
@@ -3842,6 +3843,7 @@
           },
           "brief": {
             "default": "",
+            "maxLength": 20000,
             "title": "Brief",
             "type": "string"
           },
@@ -3907,6 +3909,7 @@
             "type": "array"
           },
           "title": {
+            "maxLength": 500,
             "title": "Title",
             "type": "string"
           },

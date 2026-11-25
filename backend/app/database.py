@@ -1135,24 +1135,35 @@ class Database:
         # `jobs` from a fixed column list on a pre-2026-09-15 database and
         # would drop anything added earlier. Each ALTER is best-effort
         # (column already present on a fresh install or a second boot).
-        review_added = False
         for col, ddl in JOBS_NEW_COLUMNS:
+            if col == "review_by":
+                continue          # added below, atomically with its grace UPDATE
             try:
                 await self._db.execute(f"ALTER TABLE jobs ADD COLUMN {ddl}")
                 await self._db.commit()
-                if col == "review_by":
-                    review_added = True
             except Exception:
                 pass  # column already present
-        if review_added:
-            # One-week review window grace for the existing backlog: every
-            # pending job gets a fresh 7 days from this first boot (runs once,
-            # because the ALTER above succeeds once).
-            grace = (datetime.now(UTC) + timedelta(days=7)).isoformat()
-            await self._db.execute(
-                "UPDATE jobs SET review_by = ? "
-                "WHERE state = 'pending' AND review_by IS NULL", (grace,))
-            await self._db.commit()
+        # `review_by` + the one-week grace for the existing backlog, in ONE
+        # transaction: every pending job gets a fresh 7 days from this first
+        # boot. A crash between the two statements rolls both back, so the next
+        # boot repeats them (never leaving the backlog at NULL, which would
+        # read as first_seen + 7 d and close it all at once). The ALTER only
+        # succeeds once, so a later boot does nothing.
+        cur = await self._db.execute("PRAGMA table_info(jobs)")
+        if "review_by" not in {r["name"] for r in await cur.fetchall()}:
+            try:
+                await self._db.execute("BEGIN IMMEDIATE")
+                await self._db.execute("ALTER TABLE jobs ADD COLUMN review_by TEXT")
+                grace = (datetime.now(UTC) + timedelta(days=7)).isoformat()
+                await self._db.execute(
+                    "UPDATE jobs SET review_by = ? "
+                    "WHERE state = 'pending' AND review_by IS NULL", (grace,))
+                await self._db.execute("COMMIT")
+            except Exception:
+                log.warning("jobs.review_by migration failed; will retry next boot",
+                            exc_info=True)
+                with contextlib.suppress(Exception):
+                    await self._db.execute("ROLLBACK")
         # Indexes on columns that only exist AFTER the ALTER loop and the
         # migration above — `jobs.message_id`, `job_events.job_id`,
         # `job_feedback.job_id`. They cannot live in SCHEMA: on a
