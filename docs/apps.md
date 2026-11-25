@@ -22,7 +22,8 @@ stored `facts` and a stored `fit` from the deterministic engine `jobs_fit.py`
 `{jobs, total, next_offset, counts, candidate}`; every state change goes through
 `POST /{id}/verdict` (the old `/vote`, `/applied`, `/archive` are wrappers);
 `POST /bulk` closes or reopens many; `POST /{id}/facts` and `POST /{id}/link`
-take an agent's facts and the link closer's reports; `GET /vocab`, `/candidate`,
+take an agent's facts (a value of `unknown` withdraws a fact the agent set
+earlier) and the link closer's reports; `GET /vocab`, `/candidate`,
 `/interest` and `POST /score`, `/fit/recompute` serve the agents. A pending job
 the owner has not acted on leaves "To review" after 7 days unless it has a later
 `apply_by`; expiry is lazy (never written) and never counts as a "no".
