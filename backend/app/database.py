@@ -2783,7 +2783,7 @@ class Database:
             "link_checked_at, link_strikes, link_signal, facts, fit_score,"
             "fit, review_by)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-            "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (job["job_id"], job["thread_id"], job.get("message_id"),
              job["url"], job["title"],
              job.get("company", ""), job.get("location", ""),
@@ -2841,6 +2841,19 @@ class Database:
         await self.db.executemany(
             "UPDATE jobs SET fit_score = ?, fit = ? WHERE job_id = ?",
             [(score, fit, jid) for jid, score, fit in rows])
+        await self.db.commit()
+
+    async def update_job_facts_bulk(
+        self, rows: list[tuple[str, str]],
+    ) -> None:
+        """Store ``(job_id, facts_json)`` for many jobs, one commit, without
+        touching ``updated_at`` (a rescore refreshing heuristic facts is not an
+        edit)."""
+        if not rows:
+            return
+        await self.db.executemany(
+            "UPDATE jobs SET facts = ? WHERE job_id = ?",
+            [(f, jid) for jid, f in rows])
         await self.db.commit()
 
     async def find_monthly_thread(self, bot_id: str, year: int,
@@ -3016,7 +3029,7 @@ class Database:
         if since:
             sql += " AND created_at >= ?"
             params.append(since)
-        sql += " ORDER BY created_at ASC LIMIT ?"
+        sql += " ORDER BY created_at ASC, rowid ASC LIMIT ?"
         params.append(limit)
         cur = await self.db.execute(sql, params)
         return [dict(r) for r in await cur.fetchall()]
