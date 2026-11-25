@@ -15,6 +15,18 @@ loaded as an app (see [Where apps come from](#where-apps-come-from)).
 The Job Board (`apps/jobboard/`) is the first app and the reference example.
 The design contract is `docs/design/2026-09-25-apps.md`.
 
+Job Board API in brief (both prefixes, `apps/jobboard/backend.py`): jobs carry
+stored `facts` and a stored `fit` from the deterministic engine `jobs_fit.py`
+(profile file `apps-data/jobboard/candidate-profile.yaml`, see
+`docs/jobboard-candidate-profile.md`). `GET ?view=&sort=&limit=&offset=` returns
+`{jobs, total, next_offset, counts, candidate}`; every state change goes through
+`POST /{id}/verdict` (the old `/vote`, `/applied`, `/archive` are wrappers);
+`POST /bulk` closes or reopens many; `POST /{id}/facts` and `POST /{id}/link`
+take an agent's facts and the link closer's reports; `GET /vocab`, `/candidate`,
+`/interest` and `POST /score`, `/fit/recompute` serve the agents. A pending job
+the owner has not acted on leaves "To review" after 7 days unless it has a later
+`apply_by`; expiry is lazy (never written) and never counts as a "no".
+
 Apps are listed in **Settings → Plugins & Apps**, under "Apps & tools", together with
 your other tools, and each has the same on/off switch as in `tools.yaml`.
 

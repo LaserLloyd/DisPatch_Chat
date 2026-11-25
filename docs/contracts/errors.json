@@ -1792,6 +1792,56 @@
       "status": 502
     },
     {
+      "code": "jobboard_apply_by_invalid",
+      "docs": "jobboard_apply_by_invalid",
+      "fix": "Send apply_by as a date like 2026-12-31.",
+      "message": "apply_by must be a date (YYYY-MM-DD)",
+      "patterns": [
+        "apply_by must be a date (YYYY-MM-DD)"
+      ],
+      "status": 422
+    },
+    {
+      "code": "jobboard_duplicate_of_needs_reason",
+      "docs": "jobboard_duplicate_of_needs_reason",
+      "fix": "Send duplicate_of only together with the close reason duplicate.",
+      "message": "duplicate_of needs reason duplicate",
+      "patterns": [
+        "duplicate_of needs reason duplicate"
+      ],
+      "status": 422
+    },
+    {
+      "code": "jobboard_duplicate_target_not_found",
+      "docs": "jobboard_duplicate_target_not_found",
+      "fix": "The job named as the original does not exist; pick it again.",
+      "message": "Duplicate target not found",
+      "patterns": [
+        "Duplicate target not found"
+      ],
+      "status": 404
+    },
+    {
+      "code": "jobboard_expires_at_invalid",
+      "docs": "jobboard_expires_at_invalid",
+      "fix": "Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.",
+      "message": "expires_at must be an ISO date-time",
+      "patterns": [
+        "expires_at must be an ISO date-time"
+      ],
+      "status": 422
+    },
+    {
+      "code": "jobboard_job_already_open",
+      "docs": "jobboard_job_already_open",
+      "fix": "The job is already open; reload to see its current state.",
+      "message": "Job is already open",
+      "patterns": [
+        "Job is already open"
+      ],
+      "status": 409
+    },
+    {
       "code": "jobboard_job_not_found",
       "docs": "jobboard_job_not_found",
       "fix": "The thing you asked for does not exist; reload and pick it again.",
@@ -1810,6 +1860,26 @@
         "Job thread not found"
       ],
       "status": 404
+    },
+    {
+      "code": "jobboard_nothing_to_undo",
+      "docs": "jobboard_nothing_to_undo",
+      "fix": "There is nothing left to undo for this job; reload to see its current state.",
+      "message": "Nothing to undo",
+      "patterns": [
+        "Nothing to undo"
+      ],
+      "status": 409
+    },
+    {
+      "code": "jobboard_reason_not_valid",
+      "docs": "jobboard_reason_not_valid",
+      "fix": "Send a reason from the lists in GET /vocab, or no reason.",
+      "message": "reason is not valid for this verdict",
+      "patterns": [
+        "reason is not valid for this verdict"
+      ],
+      "status": 422
     },
     {
       "code": "jobboard_tags_capped_at",

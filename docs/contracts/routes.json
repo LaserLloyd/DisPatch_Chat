@@ -545,6 +545,30 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/apps/jobboard/bulk",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/jobboard/candidate",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/apps/jobboard/current",
       "requirement": {
@@ -571,6 +595,30 @@
     {
       "method": "POST",
       "path": "/api/apps/jobboard/find",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/jobboard/fit/recompute",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/jobboard/interest",
       "requirement": {
         "machine": [
           "machine:apps"
@@ -654,6 +702,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/apps/jobboard/vocab",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/apps/jobboard/{job_id}",
       "requirement": {
         "machine": [
@@ -690,6 +750,18 @@
     },
     {
       "method": "POST",
+      "path": "/api/apps/jobboard/{job_id}/facts",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/apps/jobboard/{job_id}/feedback",
       "requirement": {
         "machine": [
@@ -702,7 +774,31 @@
     },
     {
       "method": "POST",
+      "path": "/api/apps/jobboard/{job_id}/link",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/apps/jobboard/{job_id}/tags",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board is the Admins' tracker (its manifest permission; personal data, never for Users)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/jobboard/{job_id}/verdict",
       "requirement": {
         "machine": [
           "machine:apps"
@@ -1742,6 +1838,30 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/jobs/bulk",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/candidate",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/jobs/current",
       "requirement": {
@@ -1768,6 +1888,30 @@
     {
       "method": "POST",
       "path": "/api/jobs/find",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/fit/recompute",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/interest",
       "requirement": {
         "machine": [
           "machine:apps"
@@ -1851,6 +1995,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/jobs/vocab",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/jobs/{job_id}",
       "requirement": {
         "machine": [
@@ -1887,6 +2043,18 @@
     },
     {
       "method": "POST",
+      "path": "/api/jobs/{job_id}/facts",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/jobs/{job_id}/feedback",
       "requirement": {
         "machine": [
@@ -1899,7 +2067,31 @@
     },
     {
       "method": "POST",
+      "path": "/api/jobs/{job_id}/link",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/jobs/{job_id}/tags",
+      "requirement": {
+        "machine": [
+          "machine:apps"
+        ],
+        "note": "mounted app",
+        "owner_scoped": "none: the Job Board's legacy prefix (see /api/apps/jobboard/)",
+        "permission": "manage_agents"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/{job_id}/verdict",
       "requirement": {
         "machine": [
           "machine:apps"

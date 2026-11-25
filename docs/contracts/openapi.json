@@ -892,6 +892,56 @@
         "title": "BotPatchIn",
         "type": "object"
       },
+      "BulkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "job_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Job Ids",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "verdict": {
+            "enum": [
+              "close",
+              "reopen"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "job_ids"
+        ],
+        "title": "BulkIn",
+        "type": "object"
+      },
       "CharacterCreateIn": {
         "additionalProperties": false,
         "properties": {
@@ -1685,6 +1735,49 @@
         "title": "DiscoverIn",
         "type": "object"
       },
+      "FactsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply By"
+          },
+          "clear_apply_by": {
+            "default": false,
+            "title": "Clear Apply By",
+            "type": "boolean"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "facts"
+        ],
+        "title": "FactsIn",
+        "type": "object"
+      },
       "FamilyIn": {
         "properties": {
           "people": {
@@ -2290,7 +2383,19 @@
         "type": "object"
       },
       "JobIn": {
+        "additionalProperties": false,
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply By"
+          },
           "bot_id": {
             "default": "jobboard",
             "title": "Bot Id",
@@ -2316,6 +2421,32 @@
               }
             ],
             "title": "Expires At"
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facts"
+          },
+          "facts_evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facts Evidence"
           },
           "initial_message": {
             "anyOf": [
@@ -2499,6 +2630,44 @@
           }
         },
         "title": "KitIn",
+        "type": "object"
+      },
+      "LinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "signal": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Signal",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "dead",
+              "blocked",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "signal"
+        ],
+        "title": "LinkIn",
         "type": "object"
       },
       "LoginIn": {
@@ -3658,7 +3827,19 @@
         "type": "object"
       },
       "ScoreIn": {
+        "additionalProperties": false,
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply By"
+          },
           "brief": {
             "default": "",
             "title": "Brief",
@@ -3668,6 +3849,18 @@
             "default": "",
             "title": "Company",
             "type": "string"
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facts"
           },
           "location": {
             "default": "",
@@ -3913,6 +4106,74 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerdictIn": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "verdict": {
+            "enum": [
+              "interested",
+              "not_interested",
+              "later",
+              "applied",
+              "close",
+              "reopen",
+              "undo"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "title": "VerdictIn",
         "type": "object"
       },
       "ViewerConfigIn": {
@@ -5905,7 +6166,7 @@
     },
     "/api/apps/jobboard": {
       "get": {
-        "description": "The board view. Filterable by state, source agent, tag, thread.\n\n``thread_id`` filters to one monthly discussion thread — the chat\npanel uses this to paint the messages for a specific month.",
+        "description": "The board view: filter, sort and page (§3.4). Heals stale fits first.",
         "operationId": "list_jobs_api_apps_jobboard_get",
         "parameters": [
           {
@@ -5983,6 +6244,49 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -6044,6 +6348,64 @@
           }
         },
         "summary": "Create Job",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/bulk": {
+      "post": {
+        "operationId": "bulk_api_apps_jobboard_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/candidate": {
+      "get": {
+        "operationId": "get_candidate_api_apps_jobboard_candidate_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Candidate",
         "tags": [
           "jobboard"
         ]
@@ -6204,6 +6566,44 @@
         ]
       }
     },
+    "/api/apps/jobboard/fit/recompute": {
+      "post": {
+        "operationId": "fit_recompute_api_apps_jobboard_fit_recompute_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fit Recompute",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/interest": {
+      "get": {
+        "operationId": "get_interest_api_apps_jobboard_interest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Interest",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
     "/api/apps/jobboard/month/{key}": {
       "get": {
         "description": "One month's worth of jobs (the ``YYYY-MM`` key in the path).\n\nResolves to the thread, then runs the standard thread-messages\nfetch so the chat panel can mount the monthly chat. The structured\n``jobs`` rows for the month are returned alongside so the panel can\npair each announcement message with its job metadata in one trip.",
@@ -6358,7 +6758,7 @@
     },
     "/api/apps/jobboard/score": {
       "post": {
-        "description": "Score a candidate against the current profile. Does NOT write.\n\nInbound-exempt (machine agents call this before deciding to POST).\nReturns ``{score, breakdown, explanation, embedding_unavailable}``.",
+        "description": "Score a candidate against the candidate profile. Does NOT write.\n\nReturns the legacy keys (``score, breakdown, explanation,\nembedding_unavailable``) plus ``band, fit, facts, facts_rejected,\ncandidate``.",
         "operationId": "score_candidate_api_apps_jobboard_score_post",
         "requestBody": {
           "content": {
@@ -6391,6 +6791,25 @@
           }
         },
         "summary": "Score Candidate",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/vocab": {
+      "get": {
+        "operationId": "get_vocab_api_apps_jobboard_vocab_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Vocab",
         "tags": [
           "jobboard"
         ]
@@ -6439,7 +6858,7 @@
     },
     "/api/apps/jobboard/{job_id}/applied": {
       "post": {
-        "description": "Mark as applied. Same write pattern as vote but with signal=applied.",
+        "description": "Mark as applied (thin wrapper over the verdict path).",
         "operationId": "applied_api_apps_jobboard__job_id__applied_post",
         "parameters": [
           {
@@ -6490,6 +6909,7 @@
     },
     "/api/apps/jobboard/{job_id}/archive": {
       "post": {
+        "description": "Legacy: now ``close`` with reason ``manual``.",
         "operationId": "archive_api_apps_jobboard__job_id__archive_post",
         "parameters": [
           {
@@ -6523,6 +6943,56 @@
           }
         },
         "summary": "Archive",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/{job_id}/facts": {
+      "post": {
+        "operationId": "set_facts_api_apps_jobboard__job_id__facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Facts",
         "tags": [
           "jobboard"
         ]
@@ -6579,6 +7049,57 @@
         ]
       }
     },
+    "/api/apps/jobboard/{job_id}/link": {
+      "post": {
+        "description": "The closer's one-result-per-job report. The server owns the strike\nrule: two ``dead`` results at least 20 h apart close a pending/later job.",
+        "operationId": "report_link_api_apps_jobboard__job_id__link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Link",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
     "/api/apps/jobboard/{job_id}/tags": {
       "post": {
         "operationId": "edit_tags_api_apps_jobboard__job_id__tags_post",
@@ -6624,6 +7145,56 @@
           }
         },
         "summary": "Edit Tags",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/apps/jobboard/{job_id}/verdict": {
+      "post": {
+        "operationId": "verdict_api_apps_jobboard__job_id__verdict_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerdictIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verdict",
         "tags": [
           "jobboard"
         ]
@@ -12405,7 +12976,7 @@
     },
     "/api/jobs": {
       "get": {
-        "description": "The board view. Filterable by state, source agent, tag, thread.\n\n``thread_id`` filters to one monthly discussion thread — the chat\npanel uses this to paint the messages for a specific month.",
+        "description": "The board view: filter, sort and page (§3.4). Heals stale fits first.",
         "operationId": "list_jobs_api_jobs_get",
         "parameters": [
           {
@@ -12483,6 +13054,49 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -12544,6 +13158,64 @@
           }
         },
         "summary": "Create Job",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/bulk": {
+      "post": {
+        "operationId": "bulk_api_jobs_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/candidate": {
+      "get": {
+        "operationId": "get_candidate_api_jobs_candidate_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Candidate",
         "tags": [
           "jobboard"
         ]
@@ -12704,6 +13376,44 @@
         ]
       }
     },
+    "/api/jobs/fit/recompute": {
+      "post": {
+        "operationId": "fit_recompute_api_jobs_fit_recompute_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fit Recompute",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/interest": {
+      "get": {
+        "operationId": "get_interest_api_jobs_interest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Interest",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
     "/api/jobs/month/{key}": {
       "get": {
         "description": "One month's worth of jobs (the ``YYYY-MM`` key in the path).\n\nResolves to the thread, then runs the standard thread-messages\nfetch so the chat panel can mount the monthly chat. The structured\n``jobs`` rows for the month are returned alongside so the panel can\npair each announcement message with its job metadata in one trip.",
@@ -12858,7 +13568,7 @@
     },
     "/api/jobs/score": {
       "post": {
-        "description": "Score a candidate against the current profile. Does NOT write.\n\nInbound-exempt (machine agents call this before deciding to POST).\nReturns ``{score, breakdown, explanation, embedding_unavailable}``.",
+        "description": "Score a candidate against the candidate profile. Does NOT write.\n\nReturns the legacy keys (``score, breakdown, explanation,\nembedding_unavailable``) plus ``band, fit, facts, facts_rejected,\ncandidate``.",
         "operationId": "score_candidate_api_jobs_score_post",
         "requestBody": {
           "content": {
@@ -12891,6 +13601,25 @@
           }
         },
         "summary": "Score Candidate",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/vocab": {
+      "get": {
+        "operationId": "get_vocab_api_jobs_vocab_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Vocab",
         "tags": [
           "jobboard"
         ]
@@ -12939,7 +13668,7 @@
     },
     "/api/jobs/{job_id}/applied": {
       "post": {
-        "description": "Mark as applied. Same write pattern as vote but with signal=applied.",
+        "description": "Mark as applied (thin wrapper over the verdict path).",
         "operationId": "applied_api_jobs__job_id__applied_post",
         "parameters": [
           {
@@ -12990,6 +13719,7 @@
     },
     "/api/jobs/{job_id}/archive": {
       "post": {
+        "description": "Legacy: now ``close`` with reason ``manual``.",
         "operationId": "archive_api_jobs__job_id__archive_post",
         "parameters": [
           {
@@ -13023,6 +13753,56 @@
           }
         },
         "summary": "Archive",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/{job_id}/facts": {
+      "post": {
+        "operationId": "set_facts_api_jobs__job_id__facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Facts",
         "tags": [
           "jobboard"
         ]
@@ -13079,6 +13859,57 @@
         ]
       }
     },
+    "/api/jobs/{job_id}/link": {
+      "post": {
+        "description": "The closer's one-result-per-job report. The server owns the strike\nrule: two ``dead`` results at least 20 h apart close a pending/later job.",
+        "operationId": "report_link_api_jobs__job_id__link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Link",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
     "/api/jobs/{job_id}/tags": {
       "post": {
         "operationId": "edit_tags_api_jobs__job_id__tags_post",
@@ -13124,6 +13955,56 @@
           }
         },
         "summary": "Edit Tags",
+        "tags": [
+          "jobboard"
+        ]
+      }
+    },
+    "/api/jobs/{job_id}/verdict": {
+      "post": {
+        "operationId": "verdict_api_jobs__job_id__verdict_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerdictIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verdict",
         "tags": [
           "jobboard"
         ]

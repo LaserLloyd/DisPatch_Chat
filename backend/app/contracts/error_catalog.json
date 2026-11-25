@@ -1179,6 +1179,83 @@
    "seeded": true
   },
   {
+   "code": "jobboard_nothing_to_undo",
+   "status": 409,
+   "message": "Nothing to undo",
+   "fix": "There is nothing left to undo for this job; reload to see its current state.",
+   "docs": "jobboard_nothing_to_undo",
+   "patterns": [
+    "Nothing to undo"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_job_already_open",
+   "status": 409,
+   "message": "Job is already open",
+   "fix": "The job is already open; reload to see its current state.",
+   "docs": "jobboard_job_already_open",
+   "patterns": [
+    "Job is already open"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_duplicate_target_not_found",
+   "status": 404,
+   "message": "Duplicate target not found",
+   "fix": "The job named as the original does not exist; pick it again.",
+   "docs": "jobboard_duplicate_target_not_found",
+   "patterns": [
+    "Duplicate target not found"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_reason_not_valid",
+   "status": 422,
+   "message": "reason is not valid for this verdict",
+   "fix": "Send a reason from the lists in GET /vocab, or no reason.",
+   "docs": "jobboard_reason_not_valid",
+   "patterns": [
+    "reason is not valid for this verdict"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_duplicate_of_needs_reason",
+   "status": 422,
+   "message": "duplicate_of needs reason duplicate",
+   "fix": "Send duplicate_of only together with the close reason duplicate.",
+   "docs": "jobboard_duplicate_of_needs_reason",
+   "patterns": [
+    "duplicate_of needs reason duplicate"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_apply_by_invalid",
+   "status": 422,
+   "message": "apply_by must be a date (YYYY-MM-DD)",
+   "fix": "Send apply_by as a date like 2026-12-31.",
+   "docs": "jobboard_apply_by_invalid",
+   "patterns": [
+    "apply_by must be a date (YYYY-MM-DD)"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "jobboard_expires_at_invalid",
+   "status": 422,
+   "message": "expires_at must be an ISO date-time",
+   "fix": "Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.",
+   "docs": "jobboard_expires_at_invalid",
+   "patterns": [
+    "expires_at must be an ISO date-time"
+   ],
+   "seeded": true
+  },
+  {
    "code": "message_no_mood",
    "status": 404,
    "message": "This message has no mood",
