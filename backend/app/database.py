@@ -18,7 +18,7 @@ import logging
 import re
 import sqlite3
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,27 @@ from .agents_store import SCHEMA as AGENTS_SCHEMA
 from .models import MessageOut, ThreadOut
 
 log = logging.getLogger("local-chat.database")
+
+# Job Board revamp: columns added to `jobs` after the monthly-thread
+# migration (see connect()). Kept in sync with the CREATE TABLE above.
+JOBS_NEW_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("apply_by", "apply_by TEXT"),
+    ("closed_reason", "closed_reason TEXT"),
+    ("prev_state", "prev_state TEXT"),
+    ("link_status", "link_status TEXT NOT NULL DEFAULT 'unknown'"),
+    ("link_checked_at", "link_checked_at TEXT"),
+    ("link_strikes", "link_strikes INTEGER NOT NULL DEFAULT 0"),
+    ("link_signal", "link_signal TEXT"),
+    ("facts", "facts TEXT NOT NULL DEFAULT '{}'"),
+    ("fit_score", "fit_score INTEGER"),
+    ("fit", "fit TEXT"),
+    ("review_by", "review_by TEXT"),
+)
+JOB_UPDATABLE_COLUMNS = frozenset({
+    "state", "prev_state", "closed_reason", "duplicate_of", "apply_by",
+    "facts", "fit", "fit_score", "link_status", "link_checked_at",
+    "link_strikes", "link_signal", "expires_at", "review_by",
+})
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS threads (
@@ -212,11 +233,22 @@ CREATE TABLE IF NOT EXISTS jobs (
     first_seen       TEXT NOT NULL,                   -- immutable: when WE first saw it
     last_seen        TEXT NOT NULL,                   -- refreshed on each repost detection
     brief            TEXT NOT NULL DEFAULT '',        -- LLM analysis
-    state            TEXT NOT NULL DEFAULT 'pending', -- pending|yes|no|maybe|applied|archived|duplicate
-    duplicate_of     TEXT,                            -- job_id of canonical when state=duplicate
-    expires_at       TEXT,                            -- optional auto-archive deadline (lazy, in-GET)
+    state            TEXT NOT NULL DEFAULT 'pending', -- pending|yes|no|maybe|applied|closed (+ legacy archived|duplicate, read as closed)
+    duplicate_of     TEXT,                            -- job_id of canonical when closed as a duplicate
+    expires_at       TEXT,                            -- optional deadline for a Later (maybe) job (lazy, in-GET)
     created_at       TEXT NOT NULL,
-    updated_at       TEXT NOT NULL
+    updated_at       TEXT NOT NULL,
+    apply_by         TEXT,                            -- YYYY-MM-DD real application deadline
+    closed_reason    TEXT,                            -- manual|past_due|posting_gone|filled|duplicate
+    prev_state       TEXT,                            -- state before the latest change (one-level undo)
+    link_status      TEXT NOT NULL DEFAULT 'unknown', -- unknown|live|dead|blocked
+    link_checked_at  TEXT,
+    link_strikes     INTEGER NOT NULL DEFAULT 0,
+    link_signal      TEXT,
+    facts            TEXT NOT NULL DEFAULT '{}',      -- JSON {values, source, evidence}
+    fit_score        INTEGER,
+    fit              TEXT,                            -- JSON fit dict
+    review_by        TEXT                             -- ISO UTC: a pending job leaves To review after this
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_thread ON jobs(thread_id);
 -- NOTE: idx_jobs_message is deliberately NOT created here. On a pre-2026-09-15
@@ -1098,6 +1130,29 @@ class Database:
         # monthly-thread model if needed. Idempotent; runs once on the
         # first boot after the schema change.
         await self._migrate_jobs_to_monthly_thread()
+        # Job Board revamp (2026-11): new `jobs` columns. They MUST be added
+        # here, after the monthly-thread migration: that migration rebuilds
+        # `jobs` from a fixed column list on a pre-2026-09-15 database and
+        # would drop anything added earlier. Each ALTER is best-effort
+        # (column already present on a fresh install or a second boot).
+        review_added = False
+        for col, ddl in JOBS_NEW_COLUMNS:
+            try:
+                await self._db.execute(f"ALTER TABLE jobs ADD COLUMN {ddl}")
+                await self._db.commit()
+                if col == "review_by":
+                    review_added = True
+            except Exception:
+                pass  # column already present
+        if review_added:
+            # One-week review window grace for the existing backlog: every
+            # pending job gets a fresh 7 days from this first boot (runs once,
+            # because the ALTER above succeeds once).
+            grace = (datetime.now(UTC) + timedelta(days=7)).isoformat()
+            await self._db.execute(
+                "UPDATE jobs SET review_by = ? "
+                "WHERE state = 'pending' AND review_by IS NULL", (grace,))
+            await self._db.commit()
         # Indexes on columns that only exist AFTER the ALTER loop and the
         # migration above — `jobs.message_id`, `job_events.job_id`,
         # `job_feedback.job_id`. They cannot live in SCHEMA: on a
@@ -1115,6 +1170,8 @@ class Database:
             "ON job_events(job_id, created_at)",
             "CREATE INDEX IF NOT EXISTS idx_job_feedback_job "
             "ON job_feedback(job_id, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_jobs_fit ON jobs(fit_score DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_jobs_apply_by ON jobs(apply_by)",
             # Same reason: owner_profile_id exists only after the ALTER loop on an
             # upgraded database. The per-profile thread list reads this index.
             OWNER_INDEX_DDL,
@@ -2722,9 +2779,11 @@ class Database:
             "remote_type, seniority, salary_min, salary_max, salary_currency,"
             "tags, source_agent, source_run_id, posted_at, first_seen,"
             "last_seen, brief, state, duplicate_of, expires_at, created_at,"
-            "updated_at)"
+            "updated_at, apply_by, closed_reason, prev_state, link_status,"
+            "link_checked_at, link_strikes, link_signal, facts, fit_score,"
+            "fit, review_by)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-            "?, ?, ?, ?, ?, ?)",
+            "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (job["job_id"], job["thread_id"], job.get("message_id"),
              job["url"], job["title"],
              job.get("company", ""), job.get("location", ""),
@@ -2736,8 +2795,52 @@ class Database:
              job.get("posted_at"), job["first_seen"], job["last_seen"],
              job.get("brief", ""), job.get("state", "pending"),
              job.get("duplicate_of"), job.get("expires_at"),
-             job["created_at"], job["updated_at"]),
+             job["created_at"], job["updated_at"],
+             job.get("apply_by"), job.get("closed_reason"),
+             job.get("prev_state"), job.get("link_status") or "unknown",
+             job.get("link_checked_at"), int(job.get("link_strikes") or 0),
+             job.get("link_signal"), job.get("facts") or "{}",
+             job.get("fit_score"), job.get("fit"), job.get("review_by")),
         )
+        await self.db.commit()
+
+    async def list_all_jobs(self) -> list[dict]:
+        """Every job row, no limit (the board filters/sorts/pages in Python)."""
+        cur = await self.db.execute("SELECT * FROM jobs")
+        return [dict(r) for r in await cur.fetchall()]
+
+    async def update_job_fields(self, job_id: str, **cols: Any) -> None:
+        """Update allow-listed ``jobs`` columns in one commit.
+
+        ``updated_at`` is bumped only when ``state``, ``facts`` or
+        ``apply_by`` changes; a link report or a rescore leaves it alone so
+        the row does not look freshly edited. Any other column is a KeyError.
+        """
+        if not cols:
+            return
+        for k in cols:
+            if k not in JOB_UPDATABLE_COLUMNS:
+                raise KeyError(f"jobs has no updatable column {k!r}")
+        sets = [f"{k} = ?" for k in cols]
+        values = list(cols.values())
+        if {"state", "facts", "apply_by"} & set(cols):
+            sets.append("updated_at = ?")
+            values.append(now_iso())
+        values.append(job_id)
+        await self.db.execute(
+            f"UPDATE jobs SET {', '.join(sets)} WHERE job_id = ?", values)
+        await self.db.commit()
+
+    async def update_job_fits(
+        self, rows: list[tuple[str, int | None, str | None]],
+    ) -> None:
+        """Store ``(job_id, fit_score, fit_json)`` for many jobs, one commit,
+        without touching ``updated_at``."""
+        if not rows:
+            return
+        await self.db.executemany(
+            "UPDATE jobs SET fit_score = ?, fit = ? WHERE job_id = ?",
+            [(score, fit, jid) for jid, score, fit in rows])
         await self.db.commit()
 
     async def find_monthly_thread(self, bot_id: str, year: int,
