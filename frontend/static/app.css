@@ -1806,10 +1806,10 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 }
 
 /* Sign out / Lock (#lock-now): the LAST item of the rail, a subdued red from the theme's own danger
-   tokens (so it follows every palette and light/dark), 1.5x the small rail buttons. Scoped to
+   tokens (so it follows every palette and light/dark), sized by layout: as tall as the rail's larger items on desktop, identical to its siblings on the phone. Scoped to
    `.gear-row >` so the same button drawn as a row in the "Tools & more" popup keeps the menu look.
    Desktop: pinned at the very foot (sticky), Switch profile and Settings stack above it.
-   Phone: last in the icon row, taller and wider than its neighbours, caption kept. */
+   Phone: last in the icon row, same box as its neighbours, caption kept. */
 .gear-row > .lock-now-btn {
   order: 99;
   background: var(--danger-subtle); border-color: var(--danger-border); color: var(--danger-text);
@@ -1823,26 +1823,17 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .gear-row > .lock-now-btn:focus-visible { outline: 2px solid var(--danger-text); outline-offset: 2px; }
 @media (min-width: 769px) {
   .gear-row > .lock-now-btn {
-    width: 64px; height: 39px; border-radius: 12px;
+    height: 38px;
     position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px var(--bg-sidebar);
   }
-  .gear-row > .lock-now-btn .rail-icon { width: 22px; height: 22px; }
-  /* Everything pinned stacks above it: lock 39 + 8 gap = 47; Switch profile 26 + 8 above that. */
-  .gear-row:has(> .lock-now-btn:not(.hidden)) > .switch-profile-btn:not(.hidden) { order: 98; bottom: 47px; }
-  .gear-row:has(> .lock-now-btn:not(.hidden)) > #manage-bots { order: 97; bottom: 47px; }
-  .gear-row:has(> .lock-now-btn:not(.hidden)):has(> .switch-profile-btn:not(.hidden)) > #manage-bots { bottom: 81px; }
+  .gear-row > .lock-now-btn .rail-icon { width: 20px; height: 20px; }
+  /* Everything pinned stacks above it: lock 38 + 8 gap = 46; Switch profile 26 + 8 above that. */
+  .gear-row:has(> .lock-now-btn:not(.hidden)) > .switch-profile-btn:not(.hidden) { order: 98; bottom: 46px; }
+  .gear-row:has(> .lock-now-btn:not(.hidden)) > #manage-bots { order: 97; bottom: 46px; }
+  .gear-row:has(> .lock-now-btn:not(.hidden)):has(> .switch-profile-btn:not(.hidden)) > #manage-bots { bottom: 80px; }
   .gear-row:has(> .lock-now-btn:not(.hidden))::after { flex-basis: 0; }
-  .gear-row:has(> .lock-now-btn:not(.hidden)) > .gear-btn { scroll-margin-bottom: 128px; }
+  .gear-row:has(> .lock-now-btn:not(.hidden)) > .gear-btn { scroll-margin-bottom: 120px; }
 }
-@media (max-width: 768px) {
-  .gear-row:has(> .lock-now-btn:not(.hidden)) { align-items: center; }
-  .app[data-view="bots"] .gear-row > .lock-now-btn {
-    flex: 0 0 96px; max-width: 96px; min-height: 84px; border-radius: var(--radius-md);
-  }
-  .app[data-view="bots"] .gear-row > .lock-now-btn .rail-icon { width: 27px; height: 27px; }
-  .app[data-view="bots"] .gear-row > .lock-now-btn[data-label]::after { font-size: 12px; font-weight: 600; }
-}
-
 /* Theme toggle reuses .gear-btn; show its glyph centered. */
 .theme-toggle-btn { font-size: 17px; }
 
