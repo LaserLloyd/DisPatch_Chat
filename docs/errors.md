@@ -196,8 +196,15 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`invalid_api_key`](#invalid_api_key) | 401 | Invalid or missing API key |
 | [`invalid_callback_token`](#invalid_callback_token) | 403 | Invalid callback token |
 | [`job_lost`](#job_lost) | 502 | The image server no longer knows this job. |
+| [`jobboard_apply_by_invalid`](#jobboard_apply_by_invalid) | 422 | apply_by must be a date (YYYY-MM-DD) |
+| [`jobboard_duplicate_of_needs_reason`](#jobboard_duplicate_of_needs_reason) | 422 | duplicate_of needs reason duplicate |
+| [`jobboard_duplicate_target_not_found`](#jobboard_duplicate_target_not_found) | 404 | Duplicate target not found |
+| [`jobboard_expires_at_invalid`](#jobboard_expires_at_invalid) | 422 | expires_at must be an ISO date-time |
+| [`jobboard_job_already_open`](#jobboard_job_already_open) | 409 | Job is already open |
 | [`jobboard_job_not_found`](#jobboard_job_not_found) | 404 | Job not found |
 | [`jobboard_job_thread_not_found`](#jobboard_job_thread_not_found) | 404 | Job thread not found |
+| [`jobboard_nothing_to_undo`](#jobboard_nothing_to_undo) | 409 | Nothing to undo |
+| [`jobboard_reason_not_valid`](#jobboard_reason_not_valid) | 422 | reason is not valid for this verdict |
 | [`jobboard_tags_capped_at`](#jobboard_tags_capped_at) | 400 | tags capped at {} |
 | [`jobboard_unknown_board_bot`](#jobboard_unknown_board_bot) | 404 | Unknown board bot |
 | [`json_invalid`](#json_invalid) | 400 | invalid JSON body |
@@ -1764,6 +1771,46 @@ HTTP **502** - The image server no longer knows this job.
 
 **Fix:** The image server forgot the job (it restarted). Ask for the picture again.
 
+## jobboard_apply_by_invalid
+
+<a id="jobboard_apply_by_invalid"></a>
+
+HTTP **422** - apply_by must be a date (YYYY-MM-DD)
+
+**Fix:** Send apply_by as a date like 2026-12-31.
+
+## jobboard_duplicate_of_needs_reason
+
+<a id="jobboard_duplicate_of_needs_reason"></a>
+
+HTTP **422** - duplicate_of needs reason duplicate
+
+**Fix:** Send duplicate_of only together with the close reason duplicate.
+
+## jobboard_duplicate_target_not_found
+
+<a id="jobboard_duplicate_target_not_found"></a>
+
+HTTP **404** - Duplicate target not found
+
+**Fix:** The job named as the original does not exist; pick it again.
+
+## jobboard_expires_at_invalid
+
+<a id="jobboard_expires_at_invalid"></a>
+
+HTTP **422** - expires_at must be an ISO date-time
+
+**Fix:** Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.
+
+## jobboard_job_already_open
+
+<a id="jobboard_job_already_open"></a>
+
+HTTP **409** - Job is already open
+
+**Fix:** The job is already open; reload to see its current state.
+
 ## jobboard_job_not_found
 
 <a id="jobboard_job_not_found"></a>
@@ -1779,6 +1826,22 @@ HTTP **404** - Job not found
 HTTP **404** - Job thread not found
 
 **Fix:** The thing you asked for does not exist; reload and pick it again.
+
+## jobboard_nothing_to_undo
+
+<a id="jobboard_nothing_to_undo"></a>
+
+HTTP **409** - Nothing to undo
+
+**Fix:** There is nothing left to undo for this job; reload to see its current state.
+
+## jobboard_reason_not_valid
+
+<a id="jobboard_reason_not_valid"></a>
+
+HTTP **422** - reason is not valid for this verdict
+
+**Fix:** Send a reason from the lists in GET /vocab, or no reason.
 
 ## jobboard_tags_capped_at
 
