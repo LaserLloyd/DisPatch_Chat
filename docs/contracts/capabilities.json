@@ -1652,6 +1652,7 @@
     "POST /api/reactions/generate",
     "POST /api/reactions/pool/refill",
     "POST /api/recover/transcript",
+    "POST /api/system/thread",
     "POST /api/threads/{thread_id}/avatar",
     "PUT /api/agents/cli-presets",
     "PUT /api/apps/imagestudio/draft",

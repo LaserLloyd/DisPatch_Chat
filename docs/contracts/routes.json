@@ -3120,6 +3120,18 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/system/thread",
+      "requirement": {
+        "machine": [
+          "machine:inject"
+        ],
+        "note": "the Owner's weekly System thread (a machine's sphere)",
+        "owner_scoped": "none: the main Admin's weekly System thread (a machine's sphere)",
+        "permission": "manage_agents"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/tasks",
       "requirement": {

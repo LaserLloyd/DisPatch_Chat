@@ -1782,6 +1782,16 @@
       "status": 403
     },
     {
+      "code": "invalid_date_bound",
+      "docs": "invalid_date_bound",
+      "fix": "Send a date (YYYY-MM-DD) or an ISO-8601 timestamp.",
+      "message": "not a date or timestamp: {}",
+      "patterns": [
+        "not a date or timestamp: {}"
+      ],
+      "status": 422
+    },
+    {
       "code": "job_lost",
       "docs": "job_lost",
       "fix": "The image server forgot the job (it restarted). Ask for the picture again.",
@@ -2878,6 +2888,16 @@
         "The form could not be saved just now"
       ],
       "status": 503
+    },
+    {
+      "code": "system_channel_target",
+      "docs": "system_channel_target",
+      "fix": "Send the system channel on its own, without a bot_id or a thread_id.",
+      "message": "the system channel posts to the system thread of '{}', not to '{}'",
+      "patterns": [
+        "the system channel posts to the system thread of '{}', not to '{}'"
+      ],
+      "status": 422
     },
     {
       "code": "task_not_found",

@@ -2252,7 +2252,8 @@
         "type": "object"
       },
       "InjectIn": {
-        "description": "Inbound message pushed BY OpenClaw (proactive / daily threads).\n\nEither target an explicit `thread_id`, or supply `bot_id` (+ optional\n`date`) to find-or-create that bot's daily thread.",
+        "additionalProperties": false,
+        "description": "Inbound message pushed BY OpenClaw (proactive / daily threads).\n\nEither target an explicit `thread_id`, or supply `bot_id` (+ optional\n`date`) to find-or-create that bot's daily thread.\n\n``channel: \"system\"`` is the third target: the WEEKLY System thread, found\nor created server-side (``system-main-<monday>``). It is exclusive with\n``thread_id`` (a body that names two targets is refused, never silently\nresolved to one of them).\n\nUnknown fields are REFUSED (``extra=\"forbid\"``). One typo in a field name\nused to be dropped by pydantic, so a sender that meant ``channel`` posted\ninto the daily thread and got a 200 — the exact failure the field was\nadded to prevent. Every field the shipped senders use is declared below.",
         "properties": {
           "bot_id": {
             "anyOf": [
@@ -2264,6 +2265,18 @@
               }
             ],
             "title": "Bot Id"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "const": "system",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
           },
           "content": {
             "default": "",
@@ -4017,6 +4030,26 @@
           }
         },
         "title": "SupportBundleIn",
+        "type": "object"
+      },
+      "SystemThreadIn": {
+        "additionalProperties": false,
+        "description": "The body of ``POST /api/system/thread``: which week's System thread.\n\n``date`` (optional) picks the week that contains that date; without it the\ncurrent week (host-local time).",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "title": "SystemThreadIn",
         "type": "object"
       },
       "TagsIn": {
@@ -19433,6 +19466,224 @@
         "summary": "Host Check Status"
       }
     },
+    "/api/system/thread": {
+      "post": {
+        "description": "The id of the week's System thread (found or created).\n\nSame auth as ``/api/inject`` (MANAGE_AGENTS; a machine holding the inject\nscope) and the same character gate as every machine route: the System\nthread belongs to the lead character, and a caller that may not use that\ncharacter is refused exactly as everywhere else.\n\n``date`` picks the calendar week that contains it (host-local time);\nwithout it, the current week. The reply carries the week bounds, so a\nreader can ask the messages route for exactly that week.",
+        "operationId": "ensure_system_thread_api_system_thread_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SystemThreadIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "description": "Stable slug. Branch on THIS, never on the prose.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "The human-readable message. Unchanged from before problem documents existed."
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "Relative URI naming the problem type.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code",
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A remote caller needs X-API-Key."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "description": "Stable slug. Branch on THIS, never on the prose.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "The human-readable message. Unchanged from before problem documents existed."
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "Relative URI naming the problem type.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code",
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The caller's profile (or API key) lacks the permission this needs."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "description": "Stable slug. Branch on THIS, never on the prose.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "The human-readable message. Unchanged from before problem documents existed."
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "Relative URI naming the problem type.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code",
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "No such thread, bot, message or reaction."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "description": "Stable slug. Branch on THIS, never on the prose.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "The human-readable message. Unchanged from before problem documents existed."
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "Relative URI naming the problem type.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code",
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The request body failed validation."
+          }
+        },
+        "summary": "Ensure System Thread"
+      }
+    },
     "/api/tasks": {
       "get": {
         "operationId": "list_tasks_api_tasks_get",
@@ -21796,7 +22047,7 @@
     },
     "/api/threads/{thread_id}/messages": {
       "get": {
-        "description": "The newest ``limit`` messages (default 100), oldest first; ``before`` (or the 3.x name\n``before_id``: a message id of this thread) pages further back, ``has_more`` says whether\nthere is more. A keyset read on ``(created_at, rowid)`` - the same cost on page 1 and 500.",
+        "description": "The newest ``limit`` messages (default 100), oldest first; ``before`` (or the 3.x name\n``before_id``: a message id of this thread) pages further back, ``has_more`` says whether\nthere is more. A keyset read on ``(created_at, rowid)`` - the same cost on page 1 and 500.\n\n``since`` / ``until`` bound the window by ``created_at`` (both INCLUSIVE; a\nplain date is a local calendar day). They exist so \"this week\" is a\nquestion the server can answer: the newest-100 read drops the early week,\nwhich is exactly when the thing that needed a human was posted. ``total``\nis how many messages the window holds, so a reader can check that it read\nall of them.",
         "operationId": "get_messages_api_threads__thread_id__messages_get",
         "parameters": [
           {
@@ -21852,6 +22103,40 @@
                 }
               ],
               "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
             }
           }
         ],

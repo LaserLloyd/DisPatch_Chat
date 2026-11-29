@@ -209,6 +209,11 @@ _r("GET", "/api/studioforge/status", _R(P.MANAGE_CONNECTIONS))
 # --------------------------------------------------------------------------- #
 _r("POST", "/api/inject", _R(P.MANAGE_AGENTS, machine=[M.INJECT]))
 _r("POST", "/api/daily", _R(P.MANAGE_AGENTS, machine=[M.DAILY]))
+# The weekly System thread (channel: "system"): find-or-create by week. Same
+# auth as /api/inject — a machine may hold the inject scope — and the handler
+# runs the character gate as well.
+_r("POST", "/api/system/thread", _R(P.MANAGE_AGENTS, machine=[M.INJECT],
+   note="the Owner's weekly System thread (a machine's sphere)"))
 _r("GET", "/api/advisor/status", _R(P.MANAGE_AGENTS, machine=[M.ADVISOR]))
 _r("POST", "/api/advisor/digest", _R(P.MANAGE_AGENTS, machine=[M.ADVISOR]))
 _r("POST", "/api/advisor/requests/{rid}/send", _R(P.APPROVE_AGENT_ACTIONS, note="the human Send button; a machine may never press it"))
@@ -590,6 +595,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/export": "thread",
     "/api/inject": "thread",
     "/api/daily": "none: the main Admin's daily thread (a machine's sphere)",
+    "/api/system/thread": "none: the main Admin's weekly System thread (a machine's sphere)",
     "/api/reactions/fire": "thread",
     "/api/image-jobs": "thread",
     "/api/recover/transcript": "thread",

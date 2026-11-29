@@ -195,6 +195,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`insufficient_vram`](#insufficient_vram) | 503 | The GPU does not have enough free memory. |
 | [`invalid_api_key`](#invalid_api_key) | 401 | Invalid or missing API key |
 | [`invalid_callback_token`](#invalid_callback_token) | 403 | Invalid callback token |
+| [`invalid_date_bound`](#invalid_date_bound) | 422 | not a date or timestamp: {} |
 | [`job_lost`](#job_lost) | 502 | The image server no longer knows this job. |
 | [`jobboard_apply_by_invalid`](#jobboard_apply_by_invalid) | 422 | apply_by must be a date (YYYY-MM-DD) |
 | [`jobboard_duplicate_of_needs_reason`](#jobboard_duplicate_of_needs_reason) | 422 | duplicate_of needs reason duplicate |
@@ -304,6 +305,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`stop_sharing_stale`](#stop_sharing_stale) | 409 | Who has a copy of this bot has changed. Look at the numbers again before confirming. |
 | [`storage_limit`](#storage_limit) | 507 | Storage limit reached — free space or delete files |
 | [`studio_form_not_saved`](#studio_form_not_saved) | 503 | The form could not be saved just now |
+| [`system_channel_target`](#system_channel_target) | 422 | the system channel posts to the system thread of '{}', not to '{}' |
 | [`task_not_found`](#task_not_found) | 404 | Task not found |
 | [`task_state_conflict`](#task_state_conflict) | 409 | The task cannot do that in its current state. |
 | [`template_has_no_copy`](#template_has_no_copy) | 409 | That's a household bot and the Owner has no copy of it. |
@@ -1763,6 +1765,14 @@ HTTP **403** - Invalid callback token
 
 **Fix:** The image server must send the per-job token it was given.
 
+## invalid_date_bound
+
+<a id="invalid_date_bound"></a>
+
+HTTP **422** - not a date or timestamp: {}
+
+**Fix:** Send a date (YYYY-MM-DD) or an ISO-8601 timestamp.
+
 ## job_lost
 
 <a id="job_lost"></a>
@@ -2634,6 +2644,14 @@ HTTP **507** - Storage limit reached — free space or delete files
 HTTP **503** - The form could not be saved just now
 
 **Fix:** Keep going: Image Studio keeps the form on screen and tries again.
+
+## system_channel_target
+
+<a id="system_channel_target"></a>
+
+HTTP **422** - the system channel posts to the system thread of '{}', not to '{}'
+
+**Fix:** Send the system channel on its own, without a bot_id or a thread_id.
 
 ## task_not_found
 

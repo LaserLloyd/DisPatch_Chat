@@ -18,7 +18,7 @@ import logging
 import re
 import sqlite3
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date as _date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -422,6 +422,42 @@ def daily_thread_id(bot_id: str, date: str, owner: str | None) -> str:
     if own is None or own.id == owner:
         return base
     return f"{base}-{owner[:8]}"
+
+
+# --------------------------------------------------------------------------- #
+# The weekly System thread
+# --------------------------------------------------------------------------- #
+# ONE place computes the week, so the inject path, the thread route and the
+# weekly summary can never disagree about which Monday a post belongs to.
+# The week runs Monday 00:00 to Sunday 24:00 in the HOST's local time (the
+# box is Asia/Tokyo, which has no DST), and the id carries that Monday, so a
+# sender can compute the id itself if it needs to.
+
+
+def week_start(date: str) -> str:
+    """The Monday (YYYY-MM-DD) of the week that contains ``date``.
+
+    ``date`` is a plain calendar date (no time, no zone): the week is a
+    calendar week, so the host's timezone never enters the arithmetic.
+    """
+    d = _date.fromisoformat(date)
+    return (d - timedelta(days=d.weekday())).isoformat()
+
+
+def week_end(week: str) -> str:
+    """The Sunday (YYYY-MM-DD) of the week that starts on ``week``."""
+    return (_date.fromisoformat(week) + timedelta(days=6)).isoformat()
+
+
+def system_thread_id(bot_id: str, week: str) -> str:
+    """``system-<bot>-<monday>`` — the deterministic id of a week's thread."""
+    return f"system-{bot_id}-{week}"
+
+
+def system_thread_title(week: str) -> str:
+    """``System · week of 30 Nov`` — the title of a week's System thread."""
+    d = _date.fromisoformat(week)
+    return f"System · week of {d.day} {_MONTH_NAMES[d.month - 1][:3]}"
 
 
 def new_id() -> str:
@@ -2220,6 +2256,58 @@ class Database:
                 return existing, False
             raise
 
+    async def find_or_create_system_thread(
+        self, bot_id: str, date: str | None = None, title: str | None = None,
+        *, owner: str | None,
+    ) -> tuple[ThreadOut, bool]:
+        """Find-or-create the System thread of the week that contains ``date``.
+
+        One thread per calendar week, with a deterministic id
+        (``system-<bot>-<monday>``) so a sender can compute it and two
+        concurrent first posts of the week land in ONE thread (the loser of
+        the race re-reads the winner's row, exactly like the daily thread).
+
+        The week runs Monday 00:00 to Sunday 24:00 in the host's local time;
+        ``week_start`` is the only place that arithmetic lives.
+
+        ``avatar_from_pool`` is False: the daily rollover is an ELIGIBLE
+        creation that takes the day's face, and a System thread is usually
+        created BEFORE the day's personal thread — it must not spend the day's
+        face on the machine thread and leave the personal one in a random
+        pool pair.
+
+        Creating week N retires week N-1 (archived, unpinned): one thread a
+        week is 52 rows a year, all of them in the rail.
+        """
+        week = week_start(date or local_date())
+        tid = system_thread_id(bot_id, week)
+        existing = await self.get_thread(tid)
+        if existing:
+            return existing, False
+        try:
+            thread = await self.create_thread(
+                bot_id=bot_id, title=title or system_thread_title(week),
+                thread_id=tid, avatar_from_pool=False, owner_profile_id=owner,
+            )
+        except sqlite3.IntegrityError:
+            # Concurrent create (two cron pushes hitting the same Monday id at
+            # once) — the other writer won the race. Return its thread.
+            existing = await self.get_thread(tid)
+            if existing:
+                return existing, False
+            raise
+        await self.archive_previous_system_thread(bot_id, week)
+        return thread, True
+
+    async def archive_previous_system_thread(self, bot_id: str, week: str) -> None:
+        """Retire the week before ``week`` (archived, unpinned). One line."""
+        prev = week_start((_date.fromisoformat(week) - timedelta(days=7)).isoformat())
+        prev_id = system_thread_id(bot_id, prev)
+        await self.db.execute(
+            "UPDATE threads SET is_archived = 1, is_pinned = 0 WHERE id = ? AND is_archived = 0",
+            (prev_id,))
+        await self.db.commit()
+
     # -- messages ----------------------------------------------------------- #
 
     async def transcript_items_seen(self, thread_id: str) -> set[str]:
@@ -2608,15 +2696,28 @@ class Database:
         return await cur.fetchone() is not None
 
     async def list_messages(
-        self, thread_id: str, limit: int = 200, before_id: str | None = None
+        self, thread_id: str, limit: int = 200, before_id: str | None = None,
+        since: str | None = None, until: str | None = None,
     ) -> tuple[list[MessageOut], bool]:
         """Return up to `limit` messages oldest→newest, with a has_more flag.
 
         When `before_id` is given, returns the page of messages immediately
         preceding that message (for scroll-back pagination).
+
+        ``since`` / ``until`` bound the window by ``created_at`` (both
+        INCLUSIVE, in the same UTC ISO shape the rows are stored in). They
+        exist so a reader can ask for "this week" instead of the newest N
+        rows — the newest-100 read silently dropped the early week, which is
+        exactly when the thing that needed a human was posted.
         """
         params: list[Any] = [thread_id]
         sql = "SELECT * FROM messages WHERE thread_id = ?"
+        if since:
+            sql += " AND created_at >= ?"
+            params.append(since)
+        if until:
+            sql += " AND created_at <= ?"
+            params.append(until)
         if before_id:
             # Only apply the cursor if it resolves to a real row IN THIS THREAD;
             # otherwise a stale/foreign before_id makes the row-value comparison
@@ -2641,6 +2742,26 @@ class Database:
         rows = rows[:limit]
         msgs = [self._message_from_row(r) for r in reversed(rows)]
         return msgs, has_more
+
+    async def count_thread_messages(self, thread_id: str, since: str | None = None,
+                                     until: str | None = None) -> int:
+        """How many messages ONE thread holds (optionally inside a window).
+
+        The count is what a reader checks against: "I read 150 of 150" is a
+        fact, "I read the newest 100" is a guess. (``count_messages`` counts
+        every message in the database — a different question.)
+        """
+        sql = "SELECT COUNT(*) FROM messages WHERE thread_id = ?"
+        params: list[Any] = [thread_id]
+        if since:
+            sql += " AND created_at >= ?"
+            params.append(since)
+        if until:
+            sql += " AND created_at <= ?"
+            params.append(until)
+        cur = await self.db.execute(sql, params)
+        row = await cur.fetchone()
+        return int(row[0]) if row else 0
 
     # -- file server -------------------------------------------------------- #
 

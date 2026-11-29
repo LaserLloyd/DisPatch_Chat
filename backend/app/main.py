@@ -140,6 +140,7 @@ from .models import (
     MessageOut,
     ReactionPatchIn,
     ReactionSettingsIn,
+    SystemThreadIn,
     ThreadOut,
     UpdateBotOrderIn,
 )
@@ -10645,18 +10646,33 @@ async def get_message_mood_face(request: Request, message_id: str):
 async def get_messages(request: Request, thread_id: str,
                        limit: int = Query(100, ge=1, le=500),
                        before_id: str | None = Query(None, max_length=200),
-                       before: str | None = Query(None, max_length=200)):
+                       before: str | None = Query(None, max_length=200),
+                       since: str | None = Query(None, max_length=40),
+                       until: str | None = Query(None, max_length=40)):
     """The newest ``limit`` messages (default 100), oldest first; ``before`` (or the 3.x name
     ``before_id``: a message id of this thread) pages further back, ``has_more`` says whether
-    there is more. A keyset read on ``(created_at, rowid)`` - the same cost on page 1 and 500."""
+    there is more. A keyset read on ``(created_at, rowid)`` - the same cost on page 1 and 500.
+
+    ``since`` / ``until`` bound the window by ``created_at`` (both INCLUSIVE; a
+    plain date is a local calendar day). They exist so "this week" is a
+    question the server can answer: the newest-100 read drops the early week,
+    which is exactly when the thing that needed a human was posted. ``total``
+    is how many messages the window holds, so a reader can check that it read
+    all of them."""
     thread = await _require_thread(request, thread_id)
     thread_id = thread.id
-    msgs, has_more = await db.list_messages(thread_id, limit=limit, before_id=before or before_id)
+    since_iso = _read_bound(since, end=False)
+    until_iso = _read_bound(until, end=True)
+    msgs, has_more = await db.list_messages(thread_id, limit=limit,
+                                            before_id=before or before_id,
+                                            since=since_iso, until=until_iso)
     out = [m.model_dump() for m in msgs]
+    total = await db.count_thread_messages(thread_id, since=since_iso, until=until_iso)
     return {
         "thread_id": thread_id,
         "messages": out,
         "has_more": has_more,
+        "total": total,
     }
 
 
@@ -12066,6 +12082,111 @@ def _machine_target_bot(raw_id: str | None):
     return bot, None
 
 
+# --------------------------------------------------------------------------- #
+# The weekly System thread (channel: "system")
+# --------------------------------------------------------------------------- #
+
+#: The character the System thread belongs to: the lead dispatcher ("main").
+#: The thread is the OWNER's — machine notices are the Owner's business, and
+#: no other profile sees them (4.0 ownership decides that, not this name).
+SYSTEM_BOT_ID = "main"
+
+#: The push policy of the system channel, and the titles it sends. A push
+#: leaves the box only when the notice says a human is needed ("warn" /
+#: "error") or when the sender wrote its own title. The old convention
+#: ("the sender sets notify") is prose the next sender can ignore; this is a
+#: rule the server keeps.
+_SYSTEM_PUSH_TITLES: dict[str, str] = {
+    "warn": "System: warning — action needed",
+    "warning": "System: warning — action needed",
+    "error": "System: error — action needed",
+    "critical": "System: error — action needed",
+    "fatal": "System: error — action needed",
+}
+
+
+def _notice_level(metadata: Any) -> str | None:
+    """The notice level a sender stamped (``metadata.notice.level``), or None.
+
+    Read from the RAW body: the stored notice clamps an unknown level to
+    "info", and a sender that says "warning" means a warning.
+    """
+    if not isinstance(metadata, dict):
+        return None
+    notice = metadata.get("notice")
+    if not isinstance(notice, dict):
+        return None
+    level = notice.get("level")
+    if not isinstance(level, str):
+        return None
+    level = level.strip().lower()
+    return level or None
+
+
+def _system_push_decision(payload: InjectIn) -> tuple[str | None, str]:
+    """``(title, reason)`` for a post on the system channel. A title means "push".
+
+    * a string ``notify`` is the sender's own title — it pushes;
+    * a notice level that says a human is needed pushes, with a title the
+      owner can act on ("System: error — action needed"), even if the sender
+      did not ask for a push;
+    * ``notify: true`` alone pushes NOTHING ("Bits posted" is not a thing
+      anyone can act on) and says so in the reply.
+    """
+    level = _notice_level(payload.metadata)
+    if isinstance(payload.notify, str) and payload.notify.strip():
+        return payload.notify.strip(), "sender_title"
+    if level in _SYSTEM_PUSH_TITLES:
+        return _SYSTEM_PUSH_TITLES[level], "notice_level"
+    if payload.notify:
+        return None, "no_actionable_level"
+    return None, "not_requested"
+
+
+def _system_bot():
+    """The character the System thread belongs to, or the refusal.
+
+    The same gate every machine route uses (``_machine_target_bot``): a
+    template resolves to the Owner's copy, another profile's personal
+    character is refused like an unknown id. An install with no such
+    character says so plainly instead of posting into a thread nobody sees.
+    """
+    try:
+        return _machine_target_bot(SYSTEM_BOT_ID)
+    except HTTPException as exc:
+        raise HTTPException(
+            exc.status_code,
+            f"This install has no '{SYSTEM_BOT_ID}' character — the system "
+            f"channel needs one.") from exc
+
+
+def _read_bound(value: str | None, *, end: bool) -> str | None:
+    """A read bound (``since`` / ``until``) as the UTC ISO string rows use.
+
+    A plain date is a LOCAL calendar day (the box's timezone — the week is a
+    local week); a full ISO timestamp is taken as it is. Both bounds are
+    INCLUSIVE, so ``since=Monday&until=Sunday`` is the whole week.
+    """
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    local: datetime
+    try:
+        if len(text) == 10:
+            day = datetime.strptime(text, "%Y-%m-%d")
+            local = day.replace(hour=23, minute=59, second=59, microsecond=999999) if end \
+                else day.replace(hour=0, minute=0, second=0, microsecond=0)
+        else:
+            local = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(422, f"not a date or timestamp: {value!r}") from None
+    if local.tzinfo is None:
+        local = local.astimezone()          # a naive stamp is local time
+    return local.astimezone(UTC).isoformat(timespec="microseconds")
+
+
 @app.post("/api/inject", responses=problem.MACHINE)
 async def inject_message(request: Request, payload: InjectIn):
     """Push a message into the chat from OpenClaw (proactive / scheduled).
@@ -12086,7 +12207,31 @@ async def inject_message(request: Request, payload: InjectIn):
             return dup
     thread: ThreadOut | None = None
     created = False
-    if payload.thread_id:
+    if payload.channel == "system":
+        # The weekly System thread. The channel IS the target: the server picks
+        # the week (one function computes the Monday), finds or creates that
+        # week's thread, and posts there. A body that also named a thread_id
+        # was refused by the model (422) — two targets are never resolved
+        # silently to one of them.
+        bot, refused = _system_bot()
+        if refused is not None:
+            return refused
+        if payload.bot_id:
+            # A bot_id alongside the channel is only allowed when it IS the
+            # system character; anything else names a second, different target.
+            other, other_refused = _machine_target_bot(payload.bot_id)
+            if other_refused is not None:
+                return other_refused
+            if other.id != bot.id:
+                raise HTTPException(
+                    422, "the system channel posts to the system thread of "
+                         f"'{bot.id}', not to '{other.id}'")
+        # An explicit date picks that date's week; without one the current
+        # (host-local) week.
+        thread, created = await db.find_or_create_system_thread(
+            bot.id, date=payload.date, owner=ownership.owner_id()
+        )
+    elif payload.thread_id:
         # Case-insensitive: the gateway lowercases whole session keys, so an
         # agent or cron echoing a lowercased id (`daily-scout-…`) back into
         # /api/inject would 404 against the mixed-case row (`daily-Scout-…`).
@@ -12137,14 +12282,28 @@ async def inject_message(request: Request, payload: InjectIn):
             return dup
         raise
     await _broadcast_thread_update(thread.id)
-    if payload.notify and msg.content:
+    if payload.channel == "system":
+        # The system channel decides the push itself (see _system_push_decision):
+        # a notice that needs a human pushes with a title that says so, a bare
+        # "notify: true" does not.
+        title, reason = _system_push_decision(payload)
+    elif payload.notify:
         # A machine post the family should hear about (a morning brief). The
         # title is the caller's string, or "<bot> posted" — never the content.
         title = (payload.notify if isinstance(payload.notify, str)
                  else f"{_bot_display_name(thread.bot_id)} posted")
+        reason = "requested"
+    else:
+        title, reason = None, "not_requested"
+    pushed = False
+    if title and msg.content:
         _notify_push("post", thread.id, title)
+        pushed = True
     return {"thread_id": thread.id, "created": created, "message": msg.model_dump(),
-            "duplicate": False}
+            "duplicate": False,
+            # Why the push did or did not happen: the sender that asked for one
+            # and got none can see the reason instead of guessing.
+            "push": {"sent": pushed, "reason": reason}}
 
 
 async def _hand_over_attachments(principal, thread: ThreadOut, content: str) -> str:
@@ -12240,6 +12399,41 @@ async def ensure_daily_thread(request: Request, payload: DailyThreadIn):
         _housekeeping_tasks.add(task)
         task.add_done_callback(_housekeeping_tasks.discard)
     return {"thread": thread.model_dump(), "created": created}
+
+
+@app.post("/api/system/thread", responses=problem.MACHINE)
+async def ensure_system_thread(request: Request, payload: SystemThreadIn | None = None):
+    """The id of the week's System thread (found or created).
+
+    Same auth as ``/api/inject`` (MANAGE_AGENTS; a machine holding the inject
+    scope) and the same character gate as every machine route: the System
+    thread belongs to the lead character, and a caller that may not use that
+    character is refused exactly as everywhere else.
+
+    ``date`` picks the calendar week that contains it (host-local time);
+    without it, the current week. The reply carries the week bounds, so a
+    reader can ask the messages route for exactly that week.
+    """
+    bot, refused = _system_bot()
+    if refused is not None:
+        return refused
+    _require_bot_use(request, bot.id)
+    date = payload.date if payload else None
+    thread, created = await db.find_or_create_system_thread(
+        bot.id, date=date, owner=ownership.owner_id()
+    )
+    if created:
+        await manager.broadcast({"type": "thread_created", "thread": thread.model_dump()})
+    week = database.week_start(date or local_date())
+    return {
+        "thread_id": thread.id,
+        "thread": thread.model_dump(),
+        "created": created,
+        "bot_id": bot.id,
+        "title": thread.title,
+        "week_start": week,
+        "week_end": database.week_end(week),
+    }
 
 
 # Threads whose pinned snapshot has no bytes on disk: {thread_id: snapshot_id}.

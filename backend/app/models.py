@@ -197,9 +197,24 @@ class InjectIn(BaseModel):
 
     Either target an explicit `thread_id`, or supply `bot_id` (+ optional
     `date`) to find-or-create that bot's daily thread.
+
+    ``channel: "system"`` is the third target: the WEEKLY System thread, found
+    or created server-side (``system-main-<monday>``). It is exclusive with
+    ``thread_id`` (a body that names two targets is refused, never silently
+    resolved to one of them).
+
+    Unknown fields are REFUSED (``extra="forbid"``). One typo in a field name
+    used to be dropped by pydantic, so a sender that meant ``channel`` posted
+    into the daily thread and got a 200 — the exact failure the field was
+    added to prevent. Every field the shipped senders use is declared below.
     """
+    model_config = ConfigDict(extra="forbid")
+
     bot_id: str | None = None
     thread_id: str | None = None
+    # The System channel: one weekly thread per calendar week, found or created
+    # by the server. A wrong value is a 422 (Literal), not a silent daily post.
+    channel: Literal["system"] | None = None
     role: Literal["assistant", "user", "system"] = "assistant"
     content: str = Field(default="", max_length=MESSAGE_MAX_CHARS)
     # Alias for `content`, accepted-not-documented: `text` is the #1 caller
@@ -238,6 +253,31 @@ class InjectIn(BaseModel):
             raise ValueError(
                 "content is required — the message text field is `content`")
         return self
+
+    @model_validator(mode="after")
+    def _one_target(self) -> InjectIn:
+        """A body names ONE target. ``channel`` and ``thread_id`` together are
+        refused (422) rather than resolved to one of them: a sender that still
+        sends the daily ``thread_id`` next to the new field must hear about
+        it, not land a system notice in a personal thread."""
+        if self.channel and self.thread_id:
+            raise ValueError(
+                "channel and thread_id are exclusive — the system channel "
+                "picks the thread itself")
+        return self
+
+
+class SystemThreadIn(BaseModel):
+    """The body of ``POST /api/system/thread``: which week's System thread.
+
+    ``date`` (optional) picks the week that contains that date; without it the
+    current week (host-local time).
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    date: str | None = Field(default=None, pattern=_DATE_RE)  # YYYY-MM-DD
+
+    _validate_date = field_validator("date")(_check_real_date)
 
 
 class DailyThreadIn(BaseModel):
