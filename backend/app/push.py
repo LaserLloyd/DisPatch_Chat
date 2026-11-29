@@ -365,6 +365,18 @@ def for_owner(subs: dict[str, dict], owner: str | None) -> dict[str, dict]:
     return out
 
 
+def _may_notify(owner: object) -> bool:
+    """Does the owning profile still hold ``use_notifications``? Subscribing needs it (the
+    route), and so does every ping: a device that subscribed before an Admin switched the
+    permission off gets nothing from then on. ``None`` (no Owner yet: an open install) has
+    no gate; a profile id that is no profile gets nothing."""
+    if not isinstance(owner, str):
+        return True
+    from . import accounts, policy
+    profile = accounts.get_profile(owner)
+    return profile is not None and "use_notifications" in policy.effective_permissions(profile)
+
+
 async def notify(kind: str, thread_id: str, title: str, *, owner: object = _NO_OWNER) -> int:
     """Ping the live devices of the thread's owner. Returns how many pushes were accepted.
 
@@ -378,6 +390,8 @@ async def notify(kind: str, thread_id: str, title: str, *, owner: object = _NO_O
     if kind not in KINDS or not thread_id or owner is _NO_OWNER:
         return 0
     try:
+        if not _may_notify(owner):
+            return 0
         subs = for_owner(_load_subs(), owner if isinstance(owner, str) else None)
         if not subs:
             return 0

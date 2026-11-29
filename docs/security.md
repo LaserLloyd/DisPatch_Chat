@@ -107,6 +107,13 @@ any item for one profile, and can switch on the ones marked "switchable".
 | Coding terminal, Local Viewer (host) | the Owner only | never | never |
 | Profiles and permissions, household bots, connections and keys, plugins, voice setup, backups, security, audit log | yes | never | never |
 
+Each switch is checked by the server, never only by the screen. Live lookups and
+notifications follow the profile that owns the chat on every turn: with Live lookups
+off, that profile's bots are offered no lookup tools, a lookup the model asks for anyway
+is refused, and the online Wikipedia lookup is skipped; with Notifications off, a device
+that subscribed earlier gets no more pings. The shared default profile is no exception:
+both are on for it by default and an Admin can switch either off.
+
 **Agent bots can run commands on this machine, including reading anyone's
 chats.** When an Admin switches them on for a profile, the screen says so
 plainly. A gateway (agent) bot runs with its own OpenClaw configuration, tools
