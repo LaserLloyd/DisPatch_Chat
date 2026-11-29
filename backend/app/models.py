@@ -203,12 +203,12 @@ class InjectIn(BaseModel):
     ``thread_id`` (a body that names two targets is refused, never silently
     resolved to one of them).
 
-    Unknown fields are REFUSED (``extra="forbid"``). One typo in a field name
-    used to be dropped by pydantic, so a sender that meant ``channel`` posted
-    into the daily thread and got a 200 — the exact failure the field was
-    added to prevent. Every field the shipped senders use is declared below.
+    Unknown fields are ACCEPTED but never silent: the route logs them and the
+    reply lists them under ``ignored_fields``. A refusal (422) would make a
+    sender this inventory missed lose its posts outright; a typo such as
+    ``chanel`` lands in the daily thread, where the routing check finds it.
     """
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
     bot_id: str | None = None
     thread_id: str | None = None

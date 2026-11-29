@@ -12092,13 +12092,12 @@ def _machine_target_bot(raw_id: str | None):
 SYSTEM_BOT_ID = "main"
 
 #: The push policy of the system channel, and the titles it sends. A push
-#: leaves the box only when the notice says a human is needed ("warn" /
-#: "error") or when the sender wrote its own title. The old convention
+#: leaves the box only when the notice says a human is needed ("error" /
+#: "critical" / "fatal") or when the sender wrote its own title. "warn" is the
+#: senders' long-standing "show a dot" level, so it never pages. The old convention
 #: ("the sender sets notify") is prose the next sender can ignore; this is a
 #: rule the server keeps.
 _SYSTEM_PUSH_TITLES: dict[str, str] = {
-    "warn": "System: warning — action needed",
-    "warning": "System: warning — action needed",
     "error": "System: error — action needed",
     "critical": "System: error — action needed",
     "fatal": "System: error — action needed",
@@ -12175,7 +12174,7 @@ def _read_bound(value: str | None, *, end: bool) -> str | None:
     local: datetime
     try:
         if len(text) == 10:
-            day = datetime.strptime(text, "%Y-%m-%d")
+            day = datetime.fromisoformat(text)
             local = day.replace(hour=23, minute=59, second=59, microsecond=999999) if end \
                 else day.replace(hour=0, minute=0, second=0, microsecond=0)
         else:
@@ -12200,6 +12199,9 @@ async def inject_message(request: Request, payload: InjectIn):
     `:react:` markers) via the machine-to-machine bypass.
     """
     pr = policy.of(request).principal
+    ignored = sorted((payload.model_extra or {}).keys())[:20]
+    if ignored:
+        log.warning("inject: unknown field(s) ignored: %s", ", ".join(k[:40] for k in ignored))
     source_id = f"inject:{payload.delivery_key}" if payload.delivery_key else None
     if source_id:
         dup = await _inject_duplicate(pr, source_id, payload.thread_id)
@@ -12227,7 +12229,8 @@ async def inject_message(request: Request, payload: InjectIn):
                     422, "the system channel posts to the system thread of "
                          f"'{bot.id}', not to '{other.id}'")
         # An explicit date picks that date's week; without one the current
-        # (host-local) week.
+        # (host-local) week. The channel owns the thread's title: a sender's
+        # `title` labels its message, never renames the week.
         thread, created = await db.find_or_create_system_thread(
             bot.id, date=payload.date, owner=ownership.owner_id()
         )
@@ -12303,7 +12306,8 @@ async def inject_message(request: Request, payload: InjectIn):
             "duplicate": False,
             # Why the push did or did not happen: the sender that asked for one
             # and got none can see the reason instead of guessing.
-            "push": {"sent": pushed, "reason": reason}}
+            "push": {"sent": pushed, "reason": reason},
+            "ignored_fields": ignored}
 
 
 async def _hand_over_attachments(principal, thread: ThreadOut, content: str) -> str:

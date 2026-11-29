@@ -42,7 +42,7 @@ NEXT_MONDAY = "2026-11-30"
 
 def _this_monday() -> str:
     """The Monday of the current (host-local) week — computed here, not imported."""
-    today = date.today()
+    today = datetime.now().date()
     return (today - timedelta(days=today.weekday())).isoformat()
 
 
@@ -192,13 +192,12 @@ def test_an_unknown_channel_is_refused(house):
         assert r.status_code == 422, (value, r.text)
 
 
-def test_a_misspelled_field_is_refused_not_dropped(house):
-    """``chanel`` used to be dropped by pydantic: a 200 into the DAILY thread."""
-    r = house["machine"].post("/api/inject", json={"chanel": "system", "content": "x"})
-    assert r.status_code == 422, r.text
-    # ... and nothing landed in the daily thread either.
-    daily = house["owner"].get("/api/threads", params={"bot_id": "main"}).json()
-    assert not any(t["id"].startswith("daily-") for t in daily.get("threads", []))
+def test_a_misspelled_field_is_reported_not_silently_dropped(house):
+    """``chanel`` is not refused (a missed sender must keep working) but the reply names it."""
+    r = house["machine"].post("/api/inject", json={"bot_id": "main", "chanel": "system", "content": "x"})
+    assert r.status_code == 200, r.text
+    assert r.json()["ignored_fields"] == ["chanel"]
+    assert not r.json()["thread_id"].startswith("system-")
 
 
 def test_the_fields_the_shipped_senders_use_still_work(house):
@@ -363,3 +362,13 @@ def test_the_system_thread_does_not_take_the_daily_face(house, monkeypatch):
     monkeypatch.setattr(main.db, "create_thread", spy)
     house["machine"].post("/api/inject", json={"channel": "system", "content": "x"})
     assert seen == [False]
+
+
+def test_a_warn_notice_is_a_quiet_dot_not_a_page(house, sent):
+    """``warn`` is the senders' long-standing "show a dot" level: it must never buzz the phone."""
+    r = house["machine"].post("/api/inject", json={
+        "channel": "system", "content": "slow run", "metadata": {"notice": {"level": "warn"}}})
+    assert r.status_code == 200, r.text
+    assert r.json()["push"]["sent"] is False
+    house["owner"].portal.call(asyncio.sleep, 0.2)
+    assert sent == []

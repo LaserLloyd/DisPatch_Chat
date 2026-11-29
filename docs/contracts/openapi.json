@@ -2252,8 +2252,8 @@
         "type": "object"
       },
       "InjectIn": {
-        "additionalProperties": false,
-        "description": "Inbound message pushed BY OpenClaw (proactive / daily threads).\n\nEither target an explicit `thread_id`, or supply `bot_id` (+ optional\n`date`) to find-or-create that bot's daily thread.\n\n``channel: \"system\"`` is the third target: the WEEKLY System thread, found\nor created server-side (``system-main-<monday>``). It is exclusive with\n``thread_id`` (a body that names two targets is refused, never silently\nresolved to one of them).\n\nUnknown fields are REFUSED (``extra=\"forbid\"``). One typo in a field name\nused to be dropped by pydantic, so a sender that meant ``channel`` posted\ninto the daily thread and got a 200 — the exact failure the field was\nadded to prevent. Every field the shipped senders use is declared below.",
+        "additionalProperties": true,
+        "description": "Inbound message pushed BY OpenClaw (proactive / daily threads).\n\nEither target an explicit `thread_id`, or supply `bot_id` (+ optional\n`date`) to find-or-create that bot's daily thread.\n\n``channel: \"system\"`` is the third target: the WEEKLY System thread, found\nor created server-side (``system-main-<monday>``). It is exclusive with\n``thread_id`` (a body that names two targets is refused, never silently\nresolved to one of them).\n\nUnknown fields are ACCEPTED but never silent: the route logs them and the\nreply lists them under ``ignored_fields``. A refusal (422) would make a\nsender this inventory missed lose its posts outright; a typo such as\n``chanel`` lands in the daily thread, where the routing check finds it.",
         "properties": {
           "bot_id": {
             "anyOf": [
