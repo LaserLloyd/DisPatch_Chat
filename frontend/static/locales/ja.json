@@ -79,6 +79,7 @@
     "empty_cta": "最初のチャットを始める →",
     "preview_empty": "メッセージはまだありません",
     "preview_thinking": "考え中…",
+    "system_preview": "システム通知",
     "section": {
       "today": "今日",
       "older": "過去"

@@ -82,8 +82,9 @@ import { maybeStartWizard } from './wizard.js?v=9';
 // to render headers (suppressed on mobile, suppressed while search is open)
 // and WHERE the buckets go in the threads list.
 import {
-  bucketThreads, filterSignature, shouldShowThreadSections, threadSectionHeadEl,
-} from './thread-sections.js?v=2';
+  bucketThreads, compareThreads, filterSignature, isSystemThread, shouldShowThreadSections,
+  threadSectionHeadEl,
+} from './thread-sections.js?v=3';
 import { isMenuBot, toggleMenuBot, pruneMenuBots, menuBotIds, setMenuScope } from './menubots.js?v=4';
 import {
   loadTools, renderToolRail, openTool, closeTool, wireTools, isToolId, railToolDot,
@@ -255,6 +256,11 @@ function oldestUnreadByBot() {
     // A stale unread (>24h) no longer lights its bot dot — but a fresher unread
     // on the SAME bot still does, so skip stale entries rather than the whole bot.
     if (!isFreshUnread(since)) continue;
+    // The weekly System thread posts most days, so its unread would keep this
+    // bot's dot lit for ever — and that dot is the one signal that says "this
+    // bot needs you". The System thread keeps its OWN dot in the chat list;
+    // it does not light the character's.
+    if (isSystemThread(tid)) continue;
     const b = state.threadBot[tid];
     if (!b) continue;
     if (!map[b] || since < map[b]) map[b] = since;
@@ -1247,7 +1253,7 @@ async function loadMoreThreads() {
   let rows = null;
   try { rows = await pending; } catch (e) { toast(cleanErr(e), true); }
   if (state.selectedBotId !== botId) return;
-  if (rows) { absorbThreadRows(rows); state.threads = rows; }
+  if (rows) { absorbThreadRows(rows); state.threads = rows; sortThreads(); }
   renderThreads();
 }
 
@@ -1272,7 +1278,7 @@ async function showThreadsView(view) {
   try {
     const rows = await threadPager.loadFirst([]);
     if (state.selectedBotId !== botId || state.threadsView !== view) return;
-    if (rows) { absorbThreadRows(rows); state.threads = rows; }
+    if (rows) { absorbThreadRows(rows); state.threads = rows; sortThreads(); }
   } catch (e) { toast(cleanErr(e), true); }
   if (state.selectedBotId !== botId || state.threadsView !== view) return;
   renderThreads();
@@ -1332,7 +1338,12 @@ function threadRowEl(th, bot) {
     // syntax instead of the message ("```python", "**Done**", "![](/media/…)").
     // toPlainPreview() reduces markdown to its words; it already collapses
     // whitespace, so only the length cap is left to apply here.
+    //
+    // The System thread's preview is a fixed line, never its last message: the
+    // last message is a watch line ("watch: 3 models ok"), and a subtitle that
+    // says that is exactly the machine noise the thread was made to hide.
     const preview = thinking ? t('threads.preview_thinking')
+      : isSystemThread(th.id) ? t('threads.system_preview')
       : (th.last_message ? (toPlainPreview(th.last_message).slice(0, 80) || t('threads.preview_empty'))
                          : t('threads.preview_empty'));
     const titleEl = el('div', { class: 'thread-title' });
@@ -1438,10 +1449,13 @@ function touchThreadRow(threadId) {
 // Pinned-first, then most-recent — the SAME order the server uses
 // (ORDER BY is_pinned DESC, updated_at DESC). Every client-side re-sort must
 // go through here, or pinned threads sink on the next thread_update.
+//
+// The weekly System thread sorts LAST (compareThreads, thread-sections.js):
+// it is updated most often of all, so "most recent first" would put a machine
+// line at the top of the rail for the whole week — the very noise the System
+// thread was made to move out of the way.
 function sortThreads() {
-  state.threads.sort((a, b) =>
-    (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) ||
-    (b.updated_at || '').localeCompare(a.updated_at || ''));
+  state.threads.sort(compareThreads);
 }
 
 function upsertThread(t) {
@@ -4073,6 +4087,7 @@ async function selectBot(id) {
     if (state.selectedBotId !== id || rows === null) return;   // user switched while loading
     state.threads = rows;
     absorbThreadRows(rows);
+    sortThreads();
   } catch (e) {
     if (state.selectedBotId !== id) return;   // stale failure — don't clobber
     state.threads = []; toast(e.message, true);
@@ -4272,6 +4287,7 @@ async function resync() {
     if (state.selectedBotId !== botId || rows === null) return;   // selection changed mid-resync
     state.threads = rows;
     absorbThreadRows(rows);
+    sortThreads();
   } catch { return; /* will retry on next reconnect */ }
   if (state.selectedBotId !== botId) return;
   renderThreads();

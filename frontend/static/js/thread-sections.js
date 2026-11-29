@@ -31,6 +31,39 @@
 // this file touches `document`, so the bucketing tests can run under plain
 // node without jsdom.
 
+// ===================== The weekly System thread =====================
+
+// The machine's one thread of the week. Its id is the SERVER's contract:
+// `system-<character>-<monday>`, one per calendar week (the server picks the
+// week; the client only needs to know which thread that is).
+//
+// The System thread has its own rules in the rail, and they all say the same
+// thing: the machine's line must not take the place where the eye goes.
+//   - it sorts LAST (it is the most frequently updated thread there is);
+//   - its row shows a fixed line, not the last watch line;
+//   - its unread does not light the character's dot (that dot is the one
+//     signal that says "this character needs you").
+const SYSTEM_THREAD_RE = /^system-.+-\d{4}-\d{2}-\d{2}$/;
+
+/** True for the weekly System thread (`system-<character>-<monday>`). */
+export function isSystemThread(threadId) {
+  return !!threadId && SYSTEM_THREAD_RE.test(threadId);
+}
+
+/** The order of the chat list: pinned first, then most recent — and the
+ *  weekly System thread LAST.
+ *
+ *  The server sends the same order (ORDER BY is_pinned DESC, updated_at DESC),
+ *  so this comparator is what keeps a freshly loaded list and a re-sorted one
+ *  identical. The System thread is the exception on purpose: "most recently
+ *  updated" would put a watch line at the top of the rail for the whole week.
+ */
+export function compareThreads(a, b) {
+  return (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0)
+    || (isSystemThread(a.id) ? 1 : 0) - (isSystemThread(b.id) ? 1 : 0)
+    || (b.updated_at || '').localeCompare(a.updated_at || '');
+}
+
 // ===================== Date helpers =====================
 
 /** Local midnight for `now`, in epoch ms. `tzOffsetMin` is "minutes east of UTC"

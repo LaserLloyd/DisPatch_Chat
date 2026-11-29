@@ -80,6 +80,7 @@
     "empty_cta": "Start your first chat →",
     "preview_empty": "No messages yet",
     "preview_thinking": "thinking…",
+    "system_preview": "System notices",
     "section": {
       "today": "Today",
       "older": "Older"
