@@ -587,8 +587,9 @@ no `module:attr` target is shown. Both need `manage_plugins`
 itself (see "Live tools" in [advisor.md](advisor.md)) without touching
 DisPatch. They join the eight built-in lookups in one registry: a bot with
 `advisor.tools: true` is offered the built-ins **and** every extension tool, and a
-`tools:` list may name them. The lookups are open to every profile
-(`use_lookups`); an extension tool is offered to a bot's model like the built-ins.
+`tools:` list may name them. An extension tool is offered to a bot's model like the
+built-ins and follows the same `use_lookups` permission of the chat's owner: a profile
+with lookups switched off is offered none of them.
 
 A complete minimal extension (a `dice` roller):
 

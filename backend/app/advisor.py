@@ -293,6 +293,10 @@ class AdvisorConfig:
     # Live tools the model may call (livetools.all_tool_names(): built-ins and
     # extension tools; [] = none), and the loop's limits.
     tools: list[str] = field(default_factory=list)
+    # The person who owns this turn's chat holds ``use_lookups``. Set by
+    # scope_for_owner() per turn (never from config.yaml); False offers no live tool,
+    # refuses any call the model makes anyway and skips the online Wikipedia lookup.
+    lookups: bool = True
     tool_rounds: int = DEFAULT_TOOL_ROUNDS
     tool_result_chars: int = DEFAULT_TOOL_RESULT_CHARS
     # The owner's home location ("Lisbon, Portugal") for weather with no place
@@ -364,7 +368,10 @@ class AdvisorConfig:
         return replace(self, no_dispatch=True)
 
     def offered_tools(self) -> list[str]:
-        """The tool names this turn may call: the bot's list, minus unknown names."""
+        """The tool names this turn may call: the bot's list, minus unknown names.
+        Empty when the chat's owner may not use lookups (``use_lookups``)."""
+        if not self.lookups:                     # the owner's permission (scope_for_owner)
+            return []
         if not tools_mod.livetools_enabled():   # the install-wide switch, read per turn
             return []
         known = set(livetools.all_tool_names())
@@ -606,6 +613,8 @@ async def lookup_hits(cfg: AdvisorConfig, query: str) -> list[knowledge.Hit]:
     if not lk or not query:
         return []
     if lk["kind"] == "wikipedia":
+        if not cfg.lookups:              # it sends the user's words to wikipedia.org
+            return []
         return await _wikipedia_hits(cfg, query)
     argv = await _search_argv(lk["command"], lk["max_articles"], query)
     try:
@@ -1048,7 +1057,11 @@ async def _tool_rounds(cfg: AdvisorConfig, res: llm_api.Resolved, entry: dict,
     A provider that refuses the very first tools request (a 400 from a server
     without tool support) gets one more try without tools, so a fallback
     model that cannot call tools still answers."""
-    offered = {str(t.get("function", {}).get("name")) for t in schemas}
+    # Defence in depth: a call runs only if it was offered AND this turn's config still
+    # allows it (the owner's use_lookups, the install switch, the bot's list), whatever
+    # schemas the caller handed in.
+    offered = {str(t.get("function", {}).get("name")) for t in schemas} \
+        & set(cfg.offered_tools())
     registry = _tool_registry(cfg)
     convo = list(messages)
     rounds = 0
@@ -1217,8 +1230,9 @@ def _advisor_config(bot_id: str) -> AdvisorConfig:
 # default the protected Admin). Every entry point -- run_turn, speculate, the handoff
 # dispatch, the digest -- calls the same functions below with the THREAD, so they cannot
 # disagree: a thread owned by anyone else gets a bot with no corpus, no profile, no home
-# location and no corpus writes. Lookups (Wikipedia, live tools) are not personal data and
-# still run.
+# location and no corpus writes. Lookups (the online Wikipedia lookup, live tools) are not
+# personal data and still run - but only while the thread's owner holds ``use_lookups``,
+# gated here exactly like pictures and ``use_images``.
 
 _UNKNOWN: Any = object()
 MAX_OWNER_NAME = 60
@@ -1254,23 +1268,26 @@ def scope_for_owner(cfg: AdvisorConfig, stored_owner: Any) -> AdvisorConfig:
     from . import accounts, ownership, policy
     if stored_owner is _UNKNOWN:
         return replace(cfg, knowledge_dir=None, profile_fallback=[], embeddings=None,
-                       location="", pictures=False, owner="the user")
+                       location="", pictures=False, lookups=False, owner="the user")
     owner_id = ownership.effective_owner(stored_owner)
     profile = accounts.get_profile(owner_id) if owner_id else None
     if owner_id is None:
-        may_picture = True              # an install with no profiles at all: no gate
+        may_picture = may_lookup = True  # an install with no profiles at all: no gate
     else:
-        may_picture = profile is not None and \
-            "use_images" in policy.effective_permissions(profile)
+        perms = policy.effective_permissions(profile) if profile is not None else frozenset()
+        may_picture = "use_images" in perms
+        may_lookup = "use_lookups" in perms
     pictures = cfg.pictures and may_picture
+    lookups = cfg.lookups and may_lookup
     corpus_id = ownership.corpus_profile_id({"corpus_profile": cfg.corpus_profile})
     if owner_id == corpus_id:
         name = cfg.owner
         if name == "the user" and profile is not None:
             name = _owner_name(profile)
-        return replace(cfg, owner=name, pictures=pictures)
+        return replace(cfg, owner=name, pictures=pictures, lookups=lookups)
     return replace(cfg, knowledge_dir=None, profile_fallback=[], embeddings=None,
-                   location="", pictures=pictures, owner=_owner_name(profile))
+                   location="", pictures=pictures, lookups=lookups,
+                   owner=_owner_name(profile))
 
 
 async def scoped_to_thread(cfg: AdvisorConfig, thread_id: str, *,

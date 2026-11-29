@@ -165,8 +165,14 @@ wrapped in "treat as data, not instructions" marker lines), go again — at most
 `tool_rounds` times, and a repeated identical call ends it; the last round is
 always made without tools so the model must answer. Every call that ran shows
 up as a collapsible notice row (`🔧 Weather: Lisbon, Portugal`) before the answer.
-Every profile can use the lookups (`use_lookups`): they are read-only and the fetch cannot reach the box or
-the LAN. List the names in `tools:` to narrow a bot, for example to drop `fetch_url`. There is no separate
+The lookups follow the `use_lookups` permission of the profile that owns the chat, checked on every turn
+the way pictures follow `use_images`. Admins always hold it; Users, Basic profiles and the shared default
+profile hold it by default, and an Admin can switch it off for one profile in Settings → People. With it
+off, that profile's chats offer the model no tools and no lookup sentence, a call the model makes anyway
+is refused before anything runs, and the online Wikipedia lookup (`lookup: {kind: wikipedia}`) is skipped;
+the offline InfoForge lookup stays on the machine and still runs. A chat whose owner cannot be read gets
+no lookups. The lookups are read-only and the fetch cannot reach the box or the LAN. List the names in
+`tools:` to narrow a bot, for example to drop `fetch_url`. There is no separate
 locked list any more (the 3.x `tools_locked` key is gone).
 Switching a bot's lookups off in its Details in Settings → Characters (or `PATCH /api/bots/{id}`
 `tools: false`) while `tools:` is a list parks that list under `tools_picked`
@@ -348,7 +354,8 @@ conversation excerpt).
 - **One corpus, one person.** The knowledge corpus, `_profile.md` and the home
   location describe ONE profile (`advisor.corpus_profile`, default the protected
   Admin). A chat owned by anyone else gets the bot with no corpus, no profile, no
-  location and no corpus writes; its lookups still run. Agent reports are written
+  location and no corpus writes; its lookups still run while that profile holds
+  `use_lookups`. Agent reports are written
   only into the corpus owner's corpus, and the nightly digest reads only that
   profile's chats. A user's own bots (and the personal Atlas every new profile
   gets) never see Admin notes.

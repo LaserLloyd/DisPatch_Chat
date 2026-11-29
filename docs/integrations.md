@@ -222,7 +222,8 @@ advisor:
 
 `kind: wikipedia` runs a Wikipedia full-text search and reads each hit's lead
 summary. It needs no install, but it sends the user's words to wikipedia.org,
-from every profile; the offline kind keeps them on your machine. Any
+from every profile that holds `use_lookups` (it is skipped for a profile with lookups
+switched off); the offline kind keeps them on your machine. Any
 direct-API bot with lookups can also call the `wikipedia` tool itself.
 
 <a id="mailforge"></a>
@@ -241,7 +242,9 @@ API substitute: mail needs MailForge.
 
 Web and news search, page fetch, weather, Wikipedia, exchange rates, current time
 and a calculator, keyless, for direct-API bots on any OpenAI-compatible provider.
-Per bot in Settings → Characters; install-wide in Settings → Plugins & Apps.
+Per bot in Settings → Characters; per profile in Settings → People (Live lookups,
+the `use_lookups` permission); install-wide in Settings → Plugins & Apps. All three must
+allow a lookup for it to run.
 
 <a id="crucibleforge"></a>
 
