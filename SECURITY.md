@@ -121,7 +121,8 @@ any media-extension file readable by the service account under those bases into
 the chat. The inbound API key is therefore a scoped file-read capability, not
 merely a "post a message" capability. A `[[media:/path]]` that a person types
 into a chat is copied in only for the Owner (4.3); for anyone else the
-directive is dropped from the message. Keep the token secret, keep sensitive
+directive is dropped from the message. The same rule applies to a message posted over REST and to a direct-API bot's reply: only a machine caller or the Owner can
+reference a host path, and a model's reply never can. Keep the token secret, keep sensitive
 files out of the allowed media bases, and run DisPatch as a dedicated
 unprivileged user.
 
