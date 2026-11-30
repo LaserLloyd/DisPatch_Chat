@@ -91,7 +91,7 @@ entries:
 
   - id: lookups
     name: Built-in lookups
-    summary: Web and news search, page fetch, weather, Wikipedia, exchange rates, time and a calculator for direct-API bots. No key needed.
+    summary: Web and news search, page fetch, weather, Wikipedia, exchange rates, time and a calculator for direct-API bots. No key needed; web search can use DeepSeek with your own key (Settings → AI & Connections → DeepSeek).
     connects: "Built in. Switch per bot in Settings → Bots."
     probe: livetools
     toggle: livetools

@@ -1,5 +1,9 @@
 """``web_search`` tool: DuckDuckGo text search via ``ddgs`` (blocking, run in a thread).
 
+DisPatch 4.3: when the host sets :data:`provider` (``app.deepseek_tools.search_target``) and it
+answers ``(origin, key)``, the search goes to DeepSeek's search API instead; a DeepSeek failure
+falls back to DuckDuckGo and the result says why. Unset (the ChatForge port), nothing changes.
+
 Spacing between real searches and a small TTL cache keep us under ddgs rate limits.
 ``_ddgs_factory``, ``_clock`` and ``_sleep`` are module-level so tests can replace them.
 """
@@ -9,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from typing import Any
 
 from .registry import ToolResult
@@ -21,6 +26,9 @@ CACHE_SIZE = 32
 
 _clock = time.monotonic
 _sleep = asyncio.sleep
+
+#: ``() -> (origin, key) | None``: set by the host to route searches to DeepSeek.
+provider: Callable[[], tuple[str, str] | None] | None = None
 
 
 def _ddgs_factory(timeout: int = DDGS_TIMEOUT_S) -> Any:
@@ -106,10 +114,34 @@ class WebSearch:
         verb = "News" if news else "Searched"
         key: tuple[str, ...] = (query.casefold(), str(n)) + (("news",) if news else ())
 
+        target = None
+        if provider is not None:
+            try:
+                target = provider()
+            except Exception:  # a broken hook must not break search
+                target = None
+        if target:
+            key = key + ("deepseek",)
         cached = self._cache_get(key)
         if cached is not None:
             text, count = cached
             return ToolResult(True, text, f"{verb}: {query} ({count} results, cached)")
+
+        note = ""
+        if target:
+            from .. import deepseek_tools  # the host module; only reached when it set the hook
+
+            try:
+                found = await deepseek_tools.search(query, n, base=target[0], key=target[1],
+                                                    kind=kind)
+            except deepseek_tools.DeepSeekError as exc:
+                note = f"(DeepSeek search failed: {exc} These results are from DuckDuckGo.)\n"
+            else:
+                if not found:
+                    return ToolResult(True, "No results found.", f"{verb} (DeepSeek): {query} (0 results)")
+                text = _format(found)
+                self._cache_put(key, text, len(found))
+                return ToolResult(True, text, f"{verb} (DeepSeek): {query} ({len(found)} results)")
 
         await self._wait_turn()
         try:
@@ -117,15 +149,17 @@ class WebSearch:
                 asyncio.to_thread(self._blocking_search, query, n, kind), DDGS_TIMEOUT_S + 5
             )
         except TimeoutError as exc:
-            return ToolResult(False, _friendly_error(exc), "search timed out")
+            return ToolResult(False, note + _friendly_error(exc), "search timed out")
         except Exception as exc:
             if "no results" in str(exc).lower():
-                return ToolResult(True, "No results found.", f"{verb}: {query} (0 results)")
+                return ToolResult(True, note + "No results found.", f"{verb}: {query} (0 results)")
             message = _friendly_error(exc)
-            return ToolResult(False, message, "search failed")
+            return ToolResult(False, note + message, "search failed")
         if not results:
-            return ToolResult(True, "No results found.", f"{verb}: {query} (0 results)")
+            return ToolResult(True, note + "No results found.", f"{verb}: {query} (0 results)")
         text = _format(results)
+        if note:  # a DeepSeek fallback is not cached: the next call tries DeepSeek again
+            return ToolResult(True, note + text, f"{verb}: {query} ({len(results)} results, DeepSeek failed)")
         self._cache_put(key, text, len(results))
         return ToolResult(True, text, f"{verb}: {query} ({len(results)} results)")
 

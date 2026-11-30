@@ -44,6 +44,33 @@ Voice: MiniMax offers a text-to-speech API, but the voice add-on uses its own
 speech models and does not call it. Using a provider's speech API for voice chat
 is a possible add-on feature, not part of DisPatch today.
 
+## DeepSeek: chat, web search, or both
+
+**Settings → AI & Connections → DeepSeek: chat and web search.** Paste one DeepSeek API key
+and tick what it is for:
+
+- **Chat**: Atlas answers with `deepseek-v4-flash` (any other character can pick the same
+  connection in Characters).
+- **Web search**: the built-in `web_search` and `news_search` lookups ask DeepSeek's search API
+  instead of DuckDuckGo, for every bot that has them, whatever model the bot chats with.
+- **A mix**: either one alone. Search through DeepSeek while chat runs on MiniMax, OpenAI or a
+  local model, or chat on DeepSeek while search stays on DuckDuckGo.
+
+The key is stored on the household `deepseek` connection (the secret store, never
+`config.yaml`); the page only ever shows "key set" and its last four characters. **Test key**
+uses DeepSeek's free balance call (`GET /user/balance`), so it tells a rejected key from an
+account with nothing to spend and costs nothing. Saving checks a pasted key the same way and
+refuses one DeepSeek rejects. Unticking chat never moves a bot off DeepSeek on its own: choose
+another connection for it in Characters.
+
+Search calls `POST https://api.deepseek.com/v1/tools/search` (`query` cut to DeepSeek's 128
+characters, `need_content: false`) and is billed per search by DeepSeek. News search adds
+`after:<a week ago>`. When DeepSeek fails (no balance, rejected key, outage) the lookup falls
+back to DuckDuckGo and the result says why, so a bot keeps answering. The switch is the
+`tools.web_search_provider` setting (`duckduckgo` or `deepseek`). Routes, all
+`manage_connections` and a signed-in person: `GET /api/deepseek`, `POST /api/deepseek/test`
+`{api_key?}`, `PUT /api/deepseek` `{api_key?, chat, search}`.
+
 <a id="ai-provider"></a>
 
 ## AI provider
@@ -242,6 +269,8 @@ API substitute: mail needs MailForge.
 
 Web and news search, page fetch, weather, Wikipedia, exchange rates, current time
 and a calculator, keyless, for direct-API bots on any OpenAI-compatible provider.
+Web and news search use DuckDuckGo, or DeepSeek's search API once a DeepSeek key is set
+up for search (see above).
 Per bot in Settings → Characters; per profile in Settings → People (Live lookups,
 the `use_lookups` permission); install-wide in Settings → Plugins & Apps. All three must
 allow a lookup for it to run.

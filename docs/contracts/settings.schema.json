@@ -2279,6 +2279,39 @@
       "unit": ""
     },
     {
+      "choice_labels": {
+        "deepseek": "DeepSeek (your API key)",
+        "duckduckgo": "DuckDuckGo (no key)"
+      },
+      "choices": [
+        "duckduckgo",
+        "deepseek"
+      ],
+      "choices_from": "",
+      "default": "duckduckgo",
+      "description": "Where the web and news search lookups get their results. DeepSeek needs a DeepSeek API key (Settings -> AI & Connections -> DeepSeek) and is billed per search by DeepSeek; DuckDuckGo needs no key. If DeepSeek fails, the search falls back to DuckDuckGo and says so.",
+      "env": null,
+      "env_names": [],
+      "group": "tools",
+      "key": "tools.web_search_provider",
+      "label": "Web search engine",
+      "legacy_prefix_alias": true,
+      "level": "basic",
+      "max": null,
+      "min": null,
+      "owner": "core",
+      "owner_only": false,
+      "placeholder": "",
+      "presets": [],
+      "restart_required": false,
+      "secret": false,
+      "section": "Lookups",
+      "since": 1,
+      "type": "choice",
+      "ui_section": "plugins",
+      "unit": ""
+    },
+    {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",

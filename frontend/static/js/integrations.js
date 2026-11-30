@@ -144,6 +144,84 @@ export async function mountQuickSetup(host, deps = {}) {
   ]));
 }
 
+// ===================== DeepSeek: chat, web search, or both =====================
+
+/** The status line under the DeepSeek title: key set (last four), what it is used for. */
+export function deepseekStatusText(s) {
+  if (!s || !s.has_key) return t('integrations.ds_status_none');
+  const key = s.key_source === 'env' ? t('integrations.ds_key_env')
+    : s.key_hint ? t('integrations.ds_key_hint', { last4: s.key_hint }) : t('integrations.ds_key_set');
+  const uses = [];
+  if (s.chat) uses.push(t('integrations.ds_uses_chat', { bot: s.chat_bot || 'Atlas', model: s.chat_model }));
+  if (s.search) uses.push(t('integrations.ds_uses_search'));
+  return `${key} ${uses.length ? t('integrations.ds_uses', { what: uses.join(', ') }) : t('integrations.ds_uses_nothing')}`;
+}
+
+export async function mountDeepSeekSection(host, deps = {}) {
+  if (!host) return;
+  let state;
+  try { state = await json('/api/deepseek'); } catch { host.replaceChildren(); return; }
+  const status = el('p', { class: 'sec-note', id: 'ds-status', role: 'status' });
+  const key = el('input', {
+    type: 'password', id: 'ds-key', autocomplete: 'off', spellcheck: 'false',
+    placeholder: t('integrations.ds_key_placeholder'),
+  });
+  const box = (id, label) => {
+    const input = el('input', { type: 'checkbox', id });
+    return [input, el('label', { class: 'ds-toggle', for: id }, [input, el('span', { text: ` ${label}` })])];
+  };
+  const [chat, chatRow] = box('ds-chat', t('integrations.ds_chat', { model: state.chat_model || 'deepseek-v4-flash' }));
+  const [search, searchRow] = box('ds-search', t('integrations.ds_search'));
+  const docs = el('a', { class: 'llm-docs', target: '_blank', rel: 'noopener noreferrer',
+    href: state.docs || 'https://platform.deepseek.com/api_keys', text: t('llm.docs_link') });
+  const test = el('button', { type: 'button', class: 'btn-secondary', id: 'ds-test', text: t('integrations.ds_test') });
+  const save = el('button', { type: 'button', class: 'btn-primary', id: 'ds-save', text: t('integrations.ds_save') });
+  const result = el('span', { class: 'llm-result', id: 'ds-result', role: 'status', 'aria-live': 'polite' });
+  const paint = () => {
+    status.textContent = deepseekStatusText(state);
+    chat.checked = !!state.chat;
+    search.checked = !!state.search;
+  };
+  const say = (text, good) => { result.textContent = text; result.className = `llm-result ${good ? 'good' : 'bad'}`; };
+  test.addEventListener('click', async () => {
+    if (!key.value.trim() && !state.has_key) { say(t('integrations.qs_need_key'), false); key.focus(); return; }
+    test.disabled = true;
+    result.className = 'llm-result';
+    result.textContent = t('integrations.ds_testing');
+    try {
+      const r = await send('POST', '/api/deepseek/test', key.value.trim() ? { api_key: key.value.trim() } : {});
+      say(r.message || '', !!r.ok);
+    } catch (e) { say(errText(e), false); } finally { test.disabled = false; }
+  });
+  save.addEventListener('click', async () => {
+    if (!key.value.trim() && !state.has_key) { say(t('integrations.qs_need_key'), false); key.focus(); return; }
+    save.disabled = true;
+    result.className = 'llm-result';
+    result.textContent = t('integrations.ds_saving');
+    try {
+      const body = { chat: chat.checked, search: search.checked };
+      if (key.value.trim()) body.api_key = key.value.trim();
+      const r = await send('PUT', '/api/deepseek', body);
+      key.value = '';
+      state = r;
+      paint();
+      const warn = r.test && !r.test.ok ? r.test.message : '';
+      say([t('integrations.ds_saved'), warn, r.note].filter(Boolean).join(' '), !warn);
+      if (deps.onSaved) await deps.onSaved(r);
+    } catch (e) { say(errText(e), false); } finally { save.disabled = false; }
+  });
+  paint();
+  host.replaceChildren(el('details', { class: 'qs-box llm-body', id: 'ds-box', open: deps.open ? '' : null }, [
+    el('summary', { text: t('integrations.ds_title') }),
+    note(t('integrations.ds_hint')),
+    status,
+    field(t('llm.api_key'), key, docs),
+    el('div', { class: 'sec-field ds-uses' }, [chatRow, searchRow]),
+    note(t('integrations.ds_mix_hint')),
+    el('div', { class: 'llm-test-row' }, [test, save, result]),
+  ]));
+}
+
 // ===================== Image generation =====================
 
 const AUTO = '', NONE = 'none', SERVER = 'server';

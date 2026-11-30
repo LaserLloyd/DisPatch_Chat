@@ -157,7 +157,7 @@ def _types() -> dict[str, ConnType]:
           models=("claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5")),
         t("deepseek", "DeepSeek", "deepseek", "openai", "https://api.deepseek.com/v1", key="required",
           key_env="DEEPSEEK_API_KEY", docs="https://platform.deepseek.com/api_keys",
-          models=("deepseek-chat", "deepseek-reasoner")),
+          models=("deepseek-v4-flash", "deepseek-v4-pro")),
         t("xai", "xAI (Grok)", "xai", "openai", "https://api.x.ai/v1", key="required",
           key_env="XAI_API_KEY", docs="https://console.x.ai/",
           capabilities=("chat", "vision", "images", "tools"), models=("grok-4.7",)),

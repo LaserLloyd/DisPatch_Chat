@@ -181,6 +181,16 @@
       "status": 401
     },
     {
+      "code": "api_key_too_long",
+      "docs": "api_key_too_long",
+      "fix": "Paste only the API key itself (at most 4096 characters).",
+      "message": "api_key is too long",
+      "patterns": [
+        "api_key is too long"
+      ],
+      "status": 422
+    },
+    {
       "code": "approval_expired",
       "docs": "approval_expired",
       "fix": "The task went on without that step. Run it again if it is still needed.",
@@ -894,6 +904,36 @@
         "A deep check is already running"
       ],
       "status": 409
+    },
+    {
+      "code": "deepseek_flags_invalid",
+      "docs": "deepseek_flags_invalid",
+      "fix": "Send chat and search as true or false.",
+      "message": "chat and search must be true or false",
+      "patterns": [
+        "chat and search must be true or false"
+      ],
+      "status": 422
+    },
+    {
+      "code": "deepseek_key_rejected",
+      "docs": "deepseek_key_rejected",
+      "fix": "Copy the key again from platform.deepseek.com/api_keys; nothing was saved.",
+      "message": "DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again.",
+      "patterns": [
+        "DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again."
+      ],
+      "status": 400
+    },
+    {
+      "code": "deepseek_no_key",
+      "docs": "deepseek_no_key",
+      "fix": "Paste a DeepSeek API key in Settings -> AI & Connections -> DeepSeek, then Test or Save.",
+      "message": "Paste your DeepSeek API key first.",
+      "patterns": [
+        "Paste your DeepSeek API key first."
+      ],
+      "status": 400
     },
     {
       "code": "default_profile_no_credential",

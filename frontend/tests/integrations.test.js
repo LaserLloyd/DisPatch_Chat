@@ -53,6 +53,8 @@ test('AI & Connections has hosts for the one-key box and image generation', () =
   assert.match(ai, /id="llm-image-host"/);
   assert.match(LLM, /mountQuickSetup\(\$\('llm-quick-host'\)/);
   assert.match(LLM, /mountImageSection\(\$\('llm-image-host'\)/);
+  assert.match(ai, /id="llm-deepseek-host"/);
+  assert.match(LLM, /mountDeepSeekSection\(\$\('llm-deepseek-host'\)/);
   assert.match(PLUGINS, /catalogGroup\(/);
 });
 
@@ -279,3 +281,39 @@ test('a refused save shows the server sentence, and a page that is not the Owner
   assert.equal(host2.querySelector('#img-server-access').hidden, true);
 });
 
+
+test('the DeepSeek box: key last four only, chat and search ticks, a rejected key stays a sentence', { skip: dom.skip }, async () => {
+  let state = { has_key: false, key_hint: '', key_source: 'none', chat: false, chat_bot: 'Atlas',
+    chat_model: 'deepseek-v4-flash', search: false, docs: 'https://platform.deepseek.com/api_keys' };
+  const { mod } = await setup({
+    'GET /api/deepseek': () => [200, state],
+    'POST /api/deepseek/test': () => [200, { ok: false, problem: 'no_balance', message: 'no balance to spend' }],
+    'PUT /api/deepseek': () => {
+      state = { ...state, has_key: true, key_hint: 'abcd', key_source: 'secret', search: true };
+      return [200, { ...state, test: { ok: true }, note: '' }];
+    },
+  });
+  const host = document.createElement('div');
+  document.body.append(host);
+  await mod.mountDeepSeekSection(host, { open: true });
+  assert.match(host.querySelector('#ds-status').textContent, /No DeepSeek key yet/);
+  // Nothing pasted and nothing saved: no request goes out.
+  host.querySelector('#ds-save').click();
+  assert.ok(!fetched.some((f) => f.key === 'PUT /api/deepseek'));
+  host.querySelector('#ds-key').value = 'sk-new-key-0123abcd';
+  host.querySelector('#ds-test').click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(host.querySelector('#ds-result').textContent, /no balance/);
+  host.querySelector('#ds-search').checked = true;
+  host.querySelector('#ds-save').click();
+  await new Promise((r) => setTimeout(r, 0));
+  const put = fetched.find((f) => f.key === 'PUT /api/deepseek');
+  assert.deepEqual(put.body, { chat: false, search: true, api_key: 'sk-new-key-0123abcd' });  // scrub-ok: fake test key
+  assert.equal(host.querySelector('#ds-key').value, '');          // the key leaves the form
+  const line = host.querySelector('#ds-status').textContent;
+  assert.match(line, /ends in abcd/);
+  assert.match(line, /web search/);
+  assert.ok(!host.textContent.includes('sk-new-key'));
+  assert.match(mod.deepseekStatusText({ has_key: true, key_hint: 'wxyz', chat: true, chat_bot: 'Atlas',
+    chat_model: 'deepseek-v4-flash', search: false }), /chat \(Atlas on deepseek-v4-flash\)/);
+});

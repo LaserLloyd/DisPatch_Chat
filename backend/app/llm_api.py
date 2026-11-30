@@ -145,7 +145,7 @@ PROVIDERS: tuple[Provider, ...] = (
     Provider(
         id="deepseek", label="DeepSeek", bot_name="DeepSeek", base_url="https://api.deepseek.com/v1",
         key_env="DEEPSEEK_API_KEY", docs="https://platform.deepseek.com/api_keys",
-        models=("deepseek-chat", "deepseek-reasoner"),
+        models=("deepseek-v4-flash", "deepseek-v4-pro"),
     ),
     Provider(
         id="groq", label="Groq", bot_name="Groq", base_url="https://api.groq.com/openai/v1",
@@ -486,6 +486,11 @@ def _status_error(status: int, payload: Any, *, url: str, model: str = "",
              if not key_used else
              "The key was not accepted. Check it has not been revoked, and "
              "that it belongs to the provider you selected.") + tail)
+    if status == 402:
+        # DeepSeek (and others) answer 402 when the account has nothing left to spend.
+        return ApiError("The provider account has no balance left",
+                        "The provider answered 402 (payment required): top up the account "
+                        "on the provider's website, then try again." + tail)
     if status == 404:
         return ApiError(
             "The provider could not find that model or endpoint",

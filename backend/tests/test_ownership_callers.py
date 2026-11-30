@@ -103,6 +103,7 @@ ALLOWED: dict[tuple[str, str, str], str] = {
     ("backend/app/main.py", "llm_providers", "load_bots"): _ADMIN_CFG,
     ("backend/app/main.py", "llm_quicksetup", "load_bots"): _ADMIN_CFG,
     ("backend/app/main.py", "llm_connect", "load_bots"): _ADMIN_CFG,
+    ("backend/app/main.py", "deepseek_save", "load_bots"): _ADMIN_CFG,
     ("backend/app/main.py", "get_all_bots", "load_bots"): "drops other profiles' personal characters",
     ("backend/app/main.py", "_roster_frame", "load_bots"): _SCOPER,
     ("backend/app/main.py", "_complete_bot_order", "load_bots"): "order rows; the route 404s a foreign personal id and filters its reply",

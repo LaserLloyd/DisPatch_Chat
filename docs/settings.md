@@ -63,6 +63,7 @@ Plugins, agent runtimes and the optional panes.
 | Key | Type | Default | Level | Restart | Env | Shown in | What it does |
 |---|---|---|---|---|---|---|---|
 | `tools.livetools_enabled` | boolean | `true` | basic |  |  | Plugins & Apps → Built-in lookups | Web search, weather, Wikipedia, exchange rates and a calculator for bots that talk to an AI service directly. Off removes them from every bot at once. |
+| `tools.web_search_provider` | choice | `duckduckgo` | basic |  |  | Plugins & Apps → Advanced | Where the web and news search lookups get their results. DeepSeek needs a DeepSeek API key (Settings -> AI & Connections -> DeepSeek) and is billed per search by DeepSeek; DuckDuckGo needs no key. If DeepSeek fails, the search falls back to DuckDuckGo and says so. One of: `duckduckgo`, `deepseek`. |
 | `tools.openclaw_bin` | string | `openclaw` | advanced | yes | `OPENCLAW_BIN` | AI & Connections → Agents | The openclaw program agent bots use. Change it when it is not on the PATH. *(Owner only)* |
 | `tools.agent_timeout` | integer | `900` | advanced | yes | `DISPATCH_AGENT_TIMEOUT` / `LOCAL_CHAT_AGENT_TIMEOUT` | AI & Connections → Agents | How long an agent may take to answer before DisPatch gives up. Range 10..86400 seconds. *(Owner only)* |
 | `tools.agent_max_concurrency` | integer | `3` | advanced | yes | `DISPATCH_MAX_CONCURRENCY` / `LOCAL_CHAT_MAX_CONCURRENCY` | AI & Connections → Agents | How many agent replies may run at the same time (protects AI models on your own computers). Range 1..64. *(Owner only)* |

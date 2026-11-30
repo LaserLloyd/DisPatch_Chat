@@ -438,6 +438,12 @@ _CORE: tuple[SettingDef, ...] = (
        "Web search, weather, Wikipedia, exchange rates and a calculator for bots that talk to an AI "
        "service directly. Off removes them from every bot at once.", "tools", section="Lookups",
        binding="file:tools"),
+    _d("tools.web_search_provider", "choice", "duckduckgo", "Web search engine",
+       "Where the web and news search lookups get their results. DeepSeek needs a DeepSeek API "
+       "key (Settings -> AI & Connections -> DeepSeek) and is billed per search by DeepSeek; "
+       "DuckDuckGo needs no key. If DeepSeek fails, the search falls back to DuckDuckGo and says so.",
+       "tools", section="Lookups", choices=["duckduckgo", "deepseek"],
+       choice_labels={"duckduckgo": "DuckDuckGo (no key)", "deepseek": "DeepSeek (your API key)"}),
     _d("tools.openclaw_bin", "string", "openclaw", "OpenClaw command",
        "The openclaw program agent bots use. Change it when it is not on the PATH.",
        "tools", section="Agents", level="advanced", env="OPENCLAW_BIN", legacy_prefix_alias=False,

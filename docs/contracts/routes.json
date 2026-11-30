@@ -1521,6 +1521,27 @@
     },
     {
       "method": "GET",
+      "path": "/api/deepseek",
+      "requirement": {
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/deepseek",
+      "requirement": {
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/deepseek/test",
+      "requirement": {
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/export",
       "requirement": {
         "note": "the caller's OWN history (4.0); every profile's chats are only in the encrypted backup",

@@ -83,6 +83,7 @@ from . import (
     credentials,
     dashboard_routes,
     database,
+    deepseek_tools,
     ext_profile_hooks,
     extensions,
     firstrun,
@@ -9315,6 +9316,100 @@ async def llm_quicksetup(request: Request, payload: dict = Body(...)):
     bot = config.get_bot(out["bot"])
     out["bot"] = bot.to_dict() if bot else None
     return out
+
+
+# DeepSeek with one key (Settings -> AI & Connections -> DeepSeek): chat, web search, or both.
+# The key sits on the household `deepseek` connection (secret store); the lookups' web and
+# news search ask DeepSeek when `tools.web_search_provider` is "deepseek".
+from .livetools import web_search as _web_search  # noqa: E402
+
+_web_search.provider = deepseek_tools.search_target
+
+
+def _deepseek_chat_bot(request: Request) -> config.Bot | None:
+    bot = config.resolve_bot(llm_api.DEFAULT_DIRECT_TARGET)
+    return bot if bot is not None and not characters.is_personal(bot) else None
+
+
+@app.get("/api/deepseek", dependencies=[Depends(_require_operator)])
+async def deepseek_state(request: Request):
+    """The DeepSeek box: key set (and its last four characters), chat on Atlas, web search.
+    Never the key."""
+    return await asyncio.to_thread(deepseek_tools.state, _deepseek_chat_bot(request))
+
+
+@app.post("/api/deepseek/test", dependencies=[Depends(_require_operator)])
+async def deepseek_test(payload: dict = Body(default={})):
+    """Check a pasted key (or the saved one when none is pasted) with DeepSeek's free balance
+    call: accepted, rejected, or accepted with nothing to spend."""
+    key = str(payload.get("api_key") or "").strip()
+    base = ""
+    if not key:
+        c = await asyncio.to_thread(deepseek_tools.connection)
+        if c is None:
+            raise api_common.fail(400, "deepseek_no_key", "Paste your DeepSeek API key first.")
+        key, base = connections.credential(c), c.base_url
+    if len(key) > 4096:
+        raise HTTPException(422, "api_key is too long")
+    return await deepseek_tools.check_key(key, base)
+
+
+@app.put("/api/deepseek", dependencies=[Depends(_require_operator)])
+async def deepseek_save(request: Request, payload: dict = Body(...)):
+    """`{api_key?, chat, search}`. A pasted key is checked first and refused when DeepSeek
+    rejects it; an account with no balance is saved with a warning. `chat: true` points Atlas
+    at DeepSeek (unticking never disconnects a bot: pick another connection in Characters);
+    `search` switches the web and news search lookups. Never returns the key."""
+    chat, search = payload.get("chat"), payload.get("search")
+    if not isinstance(chat, bool) or not isinstance(search, bool):
+        raise HTTPException(422, "chat and search must be true or false")
+    key = str(payload.get("api_key") or "").strip()
+    if len(key) > 4096:
+        raise HTTPException(422, "api_key is too long")
+    principal = policy.of(request).principal
+    test = None
+    if key:
+        test = await deepseek_tools.check_key(key)
+        if test["problem"] == "auth":
+            raise api_common.fail(400, "deepseek_key_rejected", test["message"])
+        try:
+            conn = await asyncio.to_thread(deepseek_tools.store_key, key)
+        except connections.ConnectionError_ as e:
+            raise api_common.fail(e.status, e.code, str(e)) from e
+        api_common.audit(request, "deepseek.key", conn.id, "key saved")
+    else:
+        conn = await asyncio.to_thread(deepseek_tools.connection)
+        if conn is None and (chat or search):
+            raise api_common.fail(400, "deepseek_no_key", "Paste your DeepSeek API key first.")
+    note = ""
+    if chat and conn is not None:
+        cur = _deepseek_chat_bot(request)
+        spec = llm_api.DirectConnectSpec(
+            provider="deepseek", model=conn.default_model or deepseek_tools.CHAT_MODEL,
+            target=llm_api.DEFAULT_DIRECT_TARGET, tools=True)
+        first = characters.first_entry(cur) if cur is not None else None
+        if not (first and first.get("connection") == conn.id):
+            try:
+                await asyncio.to_thread(_connect_direct_via_connection, spec,
+                                        protected=principal.is_protected)
+            except llm_api.ApiError as e:
+                raise _llm_error(e) from e
+            except connections.ConnectionError_ as e:
+                raise api_common.fail(e.status, e.code, str(e)) from e
+            except characters.CharacterError as e:
+                raise _character_http_error(e) from e
+            await manager.broadcast(
+                {"type": "bots", "bots": [b.to_dict() for b in config.load_bots()]})
+    elif not chat:
+        st = await asyncio.to_thread(deepseek_tools.state, _deepseek_chat_bot(request))
+        if st["chat"]:
+            note = (f"{st['chat_bot'] or 'Atlas'} still chats through DeepSeek. To move it, pick "
+                    "another connection for it in Characters.")
+    await asyncio.to_thread(deepseek_tools.set_search, search, api_common.actor(request))
+    api_common.audit(request, "deepseek.save", conn.id if conn else "",
+                     f"chat={'on' if chat else 'off'} search={'on' if search else 'off'}")
+    out = await asyncio.to_thread(deepseek_tools.state, _deepseek_chat_bot(request))
+    return {**out, "test": test, "note": note}
 
 
 @app.post("/api/llm/connect", dependencies=[Depends(_require_operator)])

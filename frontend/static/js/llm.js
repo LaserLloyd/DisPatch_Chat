@@ -15,7 +15,7 @@
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=23';
 import { t } from './i18n.js?v=5';
-import { mountQuickSetup, mountImageSection } from './integrations.js?v=10';
+import { mountQuickSetup, mountImageSection, mountDeepSeekSection } from './integrations.js?v=11';
 
 let ctx = {
   toast: () => {},
@@ -50,6 +50,9 @@ export async function activateLlmPanel(next = {}) {
       mountImageSection($('llm-image-host'), { toast: ctx.toast });
     },
   });
+  // DeepSeek: one key for chat, web search, or both. A chat change reaches the roster through
+  // the server's own `bots` frame.
+  await mountDeepSeekSection($('llm-deepseek-host'), { open: !!ctx.quickOpen });
   await mountImageSection($('llm-image-host'), { toast: ctx.toast });
 }
 

@@ -34,6 +34,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`agent_owner_only`](#agent_owner_only) | 409 | This bot runs an agent, which only the Owner may use. |
 | [`agents_only`](#agents_only) | 403 | Only agents may fire reactions |
 | [`api_key_required`](#api_key_required) | 401 | API key required |
+| [`api_key_too_long`](#api_key_too_long) | 422 | api_key is too long |
 | [`approval_expired`](#approval_expired) | 409 | That approval request timed out and was answered No. |
 | [`approval_not_found`](#approval_not_found) | 404 | That approval request is not pending any more. |
 | [`approval_scope_not_allowed`](#approval_scope_not_allowed) | 422 | That approval can only be given for this one call. |
@@ -107,6 +108,9 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`days_not_number`](#days_not_number) | 400 | days must be a number |
 | [`days_out_of_range`](#days_out_of_range) | 400 | days must be 0–365 |
 | [`deep_check_running`](#deep_check_running) | 409 | A deep check is already running |
+| [`deepseek_flags_invalid`](#deepseek_flags_invalid) | 422 | chat and search must be true or false |
+| [`deepseek_key_rejected`](#deepseek_key_rejected) | 400 | DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again. |
+| [`deepseek_no_key`](#deepseek_no_key) | 400 | Paste your DeepSeek API key first. |
 | [`default_profile_no_credential`](#default_profile_no_credential) | 409 | The shared default profile cannot have a PIN or password. Pick another default profile in Settings > People first. |
 | [`delete_stale`](#delete_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`draft_failed`](#draft_failed) | 502 | The AI did not return a usable bot. Try again, or add more detail. |
@@ -476,6 +480,14 @@ HTTP **403** - Only agents may fire reactions
 HTTP **401** - API key required
 
 **Fix:** Send the API key as X-API-Key.
+
+## api_key_too_long
+
+<a id="api_key_too_long"></a>
+
+HTTP **422** - api_key is too long
+
+**Fix:** Paste only the API key itself (at most 4096 characters).
 
 ## approval_expired
 
@@ -1060,6 +1072,30 @@ HTTP **400** - days must be 0–365
 HTTP **409** - A deep check is already running
 
 **Fix:** The state conflicts with the request; reload and retry.
+
+## deepseek_flags_invalid
+
+<a id="deepseek_flags_invalid"></a>
+
+HTTP **422** - chat and search must be true or false
+
+**Fix:** Send chat and search as true or false.
+
+## deepseek_key_rejected
+
+<a id="deepseek_key_rejected"></a>
+
+HTTP **400** - DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again.
+
+**Fix:** Copy the key again from platform.deepseek.com/api_keys; nothing was saved.
+
+## deepseek_no_key
+
+<a id="deepseek_no_key"></a>
+
+HTTP **400** - Paste your DeepSeek API key first.
+
+**Fix:** Paste a DeepSeek API key in Settings -> AI & Connections -> DeepSeek, then Test or Save.
 
 ## default_profile_no_credential
 

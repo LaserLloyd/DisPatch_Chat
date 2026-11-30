@@ -200,6 +200,7 @@ for _path, _methods in (
     ("/api/llm/providers", "GET"), ("/api/llm/test", "POST"), ("/api/llm/image", ("GET", "PUT")),
     ("/api/llm/image/test", "POST"), ("/api/llm/quicksetup", ("GET", "POST")),
     ("/api/llm/connect", "POST"),
+    ("/api/deepseek", ("GET", "PUT")), ("/api/deepseek/test", "POST"),
 ):
     _r(_methods, _path, _R(P.MANAGE_CONNECTIONS))
 _r("GET", "/api/studioforge/status", _R(P.MANAGE_CONNECTIONS))

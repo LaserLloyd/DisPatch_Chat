@@ -11025,6 +11025,99 @@
         ]
       }
     },
+    "/api/deepseek": {
+      "get": {
+        "description": "The DeepSeek box: key set (and its last four characters), chat on Atlas, web search.\nNever the key.",
+        "operationId": "deepseek_state_api_deepseek_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Deepseek State"
+      },
+      "put": {
+        "description": "`{api_key?, chat, search}`. A pasted key is checked first and refused when DeepSeek\nrejects it; an account with no balance is saved with a warning. `chat: true` points Atlas\nat DeepSeek (unticking never disconnects a bot: pick another connection in Characters);\n`search` switches the web and news search lookups. Never returns the key.",
+        "operationId": "deepseek_save_api_deepseek_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deepseek Save"
+      }
+    },
+    "/api/deepseek/test": {
+      "post": {
+        "description": "Check a pasted key (or the saved one when none is pasted) with DeepSeek's free balance\ncall: accepted, rejected, or accepted with nothing to spend.",
+        "operationId": "deepseek_test_api_deepseek_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "default": {},
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deepseek Test"
+      }
+    },
     "/api/export": {
       "get": {
         "description": "Export YOUR messages (or one bot / one thread of yours) as JSON, Markdown, or HTML.\n\nThe 'retrieve ALL my messages' guarantee: a single action that dumps the caller's whole\nconversation history into an open, human-readable + re-importable file. 4.0: own\nthreads only, for everyone - the full dump of every profile's chats is the encrypted\nbackup (Settings > System > Backups, admin_system), not this route.",

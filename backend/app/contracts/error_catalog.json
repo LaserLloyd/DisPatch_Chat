@@ -3510,6 +3510,50 @@
     "not a date or timestamp: {}"
    ],
    "seeded": false
+  },
+  {
+   "code": "deepseek_no_key",
+   "status": 400,
+   "message": "Paste your DeepSeek API key first.",
+   "fix": "Paste a DeepSeek API key in Settings -> AI & Connections -> DeepSeek, then Test or Save.",
+   "docs": "deepseek_no_key",
+   "patterns": [
+    "Paste your DeepSeek API key first."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "deepseek_key_rejected",
+   "status": 400,
+   "message": "DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again.",
+   "fix": "Copy the key again from platform.deepseek.com/api_keys; nothing was saved.",
+   "docs": "deepseek_key_rejected",
+   "patterns": [
+    "DeepSeek rejected the API key. Check it at platform.deepseek.com/api_keys and paste it again."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "deepseek_flags_invalid",
+   "status": 422,
+   "message": "chat and search must be true or false",
+   "fix": "Send chat and search as true or false.",
+   "docs": "deepseek_flags_invalid",
+   "patterns": [
+    "chat and search must be true or false"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "api_key_too_long",
+   "status": 422,
+   "message": "api_key is too long",
+   "fix": "Paste only the API key itself (at most 4096 characters).",
+   "docs": "api_key_too_long",
+   "patterns": [
+    "api_key is too long"
+   ],
+   "seeded": false
   }
  ]
 }
