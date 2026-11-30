@@ -159,7 +159,7 @@ def wrap_tool_result(name: str, content: str) -> str:
             "[end of tool result]")
 
 
-_END_TOOL_RE = re.compile(r"\[\s*end of tool result\s*\]|\[\s*tool result\s*:", re.I)
+_END_TOOL_RE = re.compile(r"\[\s*end\s+of\s+tool\s+result\s*\]|\[\s*tool\s+result\s*:", re.I)
 
 
 REFERENCE_BLOCK = """\
