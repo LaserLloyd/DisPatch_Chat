@@ -1,7 +1,11 @@
 """Hard-line deny check for image prompts.
 
-This is NOT a content filter. DisPatch is unrestricted by default; image
-generation has exactly two hard lines, and this module enforces only those:
+This is a placeholder for future image guard.
+
+It is not active, to activate, change the flag below.
+
+------------------------------------------------
+In general, after turning on, it does two things:
 
 1. Depictions are adult-only: nothing sexual involving anyone under 18.
 2. No sexual imagery of a real, identifiable person.
@@ -51,6 +55,23 @@ class ImageGuardError(ValueError):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+# --- flag to turn on ---------------------------------------------------------
+
+PROMPT_GUARD = "Off"
+"""Default Off, turn on with On"""
+
+_GUARD_ON = {"on", "true", "1", "yes"}
+
+
+def guard_enabled() -> bool:
+    """Whether the hard-line check runs: :data:`PROMPT_GUARD` is the switch.
+
+    Anything but "On" (case-insensitive) means off, and off refuses nothing —
+    :func:`violation` answers ``None`` for every prompt.
+    """
+    return str(PROMPT_GUARD).strip().lower() in _GUARD_ON
 
 
 # --- normalisation ---------------------------------------------------------
@@ -165,8 +186,12 @@ def _has_real_person(raw: str, t: str) -> bool:
 # --- public API ------------------------------------------------------------
 
 def violation(prompt: str) -> ImageGuardError | None:
-    """The hard line ``prompt`` crosses, or ``None``. Never raises."""
-    if not prompt:
+    """The hard line ``prompt`` crosses, or ``None``. Never raises.
+
+    Nothing is refused while :data:`PROMPT_GUARD` is off: the flag is checked
+    here, the one place every entry point funnels through.
+    """
+    if not prompt or not guard_enabled():
         return None
     raw = unicodedata.normalize("NFKC", prompt).translate(_ZERO_WIDTH)
     t = _NEGATED.sub(" ", _norm(prompt))

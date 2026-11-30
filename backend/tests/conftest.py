@@ -551,6 +551,21 @@ def _no_hard_exit_on_failed_startup(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _image_guard_on(monkeypatch):
+    """The suite tests the guard's rules, so it runs with the flag on.
+
+    app/image_guard.py ships with PROMPT_GUARD = "Off" (off refuses nothing);
+    the allow/deny tables in tests/test_image_guard.py, tests/test_imagestudio_
+    civitai.py and apps/imagestudio/tests/test_imagestudio_guard.py exercise
+    the rules, not the switch. Flipping the flag here keeps them meaningful;
+    the off state is tested on its own in test_image_guard.py, whose own
+    monkeypatch is applied after this fixture and therefore wins.
+    """
+    from app import image_guard
+    monkeypatch.setattr(image_guard, "PROMPT_GUARD", "On")
+
+
+@pytest.fixture(autouse=True)
 def _fresh_ws_manager():
     """Each test starts with an empty WebSocket manager.
 

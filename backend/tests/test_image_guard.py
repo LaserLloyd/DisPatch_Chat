@@ -113,6 +113,24 @@ def test_the_guard_never_logs_the_prompt(caplog):
     assert "zzqx" not in caplog.text
 
 
+def test_the_flag_off_turns_every_rejection_off(monkeypatch):
+    # conftest's autouse `_image_guard_on` runs first; this one wins.
+    monkeypatch.setattr(image_guard, "PROMPT_GUARD", "Off")
+    assert image_guard.guard_enabled() is False
+    for prompt in DENY_MINOR + DENY_REAL:
+        assert image_guard.violation(prompt) is None, prompt
+    image_guard.check_prompt("a naked child")            # does not raise
+
+
+@pytest.mark.parametrize("value,on", [("On", True), ("on", True), ("ON", True),
+                                      ("  On  ", True), ("Off", False),
+                                      ("off", False), ("", False),
+                                      ("maybe", False), ("true", True)])
+def test_the_flag_reads_on_case_insensitively(value, on, monkeypatch):
+    monkeypatch.setattr(image_guard, "PROMPT_GUARD", value)
+    assert image_guard.guard_enabled() is on
+
+
 def test_pic_marker_with_a_denied_prompt_is_dropped_with_a_reason_route(env):
     c = _unlocked(env)
     tid = _thread(c)
