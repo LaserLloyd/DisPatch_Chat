@@ -94,9 +94,9 @@ agent runtime to be useful. The rest of this page describes what you can add.
 | `knowledge_dir` | none | Corpus directory. Without it the advisor has no notes, no saved reports and no digest. |
 | `profile_fallback` | `[]` | Files read and used as the profile when `_profile.md` does not exist. |
 | `embeddings` | none | Optional vector search. Without it, search is keyword-only. |
-| `research_agent` | none | Default agent for `[[research:…]]`; also added to `agents`. |
+| `research_agent` | none | The only agent `[[research:…]]` runs on, whatever agent the marker names; also added to `agents`. Research reads fetched web text, so give it a seat with no shell and no write tools. Its reports and saved notes carry a line saying they are derived from fetched web text. |
 | `action_agent` | none | Default agent for `[[handoff:…]]`; also added to `agents`. |
-| `agents` | `[]` | Allow-list of agent ids a marker may name. With an empty list the advisor cannot delegate at all. |
+| `agents` | `[]` | Allow-list of agent ids a handoff marker may name. With an empty list the advisor cannot delegate at all. |
 | `dispatch_timeout_s` | `1800` | How long an agent gets to answer a request. |
 | `retrieval_chars` | `6000` | Budget for retrieved passages per turn. |
 | `history_chars` | `24000` | Budget for conversation history sent per turn. |
