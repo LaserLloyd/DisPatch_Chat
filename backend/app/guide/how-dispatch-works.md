@@ -59,7 +59,7 @@ DisPatch has three kinds of profile. An **Admin** runs the install: settings, co
 
 Chats are private. A chat belongs to the profile it was had in, and nobody else can open it in the app, Admins included. The exception is **DisPatch**, the shared profile with no PIN that a signed-out device lands on (or the sign-in screen, if an Admin chooses that under Settings → People & Access → Default profile): everyone who uses it shares its bots and chats. It can never run agents or clone voices.
 
-Every new Admin and User profile gets its own Atlas (a Basic profile uses the household bots an Admin picks for it). **Reset this profile** (Settings → Account) deletes a profile's own bots and chats and starts it over; copying a bot copies its setup, never its chats. There are no daily limits. Images stay unrestricted apart from two hard lines: adult-only depictions, and no sexual imagery of real, identifiable people.
+Every new Admin and User profile gets its own Atlas (a Basic profile uses the household bots an Admin picks for it). **Reset this profile** (Settings → Account) deletes a profile's own bots and chats and starts it over; copying a bot copies its setup, never its chats. There are no daily limits. Images are unrestricted as installed. A check for two hard lines (adult-only depictions, and no sexual imagery of real, identifiable people) is included, and whoever runs the server can switch it on.
 
 You can mark a device as remembered so it stays signed in for a while. Forgetting it, or signing out, sends the device back to the shared DisPatch profile (or to the sign-in screen, if an Admin chose that).
 

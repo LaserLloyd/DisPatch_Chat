@@ -468,17 +468,22 @@ guarantees:
 
 ## Image generation hard lines
 
-DisPatch does not filter what you ask for in general; image generation has two
-hard lines, and the server enforces only those. A prompt is refused, with a
-plain message, when it asks for (1) anything sexual involving a person under
-18 (depictions are adult-only), or (2) sexual imagery of a real, identifiable
-person (a named person, a celebrity, someone the requester knows, or
-deepfake/face-swap wording). The check (`app/image_guard.py`) runs on every
-image prompt, whether it comes from a bot's `[[pic:]]` marker, the image-jobs
-API or the Image Studio, before a provider or the image server is contacted. It
-is a text heuristic with narrow triggers, so it is one layer, not a guarantee:
-the provider's own moderation still applies, and everything outside these two
-lines stays unrestricted.
+DisPatch does not filter what you ask for in general. It includes a check for
+two hard lines on image prompts, and **that check is off by default**: as
+installed, the server refuses no image prompt.
+
+With the check on, a prompt is refused, with a plain message, when it asks for
+(1) anything sexual involving a person under 18 (depictions are adult-only), or
+(2) sexual imagery of a real, identifiable person (a named person, a celebrity,
+someone the requester knows, or deepfake/face-swap wording). It then runs on
+every image prompt, whether it comes from a bot's `[[pic:]]` marker, the
+image-jobs API or the Image Studio, before a provider or the image server is
+contacted. It is a text heuristic with narrow triggers, so it is one layer, not
+a guarantee.
+
+To turn it on, set `PROMPT_GUARD = "On"` in `backend/app/image_guard.py` and
+restart DisPatch. On or off, a hosted picture service applies its own
+moderation; an image server you run yourself applies only what you add to it.
 
 ## Connections, keys and backups (3.0)
 
@@ -509,7 +514,7 @@ lines stays unrestricted.
   person pressed the button) and reserves the picture against that profile's and the household's daily limits; a
   refusal is stored on the set in plain words and no request is made. **Automatic** never picks a service that
   may bill, a set fills from one only after a confirmation naming that source, the count and the estimated cost,
-  the prompt goes through the same hard-line check as every other picture, and Civitai is never used for pools.
+  the prompt goes through the same hard-line check as every other picture (when that check is switched on), and Civitai is never used for pools.
   The pool routes are Admin-only (`manage_characters`), for every bot the Admin may see.
 - **Plugins** declare what they ask for and a new one must be approved before the Plugins switch turns it on
   ([extensions.md](extensions.md#manifests-permissions-and-approval-30)).

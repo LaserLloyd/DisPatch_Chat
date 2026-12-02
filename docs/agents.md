@@ -501,9 +501,9 @@ Rules worth knowing:
 - **Three requests per bot per minute.** A render occupies a GPU for tens of
   seconds; a refusal is a `429` and is final, not queued.
 - Same access rules as the rest of the machine surface: the API key (loopback
-  without one only while `machine_loopback_trust` is on). The prompt passes the
-  image hard-line guard (adult-only depictions; no sexual imagery of real,
-  identifiable people).
+  without one only while `machine_loopback_trust` is on). The prompt goes through
+  the image hard-line check when that check is switched on (it is off by
+  default; see [security.md](security.md#image-generation-hard-lines)).
 - The finished picture is an ordinary chat image. It opens in the lightbox,
   and No-Image Mode omits the row entirely — the
   job pipeline adds no exceptions to any of that.

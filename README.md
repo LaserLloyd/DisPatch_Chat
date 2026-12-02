@@ -699,8 +699,9 @@ Chat-first profiles. The full list is in the [changelog](CHANGELOG.md#400--2026-
 - **Copying bots** copies setup only (name, picture, personality, voice, backend), never
   chats. API keys are household connections that every profile's bots may use.
 - **Per-profile voice clones** with DisPatch Voice 1.6 or later.
-- **No Restricted tier, no Safe Mode, no supervision, no daily limits.** The image hard
-  lines stay: adult-only depictions, and no sexual imagery of real, identifiable people.
+- **No Restricted tier, no Safe Mode, no supervision, no daily limits.** A check for
+  two image hard lines (adult-only depictions; no sexual imagery of real, identifiable people) is included and
+  off by default; see [docs/security.md](docs/security.md#image-generation-hard-lines).
 - **Built for a year of use.** A daily maintenance task prunes old activity rows, tidies the
   database and the disk, and an Admin setting keeps generated images forever (the default)
   or for N months ([docs/maintenance.md](docs/maintenance.md)).
