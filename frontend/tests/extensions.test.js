@@ -336,6 +336,11 @@ test('the shell object is frozen and carries the contract members', dom, withDom
   assert.equal(typeof shell.tools.openPane, 'function');
   assert.equal(typeof shell.history.push, 'function');
   assert.throws(() => { shell.EXT_API = 2; });
+  // Settings UI rework: the builders an add-on draws its pane with, frozen, API number unchanged.
+  assert.ok('ui' in shell);
+  assert.ok(Object.isFrozen(shell.ui));
+  assert.deepEqual(Object.keys(shell.ui).sort(), ['actions', 'band', 'button', 'card', 'check', 'checks', 'choices', 'empty', 'more', 'pill', 'result', 'row', 'section', 'toggle']);
+  assert.throws(() => { shell.ui.row = null; });
   // Listeners registered through an extension's shell go with it.
   const seen = [];
   shell.onLocked(() => seen.push('locked'));

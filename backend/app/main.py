@@ -111,6 +111,7 @@ from . import (
     plugins_api,
     policy,
     pool_guard,
+    pool_pictures,
     practice_bridge,
     problem,
     profile_avatars,
@@ -139,6 +140,7 @@ from .models import (
     InjectIn,
     MessageFeedbackIn,
     MessageOut,
+    PoolRefillIn,
     ReactionPatchIn,
     ReactionSettingsIn,
     SystemThreadIn,
@@ -4902,7 +4904,8 @@ async def _broadcast_pool_state(bot_id: str | None = None) -> None:
 
 
 async def _top_up_pool(max_rounds: int = 8, *, only_low: bool = False,
-                       bot_id: str | None = None, daily: bool = False) -> int:
+                       bot_id: str | None = None, daily: bool = False,
+                       confirm_paid: str = "") -> int:
     """Generate toward the per-mood targets: spin refill rounds until the
     deficits are gone, the rig stops cooperating, or `max_rounds` is hit (each
     round is capped at max_per_cycle). Broadcasts after every round so the
@@ -4914,8 +4917,11 @@ async def _top_up_pool(max_rounds: int = 8, *, only_low: bool = False,
     for _ in range(max_rounds):
         if _shutting_down or not reactions.pool_enabled(bot_id):
             break
+        # confirm_paid only when given: the refill's older callers (and test doubles) take
+        # the original keywords.
+        extra = {"confirm_paid": confirm_paid} if confirm_paid else {}
         n = await asyncio.to_thread(reactions.pool_refill, None, bot_id=bot_id,
-                                    only_low=only_low, daily=daily)
+                                    only_low=only_low, daily=daily, **extra)
         if n == 0:              # done, rig unreachable, or every prompt failed
             break
         made += n
@@ -4942,12 +4948,16 @@ async def _reaction_pool_cycle() -> None:
 
         # Each reactions-enabled bot fills its own shelf, on its own schedule:
         # per-bot refresh_hour, per-bot low-water mark, per-bot prompt bank. A
-        # bot with no bank simply generates nothing.
+        # bot with no bank simply generates nothing. A pool whose source may bill per
+        # picture (pool_pictures.needs_confirm) only runs the daily replacement of pictures
+        # fired under that same source (its quota adds nothing fresh, and a debt kept under
+        # another source is discarded): no low-water top-up, no fill without a confirm.
         for bot_id in reactions.reaction_bots():
             st = reactions.pool_load(bot_id)
             if not st.config.enabled:
                 continue
             status = reactions.pool_status(bot_id)
+            paid = bool(status.get("may_bill"))
             if status["due_daily"]:
                 # Daily freshness run: today's quota (fresh images + fired
                 # replacements), stamped by pool_refill once fully paid off.
@@ -4958,7 +4968,7 @@ async def _reaction_pool_cycle() -> None:
                     log.info("reaction pool: daily refresh progressed for %s (%d generated, "
                              "%d still owed)", bot_id, n,
                              sum(reactions.pool_status(bot_id)["daily_owed"].values()))
-            elif status["needs_refill"]:
+            elif status["needs_refill"] and not paid:
                 n = await _top_up_pool(only_low=True, bot_id=bot_id)
                 if n:
                     log.info("reaction pool: low-mood top-up for %s (%d generated, %d on hand)",
@@ -4979,15 +4989,21 @@ async def _broadcast_avatar_pool_state() -> None:
 
 
 async def _top_up_avatar_pool(max_rounds: int = 8, *, only_low: bool = False,
-                              bot_id: str) -> int:
+                              bot_id: str, confirm_paid: str = "",
+                              paid_daily: bool = False) -> int:
     """Generate avatar pairs toward the target: refill rounds until the
     deficit is gone, the rig stops cooperating, or `max_rounds` is hit."""
     made = 0
     for _ in range(max_rounds):
         if _shutting_down:
             break
+        extra: dict = {}
+        if confirm_paid:
+            extra["confirm_paid"] = confirm_paid
+        if paid_daily:
+            extra["paid_daily"] = True
         n = await asyncio.to_thread(avatar_pool.refill, None,
-                                    bot_id=bot_id, only_low=only_low)
+                                    bot_id=bot_id, only_low=only_low, **extra)
         if n == 0:
             break
         made += n
@@ -5007,6 +5023,20 @@ async def _avatar_pool_cycle() -> None:
         for bot_id in avatar_pool.enabled_bots():
             st = avatar_pool.load_state(bot_id)
             if not st.config.enabled:
+                continue
+            if pool_pictures.needs_confirm(avatar_pool.pool_source(bot_id)):
+                # A source that may bill per picture: the nightly run replaces at most the pairs
+                # drawn while it was the pool's source, since the last run (a count kept under
+                # another source is discarded); no low-water top-up, no fill to target.
+                if avatar_pool.daily_due(bot_id):
+                    owed = avatar_pool.start_paid_daily(bot_id)
+                    n = await _top_up_avatar_pool(max_rounds=12, bot_id=bot_id, paid_daily=True)
+                    if avatar_pool.paid_daily_done(bot_id):
+                        avatar_pool.update_state(bot_id, owed=0)
+                        avatar_pool.mark_daily(bot_id)
+                    if n or owed:
+                        log.info("avatar pool: paid nightly replacement for %s (%d of %d made)",
+                                 bot_id, n, owed)
                 continue
             if avatar_pool.daily_due(bot_id):
                 n = await _top_up_avatar_pool(max_rounds=12, bot_id=bot_id)
@@ -9362,11 +9392,8 @@ async def llm_quicksetup(request: Request, payload: dict = Body(...)):
 
 
 # DeepSeek with one key (Settings -> AI & Connections -> DeepSeek): chat, web search, or both.
-# The key sits on the household `deepseek` connection (secret store); the lookups' web and
-# news search ask DeepSeek when `tools.web_search_provider` is "deepseek".
-from .livetools import web_search as _web_search  # noqa: E402
-
-_web_search.provider = deepseek_tools.search_target
+# The key sits on the household `deepseek` connection (secret store); the search provider
+# package reads it when `tools.web_search_provider` is "deepseek".
 
 
 def _deepseek_chat_bot(request: Request) -> config.Bot | None:
@@ -11619,7 +11646,9 @@ async def reactions_list(request: Request):
         # Curation (upload / edit / delete) needs a person holding manage_characters - a
         # machine reading this list could NOT curate, so it is not told it can.
         "can_manage": (not pol.machine) and pol.can(Permission.MANAGE_CHARACTERS),
-        "can_generate": manager_view and reactions.image_cli_available(),
+        "can_generate": manager_view and bool(pool_pictures.ready(
+            pool_pictures.resolve_source("", tool_ready=reactions.image_cli_available()) or "auto",
+            tool_ready=reactions.image_cli_available())[0]),
         # Management detail (prompts, rig errors, batch size) is the manager's; everyone
         # else only needs to know whether a draw is currently possible.
         "pool": (reactions.pool_status() if manager_view
@@ -11647,6 +11676,79 @@ def _require_pool_bot(request: Request, bot_id: str | None) -> None:
         raise HTTPException(404, "Unknown bot")
 
 
+def _require_avatar_bot(request: Request, bot_id: str) -> None:
+    """The reaction pools' rule for an avatar set (S2b): 404 for the set of a character the
+    caller may not see. A machine is the protected Admin's sphere and is not narrowed here."""
+    pol = policy.of(request)
+    if not pol.machine and not _pool_bot_visible(bot_id, pol.principal):
+        raise HTTPException(404, "Unknown bot")
+
+
+def _require_pool_source(request: Request, source: str) -> None:
+    """A person (or machine) choosing or filling a set with a picture service must be allowed
+    to use that service themselves (``image_access``; machines never are). The tool and
+    "nothing" need nothing."""
+    if source in ("", pool_pictures.TOOL):
+        return
+    if not pool_pictures.caller_allowed(source, policy.of(request).principal):
+        raise api_common.fail(403, "pool_source_refused",
+                              "This picture service cannot be used for this set: your profile "
+                              "may not use it.")
+
+
+def _source_in(values: dict, tool_ready: bool) -> str | None:
+    """The resolved source a pool PUT asks for, or None when it does not name ``source``.
+    A source that is not one of pool_pictures.SOURCES is the pool code's 400."""
+    if not isinstance(values, dict) or "source" not in values:
+        return None
+    try:
+        wanted = pool_pictures.check_source(values.get("source"))
+    except ValueError:
+        return None
+    return pool_pictures.resolve_source(wanted, tool_ready=tool_ready)
+
+
+def _confirm_of(query: str, payload) -> str:
+    """The source id a refill call confirmed (query or body); "" when none was named."""
+    got = (query or "").strip().lower()
+    if payload is not None and payload.confirm_paid:
+        got = payload.confirm_paid
+    return got
+
+
+async def _refill_gate(request: Request, source: str, bot_id: str, *, confirm_paid: str,
+                       to_fill: int, tool_ready: bool):
+    """The checks every manual refill makes before anything is generated. Returns None to go
+    on, or the 409 ``paid_confirm_needed`` answer. Raises for the rest.
+
+    A source that may bill (pool_pictures.needs_confirm) goes on only when ``confirm_paid``
+    names that same source; otherwise the 409 states the source, the count and the estimate
+    (``null`` when the source cannot be priced) for the person to confirm."""
+    if source in ("", pool_pictures.TOOL):
+        if not tool_ready:
+            raise HTTPException(503, "Image CLI not available on this box")
+        return None
+    ok, why = pool_pictures.ready(source)
+    if not ok:
+        raise api_common.fail(503, "pool_source_not_ready", why)
+    _require_pool_source(request, source)
+    payer = pool_pictures.payer_for(bot_id)
+    ok, why = pool_pictures.payer_allowed(source, payer)
+    if not ok:
+        raise api_common.fail(403, "pool_source_refused", why)
+    why = await asyncio.to_thread(pool_pictures.limit_reached, source, payer)
+    if why:
+        raise api_common.fail(429, "pool_spend_limit", why)
+    if pool_pictures.needs_confirm(source) and confirm_paid != source:
+        return api_common.problem(
+            409, "paid_confirm_needed",
+            "Filling this set uses a service that may bill per picture. Confirm the service, "
+            "the number of pictures and the estimated cost first.",
+            source=source, to_fill=to_fill, estimate=pool_pictures.estimate(source, to_fill),
+            may_bill=True)
+    return None
+
+
 @app.get("/api/reactions/pool")
 async def reaction_pool_status(request: Request, bot_id: str = Query("")):
     """One bot's pool. Omitting `bot_id` reports the DEFAULT reaction bot's —
@@ -11663,6 +11765,9 @@ async def reaction_pool_config(request: Request, payload: ReactionSettingsIn):
     except ValueError as e:
         raise HTTPException(400, str(e))
     _require_pool_bot(request, bot_id)
+    wanted = _source_in(payload.values, reactions.image_cli_available())
+    if wanted is not None:
+        _require_pool_source(request, wanted)
     try:
         cfg = reactions.pool_update_config(payload.values, bot_id)
     except reactions.ReactionError as e:
@@ -11685,7 +11790,10 @@ async def reaction_prompts_get(request: Request, bot_id: str = Query("")):
     return {"prompts": reactions.bank_load(bot_id),
             "on_hand": reactions.pool_categories(bot_id),
             "path": str(reactions.bank_path(bot_id)),
-            "bot_id": reactions.resolve_bot_id(bot_id)}
+            "bot_id": reactions.resolve_bot_id(bot_id),
+            # The starter bank (the shipped moods with the default base and suffix): what
+            # "Start from the examples" fills a companion's empty bank with.
+            "defaults": reactions._default_bank()}
 
 
 @app.put("/api/reactions/prompts")
@@ -11708,16 +11816,31 @@ async def reaction_prompts_put(request: Request, payload: dict = Body(...)):
 
 @app.post("/api/reactions/pool/refill")
 async def reaction_pool_refill(request: Request, replace: bool = Query(False),
-                               bot_id: str = Query("")):
+                               bot_id: str = Query(""),
+                               confirm_paid: str = Query("", max_length=20),
+                               payload: PoolRefillIn | None = Body(None)):
     """Kick a refill now, or (`replace=true`) discard what's on hand and rebuild.
 
     At per-mood scale a fill can run for many minutes, so the work happens in a
     background task (the pool lock keeps it from racing the nightly cycle) and
     the response returns immediately; `reaction_pool` broadcasts tick the
     manager panel as images land.
+
+    A source that may bill per picture fills only when `confirm_paid` (query or body) names
+    that same source; otherwise the answer is 409 `paid_confirm_needed` with
+    `{source, to_fill, estimate, may_bill}` and nothing is made.
     """
+    confirm_paid = _confirm_of(confirm_paid, payload)
+    if payload is not None:
+        replace = bool(payload.replace) if payload.replace is not None else replace
+        bot_id = payload.bot_id or bot_id
     _require_pool_bot(request, bot_id)
-    if not reactions.image_cli_available():
+    tool_ok = reactions.image_cli_available()
+    try:
+        source = reactions.pool_source(bot_id)
+    except Exception:                            # a malformed id: the 404 below answers it
+        source = ""
+    if source in ("", pool_pictures.TOOL) and not tool_ok:
         raise HTTPException(503, "Image CLI not available on this box")
     # A named-but-unknown bot must 404 rather than quietly refill (or REPLACE,
     # which discards stock) the default bot's pool.
@@ -11725,13 +11848,24 @@ async def reaction_pool_refill(request: Request, replace: bool = Query(False),
         bot_id = reactions.require_bot_id(bot_id)
     except reactions.ReactionError as e:
         _raise_for_reaction_error(e)
+    source = reactions.pool_source(bot_id)
+    if replace:
+        cfg = reactions.pool_load(bot_id).config
+        to_fill = sum(reactions.per_mood_for(cfg, c) for c in reactions.bank_categories(bot_id))
+    else:
+        to_fill = sum(reactions.pool_deficits(bot_id=bot_id).values())
+    answer = await _refill_gate(request, source, bot_id, confirm_paid=confirm_paid,
+                                to_fill=to_fill, tool_ready=tool_ok)
+    if answer is not None:
+        return answer
 
     async def _run() -> None:
         async with _pool_lock:
             if replace:
-                await asyncio.to_thread(reactions.pool_replace_batch, bot_id)
+                await asyncio.to_thread(reactions.pool_replace_batch, bot_id,
+                                        **({"confirm_paid": confirm_paid} if confirm_paid else {}))
                 await _broadcast_pool_state()
-            n = await _top_up_pool(max_rounds=64, bot_id=bot_id)
+            n = await _top_up_pool(max_rounds=64, bot_id=bot_id, confirm_paid=confirm_paid)
             if not reactions.pool_deficits(bot_id=bot_id):
                 reactions.pool_mark_daily(bot_id)
             log.info("reaction pool: manual %s for %s generated %d",
@@ -11754,8 +11888,12 @@ def _raise_for_pool_error(e: avatar_pool.PoolError) -> None:
 async def avatar_pool_status(request: Request):
     """Every pool-enabled bot's shelf. Same machine surface as the reaction
     pool (the watchdog CLI reads this); a sessionless browser is refused."""
+    pol = policy.of(request)
     pools = {}
     for bid in avatar_pool.enabled_bots():
+        # The sets of the characters this caller may see (machines: every set).
+        if not pol.machine and not _pool_bot_visible(bid, pol.principal):
+            continue
         with contextlib.suppress(Exception):
             pools[bid] = avatar_pool.status(bid)
     return {"pools": pools}
@@ -11763,7 +11901,13 @@ async def avatar_pool_status(request: Request):
 
 @app.put("/api/avatar-pool/{bot_id}")
 async def avatar_pool_config(request: Request, bot_id: str, payload: dict = Body(...)):
+    _require_avatar_bot(request, bot_id)
     values = payload.get("values") if isinstance(payload.get("values"), dict) else payload
+    if len(values) > 40:
+        raise HTTPException(400, "Invalid pool settings")
+    wanted = _source_in(values, reactions.image_cli_available())
+    if wanted is not None:
+        _require_pool_source(request, wanted)
     try:
         cfg = avatar_pool.update_config(values, bot_id)
     except avatar_pool.PoolError as e:
@@ -11778,6 +11922,7 @@ async def avatar_pool_config(request: Request, bot_id: str, payload: dict = Body
 async def avatar_pool_prompts_get(request: Request, bot_id: str):
     """The avatar prompt bank — what the nightly top-up generates. Like the
     reaction bank this is deliberately DATA an on-box agent may rewrite."""
+    _require_avatar_bot(request, bot_id)
     try:
         return {"prompts": avatar_pool.bank_load(bot_id),
                 "path": str(avatar_pool.bank_path(bot_id)),
@@ -11791,6 +11936,7 @@ async def avatar_pool_prompts_put(request: Request, bot_id: str, payload: dict =
     # Same check the refill route makes: a bank written for a bot with no
     # avatar pool is a file nothing will ever read, and the 200 makes a typo
     # look like it worked.
+    _require_avatar_bot(request, bot_id)
     if bot_id not in avatar_pool.enabled_bots():
         raise HTTPException(404, "No avatar pool for that bot")
     body = payload.get("prompts") if isinstance(payload.get("prompts"), dict) else payload
@@ -11804,18 +11950,36 @@ async def avatar_pool_prompts_put(request: Request, bot_id: str, payload: dict =
 
 
 @app.post("/api/avatar-pool/{bot_id}/refill")
-async def avatar_pool_refill(request: Request, bot_id: str):
+async def avatar_pool_refill(request: Request, bot_id: str,
+                             confirm_paid: str = Query("", max_length=20),
+                             payload: PoolRefillIn | None = Body(None)):
     """Kick a refill now. A pair is two rig calls, so the work happens in a
     background task (under the shared pool lock) and the response returns
-    immediately; `avatar_pool` broadcasts tick the panel as pairs land."""
-    if not reactions.image_cli_available():
+    immediately; `avatar_pool` broadcasts tick the panel as pairs land.
+
+    A source that may bill per picture fills only when `confirm_paid` (query or body) names
+    that same source; otherwise the answer is 409 `paid_confirm_needed` with
+    `{source, to_fill, estimate, may_bill}` and nothing is made."""
+    confirm_paid = _confirm_of(confirm_paid, payload)
+    _require_avatar_bot(request, bot_id)
+    tool_ok = reactions.image_cli_available()
+    try:
+        source = avatar_pool.pool_source(bot_id)
+    except avatar_pool.PoolError:
+        source = ""
+    if source in ("", pool_pictures.TOOL) and not tool_ok:
         raise HTTPException(503, "Image CLI not available on this box")
     if bot_id not in avatar_pool.enabled_bots():
         raise HTTPException(404, "No avatar pool for that bot")
+    answer = await _refill_gate(request, source, bot_id, confirm_paid=confirm_paid,
+                                to_fill=avatar_pool.deficit(bot_id), tool_ready=tool_ok)
+    if answer is not None:
+        return answer
 
     async def _run() -> None:
         async with _pool_lock:
-            n = await _top_up_avatar_pool(max_rounds=64, bot_id=bot_id)
+            n = await _top_up_avatar_pool(max_rounds=64, bot_id=bot_id,
+                                          confirm_paid=confirm_paid)
             if not avatar_pool.deficit(bot_id):
                 avatar_pool.mark_daily(bot_id)
             log.info("avatar pool: manual refill for %s generated %d", bot_id, n)
@@ -12133,14 +12297,23 @@ async def reaction_upload(
 
 @app.post("/api/reactions/generate")
 async def reaction_generate(request: Request, payload: GenerateReactionIn):
-    """Mint a new reaction image on the configured image host via the image CLI."""
+    """Mint a new reaction image into the shared pack: the picture tool, or (``source``, or the
+    household's choice) a picture service the caller may use, charged to (and limit-checked
+    against) the caller's own profile: the person who pressed pays."""
+    try:
+        wanted = pool_pictures.check_source(payload.source)
+    except ValueError as e:
+        raise api_common.fail(400, "pool_settings_invalid", str(e)) from None
+    _require_pool_source(request, pool_pictures.resolve_source(
+        wanted, tool_ready=reactions.image_cli_available()))
     try:
         # Blocking subprocess with a multi-minute ceiling (cold model load) —
         # off the event loop, or every other client stalls behind it.
         r = await asyncio.to_thread(
             reactions.generate, payload.prompt,
             name=payload.name or "", style=payload.style or "",
-            workflow=payload.workflow or "", safe=payload.safe,
+            workflow=payload.workflow or "", safe=payload.safe, source=wanted,
+            payer=pool_pictures.caller_profile(policy.of(request).principal),
         )
     except reactions.ReactionError as e:
         _raise_for_reaction_error(e)
@@ -15537,6 +15710,14 @@ from . import (  # noqa: E402  (one line per router)
 app.include_router(profiles_api.router)
 app.include_router(bot_builder_api.router)
 app.include_router(maintenance_api.router)
+
+# Settings UI rework: "what is set up", web search providers, pool picture sources. The routes
+# and their locks are declared now (route_policy.py); the packages fill the handler bodies.
+from . import pool_pictures_api, search_api, setup_overview_api  # noqa: E402  (one line per router)
+
+app.include_router(setup_overview_api.router)   # GET /api/setup/overview
+app.include_router(search_api.router)           # /api/search/providers, /api/search/test
+app.include_router(pool_pictures_api.router)    # /api/pool-pictures/{sources,preview,test}
 
 # --------------------------------------------------------------------------- #
 # "Works with DisPatch" (2.3.7): app/catalog.yaml + live status, and posting a

@@ -12,8 +12,10 @@
 //   * The server binds a subscription to a REMEMBERED device; on an ordinary
 //     session it answers 403 and the row says how to get one.
 //
-// Pure DOM + fetch, no imports: the module is precached by sw.js like the
-// rest of the shell and can be unit-tested with a fake window.
+// DOM through the Settings builders (settings-ui.js) + fetch: the module is precached by sw.js
+// like the rest of the shell and can be unit-tested with a fake window.
+
+import { row, toggle } from './settings-ui.js?v=1';
 
 const ENDPOINT = '/api/push';
 
@@ -101,22 +103,13 @@ export async function disablePush(win = globalThis) {
  *  rememberDays  0: remembering devices is off on this install -> the hint says who turns it on */
 export function pushRow(t, { win = globalThis, onToast, allowed = true, remembered = null, rememberDays = null } = {}) {
   if (allowed === false) return null;
-  const doc = win.document;
-  const label = doc.createElement('label');
-  label.className = 'bm-avatar-style dev-row';
+  // A switch row (UI-STANDARD 2): label, the hint that says why it is off, the switch at the end.
+  const box = toggle({ id: 'push-toggle' });
+  const label = row({ label: t('push.title'), hint: t('push.hint'), control: box });
   label.id = 'push-row';
-  const box = doc.createElement('input');
-  box.type = 'checkbox';
-  box.id = 'push-toggle';
-  const text = doc.createElement('span');
-  text.className = 'dev-row-text';
-  const strong = doc.createElement('strong');
-  strong.textContent = t('push.title');
-  const hint = doc.createElement('span');
-  hint.className = 'dev-row-hint';
+  const hint = label.querySelector('.ui-setting__desc');
   hint.id = 'push-hint';
-  text.append(strong, hint);
-  label.append(box, text);
+  box.setAttribute('aria-describedby', 'push-hint');
 
   const say = (key) => { hint.textContent = t(key); };
   const support = pushSupport(win);

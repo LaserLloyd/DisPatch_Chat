@@ -14,55 +14,72 @@ Open **Settings -> AI & Connections** (Admins), or use the API below.
 > port), or change its required permission; anyone else gets 403 `env_key_owner_only` and the form says why. The same
 > rule covers the image API form. **Test** never sends a saved key to another address, for anybody.
 
-## The connection cards
+## Services
 
-Each connection is one card:
+The **Services** section lists every connection in one card, one item per service:
 
-- **Status**, as a word with an icon: *Connected* (the last Test worked), *Not checked yet* (never tested) or
-  *Needs attention* (the last Test failed, or the server answered but listed no models). The line under it says why.
-- **What it does**, as chips: *Chat*, *Pictures*, *Tools*, *Web search*, *Other*. They come from the
-  connection's `capabilities` (`tools` or `agent` show as Tools; `vision` or `embeddings` as Other). Web search is
-  shown on the DeepSeek connection while DeepSeek's search switch is on. No connection does voice today: the voice
-  add-on has its own servers.
-- **Metrics** from the last Test: how long the model list took, how many models it listed, and when it was checked.
-  DisPatch does not meter tokens or cost per connection, so the card does not show them.
-- **Used by**: the household bots that name it, and a count of personal bots.
+- **Title**: the service's name. Its **type** is a neutral pill when the name does not already say it.
+- **Status**, as a pill with a word and an icon: *Connected* (the last Test worked), *Not checked yet* (never
+  tested) or *Needs attention* (the last Test failed, or the server answered but listed no models). Under a
+  *Needs attention* card one line says why.
+- The **address**, then **one metrics line** from the last Test: how long the model list took, how many models
+  it listed, and when it was checked. DisPatch does not meter tokens or cost per connection, so the card does
+  not show them.
+- **In use for**: the jobs this service does now (*Chat*, *Pictures in chat*, *Knowledge search* ...), read from
+  the same `GET /api/setup/overview` document as the *What is set up* table above, so the two never disagree.
+  The card listens for the `cxn:overview` event that table dispatches on the page; until it arrives, the line is
+  not shown. A service that only *could* do a job is not listed here.
+- The key state (*Key saved*, *Key on the computer (NAME)* or *No key*) and **Used by**: the household bots that
+  name it, and a count of personal bots.
+- The **model list**: how many, when it was refreshed, where the list came from, and the first names.
+- Buttons: **Test**, **Refresh models**, **Edit** and **Delete** (last).
 - **Advanced → Offer this service for.** "Allow everything this service offers" is on by default. Untick it to
-  choose single capabilities; each change is saved at once (`PATCH /api/connections/{id}` with `capabilities`).
+  choose single capabilities; each tick is saved at once (`PATCH /api/connections/{id}` with `capabilities`).
   This decides what the service is offered for in the pickers (personal bots, for example). It is **not a
   permission**: who may use a connection is set per profile in People and per bot by its audience. Every model a
   service lists can be picked for a bot; there is no per-model allow-list.
 
-The button bar keeps **Add a connection** (MiniMax, Grok and the other listed services, or any OpenAI-compatible
-server), **Find servers**, and **Refresh available models**.
+Above the list: **Add a service** (MiniMax, Grok and the other listed services, or any OpenAI-compatible
+server), **Find servers**, **Refresh available models** and **Move keys into connections** (for bots that still
+keep their own key; after a run that finds nothing to move, the button goes away for that visit). "Also search
+my home network" is a tick under the buttons; it widens Find servers.
+
+**Add a service** and **Edit** open one form card: type, name, address, key (or, Owner only, the name of an
+environment variable that holds it), "Remove the saved key" when one is saved, default model and what it can do.
+**Add and save** (or **Save changes**) is the one button that saves; **Test** checks the unsaved form first and
+offers the models it found to pick from; **Cancel** closes the form. Nothing in the form saves by itself.
 
 ## Other keys
 
-Below the cards, **Other keys** holds the keys that are not a chat connection:
+Below the services, **Other keys** holds the keys that are not a chat connection:
 
 - **Civitai**: pictures from Civitai in Image Studio, billed in Buzz on the Civitai account. The key is the
   `connections.image_civitai_key` setting (secret; only the Owner may set it, because Civitai bills the Owner).
   While no Civitai key is set, the "who may make Civitai pictures" rows under Images are hidden.
 - **Access for programs**: a key DisPatch makes for scripts and other programs (not people) that call DisPatch,
-  for example a home-automation job that posts a message. Whoever holds it gets the access listed on the card
-  (`machine_scopes`). It is not a key for any AI service. The key is shown once with a Copy button and never again.
-  Only the Owner may make or replace it and change "programs on this computer need no key"; a second Admin sees
-  both switched off with "Only the Owner". This card used to be on People; the routes are unchanged
-  (`GET`/`POST /api/auth/api-token`), and its settings (`people.machine_*`) now show here.
+  for example a home-automation job that posts a message. It is not a key for any AI service. "What programs may
+  do" lists, in words, what whoever holds it may do: one phrase per machine scope (*Post messages into chats*,
+  *Ask for pictures*, *Read the health checks* ...); the scope's id (`machine:inject`) is only in the tooltip.
+  The key is shown once with a Copy button and never again. Only the Owner may make or replace it and turn
+  **Trust programs on this computer** on or off; a second Admin sees both disabled, each with an *Owner only*
+  badge. This card used to be on People; the routes are unchanged (`GET`/`POST /api/auth/api-token`), and its
+  settings (`people.machine_*`) now show here.
 
 ## Add a custom key
 
-**Add a custom key** (near the bottom of the page) takes one key and shows what it turns on before you save it:
+**Add a custom key** (near the bottom of the page) is one form card that takes one key and shows what it turns
+on before you save it:
 
 1. Pick the **kind of key**: every listed service that takes a key and has none yet, DeepSeek, Civitai (Owner
    only), or **Other service** (any OpenAI-compatible server; it asks for the address).
-2. "This turns on" shows the chips that service brings (MiniMax: Chat, Pictures, Tools).
+2. "This turns on" shows what that service brings (MiniMax: Chat, Pictures, Tools); the "Where do I get a key?"
+   link opens the provider's key page.
 3. Paste the key and press **Save key**.
 
 A service key creates a connection (`POST /api/connections`), a DeepSeek key goes to the DeepSeek box
-(`PUT /api/deepseek`, chat on, web search off), and a Civitai key is saved as the `connections.image_civitai_key`
-setting. The key is never shown again; the list then says "key saved". A kind that already has a key leaves the
-list; when every listed service has one, the box says so.
+(`PUT /api/deepseek`, chat and web search left as they are), and a Civitai key is saved as the
+`connections.image_civitai_key` setting. The key is never shown again; the list then says "key saved". A kind
+that already has a key leaves the list; when every listed service has one, the box says so.
 
 ## What a connection holds
 
@@ -213,19 +230,61 @@ All `manage_connections`. Errors carry a catalogued `error.code` (`docs/errors.m
 | `POST /api/connections/discover` | `{hosts?: [...], lan?: bool}` |
 | `POST /api/connections/adopt` | give every inline provider block a connection now |
 
-## Who does what
+## What is set up
 
-The top of **Settings -> AI & Connections** has a small table of the four jobs and the service that does each:
+The top of **Settings -> AI & Connections** is one table: a row for each job DisPatch can do, a column for each
+connection and one more for the other services (picture services, search engines, the voice add-on, agent programs,
+the built-in live lookups). It reads `GET /api/setup/overview` (Admins with `manage_connections` only; it carries
+names, states and setting keys, never a key, a key hint or a file path).
 
-| Job | Where it comes from | Change it |
+| Job | Comes from | Changed with |
 |---|---|---|
-| Chat | the default connection (`connections.default`), a box of the connections that can chat | the box |
-| Pictures | the image provider (shown as text) | **Change** opens the Images section |
-| Web search | `tools.web_search_provider`: DuckDuckGo, or DeepSeek once a DeepSeek connection holds a key | the box |
-| Voice | whether the voice add-on is running | **Change** opens the Voice tab |
+| Chat | `connections.default` | the box in the row |
+| Pictures in chat | the picture service (see Pictures) | **Open Pictures** |
+| Reaction and avatar pictures | `connections.image_pool_source` (Automatic never picks a paid service) | the box in the row |
+| Web search | `tools.web_search_provider` | the box in the row |
+| Voice | the voice add-on | **Open Voice** |
+| Knowledge search | the bots that use an embedding model | **Set up a service** |
+| Agents | the agent programs found on this computer | **Open Agents** |
+| Live lookups | built in | **Open Tools** |
 
-The boxes save at once through `PATCH /api/settings` (the same call every other setting uses); the table adds no route
-and no new way to send a key. If the settings API refuses the page, the table is hidden.
+The **Using now** cell says the state in words (Working, In use, not checked, Has a problem, Not set up), the service and,
+when something is wrong or missing, the reason. Each other cell is a mark: in use and working, in use but not checked
+yet, in use with a problem, ready but not chosen, needs a key, needs setting up; a blank cell is a service that cannot do
+that job. The words of every mark are in the line under the table and in each mark's own label. Clicking a mark goes to
+where it changes: a ready service focuses the box of that row, a missing key focuses the key field, the rest open the
+right section.
+
+A box offers only what can work: a service that is not ready is listed with what it needs ("<name> (needs a key)",
+"<name> (needs setting up)") and cannot be picked. Services with nothing set up at all (no key, no address, never
+chosen) are folded into one "N more can be added" link at the end of the Other cell; services that are chosen, ready or
+half set up are always named. Every reason the overview writes carries a `reason_code`, so the page shows it in the
+reader's language; a connection's own test message or a provider's message is shown as it came. A choice saves at once through `PATCH /api/settings` (the call every other setting uses), the table reloads and
+the row flashes; a refused change goes back and the reason appears under the box. A chat connection is "not checked"
+until its **Test** passes; a failed test turns the row into "Has a problem" with the test's message. At a narrow width
+each row becomes a card with every cell labelled. If the overview is refused, the table is hidden.
+
+## Pictures
+
+One form card picks the service that draws pictures in chat: Automatic, None, the image server (when one is set), or an
+API preset (MiniMax, OpenAI, xAI Grok, a custom OpenAI-compatible server), with its model, key and the price per picture.
+**Test** draws one small picture with what is in the form and shows it under the card; **Save** is the one button that
+stores it. A key is sent once and never comes back. Bots send pictures only when Pictures in chat is on in their Details;
+paid services charge per picture, and reaction and avatar pictures use a paid one only when it is chosen in What is set up.
+
+On the Owner's page only, **Who else can use the image server** lists the other profiles as ticks. Each tick saves on
+its own (`connections.image_access.server_profiles`) and flashes; a refused save puts the tick back and says why. No
+other page asks for that list.
+
+## Web search
+
+The Web search section lists each search engine with its state (In use, Ready, Needs a key, Needs an address), when it
+was last used and whether that worked, and a **Test** button that runs one search through it (only for an engine that
+is ready). The engine in use is chosen in the Web search row of What is set up; each engine's own key or address is a
+setting in the same section. How each engine is set up, and what it sends where: [Web search](web-search.md).
+
+The DeepSeek box no longer switches web search on or off: it holds the key and the chat choice, and its **Choose the
+web search engine** button goes to the Web search row.
 
 ## Who can use what
 
@@ -242,6 +301,8 @@ Civitai, a picture count for OpenAI and xAI Grok, per person and for the whole h
 limit. An install that never changed the old default limits has none after this update; limits someone set by hand are
 kept, and nothing is migrated. To set limits, open **AI & Connections**, **Spending**, **Advanced limits**.
 
-The line under the Spending heading reads `Limits: none` until a limit is set, then for example `Limits: $5.00 per
-person, $10.00 for everyone a day`. Today's use sits under the line. A request that would pass a limit is refused before
-anything is bought, and a notice appears at 80 percent. Chat use is billed by each service and is not limited here.
+The Spending card has one row for the limits (`None` until a limit is set, then for example `$5.00 per person,
+$10.00 for everyone a day`) and, below it, today's use as rows: one per counter for everyone and for each person, each in
+its own unit (`MiniMax pictures: $1.50 of $10.00`, `OpenAI pictures: 12 pictures of no limit`). A request that would
+pass a limit is refused before anything is bought, and a notice appears at 80 percent. Chat use is billed by each service
+and is not limited here.

@@ -1,4 +1,5 @@
-// Settings -> All settings -> System -> Backups & recovery.
+// Settings -> System -> Backups (under the section's one title and its schedule rows): three
+// cards of the Settings standard, each under a card title, built with settings-ui.js.
 //
 //   Encrypted backups   the schedule (read-only here; the switches are ordinary schema rows above),
 //                       "Back up now", and every backup the server knows (encrypted archives, the
@@ -15,9 +16,10 @@
 // from the page. A restore that cannot put a key back lists it (`re_enter`). Pre-restore copies
 // are their own kind and, like pre-migration copies, cannot be deleted from here.
 
-import { w5 as realApi, saveBlob, errorText } from './w5-api.js?v=5';
+import { w5 as realApi, saveBlob, errorText } from './w5-api.js?v=6';
 import { t, fileSize, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
+import { card, row, check, button, actions, result, band } from './settings-ui.js?v=1';
 
 // ------------------------------------------------------------------ pure
 
@@ -98,13 +100,17 @@ export const tierLabel = (b) => (b && b.kind === 'snapshot' && TIER_KEYS[b.tier]
 
 // ------------------------------------------------------------------ DOM
 
-function section(title, hint, ...kids) {
+/** A card title, its hint, then the card(s): one sub-part of the Backups section. */
+function part(title, hint, ...kids) {
   return el('div', { class: 'bkp-section' }, [
-    el('h4', { class: 'schema-section', text: title }),
+    el('h4', { class: 'set-card-title', text: title }),
     hint ? el('p', { class: 'dev-group-hint', text: hint }) : null,
     ...kids,
   ]);
 }
+
+/** A row of a card that holds one thing of its own (a tick, a notice, a key box). */
+const plain = (cls, ...kids) => el('div', { class: `ui-setting ${cls}` }, kids);
 
 /** Mount into `host`. deps: { api?, toast, confirm(msg, opts), role, isProtected } */
 export function mountBackups(host, deps = {}) {
@@ -114,33 +120,42 @@ export function mountBackups(host, deps = {}) {
   host.textContent = '';
   const owner = deps.role === 'admin' || deps.role == null;   // admin_system; the server decides
   if (!owner) {
-    host.append(el('p', { class: 'muted', text: t('bkp.owner_only') }));
+    host.append(el('p', { class: 'dev-group-hint', text: t('bkp.owner_only') }));
     return;
   }
 
-  const head = el('div', { class: 'bkp-head' }, [el('h3', { class: 'dev-group-title', text: t('bkp.title') })]);
-  const summary = el('p', { class: 'muted', role: 'status' });
-  const pending = el('div', { class: 'bkp-pending', role: 'status', hidden: '' });
-  const list = el('div', { class: 'bkp-list dev-group-body' });
+  const summary = el('p', { class: 'dev-group-hint bkp-summary', role: 'status' });
+  const pending = el('div', { class: 'bkp-pending' });
+  pending.hidden = true;
+  const list = card();
+  list.classList.add('bkp-list');
   const pass = el('input', { type: 'password', class: 'ui-input', autocomplete: 'new-password',
-    placeholder: t('bkp.passphrase_placeholder'), 'aria-label': t('bkp.passphrase_label') });
-  const media = el('input', { type: 'checkbox', id: 'bkp-media', class: 'ui-checkbox' });
-  const now = el('button', { type: 'button', class: 'btn-primary', text: t('bkp.now') });
-  const keyBox = el('div', { class: 'bkp-key', role: 'alert', hidden: '' });
-  const msg = el('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
-  const reEnter = el('p', { class: 'bkp-re-enter', role: 'status', hidden: '' });
-  const revealBtn = el('button', { type: 'button', class: 'btn-secondary bkp-reveal-btn', text: t('bkp.reveal'), hidden: '' });
+    placeholder: t('bkp.passphrase_placeholder') });
+  const mediaTick = check({ id: 'bkp-media', label: t('bkp.include_media') });
+  const media = mediaTick.input;
+  const now = button({ text: t('bkp.now'), kind: 'primary' });
+  const keyBox = plain('bkp-key');
+  keyBox.setAttribute('role', 'alert');
+  keyBox.hidden = true;
+  const msg = result();
+  const reEnter = plain('bkp-re-enter');
+  reEnter.setAttribute('role', 'status');
+  reEnter.hidden = true;
+  const revealBtn = button({ text: t('bkp.reveal') });
+  revealBtn.classList.add('bkp-reveal-btn');
+  revealBtn.hidden = true;
   const revealHost = el('div', { class: 'bkp-reveal-host' });
   // 4.3 Fable: a second Admin sees the button, switched off, with the reason (not nothing).
-  const revealNote = el('p', { class: 'muted bkp-reveal-note', hidden: '', text: t('bkp.reveal_owner_only') });
+  const revealNote = el('p', { class: 'ui-setting__desc bkp-reveal-note', hidden: '', text: t('bkp.reveal_owner_only') });
   revealBtn.addEventListener('click', () => openReveal());
 
-  const refreshBtn = el('button', { type: 'button', class: 'btn-secondary bkp-refresh', text: t('bkp.refresh') });
+  const refreshBtn = button({ text: t('bkp.refresh') });
+  refreshBtn.classList.add('bkp-refresh');
   refreshBtn.addEventListener('click', () => refresh());
 
   async function refresh() {
     let d;
-    try { d = await api.backups(); } catch (e) { list.textContent = errorText(e); return; }
+    try { d = await api.backups(); } catch (e) { list.replaceChildren(plain('bkp-none', el('p', { class: 'ui-error', role: 'alert', text: errorText(e) }))); return; }
     summary.textContent = scheduleSummary(d.schedule);
     const ownerOnly = !!(d.schedule && d.schedule.generated_key) && deps.isProtected === false;
     revealBtn.hidden = !offerReveal(d.schedule, deps.isProtected) && !ownerOnly;
@@ -148,80 +163,68 @@ export function mountBackups(host, deps = {}) {
     revealNote.hidden = !ownerOnly;
     const again = reEnterText(d.schedule && d.schedule.last_restore && d.schedule.last_restore.re_enter);
     reEnter.hidden = !again;
-    reEnter.textContent = again;
-    list.textContent = '';
-    if (!d.backups.length) list.append(el('p', { class: 'muted', text: t('bkp.none') }));
-    for (const b of d.backups) list.append(row(b));
+    reEnter.replaceChildren(el('p', { class: 'ui-setting__desc', text: again }));
+    list.replaceChildren(...(d.backups.length ? d.backups.map(backupRow) : [plain('bkp-none', el('p', { class: 'ui-setting__desc', text: t('bkp.none') }))]));
     try {
       const p = await api.pendingRestore();
       pending.hidden = !p.pending;
       if (p.pending) {
-        pending.textContent = '';
-        const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.cancel_restore') });
-        cancel.addEventListener('click', async () => { await api.cancelPendingRestore(); toast(t('bkp.restore_cancelled')); refresh(); });
-        pending.append(el('strong', { text: t('bkp.restore_staged_title') }), ' ', t('bkp.restore_staged', { source: p.source || '' }), ' ', cancel);
+        const cancel = button({ text: t('bkp.cancel_restore'), onClick: async () => { await api.cancelPendingRestore(); toast(t('bkp.restore_cancelled')); refresh(); } });
+        pending.replaceChildren(band({ state: 'warn', text: `${t('bkp.restore_staged_title')} ${t('bkp.restore_staged', { source: p.source || '' })}`, action: cancel }));
       }
     } catch { pending.hidden = true; }
   }
 
-  function row(b) {
+  /** One backup: name, kind and tier pills, size and date; Verify, Restore, Delete (last). */
+  function backupRow(b) {
     const a = actionsFor(b);
-    const buttons = [];
     const need = () => (a.needsPassphrase ? (pass.value.trim() || null) : null);
-    if (a.verify) {
-      const v = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.verify'), 'aria-label': t('bkp.verify_aria', { name: b.name }) });
-      v.addEventListener('click', async () => {
-        try {
-          const r = await api.verifyBackup(b.id, need());
-          toast(t('bkp.verified', { files: r.files || 0 }));
-        } catch (e) { toast(errorText(e), true); }
-      });
-      buttons.push(v);
-    }
-    if (a.restore) {
-      const r = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.restore'), 'aria-label': t('bkp.restore_aria', { name: b.name }) });
-      r.addEventListener('click', async () => {
-        if (!await ask(t('bkp.restore_confirm', { name: b.name }), { okText: t('bkp.restore'), danger: true })) return;
-        try {
-          const out = await api.restoreBackup(b.id, need());
-          toast(out.message || t('bkp.restore_staged_toast'));
-          const missing = reEnterText(out.re_enter, 'bkp.re_enter_staged');
-          if (missing) msg.textContent = missing;
-          refresh();
-        } catch (e) { toast(errorText(e), true); }
-      });
-      buttons.push(r);
-    }
-    if (a.remove) {
-      const d = el('button', { type: 'button', class: 'btn-secondary danger-text', text: t('bkp.delete'), 'aria-label': t('bkp.delete_aria', { name: b.name }) });
-      d.addEventListener('click', async () => {
-        if (!await ask(t('bkp.delete_confirm', { name: b.name }), { okText: t('bkp.delete'), danger: true })) return;
-        try { await api.deleteBackup(b.id); refresh(); } catch (e) { toast(errorText(e), true); }
-      });
-      buttons.push(d);
-    }
-    return el('div', { class: 'dev-row bkp-row', dataset: { backup: b.id } }, [
-      el('span', { class: 'dev-row-text' }, [
-        el('strong', { text: b.name }), ' ',
-        el('span', { class: 'ui-badge', text: kindLabel(b.kind) }), ' ',
-        tierLabel(b) ? el('span', { class: 'ui-badge ui-badge--info bkp-tier', text: tierLabel(b) }) : null, ' ',
-        el('span', { class: 'dev-row-hint', text: `${fileSize(b.size)} · ${fullTimestamp(b.created)}${b.encrypted ? ` · ${t('bkp.encrypted')}` : ''}` }),
-      ]),
-      ...buttons,
-    ]);
+    const verify = a.verify ? button({ text: t('bkp.verify'), onClick: async () => {
+      try {
+        const r = await api.verifyBackup(b.id, need());
+        toast(t('bkp.verified', { files: r.files || 0 }));
+      } catch (e) { toast(errorText(e), true); }
+    } }) : null;
+    const restore = a.restore ? button({ text: t('bkp.restore'), onClick: async () => {
+      if (!await ask(t('bkp.restore_confirm', { name: b.name }), { okText: t('bkp.restore'), danger: true })) return;
+      try {
+        const out = await api.restoreBackup(b.id, need());
+        toast(out.message || t('bkp.restore_staged_toast'));
+        const missing = reEnterText(out.re_enter, 'bkp.re_enter_staged');
+        if (missing) msg.say(missing);
+        refresh();
+      } catch (e) { toast(errorText(e), true); }
+    } }) : null;
+    const remove = a.remove ? button({ text: t('bkp.delete'), kind: 'danger', onClick: async () => {
+      if (!await ask(t('bkp.delete_confirm', { name: b.name }), { okText: t('bkp.delete'), danger: true })) return;
+      try { await api.deleteBackup(b.id); refresh(); } catch (e) { toast(errorText(e), true); }
+    } }) : null;
+    if (verify) verify.setAttribute('aria-label', t('bkp.verify_aria', { name: b.name }));
+    if (restore) restore.setAttribute('aria-label', t('bkp.restore_aria', { name: b.name }));
+    if (remove) remove.setAttribute('aria-label', t('bkp.delete_aria', { name: b.name }));
+    const r = row({
+      label: b.name,
+      hint: `${fileSize(b.size)} · ${fullTimestamp(b.created)}${b.encrypted ? ` · ${t('bkp.encrypted')}` : ''}`,
+      badges: [el('span', { class: 'ui-badge', text: kindLabel(b.kind) }),
+        tierLabel(b) ? el('span', { class: 'ui-badge ui-badge--info bkp-tier', text: tierLabel(b) }) : null],
+      control: actions(verify, restore, remove),
+    });
+    r.classList.add('bkp-row');
+    r.dataset.backup = b.id;
+    return r;
   }
 
   now.addEventListener('click', async () => {
     now.disabled = true;
-    msg.textContent = t('bkp.working');
+    msg.say(t('bkp.working'));
     try {
       const r = await api.createBackup({ ...(pass.value.trim() ? { passphrase: pass.value.trim() } : {}),
         include_media: media.checked });
-      msg.textContent = t('bkp.done', { name: r.backup.name });
+      msg.say(t('bkp.done', { name: r.backup.name }), true);
       if (r.recovery_key) showKey(r.recovery_key);
       pass.value = '';
       await refresh();
-    } catch (e) { msg.textContent = errorText(e); }
+    } catch (e) { msg.say(errorText(e), false); }
     finally { now.disabled = false; }
   });
 
@@ -229,13 +232,11 @@ export function mountBackups(host, deps = {}) {
     keyBox.hidden = false;
     keyBox.textContent = '';
     const input = el('input', { type: 'text', readonly: '', class: 'ui-input bkp-key-input', value: key, 'aria-label': t('bkp.key_label') });
-    const copy = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.copy') });
-    copy.addEventListener('click', async () => {
+    const copy = button({ text: t('bkp.copy'), onClick: async () => {
       try { await navigator.clipboard.writeText(key); toast(t('bkp.copied')); } catch { input.select(); }
-    });
-    const done = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.key_saved') });
-    done.addEventListener('click', () => { keyBox.hidden = true; keyBox.textContent = ''; });
-    keyBox.append(el('strong', { text: t('bkp.key_title') }), el('p', { text: t('bkp.key_note') }), input, copy, done);
+    } });
+    const done = button({ text: t('bkp.key_saved'), onClick: () => { keyBox.hidden = true; keyBox.textContent = ''; } });
+    keyBox.append(el('h4', { class: 'set-card-title', text: t('bkp.key_title') }), el('p', { class: 'ui-setting__desc', text: t('bkp.key_note') }), input, actions(copy, done));
     input.focus();
   }
 
@@ -257,10 +258,11 @@ export function mountBackups(host, deps = {}) {
     ]);
     const cred = el('input', { type: 'password', class: 'ui-input', autocomplete: 'current-password',
       'aria-label': t('bkp.reveal_credential') });
-    const err = el('p', { class: 'muted bkp-reveal-error', role: 'alert' });
-    const go = el('button', { type: 'submit', class: 'btn-primary', text: t('bkp.reveal_submit') });
-    const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.reveal_cancel') });
-    const form = el('form', { class: 'bkp-form' }, [kind, cred, go, cancel]);
+    const err = el('p', { class: 'ui-error bkp-reveal-error', role: 'alert' });
+    const go = button({ text: t('bkp.reveal_submit'), kind: 'primary' });
+    go.type = 'submit';
+    const cancel = button({ text: t('bkp.reveal_cancel') });
+    const form = el('form', { class: 'bkp-form' }, [kind, cred, actions(go, cancel)]);
     cancel.addEventListener('click', closeReveal);
     dlg.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeReveal(); });
     form.addEventListener('submit', async (ev) => {
@@ -280,7 +282,7 @@ export function mountBackups(host, deps = {}) {
         cred.focus();
       }
     });
-    dlg.append(el('strong', { id: titleId, text: t('bkp.reveal_title') }), el('p', { text: t('bkp.reveal_hint') }), form, err);
+    dlg.append(el('h4', { class: 'set-card-title', id: titleId, text: t('bkp.reveal_title') }), el('p', { class: 'ui-setting__desc', text: t('bkp.reveal_hint') }), form, err);
     revealHost.append(dlg);
     cred.focus();
   }
@@ -288,23 +290,21 @@ export function mountBackups(host, deps = {}) {
   function showRevealed(dlg, titleId, key) {
     dlg.textContent = '';
     const input = el('input', { type: 'text', readonly: '', class: 'ui-input bkp-key-input', value: key, 'aria-label': t('bkp.key_label') });
-    const copy = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.copy') });
-    copy.addEventListener('click', async () => {
+    const copy = button({ text: t('bkp.copy'), onClick: async () => {
       try { await navigator.clipboard.writeText(key); toast(t('bkp.copied')); } catch { input.select(); }
-    });
-    const done = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.key_saved') });
-    done.addEventListener('click', closeReveal);
-    dlg.append(el('strong', { id: titleId, text: t('bkp.key_title') }), el('p', { text: t('bkp.key_note') }), input, copy, done);
+    } });
+    const done = button({ text: t('bkp.key_saved'), onClick: closeReveal });
+    dlg.append(el('h4', { class: 'set-card-title', id: titleId, text: t('bkp.key_title') }), el('p', { class: 'ui-setting__desc', text: t('bkp.key_note') }), input, actions(copy, done));
     input.focus();
   }
 
   // ---- support bundle
-  const prompts = el('input', { type: 'checkbox', id: 'bkp-prompts', class: 'ui-checkbox' });
-  const bundle = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.bundle') });
+  const promptsTick = check({ id: 'bkp-prompts', label: t('bkp.include_prompts') });
+  const bundle = button({ text: t('bkp.bundle'), kind: 'primary' });
   bundle.addEventListener('click', async () => {
     bundle.disabled = true;
     try {
-      const { blob, name } = await api.supportBundle(prompts.checked);
+      const { blob, name } = await api.supportBundle(promptsTick.input.checked);
       saveBlob(blob, name);
       toast(t('bkp.bundle_done'));
     } catch (e) { toast(errorText(e), true); }
@@ -312,9 +312,9 @@ export function mountBackups(host, deps = {}) {
   });
 
   // ---- profile data
-  const who = el('select', { class: 'ui-select', 'aria-label': t('bkp.profile_label') });
-  const exportBtn = el('button', { type: 'button', class: 'btn-secondary', text: t('bkp.export'), disabled: '' });
-  const eraseBtn = el('button', { type: 'button', class: 'btn-secondary danger-text', text: t('bkp.erase'), disabled: '' });
+  const who = el('select', { class: 'ui-select' });
+  const exportBtn = button({ text: t('bkp.export'), disabled: true });
+  const eraseBtn = button({ text: t('bkp.erase'), kind: 'danger', disabled: true });
   who.addEventListener('change', () => { exportBtn.disabled = eraseBtn.disabled = !who.value; });
   api.people().then((d) => {
     who.append(el('option', { value: '', text: t('bkp.pick_profile') }));
@@ -333,19 +333,28 @@ export function mountBackups(host, deps = {}) {
     } catch (e) { toast(errorText(e), true); }
   });
 
+  // Encrypted backups: a form card (passphrase, the tick, Back up now), then the list card.
+  const backupForm = card(
+    reEnter,
+    row({ id: 'bkp-pass', label: t('bkp.passphrase_label'), control: pass }),
+    plain('bkp-tick', mediaTick),
+    actions(now, revealBtn, msg),
+    plain('bkp-reveal-row', revealNote, revealHost),
+    keyBox,
+  );
+  backupForm.classList.add('sys-form');
+  const bundleCard = card(plain('bkp-tick', promptsTick), actions(bundle));
+  bundleCard.classList.add('sys-form');
+  const profileCard = card(row({ id: 'bkp-who', label: t('bkp.profile_label'), control: who }), actions(exportBtn, eraseBtn));
+  profileCard.classList.add('sys-form');
+
   host.append(
-    head, summary, pending, reEnter,
-    section(t('bkp.encrypted_title'), t('bkp.encrypted_hint'),
-      el('div', { class: 'bkp-form' }, [
-        pass,
-        el('label', { class: 'bkp-check', for: 'bkp-media' }, [media, ' ', t('bkp.include_media')]),
-        now, revealBtn,
-      ]), revealNote, revealHost, msg, keyBox, list,
-      el('div', { class: 'bkp-form' }, [refreshBtn]),
-      el('p', { class: 'muted bkp-file-hint', text: t('bkp.file_hint') })),
-    section(t('bkp.bundle_title'), t('bkp.bundle_hint'),
-      el('div', { class: 'bkp-form' }, [el('label', { class: 'bkp-check', for: 'bkp-prompts' }, [prompts, ' ', t('bkp.include_prompts')]), bundle])),
-    section(t('bkp.profile_title'), t('bkp.profile_hint'), el('div', { class: 'bkp-form' }, [who, exportBtn, eraseBtn])),
+    pending,
+    part(t('bkp.encrypted_title'), t('bkp.encrypted_hint'), summary, backupForm, list,
+      actions(refreshBtn),
+      el('p', { class: 'dev-group-hint bkp-file-hint', text: t('bkp.file_hint') })),
+    part(t('bkp.bundle_title'), t('bkp.bundle_hint'), bundleCard),
+    part(t('bkp.profile_title'), t('bkp.profile_hint'), profileCard),
   );
   refresh();
 }

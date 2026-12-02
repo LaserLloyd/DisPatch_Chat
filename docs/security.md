@@ -141,7 +141,7 @@ A grant outside a role's "switchable" column is refused with 422.
   caps. The one limit left is plumbing: a machine caller (an agent handing a
   document back with `POST /api/upload`) shares a 200 MB-a-day byte guard
   (`DISPATCH_MACHINE_UPLOAD_QUOTA`), so a looping agent cannot fill the disk.
-- **Reset to default** (Settings → You → Account) deletes every custom bot and
+- **Reset this profile** (Settings → Account) deletes every custom bot and
   every chat in the profile, then gives an Admin or User a fresh Atlas and a
   Basic profile its assigned household bots again. The confirmation names the
   counts. Cloned voices are kept. By default any profile can reset itself,
@@ -187,6 +187,8 @@ On an install with one Admin nothing changes.
 | Showing the generated backup recovery key again | Making, verifying and restoring backups |
 | Command-line programs agents may run | Agent schedules (seeing everyone's, pausing or deleting them) |
 | Which addresses DisPatch answers to (`people.host_check`, `people.allowed_hosts`, the list of unknown addresses) | |
+| The SearXNG address web search sends every query to (`tools.search_searxng_url`) | The web search engine and the Brave Search and Tavily keys (`tools.web_search_provider`, `tools.search_brave_key`, `tools.search_tavily_key`) |
+| | Where reaction and avatar pictures come from (`connections.image_pool_source`, and a set's own source in a bot's Details) |
 
 In the code this is `Requirement.host` in `backend/app/route_policy.py` (`"host": true`
 in [contracts/routes.json](contracts/routes.json)), enforced in `policy.authorize`:
@@ -495,6 +497,20 @@ lines stays unrestricted.
   **support bundle** removes keys, tokens, PINs and passwords and leaves out character prompts unless asked
   ([backups.md](backups.md)). These, and per-profile export / erase, are host control (`admin_system`): the
   Admins'. Nobody but the protected Admin may export or erase that profile.
+- **Web search providers** ([web-search.md](web-search.md)). The SearXNG address is checked when it is saved
+  and again on every search, over every address its name resolves to (cloud metadata, link-local, unspecified and
+  multicast addresses are refused; loopback and home-network addresses are allowed, because that is where a
+  self-hosted server lives). DisPatch builds the request itself (fixed path and parameters, GET only, no redirects,
+  10 seconds, 2 MB, JSON only) and reads only each result's title, link and text, so the address cannot be used to
+  read internal pages. Brave Search and Tavily keys are write-only, sent only to their provider's fixed host, and
+  never logged or shown in an error. A bot's query cannot change the host.
+- **Picture sets from a picture service.** Reaction and avatar sets bill the profile that owns the bot (household
+  bots: the Owner). Before every picture DisPatch checks that profile's picture access (and the caller's, when a
+  person pressed the button) and reserves the picture against that profile's and the household's daily limits; a
+  refusal is stored on the set in plain words and no request is made. **Automatic** never picks a service that
+  may bill, a set fills from one only after a confirmation naming that source, the count and the estimated cost,
+  the prompt goes through the same hard-line check as every other picture, and Civitai is never used for pools.
+  The pool routes are Admin-only (`manage_characters`), for every bot the Admin may see.
 - **Plugins** declare what they ask for and a new one must be approved before the Plugins switch turns it on
   ([extensions.md](extensions.md#manifests-permissions-and-approval-30)).
 

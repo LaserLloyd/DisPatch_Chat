@@ -4,60 +4,50 @@
    (.dev-group, .dev-row, .sec-field) and ForgeUI's .ui-setting rows; what is here is the little that
    those do not already say. */
 
-.schema-section { margin: 1rem 0 .25rem; font-size: .95rem; color: var(--text-secondary); }
 .schema-error { color: var(--danger-text, var(--danger)); margin: .25rem 0 0; flex-basis: 100%; }
 .schema-warning { color: var(--warning-text, var(--warning)); }
 .schema-restart, .schema-restart-note { font-weight: 600; }
 
-/* ---- Connections ----------------------------------------------------- */
-.cxn-bar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .25rem 0 .75rem; }
-.cxn-card { align-items: flex-start; flex-wrap: wrap; }
-.cxn-card .dev-row-text { display: grid; gap: .15rem; min-width: 0; flex: 1 1 18rem; }
-.cxn-url { overflow-wrap: anywhere; }
-.cxn-status.cxn-ok { color: var(--success-text, var(--success)); }
-.cxn-status.cxn-bad { color: var(--danger, var(--text-primary)); }
-.cxn-status.cxn-warn { color: var(--warning-text, var(--warning)); }
+/* ---- Connections (js/connections.js, js/machine-access.js) ----------------
+   Services, Other keys and Access for programs build through settings-ui.js and draw with
+   settings.css; what is here is their small layout. The wizard reuses .cxn-result, .cxn-adv,
+   .cxn-found and .cxn-actions. */
 .cxn-result { margin: .35rem 0; padding: .45rem .6rem; border-radius: var(--radius-sm); border: 1px solid var(--divider); }
 .cxn-result.cxn-ok { border-color: var(--success); }
 .cxn-result.cxn-bad { border-color: var(--danger); }
 .cxn-result.cxn-warn { border-color: var(--warning); }
-.cxn-models { display: flex; gap: .35rem; flex-wrap: wrap; }
-.cxn-form { margin: .5rem 0 1rem; }
 .cxn-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0 0; }
-.cxn-capfield { border: 0; padding: 0; margin: .5rem 0; }
-.cxn-caps { display: flex; gap: .75rem; flex-wrap: wrap; }
 .cxn-adv { margin: .35rem 0; }
 .cxn-found { margin: .5rem 0; }
-/* Cards: a status pill (word + icon, never colour alone), what the service does as chips, one
-   metrics line and a per-card Advanced. Everything wraps: no horizontal scroll at phone width. */
-.cxn-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; min-width: 0; }
-.cxn-card-head > strong { overflow-wrap: anywhere; }
-.cxn-pill { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--divider); font-size: .8rem; line-height: 1.5; white-space: nowrap; }
-.cxn-pill-connected { border-color: var(--success); color: var(--success-text, var(--text-primary)); }
-.cxn-pill-problem { border-color: var(--warning); color: var(--warning-text, var(--text-primary)); }
-.cxn-pill-unchecked { color: var(--text-secondary); }
-.cxn-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-.cxn-chip { display: inline-block; padding: .05rem .45rem; border-radius: var(--radius-sm); background: var(--bg-tertiary); border: 1px solid var(--divider); font-size: .78rem; color: var(--text-primary); }
-.cxn-metrics { overflow-wrap: anywhere; }
-.cxn-card-adv { flex-basis: 100%; margin: .25rem 0 0; }
-.cxn-card-adv > summary { cursor: pointer; color: var(--text-secondary); font-size: .9rem; }
-.cxn-card-adv[open] > summary { margin-bottom: .35rem; }
-.cxn-allow-some { margin: .35rem 0; display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
-.cxn-allow-some > legend { margin-bottom: .2rem; }
-.cxn-add-hint { margin-inline-end: .25rem; }
-/* Other keys (Civitai, Access for programs) and Add a custom key. */
-.cxn-keycard { flex-wrap: wrap; }
-.cxn-keycard .schema-host { flex-basis: 100%; }
-.cxn-ck { display: grid; gap: .5rem; max-width: 36rem; }
-.cxn-ck-enables { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: 0; }
-.cxn-ck-docs { display: inline-block; margin-top: .25rem; }
+.cxn-lan { margin: var(--space-2) 0 0; }
+.cxn-found-note:empty { display: none; }
+.cxn-found-note { margin: var(--space-3) 0 var(--space-2); }
+.cxn-formhost:not(:empty), .cxn-list { margin-top: var(--space-3); }
+/* A service: title and pills on one wrapping line, then the muted lines, the buttons, Advanced. */
+.cxn-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; margin-bottom: var(--space-1); }
+.cxn-card-head > .set-card-title { margin: 0; overflow-wrap: anywhere; }
+.cxn-inuse:not([hidden]), .cxn-scopes, .cxn-ck-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.cxn-card > .set-result { margin-top: var(--space-2); }
+.cxn-card > .set-more { margin-top: var(--space-2); }
+.cxn-allow-some { margin: var(--space-2) 0; }
+.cxn-models { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex-basis: 100%; margin-top: var(--space-2); }
+.cxn-models > p { flex-basis: 100%; }
+/* Form cards (Add / Edit a service, Add a custom key): the error, the buttons, the result line. */
+.cxn-form-foot { padding: var(--space-3) var(--space-4); }
+.ui-settings > details.cxn-adv { margin: 0; padding: var(--space-1) var(--space-4); }
+.ui-settings > details.cxn-adv > summary > span { flex: 1 1 0; min-width: 0; }
+.ui-settings > details.cxn-adv .ui-setting { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: 0 0 var(--space-2); }
+.cxn-form-foot > .set-actions { margin-top: 0; }
+.cxn-form-foot > .set-result { margin-top: var(--space-2); }
+.cxn-ck-enables { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.cxn-key-shown > * { flex-basis: 100%; }
+.cxn-other-host .dev-group > .schema-host:not(:empty) { margin-top: var(--space-2); }
 /* No Civitai key yet: who may make Civitai pictures means nothing, so those rows are hidden. */
 .cxn-no-civitai .ui-setting[data-key^="connections.image_access.civitai"] { display: none; }
 
 /* ---- Backups --------------------------------------------------------- */
 .bkp-section { margin: 1rem 0; }
 .bkp-form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .35rem 0; }
-.bkp-check { display: inline-flex; gap: .35rem; align-items: center; }
 .bkp-row { flex-wrap: wrap; }
 .bkp-key { border: 2px solid var(--accent); border-radius: var(--radius-sm); padding: .6rem; margin: .5rem 0; display: grid; gap: .4rem; }
 .bkp-key-input { font-family: var(--font-mono); letter-spacing: .05em; }
@@ -93,19 +83,13 @@
 /* Rows live inside the Settings modal's own .dev-group-body card; keep a badge as wide as its text. */
 .dev-row-text .ui-badge, .dev-row-text > strong .ui-badge { align-self: flex-start; width: fit-content; }
 .dev-group-body.cxn-found:empty, .dev-group-body.bkp-list:empty { display: none; }
-.cxn-card .cxn-result { margin: .4rem 0 0; }
-.cxn-bar, .bkp-form, .cxn-actions { padding-inline: 2px; }
-.cxn-top, .cxn-bar, .cxn-found, .cxn-formhost, .cxn-list, .bkp-head, .bkp-section, .bkp-pending { margin-inline: 18px; }
-.cxn-top .dev-group-title, .bkp-head .dev-group-title { margin-top: 16px; }
-.cxn-form.dev-group { margin-inline: 0; }
+.bkp-form, .cxn-actions { padding-inline: 2px; }
+.cxn-found, .bkp-section, .bkp-pending { margin-inline: 18px; }
 
-/* ===== Connections overview: routing table, permissions grid, spending (js/cxn-overview.js) ===== */
-.cxn-route-scroll, .cxn-perm-scroll { overflow-x: auto; max-width: 100%; }
-.cxn-route-table, .cxn-perm-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.cxn-route-table th, .cxn-route-table td, .cxn-perm-table th, .cxn-perm-table td { padding: 8px 10px; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--border-strong); }
-.cxn-route-table th[scope="row"] { white-space: nowrap; font-weight: 600; }
-.cxn-route-table select { max-width: 100%; min-width: 0; }
-.cxn-route-link { white-space: nowrap; }
+/* ===== Connections overview: permissions grid, spending (js/cxn-overview.js) ===== */
+.cxn-perm-scroll { overflow-x: auto; max-width: 100%; }
+.cxn-perm-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.cxn-perm-table th, .cxn-perm-table td { padding: 8px 10px; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--border-strong); }
 .cxn-perm-table thead th { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
 .cxn-perm-table .cxn-perm-what { position: sticky; inset-inline-start: 0; background: var(--bg-secondary); min-width: 11rem; font-weight: 500; }
 .cxn-perm-cell { text-align: center; white-space: nowrap; }
@@ -113,3 +97,54 @@
 .cxn-perm-grantable { color: var(--text-secondary); }
 .cxn-perm-never { color: var(--text-muted, var(--text-secondary)); opacity: .7; }
 .cxn-spend-line { font-weight: 600; margin: 0 0 8px; }
+
+/* P2b: What is set up (matrix), the form cards of Quick setup, DeepSeek and Pictures, the image
+   server tick list (js/cxn-overview.js, js/integrations.js). Tokens only. */
+#botmanager .settings-pane .ui-setting.cxn-form-foot > .set-actions { flex: 1 1 100%; margin: 0; }
+#botmanager .settings-pane .cxn-mx-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#botmanager .settings-pane .cxn-mx-line > .ui-select { flex: 1 1 10rem; min-width: 0; max-width: 18rem; }
+#botmanager .settings-pane table.set-matrix .set-matrix-now > .btn-secondary { display: flex; margin-top: var(--space-2); }
+#botmanager .settings-pane .cxn-mx-service { color: var(--text-primary); font-weight: var(--fw-semibold); }
+#botmanager .settings-pane .cxn-mx-reason { display: block; margin-top: var(--space-1); color: var(--text-secondary); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+#botmanager .settings-pane table.set-matrix .set-matrix-now > .ui-error { margin: var(--space-1) 0 0; }
+#botmanager .settings-pane table.set-matrix .cxn-mx-named { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-end: var(--space-3); white-space: nowrap; }
+#botmanager .settings-pane table.set-matrix th[scope="col"] { white-space: nowrap; }
+#botmanager .settings-pane .img-server-access .ui-setting > .ui-error { flex-basis: 100%; margin: 0; }
+#botmanager .settings-pane .img-section .img-preview { margin-top: var(--space-3); }
+/* P2b: below 600 px the table gives way to the phone list (job + pill, the chooser, the reason,
+   the other services in one closed "Other choices"). */
+#botmanager .settings-pane .cxn-mx-narrow { display: none; }
+#botmanager .settings-pane .cxn-mxn-list { list-style: none; margin: 0; padding: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
+#botmanager .settings-pane .cxn-mxn-job { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+#botmanager .settings-pane .cxn-mxn-job + .cxn-mxn-job { border-top: 1px solid var(--divider); }
+#botmanager .settings-pane .cxn-mxn-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+#botmanager .settings-pane .cxn-mxn-name { color: var(--text-primary); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+#botmanager .settings-pane .cxn-mxn-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+#botmanager .settings-pane .cxn-mxn-line > .ui-select { flex: 1 1 100%; max-width: none; }
+#botmanager .settings-pane .cxn-mxn-job > :is(.ui-error, .cxn-mx-reason) { margin: 0; }
+#botmanager .settings-pane .cxn-mxn-job > .set-more { margin: 0; }
+#botmanager .settings-pane .cxn-mxn-others { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-2); }
+#botmanager .settings-pane .cxn-mxn-others .cxn-mx-named { display: inline-flex; align-items: center; gap: var(--space-1); }
+#botmanager .settings-pane .cxn-mx-narrow > .set-more { margin-top: var(--space-2); }
+@container smodal (max-width: 599px) {
+  #botmanager .settings-pane .cxn-mx-wide { display: none; }
+  #botmanager .settings-pane .cxn-mx-narrow { display: block; }
+}
+/* P2b: the Pictures host lines up with the other sections (its old divider and inset were for the 2.x panel). */
+#botmanager .settings-pane .llm-image-host { margin: 0; padding: 0; border-top: 0; }
+/* P2b: "N more can be added" (the services with nothing set up, folded into one link-look button). */
+#botmanager .settings-pane button.cxn-mx-more { background: none; border: 0; padding: 0; min-height: 32px; font: inherit; color: var(--text-link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+/* P2b: the Pictures section's cards are as wide as the page's other cards; the image server
+   tick card carries its own title and sentence; the web search provider card and the key rows
+   under it keep the standard gap. */
+#botmanager .settings-pane > .llm-image-host > .img-section,
+#botmanager .settings-pane > .llm-deepseek-host > #ds-box { margin-inline: 0; }
+#botmanager .settings-pane .img-access-row { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+#botmanager .settings-pane .img-access-row > :is(.set-card-title, .ui-setting__desc) { margin: 0; }
+#botmanager .settings-pane .img-access-row > .set-checks { margin-top: var(--space-2); }
+#botmanager .settings-pane .img-server-access { margin-top: var(--space-3); }
+#botmanager .settings-pane #cxn-search-host:not(:empty) { margin-bottom: var(--space-2); }
+#botmanager .settings-pane .cxn-mxn-line > .cxn-mx-service { font-size: var(--fs-sm); }
+#botmanager .settings-pane .cxn-mxn-job > .set-more > summary { padding-block: var(--space-1); min-height: 32px; }
+#botmanager .settings-pane .cxn-mxn-job { gap: var(--space-1); }
+#botmanager .settings-pane .cxn-mxn-job > :is(.cxn-mxn-line, .btn-secondary) { margin-top: var(--space-1); }

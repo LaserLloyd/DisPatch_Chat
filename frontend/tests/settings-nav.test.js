@@ -52,6 +52,9 @@ test('every tab id Settings ever had resolves to a section (and keeps its subsec
     assert.deepEqual([r.id, r.anchor], expect[id], id);
     assert.ok(SECTION_IDS.includes(r.id), id);
   }
+  // An anchor that moved inside its section: the routing table is "What is set up" now.
+  assert.deepEqual(resolveSettingsTarget('connections#routing'), { id: 'connections', anchor: 'setup' });
+  assert.deepEqual(resolveSettingsTarget('connections#setup'), { id: 'connections', anchor: 'setup' });
   // A caller's own anchor wins over the alias's.
   assert.deepEqual(resolveSettingsTarget('security#notice'), { id: 'account', anchor: 'notice' });
   assert.deepEqual(resolveSettingsTarget('people#key:people.lock_timeout_seconds'), { id: 'people', anchor: 'key:people.lock_timeout_seconds' });
@@ -82,7 +85,7 @@ test('every literal section target in the app resolves (openSettingsTab / setSet
 
 test('the voice add-on\'s settings.open(\'voice\') and shell.settings.pane(\'voice\') still land on Voice', () => {
   assert.deepEqual(resolveSettingsTarget('voice'), { id: 'voice', anchor: '' });
-  assert.match(HTML, /id="spane-voice"[^>]*>\s*<p class="voice-status" id="voice-status"[^>]*><\/p>\s*<div class="ext-pane" id="ext-pane-voice"><\/div>/);
+  assert.match(HTML, /id="spane-voice"[^>]*>\s*<p class="set-intro"[^>]*>[^<]*<\/p>\s*<p class="voice-status" id="voice-status"[^>]*><\/p>\s*<div class="ext-pane" id="ext-pane-voice"><\/div>/);
   assert.match(MAIN, /openSettings: \(id\) => openSettingsTab\(id\)/);
   // The add-on's per-character control lives in the Characters page's Details (4.3 F1b): main.js
   // hands botRowExtrasFor to the page, which PATCHes voice / voice_rp at once.
@@ -97,7 +100,8 @@ test('every static search row names a section, an anchor that exists in the mark
   const anchors = new Set([...HTML.matchAll(/data-anchor="([^"]+)"/g)].map((m) => m[1]));
   // Anchors set by modules at mount time.
   for (const a of ['people', 'device', 'machine', 'activity', 'signin-rules', 'lock-target', 'addons', 'tools', 'lookups',
-    'discover', 'reset', 'mydata', 'mine', 'household', 'keys', 'shortcuts', 'add']) anchors.add(a);
+    'discover', 'reset', 'mydata', 'mine', 'household', 'keys', 'shortcuts', 'add',
+    'archive-after', 'storage', 'retention']) anchors.add(a);
   for (const r of STATIC_ROWS) if (r.anchor) assert.ok(anchors.has(r.anchor), `anchor ${r.anchor}`);
 });
 
@@ -391,8 +395,8 @@ test('main.js: one deep-link follow at a time - a new reveal, a section change o
 test('app.css: plain notes inside Settings cards read at the card size, not the fluid body size', () => {
   const css = read('app.css');
   // Every note in the backups card (the schedule line, "No backups yet" inside the list, the
-  // status line) and the backups checkbox (the old roster drawer's agent note went with the drawer, 4.3 L3).
-  assert.match(css, /#botmanager \.settings-pane :is\(\.sys-backups-host p\.muted, \.sys-backups-host \.bkp-check\) \{ font-size: 13px;/);
+  // status line). The backups checkbox is a standard box now (the .bkp-check rule went with it).
+  assert.match(css, /#botmanager \.settings-pane \.sys-backups-host p\.muted \{ font-size: 13px;/);
   // Only those: other notes in Settings (the Account card's .muted) keep their own size.
   assert.doesNotMatch(css, /\.settings-pane :is\(p\.muted\b/);
 });

@@ -8,6 +8,9 @@
 //
 // No work at import time. `deps` = {request, t, el, toast, navigate}; `request` defaults to
 // a same-origin JSON fetch so the module needs nothing from api.js (tests hand in stubs).
+// The card is one form card of the Settings standard (UI-STANDARD 5b), built with settings-ui.js.
+
+import { section, card as cardOf, row, check, button, actions, result, band } from './settings-ui.js?v=1';
 
 /** A same-origin JSON call: resolves the body, rejects with an Error carrying status/code. */
 export async function defaultRequest(method, url, body) {
@@ -64,35 +67,40 @@ export function renderOidcCard(host, deps) {
   for (const old of host.querySelectorAll('[data-anchor="oidc"]')) old.remove();
   if (!showsOidcCard(me)) return null;
 
-  const field = (id, name, text, attrs = {}) => {
-    const input = el('input', { id, name, type: 'text', autocomplete: 'off', spellcheck: 'false', ...attrs });
-    return { input, row: el('div', { class: 'sec-field oidc-field' }, [el('label', { for: id, text }), input]) };
+  // Each field a row: label at the start, the input at the end.
+  const field = (id, name, text, attrs = {}, extra = null) => {
+    const input = el('input', { id, name, type: 'text', class: 'ui-input', autocomplete: 'off', spellcheck: 'false', ...attrs });
+    return { input, row: row({ id, label: text, control: [input, extra] }) };
   };
+  const clearSecret = button({ text: t('oidc.clear_secret'), kind: 'danger' });
+  clearSecret.classList.add('oidc-clear-secret');
   const label = field('oidc-label', 'label', t('oidc.label'), { maxlength: '60', placeholder: t('oidc.label_placeholder') });
   const issuer = field('oidc-issuer', 'issuer', t('oidc.issuer'), { type: 'url', inputmode: 'url', placeholder: 'https://' });
   const clientId = field('oidc-client-id', 'client_id', t('oidc.client_id'));
-  const secret = field('oidc-client-secret', 'client_secret', t('oidc.client_secret'), { type: 'password', autocomplete: 'new-password' });
+  const secret = field('oidc-client-secret', 'client_secret', t('oidc.client_secret'), { type: 'password', autocomplete: 'new-password' }, clearSecret);
   const scopes = field('oidc-scopes', 'scopes', t('oidc.scopes'));
-  const enabled = el('input', { id: 'oidc-enabled', type: 'checkbox' });
-  const clearSecret = el('button', { type: 'button', class: 'ui-btn oidc-clear-secret', text: t('oidc.clear_secret') });
+  // A tick sent with the form (a switch would save by itself, UI-STANDARD 3).
+  const onTick = check({ id: 'oidc-enabled', name: 'enabled', label: t('oidc.enabled'), hint: t('oidc.owner_keeps_pin') });
+  const enabled = onTick.input;
   const redirect = el('code', { class: 'oidc-redirect' });
-  const status = el('p', { class: 'dev-group-hint oidc-status', role: 'status', 'aria-live': 'polite' });
-  const warn = el('p', { class: 'oidc-warn', role: 'alert', hidden: '' });
-  const save = el('button', { type: 'submit', class: 'btn-primary oidc-save', text: t('oidc.save') });
+  const redirectRow = row({ label: t('oidc.redirect_uri').replace(/[:：]\s*$/, ''), hint: ' ' });
+  redirectRow.querySelector('.ui-setting__desc').replaceChildren(redirect);
+  const status = result();
+  status.classList.add('oidc-status');
+  const warn = band({ state: 'warn', text: '' });
+  warn.classList.add('oidc-warn');
+  warn.setAttribute('role', 'alert');
+  warn.hidden = true;
+  const save = button({ text: t('oidc.save'), kind: 'primary' });
+  save.type = 'submit';
+  save.classList.add('oidc-save');
 
-  const form = el('form', { class: 'oidc-form', novalidate: '' }, [
-    label.row, issuer.row, clientId.row, secret.row, scopes.row,
-    el('div', { class: 'oidc-toggle-row' }, [enabled, el('label', { for: 'oidc-enabled', text: t('oidc.enabled') })]),
-    el('p', { class: 'dev-group-hint' }, [el('span', { text: `${t('oidc.redirect_uri')} ` }), redirect]),
-    warn, status,
-    el('div', { class: 'bm-actions oidc-actions' }, [save, clearSecret]),
-  ]);
-  const card = el('section', { class: 'dev-group oidc-card', 'data-anchor': 'oidc', 'aria-labelledby': 'oidc-h' }, [
-    el('h3', { class: 'dev-group-title', id: 'oidc-h', text: t('oidc.title') }),
-    el('p', { class: 'dev-group-hint', text: t('oidc.sum') }),
-    el('p', { class: 'dev-group-hint', text: t('oidc.owner_keeps_pin') }),
-    form,
-  ]);
+  const body = cardOf(label.row, issuer.row, clientId.row, secret.row, scopes.row,
+    el('div', { class: 'ui-setting oidc-toggle-row' }, [onTick]), redirectRow, warn, actions(save, status));
+  body.classList.add('sys-form');
+  const form = el('form', { class: 'oidc-form', novalidate: '' }, [body]);
+  const card = section({ id: 'oidc', anchor: 'oidc', title: t('oidc.title'), hint: t('oidc.sum') }, form);
+  card.classList.add('oidc-card');
   host.append(card);
 
   let clearing = false;
@@ -107,8 +115,8 @@ export function renderOidcCard(host, deps) {
     enabled.checked = !!cfg.enabled;
     redirect.textContent = cfg.redirect_uri || t('oidc.no_public_url');
     warn.hidden = !!cfg.public_url_ok;
-    warn.textContent = cfg.public_url_ok ? '' : t('oidc.public_url_needed');
-    status.textContent = cfg.active ? t('oidc.status_on', { count: cfg.links || 0 }) : t('oidc.status_off');
+    warn.querySelector('.set-band-text').textContent = cfg.public_url_ok ? '' : t('oidc.public_url_needed');
+    status.say(cfg.active ? t('oidc.status_on', { count: cfg.links || 0 }) : t('oidc.status_off'));
     clearing = false;
   };
   card._paint = paint;
@@ -132,7 +140,7 @@ export function renderOidcCard(host, deps) {
   clearSecret.addEventListener('click', () => { clearing = true; secret.input.value = ''; submit(); });
 
   card.ready = request('GET', '/api/oidc/config').then(paint).catch((e) => {
-    status.textContent = errText(e, t);
+    status.say(errText(e, t), false);
   });
   return card;
 }
@@ -156,7 +164,7 @@ export function linkButtonFor(profile, ctx) {
   // oidc_link_forbidden): never offer a button that lands on an error page (4.3 review).
   if (!linked && (profile.lock_target || profile.shared || profile.disabled)) return null;
   if (!linked) {
-    const b = el('button', { type: 'button', class: 'ui-btn oidc-link', 'data-profile': profile.id, text: t('oidc.link') });
+    const b = el('button', { type: 'button', class: 'btn-secondary oidc-link', 'data-profile': profile.id, text: t('oidc.link') });
     b.addEventListener('click', () => {
       b.disabled = true;
       navigate(`/api/oidc/start?link=${encodeURIComponent(profile.id)}`);
@@ -164,7 +172,7 @@ export function linkButtonFor(profile, ctx) {
     return b;
   }
   const b = el('button', {
-    type: 'button', class: 'ui-btn oidc-unlink', 'data-profile': profile.id, text: t('oidc.unlink'),
+    type: 'button', class: 'btn-secondary oidc-unlink', 'data-profile': profile.id, text: t('oidc.unlink'),
     title: linked.email_at_link ? t('oidc.linked_as', { email: linked.email_at_link }) : t('oidc.linked'),
   });
   b.addEventListener('click', async () => {

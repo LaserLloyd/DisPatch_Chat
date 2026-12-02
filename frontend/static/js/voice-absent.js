@@ -17,8 +17,10 @@
 // (Settings -> Voice) downloads them with a progress bar and Cancel, and a Docker image built
 // with VOICE=1 already carries ffmpeg and the Opus library.
 //
-// Markup is the Settings modal's own (.dev-group / .dev-row / .btn-*), so it
-// follows every palette with no colour of its own. Shell commands are shown
+// Markup is the Settings standard's own, built with settings-ui.js (titled sections, cards of
+// rows, set-more drop-downs, one primary button per card), so it follows every palette with no
+// colour of its own. voiceBand() is the page's status band; main.js paints it above the pane
+// while the add-on is not running (the add-on shows its own band once it is). Shell commands are shown
 // as typed and never translated; the prose is `voice_absent.*`. The install
 // URL (about.js, beside every other repository URL) and the moving `v1` tag
 // (here) are each one constant, and a test reads them: re-point the add-on
@@ -26,6 +28,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
+import { section, card, row as setRow, more, band } from './settings-ui.js?v=1';
 import { SOURCE_URL, VOICE_REPO_URL } from './about.js?v=27';
 
 export { VOICE_REPO_URL };
@@ -79,14 +82,14 @@ function withCode(text) {
 }
 
 function hint(text, extra = '') {
-  return el('span', { class: 'dev-row-hint' + (extra ? ' ' + extra : '') }, withCode(text));
+  return el('p', { class: 'ui-setting__desc' + (extra ? ' ' + extra : '') }, withCode(text));
 }
 
 /** The server's (or the browser's) own error text: shown exactly as sent —
  *  never split on backticks — and left-to-right, since it is English with
  *  punctuation and module names that an RTL paragraph would reorder. */
 function detailLine(text) {
-  return el('span', { class: 'dev-row-hint ext-detail', dir: 'ltr', text: String(text) });
+  return el('p', { class: 'ui-setting__desc ext-detail', dir: 'ltr', text: String(text) });
 }
 
 /** One copyable command: the line as typed, with the chat's own code-block
@@ -110,33 +113,30 @@ function command(cmd) {
 /** The same copyable command line, for other Settings panes (Plugins). */
 export const commandBlock = command;
 
-function row(title, hints = [], extra = []) {
-  return el('div', { class: 'dev-row dev-row-block ext-row' }, [
-    el('span', { class: 'dev-row-text' }, [
-      title ? el('strong', {}, withCode(title)) : null,
-      ...hints.filter(Boolean),
-    ]),
-    ...extra.filter(Boolean),
-  ]);
+/** A row of the standard: the title (commands in it as <code>), hints and extras (commands,
+ *  drop-downs) in the text column, `control` (the Check again button) at the row end. */
+function row(title, hints = [], extra = [], control = null) {
+  const r = setRow({ label: '', control });
+  const label = r.querySelector('.ui-setting__label');
+  if (title) label.firstChild.replaceChildren(...withCode(title)); else label.remove();
+  r.querySelector('.ui-setting__text').append(...hints.filter(Boolean), ...extra.filter(Boolean));
+  r.classList.add('ext-row');
+  return r;
 }
 
-function group(title, rows, extraClass = '') {
-  return el('section', { class: 'dev-group' + (extraClass ? ' ' + extraClass : '') }, [
-    el('h3', { class: 'dev-group-title', text: title }),
-    el('div', { class: 'dev-group-body' }, rows.filter(Boolean)),
-  ]);
+function group(title, rows) {
+  return section({ title }, card(...rows.filter(Boolean)));
 }
 
+/** "From a checkout you edit" and the like: a small drop-down inside the row (set-more). */
 function details(summary, hintText, cmds) {
-  return el('details', { class: 'ext-details' }, [
-    el('summary', {}, withCode(summary)),
-    hint(hintText),
-    ...cmds.map(command),
-  ]);
+  const d = more({ kind: 'more', title: '' }, hint(hintText), ...cmds.map(command));
+  d.querySelector('summary > span').replaceChildren(...withCode(summary));
+  return d;
 }
 
 function link(href, text) {
-  return el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'ext-link', text });
+  return el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'set-link', text });
 }
 
 function checkAgainButton(onCheckAgain, busy) {
@@ -161,9 +161,8 @@ function stepsGroup(opts) {
         [COMMANDS.editable, COMMANDS.uvRun]),
     ]),
     row(t('voice_absent.step_restart'), [hint(t('voice_absent.restart_hint'))], [
-      el('div', { class: 'ext-actions' }, [checkAgainButton(opts.onCheckAgain, opts.busy)]),
       opts.notYet ? hint(t('voice_absent.not_found_yet'), 'ext-note') : null,
-    ]),
+    ], checkAgainButton(opts.onCheckAgain, opts.busy)),
     // The models are NOT a terminal step: once the add-on runs, its own Voice page has the
     // Download button (progress and Cancel). This row only says so.
     row(t('voice_absent.step_models'), [hint(t('voice_absent.models_hint'))]),
@@ -175,7 +174,7 @@ function moreGroup() {
     row(t('voice_absent.optional_kokoro'), [hint(t('voice_absent.kokoro_hint'))],
       [command(COMMANDS.kokoro), command(COMMANDS.kokoroEnv)]),
     row(null, [], [
-      el('div', { class: 'ext-links' }, [
+      el('p', { class: 'ext-links' }, [
         link(VOICE_REPO_URL, t('voice_absent.links_repo')),
         link(VOICE_GUIDE_URL, t('voice_absent.links_guide')),
       ]),
@@ -191,34 +190,47 @@ function stateRow(info, opts) {
   const ext = info.ext || {};
   const name = ext.name || 'DisPatch Voice';
   const version = ext.version || '';
-  const again = el('div', { class: 'ext-actions' }, [checkAgainButton(opts.onCheckAgain, opts.busy)]);
+  const again = () => checkAgainButton(opts.onCheckAgain, opts.busy);
   if (info.state === 'incompatible') {
     const addonOld = /update the add-on/i.test(ext.detail || '');
     return row(t('voice_absent.state_incompatible', { name, version }), [
       ext.detail ? detailLine(ext.detail) : null,
       hint(addonOld ? t('voice_absent.update_addon') : t('voice_absent.update_dispatch')),
-    ], [addonOld ? command(COMMANDS.upgrade) : null, again]);
+    ], [addonOld ? command(COMMANDS.upgrade) : null], again());
   }
   if (info.state === 'failed') {
     return row(t('voice_absent.state_failed', { name, version }), [
       ext.detail ? detailLine(ext.detail) : null,
       hint(t('voice_absent.failed_fix')),
-    ], [again]);
+    ], [], again());
   }
   if (info.state === 'disabled') {
     // The operator's own switch (Settings -> Plugins writes extensions.yaml):
     // the server's detail starts "Switched off in Settings".
     if (/^Switched off in Settings/.test(ext.detail || '')) {
-      return row(t('voice_absent.state_user_off_title'), [hint(t('voice_absent.state_user_off'))], [again]);
+      return row(t('voice_absent.state_user_off_title'), [hint(t('voice_absent.state_user_off'))], [], again());
     }
-    return row(t('voice_absent.state_disabled_title'), [hint(t('voice_absent.state_disabled'))],
-      opts.noAgain ? [] : [again]);
+    return row(t('voice_absent.state_disabled_title'), [hint(t('voice_absent.state_disabled'))], [],
+      opts.noAgain ? null : again());
   }
   // client_failed: the server mounted it; this browser could not load its page.
   return row(t('voice_absent.could_not_load_title'), [
     hint(t('voice_absent.could_not_load')),
     opts.clientDetail ? detailLine(opts.clientDetail) : null,
   ]);
+}
+
+/** The Voice page's status band, from voiceState(): what is true while the add-on does not run
+ *  here (not installed; installed but not running). null once it runs: the add-on's own pane
+ *  shows its own band then. */
+export function voiceBand(info) {
+  const st = (info && info.state) || 'absent';
+  if (st === 'ok') return null;
+  const b = st === 'absent'
+    ? band({ state: 'info', text: t('voicebar.missing') })
+    : band({ state: 'bad', text: t('voicebar.broken') });
+  b.dataset.voiceState = st;
+  return b;
 }
 
 /**

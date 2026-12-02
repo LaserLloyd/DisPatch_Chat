@@ -16,7 +16,7 @@ import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { profileReq } from './bot-editor.js?v=7';
 import { avatarSpec, markNode } from './profiles.js?v=6';
-import { nimEnabled } from './nim.js?v=8';
+import { nimEnabled } from './nim.js?v=9';
 
 export const MAX_BYTES = 20 * 1024 * 1024;
 const VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);

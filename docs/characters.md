@@ -65,7 +65,7 @@ character is private to its owner, and **deleting the profile deletes them**.
 name, picture, personality, voice, backend. **Chats are never copied.** Agent characters cannot be copied. A copy keeps
 the source's voice only if the new owner may use it.
 
-**Reset to default** (**Settings → You → Account**, or an Admin from People, who never sees the contents) deletes every
+**Reset this profile** (**Settings → Account**, or an Admin from People, who never sees the contents) deletes every
 custom character and every chat in the profile, then gives an Admin or User a fresh Atlas and a Basic profile its
 assigned household characters again. The confirmation names the counts first, and cloned voices are kept. Any profile
 can reset itself, **the shared DisPatch profile included**.
@@ -91,17 +91,53 @@ this device (an "In Tools & more" tag marks it), and **Show on the rail again (t
 `connection: null` detaches the character (its inline provider stays; the key does not come back). Choosing a
 connection for an agent character is refused (`character_invalid`).
 
-**Details → Abilities** (4.3) has **Reactions** and **Avatar pool** switches where the bot supports them
-(`actions.reactions`, `actions.avatar_pool` on the `GET /api/characters/manage` row), and the voice add-on's voice
-picker when `actions.voice_extras` is true (it saves only `voice` and `voice_rp`).
+**Details** is one form: cards of rows (Identity, How it answers, Abilities, Who can use it), every switch at the
+end of its row, and one **Save details** button that sends only what changed. **Abilities** has the **Reactions**
+and **New picture each chat** switches where the bot supports them (`actions.reactions`, `actions.avatar_pool` on the
+`GET /api/characters/manage` row), **React by itself** (`reaction_autopilot`: when a reply carries no reaction of
+its own, the server picks one that fits; needs Reactions on), and the voice add-on's row when
+`actions.voice_extras` is true. An add-on that returns a settings row (`.ui-setting`) sits in the Abilities card as
+is and replaces the plain Voice button; an older add-on keeps its own slot.
 
-**Reaction pictures** (4.4). Under the Reactions switch, an Admin (anyone who may manage the reaction pack) gets a
-**Reaction pictures** drop-down that opens the reaction-picture manager in place. There is one shared set: every bot
-with reactions on uses it, so editing it from any bot's Details changes it for all of them. Only one of these
-drop-downs is open at a time; closing it, closing the bot's Details or leaving the page lets go of the manager.
+**Reaction pictures** (4.4). Once Reactions is saved on, anyone who may manage characters gets a **Reaction
+pictures** drop-down under the switch. It loads only when opened and edits **this bot's own set**: every request
+carries the bot id (`GET/PUT /api/reactions/prompts?bot_id=`, `GET/PUT /api/reactions/pool`), so two bots keep
+two sets. In it:
 
-**Picture sets** (the Avatar pool switch) are drawn with the household picture setup in **AI & Connections →
-Images**; a set has no server or model of its own.
+- **Look**: who is in the picture (starts from the bot's name and description) and an art style (four plain
+  presets or your own words).
+- **Moods**: tick the moods to keep. **Change what a mood shows** picks one mood and edits its picture lines and
+  expressions (`{expr}` in a line takes one at random); edits are kept per mood and saved with Save. An empty set
+  offers **Start with the standard moods**; **Add a mood** adds your own.
+- **How many**: pictures kept ready per mood and fresh ones per day; Advanced holds the refill hour, the most
+  per round, refilling used pictures and per-mood numbers.
+- **Pictures come from**: the household's choice or a named source (`GET /api/pool-pictures/sources`).
+  "Automatic" means the picture tool, else the image server, else nothing: never a service or an address that
+  may bill. With a source that may bill (`may_bill`: a picture service, or your own picture address, which
+  DisPatch cannot price), "Add fresh ones each day" is greyed out (only used pictures are replaced), 4 per mood
+  is suggested, and the note names whose daily limits the pictures count toward.
+- **Preview**: up to three example requests and the counts, built from the unsaved form
+  (`POST /api/pool-pictures/preview`). **Make one test picture** shows one without adding it to the set; it
+  counts toward the daily limits of the person who presses it, and a second one within a few seconds (or while
+  the picture tool is busy) is refused with the server's sentence.
+- When the set cannot be filled (no source, a source not set up, a payer who may not use it), **Fill now** and
+  the test picture are disabled and the server's reason is shown. A stored problem code (for example the picture
+  tool not set up) is shown in plain words.
+- **Save**, and **Fill now**. With a source that may bill, Fill now first answers `409 paid_confirm_needed`
+  naming the source, the count and the estimate (or none, which reads "DisPatch cannot tell what this service
+  charges"). The dialog names the service; nothing is made until you confirm, and the confirmed call adds
+  `confirm_paid=<that source id>`. If the source changed in between, a second dialog shows the new numbers;
+  after two the server's sentence is shown. Any other refusal shows the server's own sentence.
+
+The shared reaction cards (the pack every bot with reactions can show) are under **Characters → Shared reaction
+cards**.
+
+**Picture set** (the **New picture each chat** switch) has the same drop-down under its switch:
+the look and background, variations (each a list of lines), how many to keep ready, Advanced (refill hour, most
+per round, things to leave out, crop numbers), the source and the same Preview / Save / Fill now. It saves the
+version 5 bank (`PUT /api/avatar-pool/{id}/prompts`, categories as a map) and the set's numbers
+(`PUT /api/avatar-pool/{id}`). Cropping to the face happens only with the picture tool; a picture service makes one
+square portrait used for both. A set whose look comes from the prompt helper says so in place of a description.
 
 ## Putting your bot in the household: Move or Clone
 

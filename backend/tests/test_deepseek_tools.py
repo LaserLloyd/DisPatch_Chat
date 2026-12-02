@@ -15,7 +15,7 @@ import pytest
 from profiles_fixtures import add_atlas_template
 
 from app import characters, config, connections, firstrun, deepseek_tools, settings_store
-from app.livetools import web_search
+from app.livetools import search_providers, web_search
 
 KEY = "sk-test-deepseek-0123abcd"
 
@@ -77,7 +77,7 @@ def no_ddg(monkeypatch):
             return [{"title": "DDG result", "href": "https://ddg.example/x", "body": "ddg"}]
 
         news = text
-    monkeypatch.setattr(web_search, "_ddgs_factory", lambda timeout=10: FakeDDGS())
+    monkeypatch.setattr(search_providers, "_ddgs_factory", lambda timeout=10: FakeDDGS())
     return asked
 
 

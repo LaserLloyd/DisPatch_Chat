@@ -37,10 +37,11 @@ test('sessionCan reads /api/auth/status permissions; an older server falls back 
 test('the shell offers can(permission) to add-ons (never true for a Restricted session)', () => {
   assert.match(SDK, /can: \(permission\) => !!call\('can', permission\),/);
   assert.match(MAIN, /can: \(perm\) => sessionCan\(String\(perm \|\| ''\)\),/);
-  assert.match(MAIN, /from '\.\/ext-sdk\.js\?v=28'/);
+  assert.match(MAIN, /from '\.\/ext-sdk\.js\?v=29'/);
 });
 
 test('a Member asks for neither the full roster nor the avatar pools', () => {
   assert.match(MAIN, /allBots: \(\) => \(sessionCan\('manage_characters'\)\s+\? api\.allBots\(\)\.then\(\(r\) => \(r && r\.bots\) \|\| \[\]\)\s+: Promise\.resolve\(state\.bots\.slice\(\)\)\),/);
-  assert.match(MAIN, /async function refreshAvatarPoolPanel\(\) \{\s+if \(!sessionCan\('manage_characters'\)\) return;/);
+  // Picture sets loads only for a session that may manage characters (pool-setup.js asks for the pools).
+  assert.match(MAIN, /async function mountPicturePools\(pane\) \{[\s\S]*?if \(!sessionCan\('manage_characters'\)\) \{ host\.replaceChildren\(\); return; \}/);
 });

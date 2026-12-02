@@ -19,9 +19,10 @@
 // Pure functions first (buildModel, matches, parseInput, buildPatch, durations and sizes, which
 // rows go in which slot) so the tests drive them without a DOM. Nothing runs at import time.
 
-import { w5 as realApi, errorText } from './w5-api.js?v=5';
+import { w5 as realApi, errorText } from './w5-api.js?v=6';
 import { t, lang } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
+import { row as setRow, toggle } from './settings-ui.js?v=1';
 
 // ------------------------------------------------------------------ pure
 
@@ -198,8 +199,12 @@ export const BESPOKE_KEYS = new Set(['people.machine_loopback_trust', 'tools.liv
   // The image server's allowlist is drawn by integrations.js (one box per person
   // the Owner may name), never as a raw list box.
   'connections.image_access.server_profiles',
-  // The web-search engine is a box in the Connections routing table (js/cxn-overview.js).
-  'tools.web_search_provider']);
+  // The web-search engine is chosen in the Web search section (AI & Connections); the three
+  // tools.search_* keys stay ordinary rows in its connections#search slot.
+  'tools.web_search_provider',
+  // Drawn by AI & Connections' own controls: the default service (the "What is set up" choosers)
+  // and where reaction and avatar pictures come from (the Pictures section).
+  'connections.default', 'connections.image_pool_source']);
 
 /** `ui_section` 'people#signin-rules' -> ['people', 'signin-rules']; falls back to the group. */
 export function uiTarget(def) {
@@ -311,6 +316,8 @@ export const HOST_KEYS = new Set([
   // The image server in Image Studio: the Owner's allowlist, by name.
   'connections.image_access.server_profiles',
   'connections.image_civitai_key',
+  // A SearXNG address is a server DisPatch sends every search to: the Owner's alone.
+  'tools.search_searxng_url',
 ]);
 /** Is this row's control locked for this session? `env` = an environment variable sets it. */
 export function rowLocked(row, ctx) {
@@ -323,13 +330,13 @@ function controlFor(row, ctx) {
   const { def } = row;
   const id = `st-${def.key.replace(/[^a-z0-9]+/gi, '-')}`;
   const locked = rowLocked(row, ctx);
-  const common = { id, 'aria-describedby': `${id}-desc` };
+  const common = { id };
   if (locked) common.disabled = '';
   let input;
+  // `_revert` puts the control back to the saved value (a refused save, UI-STANDARD 5a).
   if (def.type === 'boolean') {
-    input = el('input', { ...common, type: 'checkbox', role: 'switch' });
-    input.checked = !!row.value;
-    input.addEventListener('change', () => ctx.commit(row, input.checked, input));
+    input = toggle({ id, checked: !!row.value, disabled: locked, onChange: (on) => ctx.commit(row, on, input) });
+    input._revert = () => { input.checked = !!row.value; };
   } else if (def.type === 'choice') {
     const current = String(row.value ?? def.default ?? '');
     const opts = (def.choices || []).map((c) => el('option', { value: c, text: (def.choice_labels && def.choice_labels[c]) || c || t('schema.none') }));
@@ -341,12 +348,21 @@ function controlFor(row, ctx) {
     input = el('select', { ...common, class: 'ui-select' }, opts);
     input.value = current;
     input.addEventListener('change', () => ctx.commit(row, input.value, input));
+    input._revert = () => { input.value = String(row.value ?? def.default ?? ''); };
   } else if (measureOf(def) && Array.isArray(def.presets) && def.presets.length) {
     input = measureControl(row, common, (v) => ctx.commit(row, v, input));
+    input._revert = () => {
+      const was = input.focusTarget;
+      const next = measureControl(row, common, (v) => ctx.commit(row, v, input));
+      input.replaceChildren(...next.childNodes);
+      input.focusTarget = next.focusTarget;
+      if (was && was.hasAttribute('aria-describedby')) input.focusTarget.setAttribute('aria-describedby', was.getAttribute('aria-describedby'));
+    };
   } else if (def.type === 'secret') {
     input = el('input', { ...common, type: 'password', class: 'ui-input', autocomplete: 'new-password',
       placeholder: row.secretSet ? t('schema.secret_set') : t('schema.secret_unset') });
     input.addEventListener('change', () => { if (input.value) ctx.commit(row, input.value, input); });
+    input._revert = () => { input.value = ''; };
   } else if (def.type === 'integer' || def.type === 'number') {
     input = el('input', { ...common, type: 'number', class: 'ui-input', inputmode: 'numeric',
       step: def.type === 'integer' ? '1' : 'any' });
@@ -357,12 +373,15 @@ function controlFor(row, ctx) {
       const v = parseInput(def, input.value);
       if (v !== undefined) ctx.commit(row, v, input);
     });
+    input._revert = () => { input.value = row.value == null ? '' : String(row.value); };
   } else {
     input = el('input', { ...common, type: def.type === 'url' ? 'url' : 'text', class: 'ui-input',
       placeholder: def.placeholder || '', autocomplete: 'off', spellcheck: 'false' });
-    input.value = row.value == null ? '' : (Array.isArray(row.value) ? row.value.join(', ') : String(row.value));
+    const shown = () => (row.value == null ? '' : (Array.isArray(row.value) ? row.value.join(', ') : String(row.value)));
+    input.value = shown();
     // Text applies on blur or Enter (the change event), never per keystroke.
     input.addEventListener('change', () => ctx.commit(row, parseInput(def, input.value), input));
+    input._revert = () => { input.value = shown(); };
   }
   return input;
 }
@@ -393,7 +412,7 @@ export function hostCheckCard(report, onAllow) {
       el('span', { text: (report.answers_to || []).join(', ') }),
     ]),
     el('p', { class: 'schema-host-check__hint muted', text: t('hostcheck.hint') }),
-    el('h5', { class: 'schema-host-check__head', text: t('hostcheck.unknown_title') }),
+    el('h4', { class: 'set-card-title schema-host-check__head', text: t('hostcheck.unknown_title') }),
   );
   const seen = report.unexpected || [];
   if (!seen.length) {
@@ -426,37 +445,44 @@ function rowNode(row, ctx) {
   const { def } = row;
   const id = `st-${def.key.replace(/[^a-z0-9]+/gi, '-')}`;
   const control = controlFor(row, ctx);
-  const attrs = { class: 'ui-setting', dataset: { key: def.key } };
-  if (def.level === 'advanced') attrs['data-level'] = 'advanced';
-  if (row.source === 'env') attrs['data-source'] = 'env';
-  if (def.default !== null && def.default !== undefined && def.type !== 'secret') {
-    attrs['data-default'] = Array.isArray(def.default) ? def.default.join(', ') : String(def.default);
-  }
   // Our own words, so UIComponents.setting() leaves them be: its default name "Reset <name> to
   // default" did not contain the visible "Reset to default" (axe label-content-name-mismatch).
   // The name starts with the visible words and then says which setting.
   const reset = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost ui-btn--sm ui-setting__reset', hidden: '',
     text: t('schema.reset'), 'aria-label': `${t('schema.reset')}: ${labelOf(def)}` });
+  // A refused save: the reason under the control (UI-STANDARD 5a).
   const err = el('p', { class: 'ui-error schema-error', id: `${id}-err`, role: 'alert', hidden: '' });
-  const tags = [];
-  if (row.restartPending) tags.push(el('span', { class: 'ui-badge schema-restart', text: t('schema.restart_pending') }));
-  else if (def.restart_required) tags.push(el('span', { class: 'ui-badge schema-restart-note', text: t('schema.needs_restart') }));
-  const node = el('div', attrs, [
-    el('div', { class: 'ui-setting__text' }, [
-      el('div', { class: 'ui-setting__label' }, [
-        el('label', { for: id, text: labelOf(def) }),
-        el('span', { class: 'ui-badge ui-badge--info ui-setting__env', title: row.env ? t('schema.env_title', { name: row.env }) : '' }),
-        def.owner_only && !ctx.owner ? el('span', { class: 'ui-badge schema-owner-only', text: t('schema.owner_only') })
-          : (hostLocked(def, ctx) ? el('span', { class: 'ui-badge schema-owner-only', text: t('settings.owner_only_badge') }) : null),
-        ...tags,
-      ]),
-      el('p', { class: 'ui-setting__desc', id: `${id}-desc`, text: def.description }),
-      row.warning ? el('p', { class: 'ui-setting__desc schema-warning', text: row.warning }) : null,
-    ]),
-    el('div', { class: 'ui-setting__control' }, [control, reset, err]),
-  ]);
-  ctx.wire(node, row, control.focusTarget || control, reset, err);
+  // Badges on the label: set by environment (UIComponents writes its word), Owner only, restart.
+  const badges = [el('span', { class: 'ui-badge ui-badge--info ui-setting__env', title: row.env ? t('schema.env_title', { name: row.env }) : '' })];
+  if (def.owner_only && !ctx.owner) badges.push(el('span', { class: 'ui-badge schema-owner-only', text: t('schema.owner_only') }));
+  else if (hostLocked(def, ctx)) badges.push(el('span', { class: 'ui-badge schema-owner-only', text: t('settings.owner_only_badge') }));
+  if (row.restartPending) badges.push(el('span', { class: 'ui-badge ui-badge--warning schema-restart', text: t('schema.restart_pending') }));
+  else if (def.restart_required) badges.push(el('span', { class: 'ui-badge schema-restart-note', text: t('schema.needs_restart') }));
+  const node = setRow({ id, label: labelOf(def), hint: def.description || '', control: [control, reset, err], badges });
+  // The measure control is a group (select + custom fields): its select carries the label.
+  const field = control.focusTarget || control;
+  field.id = id;
+  node.querySelector('.ui-setting__label > label').setAttribute('for', id);
+  const desc = node.querySelector('.ui-setting__desc');
+  if (desc) field.setAttribute('aria-describedby', desc.id);
+  if (row.warning) (desc || node.querySelector('.ui-setting__label')).after(el('p', { class: 'ui-setting__desc schema-warning', text: row.warning }));
+  node.dataset.key = def.key;
+  if (def.level === 'advanced') node.dataset.level = 'advanced';
+  if (row.source === 'env') node.dataset.source = 'env';
+  if (def.default !== null && def.default !== undefined && def.type !== 'secret') {
+    node.dataset.default = Array.isArray(def.default) ? def.default.join(', ') : String(def.default);
+  }
+  ctx.wire(node, row, field, reset, err);
   return node;
+}
+
+/** One flash on a row that just saved (UI-STANDARD 5a; the same class a search hit gets). */
+function flash(node) {
+  if (!node || !node.classList) return;
+  node.classList.remove('settings-flash');
+  void node.offsetWidth;
+  node.classList.add('settings-flash');
+  setTimeout(() => node.classList.remove('settings-flash'), 1600);
 }
 
 /**
@@ -519,9 +545,12 @@ export async function mountSchemaRows(host, opts = {}) {
         toast(restart ? t('schema.saved_one_restart', { name: row.def.label }) : t('schema.saved_one', { name: row.def.label }),
           false, undo ? { undo } : undefined);
       } catch (e) {
+        // Refused: the control goes back to the saved value and the reason shows under it.
         const msg = (e && e.errors && e.errors[k]) || errorText(e);
+        if (control && typeof control._revert === 'function') control._revert();
         if (errNode) { errNode.textContent = msg; errNode.hidden = false; }
-        if (control && control.setAttribute) control.setAttribute('aria-invalid', 'true');
+        const field = (control && control.focusTarget) || control;
+        if (field && field.setAttribute) field.setAttribute('aria-invalid', 'true');
       }
     },
     wire(node, row, control, resetBtn, errNode) {
@@ -557,6 +586,7 @@ export async function mountSchemaRows(host, opts = {}) {
     Object.assign(row, fresh);
     const next = rowNode(row, ctx);
     node.replaceWith(next);
+    flash(next);
     paintRestart();
   }
 
@@ -578,7 +608,7 @@ export async function mountSchemaRows(host, opts = {}) {
     }
     const heads = bySection.size > 1;
     for (const [name, list] of bySection) {
-      if (heads && name) host.append(el('h4', { class: 'schema-section', text: name }));
+      if (heads && name) host.append(el('h4', { class: 'set-card-title', text: name }));
       const box = el('div', { class: 'ui-settings', 'data-level-filter': 'all' });
       for (const def of list) box.append(rowNode(rowOf(def, values), ctx));
       host.append(box);

@@ -247,3 +247,34 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ===================== Settings > System: the standard's looks (UI-STANDARD.md) =====================
+   The dashboard's top verdict reads as the page's status band (.set-band: one sentence size,
+   the band's padding and corners; the level colours stay the dashboard's), and the System form
+   cards (made pictures, outside sign-in, backups) keep their button row and their band inside
+   the card's padding. Tokens only. */
+#botmanager .settings-pane .dash-banner {
+  gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md); font-size: var(--fs-sm); line-height: var(--lh-snug);
+}
+#botmanager .settings-pane .dash-banner-dot { width: var(--space-5); height: var(--space-5); font-size: var(--fs-sm); }
+#botmanager .settings-pane .dash-banner-title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+#botmanager .settings-pane .dash-banner-sub { font-size: var(--fs-xs); }
+#botmanager .settings-pane .dash-count { font-size: var(--fs-xs); }
+#botmanager .settings-pane .sys-form > .set-actions { margin: 0; padding: var(--space-3) var(--space-4); }
+#botmanager .settings-pane .sys-form > .set-band { margin: var(--space-3) var(--space-4); }
+#botmanager .settings-pane .sys-form > .set-band[hidden] { display: none; }
+#botmanager .settings-pane .bkp-section > .set-actions { margin-top: var(--space-2); }
+#botmanager .settings-pane .bkp-section > .ui-settings + .ui-settings { margin-top: var(--space-2); }
+#botmanager .settings-pane .bkp-reveal-row:has(> .bkp-reveal-note[hidden]):has(> .bkp-reveal-host:empty) { display: none; }
+#botmanager .settings-pane .bkp-row .set-actions { margin: 0; }
+#botmanager .settings-pane .retention-months-wrap { display: inline-flex; align-items: center; gap: var(--space-2); }
+#botmanager .settings-pane .retention-months-wrap[hidden] { display: none; }
+#botmanager .settings-pane .retention-months-wrap > .retention-months { width: 6em; }
+#botmanager .settings-pane .storage-stray-list { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+#botmanager .settings-pane .ar-confirm { margin-top: var(--space-2); }
+#botmanager .settings-pane .ar-confirm[hidden] { display: none; }
+
+/* Backups: its parts line up with the schedule card above (w5.css indents the old layout). */
+#botmanager .settings-pane .bkp-section { margin-inline: 0; }
+#botmanager .settings-pane .bkp-section > .set-actions + .bkp-file-hint { margin-top: var(--space-2); }

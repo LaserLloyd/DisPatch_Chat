@@ -214,14 +214,14 @@ async def test_content_clipped_to_max_chars():
 
 
 async def test_web_search_wired_through_registry(monkeypatch):
-    from app.livetools import web_search
+    from app.livetools import search_providers
 
     class Client:
         def text(self, q, max_results=5, **kw):
             Client.seen = (q, max_results)
             return [{"title": "T", "href": "https://x.io", "body": "B"}]
 
-    monkeypatch.setattr(web_search, "_ddgs_factory", lambda timeout=10: Client())
+    monkeypatch.setattr(search_providers, "_ddgs_factory", lambda timeout=10: Client())
     registry = ToolRegistry({"web_search_max_results": 3, "web_search_min_interval_s": 0})
     r = await call(registry, "web_search", {"query": "hello"})
     assert r.ok

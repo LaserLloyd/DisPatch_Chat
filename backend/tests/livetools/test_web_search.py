@@ -7,7 +7,7 @@ import pytest
 from ddgs.exceptions import DDGSException, RatelimitException
 from ddgs.exceptions import TimeoutException as DDGSTimeout
 
-from app.livetools import web_search
+from app.livetools import search_providers, web_search
 from app.livetools.web_search import WebSearch
 
 
@@ -46,7 +46,7 @@ RESULTS = [
 @pytest.fixture
 def ddgs(monkeypatch, fake_clock):
     fake = FakeDDGS(RESULTS)
-    monkeypatch.setattr(web_search, "_ddgs_factory", fake.factory)
+    monkeypatch.setattr(search_providers, "_ddgs_factory", fake.factory)
     monkeypatch.setattr(web_search, "_clock", fake_clock)
     monkeypatch.setattr(web_search, "_sleep", fake_clock.sleep)
     return fake
@@ -220,5 +220,5 @@ async def test_concurrent_searches_are_queued(ddgs, fake_clock, monkeypatch):
 
 
 async def test_default_factory_builds_ddgs():
-    client = web_search._ddgs_factory(timeout=3)
+    client = search_providers._ddgs_factory(timeout=3)
     assert type(client).__name__ == "DDGS"

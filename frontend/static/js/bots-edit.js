@@ -14,7 +14,7 @@
 //
 // Every string is a text node; no markup is ever parsed.
 
-import { api as realApi } from './api.js?v=38';
+import { api as realApi } from './api.js?v=39';
 import { t } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 

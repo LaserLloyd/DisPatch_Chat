@@ -25,7 +25,13 @@
 //       `public: true` (visible to every profile; default admin-only).
 //       dispose() removes the tab again.
 //   settings.open(id) / settings.close()
-//   bots.rowExtra(fn(bot, onChange) → Node|null)        → dispose()
+//   bots.rowExtra(fn(bot, onChange, ctx) → Node|null)   → dispose()
+//       ctx = { surface: 'character-details' }: a returned .ui-setting row is
+//       placed in the bot's Details card as is.
+//   ui                                  the Settings builders (js/settings-ui.js: section,
+//                                       card, row, toggle, check, checks, choices, more, pill,
+//                                       button, actions, result, empty, band), frozen; the
+//                                       pane kit in docs/extensions.md
 //   tools.register([{ id, feature, iconPaths, nameKey, ariaKey, open }]) → dispose()
 //   tools.openPane({ id, title, subtitle, iconPaths, render, onClose })   → close()
 //   history.push(tag, onBack)                           → pop()
@@ -43,6 +49,8 @@
 // auto-lock does not lock the device mid-conversation. It only re-arms the
 // timer the shell already runs: it never unlocks, never extends a lapsed server
 // session, and does nothing on a locked or remembered device.
+// Settings UI rework (2026-12): `ui`, the Settings builders, and the third
+// `rowExtra` argument; an add-on feature-tests `'ui' in shell`.
 // 3.0 ops (2026-10-19): `can(permission)` — Members use voice now, so an add-on
 // that used to assume "unlocked = may configure the server" asks instead (voice
 // administration is `manage_plugins`; the server decides either way).
@@ -56,6 +64,10 @@ import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from 
 import { t, tHtml, has, applyDom, list, n, lang } from './i18n.js?v=5';
 import { api, DecoyError } from './app-sdk.js?v=9';
 import { APP_VERSION } from './about.js?v=27';
+import * as settingsUi from './settings-ui.js?v=1';
+
+/** The Settings builders an add-on draws its pane with (UI-STANDARD.md): one frozen object. */
+const UI = Object.freeze({ ...settingsUi });
 
 /** The extension API this shell speaks. Bump ONLY on a breaking change. */
 export const EXT_API = 1;
@@ -136,6 +148,8 @@ export function createShell(owner = null) {
     // DOM / theme
     el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert,
     isMobile: () => call('isMobile'),
+    // the Settings builders (UI-STANDARD.md; feature-test with 'ui' in shell)
+    ui: UI,
     // i18n (the shell's strings plus every mounted extension's)
     i18n: Object.freeze({ t, tHtml, has, applyDom, list, n, lang }),
     onLocale: listen(localeFns),

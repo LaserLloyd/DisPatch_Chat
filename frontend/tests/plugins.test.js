@@ -147,7 +147,7 @@ test('Tools: intro, Shortcuts, Your tools, Built-in lookups, Add-ons, Advanced, 
   assert.match(pane.querySelector('.plugins-intro').textContent, /^Tools are apps and pages you open inside DisPatch/);
   const order = [...pane.children].map((n) => n.id || n.dataset.anchor || n.className);
   assert.deepEqual(order.map((o) => String(o).split(' ')[0]), [
-    'muted', 'plugins-shortcuts', 'plugins-tools', 'plugins-lookups', 'plugins-addons', 'advanced', 'notices']);
+    'set-intro', 'plugins-shortcuts', 'plugins-tools', 'plugins-lookups', 'plugins-addons', 'advanced', 'notices']);
   // The editor's own heading is dropped: the group header says it.
   assert.equal(pane.querySelector('#plugins-shortcuts .bm-links strong'), null);
   assert.ok(pane.querySelector('#plugins-shortcuts .bm-links-in-label'));
@@ -165,7 +165,7 @@ test('Tools: intro, Shortcuts, Your tools, Built-in lookups, Add-ons, Advanced, 
   // The Tools table got its own host, and isProtected travels to it.
   assert.equal(rec.tools.length, 1);
   assert.equal(rec.tools[0].id, 'plugins-tools-host');
-  assert.ok(pane.querySelector('#plugins-tools .tools-pane').contains(rec.tools[0]));
+  assert.ok(pane.querySelector('#plugins-tools > .plugins-tools-host').contains(rec.tools[0]));
   assert.match(rec.tools[0].textContent, /TOOLS-TABLE/);
   assert.equal(rec.toolOpts[0].isProtected, true);
 });
@@ -174,7 +174,8 @@ test('Tools: lookups point to AI & Connections and to the guide', { skip: dom.sk
   const { mod, pane, deps, rec } = await setup();
   await mod.mountPluginsSettings(pane, deps);
   pane.querySelector('.plugins-search-moved').click();
-  assert.deepEqual(rec.tabs, ['connections#routing']);
+  assert.deepEqual(rec.tabs, ['connections#search']);
+  assert.equal(pane.querySelector('.plugins-search-moved').textContent, 'Choose the web search engine');
   const add = pane.querySelector('.plugins-lookups-add');
   assert.match(add.textContent, /Add a lookup source/);
   const a = add.querySelector('a');
@@ -235,16 +236,20 @@ test('Add-ons: one row per extension with name, version, state and an install-wi
   const rows = [...pane.querySelectorAll('#plugins-addons-body > [data-ext]')];
   assert.deepEqual(rows.map((r) => r.dataset.ext), ['voice', 'stats', 'old']);
   const voice = rows[0];
-  assert.match(voice.querySelector('strong').textContent, /DisPatch Voice v1\.1\.0/);
+  assert.match(voice.querySelector('.ui-setting__label label').textContent, /DisPatch Voice v1\.1\.0/);
   assert.equal(voice.querySelector('.plugins-state').textContent, 'Running');
   assert.equal(voice.querySelector('input[type=checkbox]').checked, true);
   assert.equal(rows[1].querySelector('.plugins-state').textContent, 'Failed to start');
   assert.equal(rows[1].querySelector('.ext-detail').textContent, 'ImportError: no module named numpy');
   assert.equal(rows[2].querySelector('.plugins-state').textContent, 'Switched off');
   assert.equal(rows[2].querySelector('input[type=checkbox]').checked, false);
-  assert.equal(rows[2].querySelector('strong').textContent, 'Old', 'no version, no stray "v"');
-  // Every switch is labelled for screen readers.
-  for (const r of rows) assert.ok(r.querySelector('input').getAttribute('aria-label'));
+  assert.equal(rows[2].querySelector('.ui-setting__label label').textContent, 'Old', 'no version, no stray "v"');
+  // Every switch is a real switch at the row's end, named by the row label.
+  for (const r of rows) {
+    const sw = r.querySelector('.ui-setting__control > input[role="switch"]');
+    assert.ok(sw && sw.id, r.dataset.ext);
+    assert.equal(r.querySelector(`label[for="${sw.id}"]`).textContent, r.querySelector('.ui-setting__label label').textContent);
+  }
   // The installed voice add-on is a normal row: no "not installed" row.
   assert.equal(pane.querySelector('.plugins-voice-missing'), null);
 });
@@ -297,7 +302,7 @@ test('voice add-on not installed: a row says so and shows the install command fr
   await mod.mountPluginsSettings(pane, deps);
   const row = pane.querySelector('.plugins-voice-missing');
   assert.ok(row);
-  assert.equal(row.querySelector('strong').textContent, 'Voice chat add-on: not installed');
+  assert.equal(row.querySelector('.ui-setting__label label').textContent, 'Voice chat add-on: not installed');
   const va = await import('../static/js/voice-absent.js?v=1');
   assert.equal(row.querySelector('.ext-cmd code').textContent, va.COMMANDS.install);
   assert.equal(row.querySelector('.ext-cmd code').textContent,

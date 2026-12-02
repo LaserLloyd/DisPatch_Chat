@@ -9,7 +9,10 @@
 //   GET  /api/maintenance/images/preview    the dry run: what N months would expire
 //   GET/PUT /api/maintenance/retention      the saved setting
 //
-// No work at import time. `deps` = {api, t, el, toast} so tests can hand in stubs.
+// No work at import time. `deps` = {api, t, el, toast} so tests can hand in stubs. Both cards are
+// built with the Settings builders (settings-ui.js, UI-STANDARD.md): a titled section and one card.
+
+import { section, card as cardOf, row, button, actions, result } from './settings-ui.js?v=1';
 
 /** 1536 -> "1.5 KB". Binary units; whole numbers from MB up read cleaner without a decimal at 100+. */
 export function formatBytes(n) {
@@ -89,20 +92,25 @@ export function renderStorageCard(host, deps) {
   const { api, t, el, toast } = deps;
   for (const old of host.querySelectorAll('[data-anchor="storage"]')) { if (old._stop) old._stop(); old.remove(); }
 
-  const summary = el('p', { class: 'dev-group-hint storage-summary', 'aria-live': 'polite' });
+  const summary = el('span', { class: 'storage-summary', 'aria-live': 'polite' });
   const list = el('ul', { class: 'storage-areas', 'aria-label': t('storage.by_area') });
-  const free = el('p', { class: 'storage-free' });
+  const free = el('p', { class: 'ui-setting__desc storage-free' });
   const runBox = el('div', { class: 'storage-run' });
   const stray = el('div', { class: 'storage-stray' });
-  const runBtn = el('button', { type: 'button', class: 'ui-btn storage-run-btn', text: t('storage.run_now') });
-  const refreshBtn = el('button', { type: 'button', class: 'ui-btn storage-refresh-btn', text: t('storage.refresh') });
-  const card = el('section', { class: 'dev-group storage-card', 'data-anchor': 'storage', 'aria-labelledby': 'storage-h' }, [
-    el('h3', { class: 'dev-group-title', id: 'storage-h', text: t('storage.title') }),
-    el('p', { class: 'dev-group-hint', text: t('storage.sum') }),
-    summary, list, free, runBox,
-    el('div', { class: 'bm-actions storage-actions' }, [runBtn, refreshBtn]),
-    stray,
-  ]);
+  const runBtn = button({ text: t('storage.run_now') });
+  runBtn.classList.add('storage-run-btn');
+  const refreshBtn = button({ text: t('storage.refresh') });
+  refreshBtn.classList.add('storage-refresh-btn');
+  // Rows: disk use (the bars), the nightly clean-up, then any stray backup files.
+  const areas = row({ label: t('storage.by_area'), hint: ' ' });
+  areas.querySelector('.ui-setting__desc').replaceChildren(summary);
+  areas.querySelector('.ui-setting__text').append(list, free);
+  const cleanup = row({ label: t('storage.cleanup'), hint: ' ' });
+  cleanup.querySelector('.ui-setting__desc').replaceWith(runBox);
+  const card = section({ id: 'storage', anchor: 'storage', title: t('storage.title'), hint: t('storage.sum') },
+    cardOf(areas, cleanup, stray), actions(runBtn, refreshBtn));
+  card.classList.add('storage-card');
+  stray.hidden = true;
   host.append(card);
 
   let timer = 0;
@@ -138,7 +146,7 @@ export function renderStorageCard(host, deps) {
       parts.push(el('p', { class: 'storage-lastrun' + (last.ok === false ? ' failed' : ''), text: t('storage.last_run', { when: when(last.started), duration: formatDuration(last.ms) }) }));
       const steps = stepRows(last);
       if (!steps.length) {
-        parts.push(el('p', { class: 'storage-step-none dev-group-hint', text: t('storage.step_none') }));
+        parts.push(el('p', { class: 'storage-step-none ui-setting__desc', text: t('storage.step_none') }));
       } else {
         parts.push(el('ul', { class: 'storage-steps' }, steps.map((s) => el('li', { class: 'storage-step' + (s.error ? ' failed' : ''), 'data-step': s.step }, [
           el('span', { class: 'storage-step-name', text: stepLabel(s.step, t) }),
@@ -148,18 +156,18 @@ export function renderStorageCard(host, deps) {
     } else if (status && !status.running) {
       parts.push(el('p', { class: 'storage-lastrun', text: t('storage.never_run') }));
     }
-    if (status && status.next_run) parts.push(el('p', { class: 'storage-nextrun dev-group-hint', text: t('storage.next_run', { when: when(status.next_run) }) }));
+    if (status && status.next_run) parts.push(el('p', { class: 'storage-nextrun ui-setting__desc', text: t('storage.next_run', { when: when(status.next_run) }) }));
     runBox.replaceChildren(...parts);
-    // stray .bak files: listed, never deleted
+    // stray .bak files: listed, never deleted (a row of the card, only when there are some)
     const files = (report && report.stray) || [];
+    stray.hidden = !files.length;
     if (files.length) {
-      stray.replaceChildren(
-        el('h4', { class: 'storage-stray-h', text: t('storage.stray') }),
-        el('p', { class: 'dev-group-hint', text: t('storage.stray_hint') }),
-        el('ul', { class: 'storage-stray-list' }, files.map((f) => el('li', {}, [
-          el('code', { text: f.name }), el('span', { class: 'storage-area-size', text: ` ${formatBytes(f.bytes)}` }),
-        ]))),
-      );
+      stray.className = 'ui-setting storage-stray';
+      const r = row({ label: t('storage.stray'), hint: t('storage.stray_hint') });
+      r.querySelector('.ui-setting__text').append(el('ul', { class: 'storage-stray-list' }, files.map((f) => el('li', {}, [
+        el('code', { text: f.name }), el('span', { class: 'storage-area-size', text: ` ${formatBytes(f.bytes)}` }),
+      ]))));
+      stray.replaceChildren(...r.childNodes);
     } else stray.replaceChildren();
     const busy = !!(status && status.running) || !!(report && report.scanning);
     runBtn.disabled = !!(status && (status.running || status.blocked));
@@ -255,17 +263,19 @@ export function renderRetentionCard(host, deps) {
   });
   const monthsWrap = el('label', { class: 'retention-months-wrap' }, [months, el('span', { class: 'retention-months-unit', text: t('retention.months_label') })]);
   monthsWrap.hidden = true;
-  const check = el('button', { type: 'button', class: 'ui-btn retention-check', text: t('retention.check') });
-  const save = el('button', { type: 'button', class: 'ui-btn ui-btn--primary retention-save', text: t('retention.save'), disabled: 'disabled' });
-  const result = el('div', { class: 'retention-result', 'aria-live': 'polite' });
-  const card = el('section', { class: 'dev-group retention-card', 'data-anchor': 'retention', 'aria-labelledby': 'retention-h' }, [
-    el('h3', { class: 'dev-group-title', id: 'retention-h', text: t('retention.images_title') }),
-    el('p', { class: 'dev-group-hint', text: t('retention.hint') }),
-    el('div', { class: 'retention-row' }, [mode, monthsWrap, check]),
-    result,
-    el('p', { class: 'dev-group-hint', text: t('retention.trash_note') }),
-    el('div', { class: 'bm-actions' }, [save]),
-  ]);
+  const check = button({ text: t('retention.check') });
+  check.classList.add('retention-check');
+  const save = button({ text: t('retention.save'), kind: 'primary', disabled: true });
+  save.classList.add('retention-save');
+  const res = result();
+  res.classList.add('retention-result');
+  // One form card (UI-STANDARD 5b): the choice, then Save (the one primary), Check, the result.
+  const keepRow = row({ id: 'retention-images-mode', label: t('retention.images_title'), hint: t('retention.hint'), control: [mode, monthsWrap] });
+  const form = cardOf(keepRow, actions(save, check, res));
+  form.classList.add('sys-form');
+  const card = section({ id: 'retention', anchor: 'retention', title: t('retention.group'), hint: t('retention.trash_note') }, form);
+  card.classList.add('retention-card');
+  mode.removeAttribute('aria-label');   // the row's label names it
   host.append(card);
 
   let saved = { mode: 'forever', months: null };
@@ -281,7 +291,7 @@ export function renderRetentionCard(host, deps) {
       || (v.mode === saved.mode && v.months === saved.months);
     months.setAttribute('aria-invalid', mode.value === 'months' && v.months === null ? 'true' : 'false');
   };
-  const invalidate = () => { previewed = null; seq += 1; result.replaceChildren(); sync(); };
+  const invalidate = () => { previewed = null; seq += 1; res.clear(); res.classList.remove('retention-error'); sync(); };
 
   mode.addEventListener('change', () => {
     // N months starts at 12 (the default) when it was just picked
@@ -295,21 +305,23 @@ export function renderRetentionCard(host, deps) {
     if (v.mode !== 'months' || v.months === null) return;
     const mine = ++seq;
     check.disabled = true;
-    result.textContent = t('common.loading');
+    res.say(t('common.loading'));
     try {
       const p = await api.imagePreview(v.months);
       if (mine !== seq) return;               // the field moved on while this was in flight
       previewed = { mode: 'months', months: v.months };
       const exp = p.would_expire || {};
       const kept = protectedTotal(p);
-      result.replaceChildren(
-        el('p', { class: 'retention-dry', role: 'status', text: t('retention.dry_run', { count: exp.count || 0, size: formatBytes(exp.bytes || 0) }) }),
-        el('p', { class: 'retention-protected dev-group-hint', text: t('retention.protected', { count: kept }) }),
+      res.say('');
+      res.replaceChildren(
+        el('span', { class: 'retention-dry', text: `${t('retention.dry_run', { count: exp.count || 0, size: formatBytes(exp.bytes || 0) })}.` }),
+        el('span', { class: 'retention-protected', text: ` ${t('retention.protected', { count: kept })}.` }),
       );
     } catch (e) {
       if (mine !== seq) return;
       previewed = null;
-      result.replaceChildren(el('p', { class: 'retention-error', role: 'alert', text: (e && e.message) || String(e) }));
+      res.say((e && e.message) || String(e), false);
+      res.classList.add('retention-error');
     } finally {
       if (mine === seq) sync();
     }
@@ -344,7 +356,7 @@ export function renderRetentionCard(host, deps) {
     sync();
   }).catch((e) => {
     if (e && e.status === 403) card.remove();
-    else result.textContent = (e && e.message) || String(e);
+    else res.say((e && e.message) || String(e), false);
   });
   sync();
   return { card, ready };

@@ -118,12 +118,11 @@ test('a bots frame refreshes the Characters page (spy through the handler)', () 
 
 test('avatar pools and connection bot names: household names by one fetch, then state.bots; no roster upload in the face picker', () => {
   // Household templates are not in state.bots (a profile holds copies): one targeted fetch names them.
-  assert.match(fnBody(MAIN, 'function renderAvatarPoolPanel('), /const name = botNameOf\(bid, apNames\);/);
+  // Picture sets is pool-setup.js's now (loaded on demand); main.js keeps no pool panel or pool state.
+  assert.doesNotMatch(MAIN, /function renderAvatarPoolPanel\(|apPools|apNames/);
   assert.match(MAIN, /botName: \(id\) => botNameOf\(id, names\),/);
   assert.match(MAIN, /const botNameOf = \(id, names\) => \(names && names\.get\(id\)\) \|\| \(botById\(id\) \|\| \{\}\)\.name \|\| id;/);
   assert.match(fnBody(MAIN, 'async function householdNames('), /if \(!sessionCan\('manage_characters'\)\) return new Map\(\);/);
-  // Wiped with the pools when the profile goes.
-  assert.match(MAIN, /apPools = null;\n  apNames = new Map\(\);/);
   // The face picker only answers chooseFace(): the roster's direct household upload is gone.
   assert.match(MAIN, /function openCropModal\(file, name, hint, generated = false\)/);
   assert.ok(!/crop\.botId/.test(MAIN));

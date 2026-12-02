@@ -185,7 +185,7 @@ test('People: the emoji box never clears an uploaded picture; Admins get the pic
   assert.deepEqual(P.patchBody(person, { name: 'Uma', avatar: '🦊' }).patch, { avatar: '🦊' });
   assert.deepEqual(P.patchBody({ ...person, avatar: '🦊' }, { name: 'Uma', avatar: '' }).patch, { avatar: '' });
   const src = readFileSync(join(STATIC, 'js', 'people.js'), 'utf8');
-  assert.match(src, /creating\s*\?\s*el\('p', \{ class: 'people-field-hint', text: t\('picture\.save_first'\)/);
+  assert.match(src, /creating\s*\?\s*row\(\{ label: t\('picture\.title'\), hint: t\('picture\.save_first'\) \}\)/);
   assert.match(src, /\/api\/people\/\$\{encodeURIComponent\(person\.id\)\}\/avatar/);
 });
 

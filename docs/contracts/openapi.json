@@ -1921,6 +1921,18 @@
             "title": "Safe",
             "type": "boolean"
           },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
           "style": {
             "anyOf": [
               {
@@ -3212,6 +3224,103 @@
         "title": "PinsIn",
         "type": "object"
       },
+      "PoolPicturesIn": {
+        "additionalProperties": false,
+        "description": "A pool's prompt bank and numbers as the form holds them (not saved yet).",
+        "properties": {
+          "bank": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "maxProperties": 200,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank"
+          },
+          "bot_id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Bot Id",
+            "type": "string"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "maxProperties": 40,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "kind": {
+            "enum": [
+              "reactions",
+              "avatar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "bot_id"
+        ],
+        "title": "PoolPicturesIn",
+        "type": "object"
+      },
+      "PoolRefillIn": {
+        "additionalProperties": false,
+        "description": "Optional body of the reaction and avatar pool refill routes (the query string takes the\nsame names). ``confirm_paid``: the id of the source the person confirmed (they saw which\nsource, how many pictures and what they may cost). It counts only when it equals the source\nthe set resolves to when the fill starts; the old ``true`` names no source and never does.",
+        "properties": {
+          "bot_id": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot Id"
+          },
+          "confirm_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Paid"
+          },
+          "replace": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replace"
+          }
+        },
+        "title": "PoolRefillIn",
+        "type": "object"
+      },
       "ReactionPatchIn": {
         "properties": {
           "aliases": {
@@ -3286,6 +3395,7 @@
           "bot_id": {
             "anyOf": [
               {
+                "maxLength": 80,
                 "type": "string"
               },
               {
@@ -3296,6 +3406,7 @@
           },
           "values": {
             "additionalProperties": true,
+            "maxProperties": 40,
             "title": "Values",
             "type": "object"
           }
@@ -3544,6 +3655,22 @@
           }
         },
         "title": "SchedulePatch",
+        "type": "object"
+      },
+      "SearchTestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "SearchTestIn",
         "type": "object"
       },
       "SecretIn": {
@@ -6418,7 +6545,7 @@
     },
     "/api/avatar-pool/{bot_id}/refill": {
       "post": {
-        "description": "Kick a refill now. A pair is two rig calls, so the work happens in a\nbackground task (under the shared pool lock) and the response returns\nimmediately; `avatar_pool` broadcasts tick the panel as pairs land.",
+        "description": "Kick a refill now. A pair is two rig calls, so the work happens in a\nbackground task (under the shared pool lock) and the response returns\nimmediately; `avatar_pool` broadcasts tick the panel as pairs land.\n\nA source that may bill per picture fills only when `confirm_paid` (query or body) names\nthat same source; otherwise the answer is 409 `paid_confirm_needed` with\n`{source, to_fill, estimate, may_bill}` and nothing is made.",
         "operationId": "avatar_pool_refill_api_avatar_pool__bot_id__refill_post",
         "parameters": [
           {
@@ -6429,8 +6556,36 @@
               "title": "Bot Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "confirm_paid",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 20,
+              "title": "Confirm Paid",
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PoolRefillIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -15426,6 +15581,123 @@
         "summary": "Api Plugin Manifests"
       }
     },
+    "/api/pool-pictures/preview": {
+      "post": {
+        "operationId": "pool_picture_preview_api_pool_pictures_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoolPicturesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pool Picture Preview"
+      }
+    },
+    "/api/pool-pictures/sources": {
+      "get": {
+        "operationId": "pool_picture_sources_api_pool_pictures_sources_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bot_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bot Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pool Picture Sources"
+      }
+    },
+    "/api/pool-pictures/test": {
+      "post": {
+        "operationId": "pool_picture_test_api_pool_pictures_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoolPicturesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pool Picture Test"
+      }
+    },
     "/api/practice-links/{client_id}": {
       "get": {
         "description": "DisPatch-local \"site links\" for one client — separate from, and never\nproxied to, the practice box (see client_links.py). Same gate as the rest\nof the Clients tab.",
@@ -16168,7 +16440,7 @@
     },
     "/api/reactions/generate": {
       "post": {
-        "description": "Mint a new reaction image on the configured image host via the image CLI.",
+        "description": "Mint a new reaction image into the shared pack: the picture tool, or (``source``, or the\nhousehold's choice) a picture service the caller may use, charged to (and limit-checked\nagainst) the caller's own profile: the person who pressed pays.",
         "operationId": "reaction_generate_api_reactions_generate_post",
         "requestBody": {
           "content": {
@@ -16278,7 +16550,7 @@
     },
     "/api/reactions/pool/refill": {
       "post": {
-        "description": "Kick a refill now, or (`replace=true`) discard what's on hand and rebuild.\n\nAt per-mood scale a fill can run for many minutes, so the work happens in a\nbackground task (the pool lock keeps it from racing the nightly cycle) and\nthe response returns immediately; `reaction_pool` broadcasts tick the\nmanager panel as images land.",
+        "description": "Kick a refill now, or (`replace=true`) discard what's on hand and rebuild.\n\nAt per-mood scale a fill can run for many minutes, so the work happens in a\nbackground task (the pool lock keeps it from racing the nightly cycle) and\nthe response returns immediately; `reaction_pool` broadcasts tick the\nmanager panel as images land.\n\nA source that may bill per picture fills only when `confirm_paid` (query or body) names\nthat same source; otherwise the answer is 409 `paid_confirm_needed` with\n`{source, to_fill, estimate, may_bill}` and nothing is made.",
         "operationId": "reaction_pool_refill_api_reactions_pool_refill_post",
         "parameters": [
           {
@@ -16300,8 +16572,36 @@
               "title": "Bot Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "confirm_paid",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 20,
+              "title": "Confirm Paid",
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PoolRefillIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -16676,6 +16976,58 @@
         "summary": "Search Messages"
       }
     },
+    "/api/search/providers": {
+      "get": {
+        "operationId": "search_providers_get_api_search_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Search Providers Get"
+      }
+    },
+    "/api/search/test": {
+      "post": {
+        "operationId": "search_test_api_search_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Test"
+      }
+    },
     "/api/settings": {
       "get": {
         "operationId": "settings_get_api_settings_get",
@@ -16820,6 +17172,22 @@
           }
         },
         "summary": "Settings Schema Get"
+      }
+    },
+    "/api/setup/overview": {
+      "get": {
+        "operationId": "setup_overview_api_setup_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Setup Overview"
       }
     },
     "/api/starter-packs": {

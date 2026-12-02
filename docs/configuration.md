@@ -552,14 +552,14 @@ tools:
   weather, Wikipedia, exchange rates, the time, a calculator) and any an add-on
   registered — off for every bot at once.
   Absent or `enabled: true` leaves each bot's own `advisor.tools` setting in
-  charge. Settings → Plugins & Apps → Built-in lookups writes it, and saving the
+  charge. Settings → Tools → Built-in lookups writes it, and saving the
   Tools table never drops it.
 - **builtin** entries for the four original panes can only switch a pane
   *off*; no entry (or `enabled: true`) leaves the env flags in charge.
 - **Extension tools** (the voice add-on's `voice-cloning`, `voice-builtin`,
   `voice-lab` — see [extensions.md](extensions.md#voice)) are builtins an
   installed extension registers, and usually **opt-in**: a tool is on only
-  with a row saying `enabled: true`. Settings → Plugins & Apps (Apps & tools) can switch them on and
+  with a row saying `enabled: true`. Settings → Tools (Your tools) can switch them on and
   off, and a save never leaves `enabled: false` rows for them behind. Like
   every builtin they are Admin-only (`use_tools`) and never listed or served to
   another role. When the extension is NOT installed, its rows are **dormant**:
@@ -677,9 +677,10 @@ actually reads are the same set.
 
 ### Optional image-host integration
 
-These drive the nightly top-up of the reaction and avatar pools. Every one of
-them is optional; with no CLI configured the pools simply never refill on
-their own. All accept both spellings (`DISPATCH_` preferred, `LOCAL_CHAT_`
+These drive the picture tool branch of the reaction and avatar pools. Every one of
+them is optional; with no CLI configured the pools use the image server or a picture
+service someone chose (`connections.image_pool_source`, or a set's own source in the
+bot's Details), and with none of those they never refill on their own. All accept both spellings (`DISPATCH_` preferred, `LOCAL_CHAT_`
 legacy), like everything else in this file.
 
 | Variable | Default | What it does |
@@ -694,7 +695,7 @@ legacy), like everything else in this file.
 | `DISPATCH_DSH_BIN` | unset | Explicit path to `dsh` for the coding-agent harness when it is installed outside the service's `PATH` (a user-local npm prefix, say). |
 
 Both integrations are entirely optional: with neither CLI present the pools
-simply never refill themselves, and nothing else changes.
+fall back to the other sources above, and nothing else changes.
 
 ### Avatar prompt banks
 
@@ -747,7 +748,7 @@ is optional; a missing file means the defaults.
 
 ### `extensions.yaml`
 
-Turns installed add-ons off without uninstalling them. Settings → Plugins & Apps writes
+Turns installed add-ons off without uninstalling them. Settings → Tools → Add-ons writes
 it for you.
 
 ```yaml

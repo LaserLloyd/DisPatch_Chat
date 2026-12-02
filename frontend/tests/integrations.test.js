@@ -1,5 +1,6 @@
-// js/integrations.js (2.3.7): the one-key checklist, the image-generation
-// status line and the "Works with DisPatch" catalog cards.
+// js/integrations.js: the one-key checklist ("Use one service for everything"), the DeepSeek
+// box, and the Pictures form card with the Owner's image server tick list. The catalog cards
+// and the spending rows moved to js/cxn-overview.js (tests/cxn-overview.test.js).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,21 +66,6 @@ test('every integrations.* key the module uses exists in en.json', () => {
   }
 });
 
-test('catalog cards link only what the server marked as a repo', { skip: dom.skip }, async () => {
-  const { mod } = await setup();
-  const pub = mod.catalogCard({ id: 'studioforge', name: 'StudioForge', summary: 's',
-    repo: 'https://github.com/LaserLloyd/StudioForge', status: 'not_configured',
-    connects: 'c', docs: 'https://example/doc#studioforge' });
-  assert.equal(pub.querySelector('.cat-status').textContent, 'Not set up');
-  assert.deepEqual([...pub.querySelectorAll('a')].map((a) => a.getAttribute('href')),
-    ['https://github.com/LaserLloyd/StudioForge', 'https://example/doc#studioforge']);
-  const priv = mod.catalogCard({ id: 'speechforge', name: 'SpeechForge', summary: 's', repo: '',
-    repo_note: 'Not public yet.', status: 'connected', docs: '' });
-  assert.equal(priv.querySelectorAll('a').length, 0);
-  assert.match(priv.textContent, /Not public yet\./);
-  assert.equal(priv.dataset.status, 'connected');
-});
-
 test('the checklist marks each capability', { skip: dom.skip }, async () => {
   const { mod } = await setup();
   const ul = document.createElement('ul');
@@ -105,20 +91,6 @@ test('image status line says where pictures come from', { skip: dom.skip }, asyn
   assert.match(mod.imageStatusText({ presets, image_server: false, config: { provider: '' } }), /off/);
 });
 
-test('today\'s picture spending reads in the counter\'s own unit, names each profile and says when there is no limit', { skip: dom.skip }, async () => {
-  const { mod } = await setup();
-  const rows = mod.spendRows({
-    install: [{ unit: 'usd', used: 1.5, cap: 10 }, { unit: 'buzz', used: 0, cap: 10000 }],
-    profiles: [{ name: 'Ada', lines: [{ unit: 'pictures:openai', used: 12, cap: 0 }, { unit: 'usd', used: 0.04, cap: 5 }] }],
-  });
-  assert.deepEqual(rows, [
-    'Everyone: MiniMax pictures $1.50 of $10.00',
-    'Ada: OpenAI pictures 12 pictures of no limit',
-    'Ada: MiniMax pictures $0.04 of $5.00',
-  ]);
-  assert.deepEqual(mod.spendRows(null), []);
-});
-
 test('one-key setup posts the key once and paints the checklist', { skip: dom.skip }, async () => {
   const { mod } = await setup({
     'GET /api/llm/quicksetup': () => [200, { plans: [{ id: 'minimax', label: 'MiniMax', chat_model: 'MiniMax-M3', images: true, embeddings: false, docs: '' }] }],
@@ -134,6 +106,13 @@ test('one-key setup posts the key once and paints the checklist', { skip: dom.sk
   assert.deepEqual(post.body, { provider: 'minimax', api_key: 'k-123' });
   assert.equal(host.querySelector('#qs-key').value, '', 'the key is cleared after sending');
   assert.equal(host.querySelectorAll('.qs-row').length, 1);
+  // "Use one service for everything": a drop-down with one form card and one primary button
+  const box = host.querySelector('details#qs-box');
+  assert.ok(box.classList.contains('settings-sub') && box.open);
+  assert.equal(box.querySelector('summary > span').textContent, 'Use one service for everything');
+  assert.ok(box.querySelector('#qs-provider').classList.contains('ui-select'));
+  assert.equal(box.querySelectorAll('.ui-settings .btn-primary').length, 1);
+  assert.equal(host.querySelector('#qs-result').dataset.state, 'ok');
 });
 
 test('the checklist survives the AI tab re-mounting after a connect', { skip: dom.skip }, async () => {
@@ -186,19 +165,19 @@ test('image form: model datalist follows the provider, shows its source, Refresh
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(refreshed, 1);
   assert.match(host.querySelector('#img-result').textContent, /^Model list updated for 1 image provider\.$/);
-  assert.match(host.querySelector('#img-result').className, /good/);
+  assert.equal(host.querySelector('#img-result').dataset.state, 'ok');
   // inside the cooldown: not green, and not "updated"
   nextBody = { connections: {}, image: { minimax: { source: 'documented', error: null, cached: true } } };
   btn.click();
   await new Promise((r) => setTimeout(r, 20));
   assert.match(host.querySelector('#img-result').textContent, /Just refreshed/);
-  assert.doesNotMatch(host.querySelector('#img-result').className, /good|bad/);
+  assert.equal(host.querySelector('#img-result').dataset.state, undefined);
   // a failed provider shows its own error in red
   nextBody = { connections: {}, image: { minimax: { source: 'documented', error: 'The key was not accepted' }, xai: { source: 'documented', error: 'needs a key' } } };
   btn.click();
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(host.querySelector('#img-result').textContent, 'needs a key');   // the selected provider's own error
-  assert.match(host.querySelector('#img-result').className, /bad/);
+  assert.equal(host.querySelector('#img-result').dataset.state, 'bad');
   // a viewer who cannot manage connections never sees the button
   const { mod: mod2 } = await setup({ 'GET /api/llm/image': get(false) });
   const host2 = document.createElement('div');
@@ -224,11 +203,12 @@ test('every new model-refresh key exists in all 8 locales', () => {
   }
 });
 
-test('the image form: the model options carry text, and the image server list is the Owner\'s', { skip: dom.skip }, async () => {
+test('the image form: the model options carry text; one Save; the image server ticks save one by one on the Owner\'s page', { skip: dom.skip }, async () => {
   const presets = [{ id: 'minimax', label: 'MiniMax', model: 'image-01', base_url: 'https://api.minimax.io/v1' }];
   const catalog = { minimax: { models: ['MiniMax-H3-Image', 'image-01'], names: { 'MiniMax-H3-Image': 'MiniMax H3 Image (newest)' }, source: 'documented', checked_at: '2026-11-11', note: '' } };
   const image = () => [200, { config: { provider: 'minimax' }, presets, catalog, can_refresh_models: false, image_server: false, enabled: true, flag_off: false, status: {} }];
-  const people = { enabled: true, profiles: [{ id: 'p1', name: 'Ada', role: 'admin', checked: false }] };
+  const people = { enabled: true, profiles: [{ id: 'p1', name: 'Juniper', role: 'admin', checked: false },
+    { id: 'p2', name: 'Marlow', role: 'user', checked: true }] };
   const { mod } = await setup({
     'GET /api/llm/image': image,
     'GET /api/apps/imagestudio/server-access': () => [200, people],
@@ -236,66 +216,80 @@ test('the image form: the model options carry text, and the image server list is
   });
   const host = document.createElement('div');
   document.body.append(host);
-  await mod.mountImageSection(host, {});
-  await new Promise((r) => setTimeout(r, 20));   // the Owner's list arrives on its own
+  await mod.mountImageSection(host, { isProtected: true });
   const opt = host.querySelector('#img-model-list option');
   assert.equal(opt.value, 'MiniMax-H3-Image');
   assert.equal(opt.textContent, 'MiniMax H3 Image (newest)');
+  // one form card, one primary; selects and fields are the standard ones
+  const form = host.querySelector('#img-section > .ui-settings');
+  assert.equal(form.querySelectorAll('.btn-primary').length, 1);
+  assert.equal(host.querySelectorAll('.btn-primary').length, 1, 'no second Save anywhere in the section');
+  assert.ok(host.querySelector('#img-provider').classList.contains('ui-select'));
+  assert.ok(host.querySelector('#img-section .set-link'), 'the docs link is a link');
+  assert.match(host.querySelector('#img-section .dev-group-hint').textContent, /only when you choose it/);
   const box = host.querySelector('#img-server-access');
   assert.equal(box.hidden, false);
-  const cb = box.querySelector('input[type=checkbox]');
-  assert.ok(cb, 'one box per profile the Owner may name');
-  assert.equal(cb.checked, false);
-  cb.checked = true;
-  box.querySelector('#img-server-access-save').click();
+  assert.equal(box.querySelector('ul'), null, 'a tick list, not a bulleted list');
+  const ticks = [...box.querySelectorAll('label.ui-check > input.ui-checkbox')];
+  assert.deepEqual(ticks.map((c) => c.checked), [false, true]);
+  assert.equal(box.querySelector('button'), null, 'no Save button: each tick saves itself');
+  ticks[0].click();
   await new Promise((r) => setTimeout(r, 20));
   const patch = fetched.find((f) => f.key === 'PATCH /api/settings');
-  assert.deepEqual(patch.body, { set: { 'connections.image_access.server_profiles': ['p1'] } });
+  assert.deepEqual(patch.body, { set: { 'connections.image_access.server_profiles': ['p1', 'p2'] } });
+  assert.ok(ticks[0].closest('label').classList.contains('settings-flash'));
 });
 
-test('a refused save shows the server sentence, and a page that is not the Owner sees no list', { skip: dom.skip }, async () => {
+test('a refused tick goes back and says why; a page that is not the Owner\'s never asks for the list', { skip: dom.skip }, async () => {
   const image = () => [200, { config: { provider: 'minimax' }, presets: [], catalog: {}, can_refresh_models: false, image_server: false, enabled: true, flag_off: false, status: {} }];
   const { mod } = await setup({
     'GET /api/llm/image': image,
-    'GET /api/apps/imagestudio/server-access': () => [200, { enabled: true, profiles: [{ id: 'p1', name: 'Ada', role: 'admin', checked: false }] }],
+    'GET /api/apps/imagestudio/server-access': () => [200, { enabled: true, profiles: [{ id: 'p1', name: 'Juniper', role: 'admin', checked: false }] }],
     'PATCH /api/settings': () => [403, { detail: 'Only the Owner decides who may use the image server.' }],
   });
   const host = document.createElement('div');
   document.body.append(host);
-  await mod.mountImageSection(host, {});
-  await new Promise((r) => setTimeout(r, 20));
+  await mod.mountImageSection(host, { isProtected: true });
   const box = host.querySelector('#img-server-access');
-  box.querySelector('#img-server-access-save').click();
+  const tick = box.querySelector('input.ui-checkbox');
+  tick.click();
   await new Promise((r) => setTimeout(r, 20));
-  const result = box.querySelector('.llm-result');
-  assert.match(result.textContent, /Only the Owner/);
-  assert.doesNotMatch(result.className, /good/);
-  const { mod: mod2 } = await setup({
-    'GET /api/llm/image': image,
-    'GET /api/apps/imagestudio/server-access': () => [403, { detail: 'Only the Owner decides who may use the image server.' }],
-  });
-  const host2 = document.createElement('div');
-  document.body.append(host2);
-  await mod2.mountImageSection(host2, {});
-  await new Promise((r) => setTimeout(r, 20));
-  assert.equal(host2.querySelector('#img-server-access').hidden, true);
+  assert.equal(tick.checked, false, 'the tick goes back');
+  assert.match(box.querySelector('.ui-error').textContent, /Only the Owner/);
+  for (const deps of [{}, { isProtected: false }]) {
+    const { mod: mod2 } = await setup({
+      'GET /api/llm/image': image,
+      'GET /api/apps/imagestudio/server-access': () => [403, { detail: 'no' }],
+    });
+    const host2 = document.createElement('div');
+    document.body.append(host2);
+    await mod2.mountImageSection(host2, deps);
+    assert.equal(host2.querySelector('#img-server-access').hidden, true);
+    assert.ok(!fetched.some((f) => f.key.includes('/server-access')), 'a second Admin fires no refused request');
+  }
 });
 
 
-test('the DeepSeek box: key last four only, chat and search ticks, a rejected key stays a sentence', { skip: dom.skip }, async () => {
+test('the DeepSeek box: a form card with one Save, key last four only, no search tick (the search choice is sent back unchanged)', { skip: dom.skip }, async () => {
   let state = { has_key: false, key_hint: '', key_source: 'none', chat: false, chat_bot: 'Atlas',
-    chat_model: 'deepseek-v4-flash', search: false, docs: 'https://platform.deepseek.com/api_keys' };
+    chat_model: 'deepseek-v4-flash', search: true, docs: 'https://platform.deepseek.com/api_keys' };
   const { mod } = await setup({
     'GET /api/deepseek': () => [200, state],
     'POST /api/deepseek/test': () => [200, { ok: false, problem: 'no_balance', message: 'no balance to spend' }],
     'PUT /api/deepseek': () => {
-      state = { ...state, has_key: true, key_hint: 'abcd', key_source: 'secret', search: true };
+      state = { ...state, has_key: true, key_hint: 'abcd', key_source: 'secret', chat: true };
       return [200, { ...state, test: { ok: true }, note: '' }];
     },
   });
   const host = document.createElement('div');
   document.body.append(host);
-  await mod.mountDeepSeekSection(host, { open: true });
+  const opened = [];
+  await mod.mountDeepSeekSection(host, { open: true, openTab: (x) => opened.push(x) });
+  const box = host.querySelector('details#ds-box');
+  assert.ok(box.classList.contains('settings-sub') && box.open);
+  assert.equal(box.querySelectorAll('.btn-primary').length, 1);
+  assert.equal(host.querySelector('#ds-search'), null, 'no search tick');
+  assert.ok(host.querySelector('label.ui-check > input#ds-chat.ui-checkbox'));
   assert.match(host.querySelector('#ds-status').textContent, /No DeepSeek key yet/);
   // Nothing pasted and nothing saved: no request goes out.
   host.querySelector('#ds-save').click();
@@ -304,11 +298,11 @@ test('the DeepSeek box: key last four only, chat and search ticks, a rejected ke
   host.querySelector('#ds-test').click();
   await new Promise((r) => setTimeout(r, 0));
   assert.match(host.querySelector('#ds-result').textContent, /no balance/);
-  host.querySelector('#ds-search').checked = true;
+  host.querySelector('#ds-chat').checked = true;
   host.querySelector('#ds-save').click();
   await new Promise((r) => setTimeout(r, 0));
   const put = fetched.find((f) => f.key === 'PUT /api/deepseek');
-  assert.deepEqual(put.body, { chat: false, search: true, api_key: 'sk-new-key-0123abcd' });  // scrub-ok: fake test key
+  assert.deepEqual(put.body, { chat: true, search: true, api_key: 'sk-new-key-0123abcd' });  // scrub-ok: fake test key
   assert.equal(host.querySelector('#ds-key').value, '');          // the key leaves the form
   const line = host.querySelector('#ds-status').textContent;
   assert.match(line, /ends in abcd/);
@@ -316,4 +310,7 @@ test('the DeepSeek box: key last four only, chat and search ticks, a rejected ke
   assert.ok(!host.textContent.includes('sk-new-key'));
   assert.match(mod.deepseekStatusText({ has_key: true, key_hint: 'wxyz', chat: true, chat_bot: 'Atlas',
     chat_model: 'deepseek-v4-flash', search: false }), /chat \(Atlas on deepseek-v4-flash\)/);
+  // "Choose the web search engine" goes to the matrix row (here: no matrix, so the section)
+  host.querySelector('#ds-search-go').click();
+  assert.deepEqual(opened, ['connections#setup']);
 });

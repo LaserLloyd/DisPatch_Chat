@@ -56,7 +56,7 @@ import logging
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # noqa: F401  (tests patch reactions.subprocess.run; the tool runs in pool_pictures)
 import threading
 import time
 import unicodedata
@@ -68,7 +68,7 @@ from pathlib import Path
 
 import yaml
 
-from . import config, openclaw_text, pool_common, pool_guard
+from . import config, openclaw_text, pool_common, pool_guard, pool_pictures
 
 log = logging.getLogger("local-chat.reactions")
 
@@ -1362,11 +1362,15 @@ def _files_in(result: dict, out_dir: Path) -> list[Path]:
 
 
 def generate(prompt: str, *, name: str = "", style: str = "", workflow: str = "",
-             safe: bool = False, category: str = "generated") -> Reaction:
-    """Mint a new reaction image on the configured image host via the image CLI.
+             safe: bool = False, category: str = "generated",
+             source: str | None = None, payer=None) -> Reaction:
+    """Mint a new reaction image into the shared pack. BLOCKING.
 
-    Fixed argv, never a shell. The CLI prints one JSON object on stdout and
-    writes the PNG into ``--output``; we copy it into the pack and register it.
+    ``source`` (pool_pictures.SOURCES) picks where it is made; omitted = the household's
+    resolved source. The picture tool runs its fixed argv (never a shell; it prints one JSON
+    object and writes the PNG into ``--output``); a picture service goes through
+    pool_pictures.make charged to ``payer`` (the person who pressed Generate: the route passes
+    the caller's profile; None refuses a service).
     """
     prompt = (prompt or "").strip()
     if not prompt:
@@ -1374,52 +1378,60 @@ def generate(prompt: str, *, name: str = "", style: str = "", workflow: str = ""
     if len(prompt) > 1000:
         raise ReactionError("Prompt is too long (max 1000 chars)")
     _reject_dash_lead(prompt, "Prompt")
-    if not image_cli_available():
+    try:
+        wanted = pool_pictures.check_source(source)
+    except ValueError as e:
+        raise ReactionError(str(e)) from None
+    tool_ok = image_cli_available()
+    src = pool_pictures.resolve_source(wanted, tool_ready=tool_ok)
+    if src in ("", pool_pictures.TOOL) and not tool_ok:
         raise ReactionError(
             "No image CLI configured — generation is unavailable on this box", 503)
 
     out_dir = config.REACTIONS_DIR / ".generate"
     out_dir.mkdir(parents=True, exist_ok=True)
-    argv = [str(_IMAGE_CLI), "--count", "1",
-            "--ratio", "1:1", "--output", str(out_dir)]
-    if style:
-        _reject_dash_lead(style, "Style")
-        argv += ["--style", str(style)[:60]]
-    if workflow:
-        _reject_dash_lead(workflow, "Workflow")
-        argv += ["--workflow", str(workflow)[:60]]
-    # `--` ends option parsing: the prompt is a positional, never a flag.
-    argv += ["--", prompt]
+    if src == pool_pictures.TOOL:
+        if style:
+            _reject_dash_lead(style, "Style")
+        if workflow:
+            _reject_dash_lead(workflow, "Workflow")
+        try:
+            made = pool_pictures.make(pool_pictures.TOOL, prompt, "1:1", payer=None,
+                                      style=str(style or ""), workflow=str(workflow or ""),
+                                      cli=_IMAGE_CLI, out_dir=out_dir, priority=False)
+        except pool_pictures.PoolPictureError as e:
+            raise ReactionError(e.message, e.status) from None
+        src_path = Path(made)
+        try:
+            return add(name=(name or prompt)[:60], src_path=src_path,
+                       suffix=src_path.suffix.lower() or ".png",
+                       category=category, safe=safe, source="generated", prompt=prompt)
+        finally:
+            _unlink_quiet(src_path)
 
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True,
-                              timeout=IMAGE_CLI_TIMEOUT_S, check=False)
-    except subprocess.TimeoutExpired:
-        raise ReactionError("Image CLI timed out — the host may be cold or busy", 504)
-    except OSError as e:
-        raise ReactionError(f"Could not run the image CLI: {e}", 503)
-
+        blob = pool_pictures.make(src, prompt, "1:1", payer=payer,
+                                  workflow=str(workflow or ""))
+    except pool_pictures.PoolPictureError as e:
+        raise ReactionError(e.message, e.status) from None
+    staged = _stage_bytes(blob, out_dir)
     try:
-        result = json.loads(proc.stdout or "{}")
-    except json.JSONDecodeError:
-        detail = (proc.stderr or proc.stdout or "").strip()[:200]
-        raise ReactionError(f"Image CLI returned no usable result. {detail}".strip(), 502)
-    if result.get("status") != "ok":
-        raise ReactionError(
-            f"Image CLI: {result.get('message') or 'generation failed'}"[:300], 502)
-
-    files = _files_in(result, out_dir)
-    if not files:
-        raise ReactionError("Image CLI returned no image", 502)
-
-    src = files[0]
-    try:
-        return add(name=(name or prompt)[:60], src_path=src,
-                   suffix=src.suffix.lower() or ".png",
+        return add(name=(name or prompt)[:60], src_path=staged, suffix=staged.suffix,
                    category=category, safe=safe, source="generated", prompt=prompt)
     finally:
-        for f in files:
-            _unlink_quiet(f)
+        _unlink_quiet(staged)
+
+
+def _stage_bytes(blob: bytes, out_dir: Path) -> Path:
+    """A service picture's bytes as a file in the staging dir (named by its magic bytes)."""
+    from . import image_jobs
+    out_dir.mkdir(parents=True, exist_ok=True)
+    suffix = image_jobs.image_suffix(blob)
+    if suffix not in IMAGE_EXTS:
+        suffix = ".png"
+    path = out_dir / f"svc-{uuid.uuid4().hex[:12]}{suffix}"
+    path.write_bytes(blob)
+    return path
 
 
 def _unlink_quiet(p: Path) -> None:
@@ -1700,6 +1712,12 @@ class PoolConfig:
     # image.) The shelf is the outage buffer: per_mood says how deep it is.
     daily_add_per_mood: int = 2
     refill_spent_today: bool = True
+    # Where this pool's pictures come from (pool_pictures.SOURCES): "" follows the household
+    # setting connections.image_pool_source. A file written before this field reads as "".
+    # With a source that may bill per picture (pool_pictures.needs_confirm) the daily run only
+    # replaces pictures fired under that source and the low-water top-up is off; filling the
+    # shelf takes a confirm naming that source (pool_refill).
+    source: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -1951,10 +1969,14 @@ def bank_categories(bot_id: str | None = None) -> list[str]:
     return list(bank_load(bot_id)["categories"])
 
 
-def compose_prompt(category: str, *, bot_id: str | None = None) -> tuple[str, str]:
-    """Build one generation prompt for a mood. Returns (prompt, label)."""
+def compose_prompt(category: str, *, bot_id: str | None = None,
+                   bank: dict | None = None) -> tuple[str, str]:
+    """Build one generation prompt for a mood. Returns (prompt, label).
+
+    ``bank`` composes from a bank that is not saved yet (cleaned the way a save would clean
+    it), so a preview shows exactly what the generator would send."""
     import random
-    bank = bank_load(bot_id)
+    bank = bank_load(bot_id) if bank is None else _clean_bank(bank)
     spec = bank["categories"].get(category)
     if spec is None:
         raise ReactionError(f"No such reaction mood: {category}", 404)
@@ -2231,6 +2253,11 @@ class PoolState:
     # it stopped instead of recomputing (and double-generating).
     daily_owed: dict = field(default_factory=dict)
     daily_date: str = ""             # local YYYY-MM-DD daily_owed was taken
+    # Which resolved source `fired` / `daily_owed` / `daily_date` were kept under
+    # (pool_pictures.ledger_key). They are discarded the moment the pool's resolved source
+    # differs: a debt worked out under one source is never paid by another (a free source's
+    # unfinished quota must not become a paid fill). "" (an older file) matches nothing.
+    ledger: str = ""
 
 
 _pool_cache: dict[str, tuple[PoolState, float | None]] = {}
@@ -2255,6 +2282,7 @@ def _clamp_pool_config(cfg: PoolConfig) -> PoolConfig:
     cfg.refill_spent_today = bool(cfg.refill_spent_today)
     cfg.style = str(cfg.style or "")[:60]
     cfg.workflow = str(cfg.workflow or "")[:60]
+    cfg.source = pool_pictures.clean_source(cfg.source)
     cfg.bot_id = resolve_bot_id(cfg.bot_id)
     # per_mood_overrides: mood_id → int 0..100. Junk entries (non-int,
     # out-of-range, unknown mood) are dropped so a stale override never wedges
@@ -2319,6 +2347,7 @@ def _pool_parse(raw: dict, bot_id: str | None = None) -> PoolState:
         fired=_count_map(raw.get("fired")),
         daily_owed=_count_map(raw.get("daily_owed")),
         daily_date=str(raw.get("daily_date") or ""),
+        ledger=str(raw.get("ledger") or "")[:40],
     )
 
 
@@ -2365,7 +2394,7 @@ def _pool_copy(st: PoolState) -> PoolState:
     return PoolState(config=PoolConfig(**st.config.to_dict()),
                      batch_date=st.batch_date, last_error=st.last_error,
                      fired=dict(st.fired), daily_owed=dict(st.daily_owed),
-                     daily_date=st.daily_date)
+                     daily_date=st.daily_date, ledger=st.ledger)
 
 
 def _pool_update(bot_id: str | None = None, **fields) -> PoolState:
@@ -2408,6 +2437,8 @@ def pool_save(state: PoolState, bot_id: str | None = None) -> PoolState:
     if state.daily_date:
         body["daily_date"] = state.daily_date
         body["daily_owed"] = dict(state.daily_owed)
+    if state.ledger:
+        body["ledger"] = state.ledger
     path = _pool_path(bot_id)
     with _yaml_lock:                       # serialise with every other writer
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -2622,7 +2653,7 @@ def _note_fire(mood: str, bot_id: str | None = None) -> None:
     bookkeeping."""
     try:
         with _yaml_lock:
-            st = pool_load(bot_id)
+            st = _align_ledger(bot_id)
             fired = dict(st.fired)
             fired[mood] = fired.get(mood, 0) + 1
             _pool_update(bot_id, fired=fired)
@@ -2676,6 +2707,8 @@ def pool_status(bot_id: str | None = None) -> dict:
     """One bot's pool, as the manager and the WS frame report it."""
     bot_id = resolve_bot_id(bot_id)
     st = pool_load(bot_id)
+    src_status = _source_status(st.config)
+    view = _ledger_view(pool_load(bot_id), src_status["resolved_source"])
     have = pool_categories(bot_id)
     cats = bank_categories(bot_id)
     # Bank moods are always listed (0 when dry); stocked hand-made folders are
@@ -2687,9 +2720,9 @@ def pool_status(bot_id: str | None = None) -> dict:
         **st.config.public(),
         # Daily freshness: fires counted toward the next daily run, and what
         # today's run (daily_date) still owes per mood.
-        "fired_since_daily": dict(st.fired),
-        "daily_owed": dict(st.daily_owed) if st.daily_date else {},
-        "daily_date": st.daily_date,
+        "fired_since_daily": dict(view.fired),
+        "daily_owed": dict(view.daily_owed) if view.daily_date else {},
+        "daily_date": view.daily_date,
         "remaining": sum(have.values()),
         "moods": moods,
         "low_moods": [c for c in cats if moods[c] < min_per_mood_for(st.config, c)],
@@ -2703,7 +2736,9 @@ def pool_status(bot_id: str | None = None) -> dict:
         # from being computed against the default bot's shelf.
         "needs_refill": _pool_needs_refill(st, bot_id),
         "due_daily": _pool_daily_due(st),
-        "available": image_cli_available(),
+        # Where the pictures come from now (the pool's own `source`, or the household's when
+        # it is "") and whether that source is set up. `image_cli` stays: it is the tool's.
+        **src_status,
         # WHY generation is unavailable, not just THAT it is: watchdogs report
         # "unreachable image host" otherwise, which sends people to the rig
         # when the actual problem is an unset DISPATCH_IMAGE_CLI here.
@@ -2714,6 +2749,47 @@ def pool_status(bot_id: str | None = None) -> dict:
         "dir": str(_moods_dir(bot_id)),
         "bot_id": bot_id,
     }
+
+
+def _source_status(cfg: PoolConfig) -> dict:
+    tool_ok = image_cli_available()
+    src = pool_pictures.resolve_source(cfg.source, tool_ready=tool_ok)
+    ok = bool(src) and pool_pictures.ready(src, tool_ready=tool_ok)[0]
+    return {"resolved_source": src, "available": ok, "counted": pool_pictures.counted(src),
+            "may_bill": pool_pictures.needs_confirm(src)}
+
+
+def _ledger_view(st: PoolState, source: str) -> PoolState:
+    """``st`` as its counters stand for ``source`` (nothing is written): counters kept under
+    another resolved source (or an older file that does not say) count as nothing."""
+    key = pool_pictures.ledger_key(source)
+    if st.ledger == key:
+        return st
+    st.fired, st.daily_owed, st.daily_date, st.ledger = {}, {}, "", key
+    return st
+
+
+def _align_ledger(bot_id: str | None, source: str | None = None) -> PoolState:
+    """Discard the fire ledger and the day's quota when the pool's resolved source is not the
+    one they were kept under (in either direction), and record the current one. Returns the
+    (aligned) state. ``source`` = the round's pinned source; None resolves it now."""
+    with _yaml_lock:
+        st = pool_load(bot_id)
+        if source is None:
+            source = pool_pictures.resolve_source(st.config.source, tool_ready=image_cli_available())
+        key = pool_pictures.ledger_key(source)
+        if st.ledger == key:
+            return st
+        if st.fired or st.daily_owed or st.daily_date:
+            log.info("reaction pool: %s now uses %s; counters kept under %s are discarded",
+                     resolve_bot_id(bot_id), key, st.ledger or "an older version")
+        return _pool_update(bot_id, fired={}, daily_owed={}, daily_date="", ledger=key)
+
+
+def pool_source(bot_id: str | None = None) -> str:
+    """The resolved source of one bot's pool right now ("" = nothing can make its pictures)."""
+    return pool_pictures.resolve_source(pool_load(bot_id).config.source,
+                                        tool_ready=image_cli_available())
 
 
 def _pool_needs_refill(st: PoolState, bot_id: str | None = None) -> bool:
@@ -2751,9 +2827,27 @@ def _pool_update_config_locked(values: dict, bot_id: str) -> PoolConfig:
     cur = _merge_validated(st.config.to_dict(), values, "pool")
     # Validated and clamped BEFORE the write — a junk value must 400 here, not
     # poison reaction-pool.yaml for every pool_load() after it.
+    try:
+        cur["source"] = pool_pictures.check_source(cur.get("source"))
+    except ValueError as e:
+        raise ReactionError(f"pool.{e}") from None
     st.config = _clamp_pool_config(PoolConfig(**cur))
     st.config.bot_id = bot_id
     return pool_save(st, bot_id).config
+
+
+def pool_config_preview(values: dict | None, bot_id: str | None = None) -> PoolConfig:
+    """The pool config a form holds (``values`` over the saved one), validated exactly as a
+    save would validate it, and NOT saved. Raises ReactionError (400) for a bad value."""
+    st = pool_load(bot_id)
+    cur = _merge_validated(st.config.to_dict(), dict(values or {}), "pool")
+    try:
+        cur["source"] = pool_pictures.check_source(cur.get("source"))
+    except ValueError as e:
+        raise ReactionError(f"pool.{e}") from None
+    cfg = _clamp_pool_config(PoolConfig(**cur))
+    cfg.bot_id = resolve_bot_id(bot_id)
+    return cfg
 
 
 # True when the last _pool_generate_one failure was RIG-side (refusal /
@@ -2763,6 +2857,12 @@ def _pool_update_config_locked(values: dict, bot_id: str) -> PoolConfig:
 # ones. Safe to keep as a module flag: every refill path runs under the
 # shared _pool_lock in main.py, so calls never interleave.
 _LAST_GEN_RIG_REFUSED = False
+# The plain sentence of the last picture-service refusal (access, a daily limit, the provider's
+# own answer): the round stores it as last_error instead of the generic "generation-failed".
+_LAST_GEN_REFUSAL = ""
+# The source a refill round pinned for its pictures (pool_refill sets it around each
+# _pool_generate_one; per thread, so a test picture or Generate elsewhere never sees it).
+_ROUND = threading.local()
 
 
 def _pool_generate_one(cfg: PoolConfig, category: str, *, bot_id: str | None = None) -> str | None:
@@ -2772,8 +2872,9 @@ def _pool_generate_one(cfg: PoolConfig, category: str, *, bot_id: str | None = N
     Everything about *what* is drawn comes from the prompt bank; PoolConfig
     only overrides the image CLI knobs when it has been given explicit values.
     """
-    global _LAST_GEN_RIG_REFUSED
+    global _LAST_GEN_RIG_REFUSED, _LAST_GEN_REFUSAL
     _LAST_GEN_RIG_REFUSED = False
+    _LAST_GEN_REFUSAL = ""
     try:
         full, label = compose_prompt(category, bot_id=bot_id)
     except ReactionError as e:
@@ -2782,47 +2883,31 @@ def _pool_generate_one(cfg: PoolConfig, category: str, *, bot_id: str | None = N
     bank = bank_load(bot_id)
     out_dir = config.REACTIONS_DIR / ".generate"
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Background band: nobody is waiting on a shelf refill, and a chat request
-    # arriving mid-refill should not queue behind one.
-    argv = [str(_IMAGE_CLI), "--count", "1", "--priority", "3",
-            "--ratio", (bank.get("ratio") or "1:1"), "--output", str(out_dir)]
     style = cfg.style or bank.get("style") or ""
     workflow = cfg.workflow or bank.get("workflow") or ""
-    if style and not style.strip().startswith("-"):
-        argv += ["--style", style[:60]]
-    if workflow and not workflow.strip().startswith("-"):
-        argv += ["--workflow", workflow[:60]]
-    # `--` ends option parsing: the composed prompt is a positional, never a flag.
-    argv += ["--", full]
+    # A refill round pins its source (_ROUND); anything else resolves it here.
+    pinned = getattr(_ROUND, "source", None)
+    source = pinned if pinned is not None else pool_pictures.resolve_source(
+        cfg.source, tool_ready=image_cli_available())
+    actor = resolve_bot_id(bot_id)
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True,
-                              timeout=IMAGE_CLI_TIMEOUT_S, check=False)
-        result = json.loads(proc.stdout or "{}")
-    except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError) as e:
+        # The tool branch is the command line the pool has always run: background band
+        # (--priority 3: nobody is waiting on a shelf refill), the bank's ratio, style and
+        # workflow overrides, `--` before the composed prompt. A service gets the same
+        # prompt and ratio through the payer's access and daily limits.
+        made = pool_pictures.make(
+            source or pool_pictures.TOOL, full, (bank.get("ratio") or "1:1"),
+            payer=None if source in ("", pool_pictures.TOOL) else pool_pictures.payer_for(bot_id),
+            style=style, workflow=workflow, cli=_IMAGE_CLI, out_dir=out_dir, actor=actor)
+    except pool_pictures.PoolPictureError as e:
+        # Every failure here is source-side (a refusal, a timeout, an access or limit refusal):
+        # the round stops instead of burning the rest of its plan.
         _LAST_GEN_RIG_REFUSED = True
-        pool_guard.note_refill_failure("rig-error", str(e),
-                                       actor=resolve_bot_id(bot_id))
-        log.warning("pool generation failed for %r (bot %s): %s", label, bot_id, e)
-        return None
-    if result.get("status") != "ok":
-        _LAST_GEN_RIG_REFUSED = True
-        # The rig's own structured code first, its prose second: "the image
-        # backend is down" and "the GPU is full" are the same word here
-        # otherwise, and only one of them is fixed by waiting.
-        pool_guard.note_refill_failure(
-            pool_guard.classify_cli_failure(str(result.get("message")),
-                                            str(result.get("error_code") or "")),
-            str(result.get("message"))[:200], actor=resolve_bot_id(bot_id))
-        log.warning("pool generation refused for %r (bot %s): %s",
-                    label, resolve_bot_id(bot_id), result.get("message"))
-        return None
-    files = _files_in(result, out_dir)
-    if not files:
-        _LAST_GEN_RIG_REFUSED = True
-        pool_guard.note_refill_failure("no-files", "rig returned ok but no files",
-                                       actor=resolve_bot_id(bot_id))
+        _LAST_GEN_REFUSAL = "" if e.rig else e.message[:300]
+        log.warning("pool generation failed for %r (bot %s): %s", label, actor, e.message)
         return None
 
+    files = [made] if isinstance(made, Path) else [_stage_bytes(made, out_dir)]
     src = files[0]
     suffix = src.suffix.lower() if src.suffix.lower() in IMAGE_EXTS else ".png"
     # The stem is a fresh uuid, so the derived id (pool-<mood>-<hex>) is unique
@@ -2854,7 +2939,53 @@ def pool_enabled(bot_id: str | None = None) -> bool:
         return False
 
 
-def _daily_snapshot(bot_id: str | None = None) -> PoolState:
+def _daily_quota(st: PoolState, bot_id: str | None, *, counted: bool,
+                 cfg: PoolConfig | None = None,
+                 categories: list[str] | None = None) -> tuple[dict[str, int], int]:
+    """({mood: pictures owed}, held back) for a daily run, without writing anything.
+
+    Per mood: ``daily_add_per_mood`` fresh pictures + (``refill_spent_today``) the fires since
+    the last run + what an unfinished earlier day still owes, capped at the room on the shelf.
+    ``counted`` = the source may bill (pool_pictures.needs_confirm): no fresh pictures are added,
+    so the run only replaces what was used. ``st`` must already be the ledger of the current
+    source (:func:`_ledger_view` / :func:`_align_ledger`): a debt kept under another source is
+    never carried into this one."""
+    cfg = cfg or st.config
+    owed: dict[str, int] = {}
+    held_back = 0
+    for c in (bank_categories(bot_id) if categories is None else categories):
+        ceiling = per_mood_for(cfg, c)
+        if ceiling <= 0:
+            continue
+        n = (0 if counted else cfg.daily_add_per_mood) + st.daily_owed.get(c, 0)
+        if cfg.refill_spent_today:
+            n += st.fired.get(c, 0)
+        room = max(0, ceiling - len(_mood_files(_moods_dir(bot_id) / c)))
+        if n > room:
+            held_back += n - room
+            n = room
+        if n > 0:
+            owed[c] = n
+    return owed, held_back
+
+
+def fill_counts(bot_id: str | None, cfg: PoolConfig, categories: list[str], *,
+                counted: bool) -> tuple[int, int]:
+    """(to_fill, per_day) for a pool with ``cfg`` and these moods: the room on the shelf now,
+    and what the next daily run would make (nothing is written)."""
+    have = pool_categories(bot_id)
+    to_fill = sum(max(0, per_mood_for(cfg, c) - have.get(c, 0)) for c in categories)
+    st = _ledger_view(pool_load(bot_id), pool_pictures.resolve_source(
+        cfg.source, tool_ready=image_cli_available()))
+    st.config = cfg
+    if st.daily_date == time.strftime("%Y-%m-%d"):
+        st.daily_owed = {}                 # today's run is snapshotted: the next one starts clean
+    owed, _ = _daily_quota(st, bot_id, counted=counted, cfg=cfg, categories=categories)
+    return to_fill, sum(owed.values())
+
+
+def _daily_snapshot(bot_id: str | None = None, *, counted: bool = False,
+                    source: str | None = None) -> PoolState:
     """Take (once per day) the daily run's quota and return the state.
 
     Per bank mood: ``daily_add_per_mood`` + (``refill_spent_today``) the fires
@@ -2870,25 +3001,10 @@ def _daily_snapshot(bot_id: str | None = None) -> PoolState:
     """
     today = time.strftime("%Y-%m-%d")
     with _yaml_lock:
-        st = pool_load(bot_id)
+        st = _align_ledger(bot_id, source)
         if st.daily_date == today:
             return st
-        cfg = st.config
-        owed: dict[str, int] = {}
-        held_back = 0
-        for c in bank_categories(bot_id):
-            ceiling = per_mood_for(cfg, c)
-            if ceiling <= 0:
-                continue
-            n = cfg.daily_add_per_mood + st.daily_owed.get(c, 0)
-            if cfg.refill_spent_today:
-                n += st.fired.get(c, 0)
-            room = max(0, ceiling - len(_mood_files(_moods_dir(bot_id) / c)))
-            if n > room:
-                held_back += n - room
-                n = room
-            if n > 0:
-                owed[c] = n
+        owed, held_back = _daily_quota(st, bot_id, counted=counted)
         log.info("reaction pool: daily quota for %s: %s%s", resolve_bot_id(bot_id),
                  owed or "nothing owed",
                  f" ({held_back} not minted: the shelf is full)" if held_back else "")
@@ -2928,7 +3044,8 @@ def pool_daily_done(bot_id: str | None = None) -> bool:
 
 
 def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
-                only_low: bool = False, daily: bool = False) -> int:
+                only_low: bool = False, daily: bool = False,
+                confirm_paid: str = "") -> int:
     """Generate toward the per-mood targets for one bot. BLOCKING — call in a thread.
 
     ``only_low`` = the emergency path: only moods under the low-water mark are
@@ -2943,16 +3060,40 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
 
     Whatever the mode, the pool's ``enabled`` switch is re-read before EVERY
     image, so turning the pool off stops a fill before its next generation.
+
+    The round resolves its source ONCE and makes every picture of the round with it; a pool
+    whose resolved source changes mid-round stops there (the next round starts over).
+
+    A source that may bill (pool_pictures.needs_confirm) fills a shelf only when
+    ``confirm_paid`` names that same source (a person confirmed it, the count and the cost);
+    without it only the daily run works, and that run only replaces pictures fired while this
+    source was the pool's source (:func:`_align_ledger`, :func:`_daily_quota`).
     """
     st = pool_load(bot_id)
     cfg = st.config
     if not cfg.enabled:
         return 0
-    if not image_cli_available():
-        # A pool that cannot generate is broken, not idle: say so in the log
-        # and record WHICH way it is broken, so "unset on this install" never
-        # again reads as "the image host is down".
-        _pool_update(bot_id, last_error=note_image_cli_unavailable(st.last_error))
+    tool_ok = image_cli_available()
+    source = pool_pictures.resolve_source(cfg.source, tool_ready=tool_ok)
+    if source in ("", pool_pictures.TOOL):
+        if not tool_ok:
+            # A pool that cannot generate is broken, not idle: say so in the log
+            # and record WHICH way it is broken, so "unset on this install" never
+            # again reads as "the image host is down".
+            _pool_update(bot_id, last_error=note_image_cli_unavailable(st.last_error))
+            return 0
+    else:
+        ok, why = pool_pictures.ready(source)
+        if ok:
+            ok, why = pool_pictures.payer_allowed(source, pool_pictures.payer_for(bot_id))
+        if not ok:
+            # Not set up, or the profile that pays may not use it: stored, nothing is sent.
+            _pool_update(bot_id, last_error=why[:300])
+            return 0
+    paid = pool_pictures.needs_confirm(source)
+    if paid and not daily and confirm_paid != source:
+        log.info("reaction pool: %s uses %s, which may bill per picture; the shelf is filled "
+                 "only when someone confirms that source", resolve_bot_id(bot_id), source)
         return 0
 
     if not bank_categories(bot_id):
@@ -2960,7 +3101,7 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
         return 0
 
     if daily:
-        st = _daily_snapshot(bot_id)
+        st = _daily_snapshot(bot_id, counted=paid, source=source)
         deficits = {c: n for c, n in st.daily_owed.items() if n > 0}
         if not deficits:
             _pool_update(bot_id, batch_date=time.strftime("%Y-%m-%d"))
@@ -2999,8 +3140,10 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
     # VRAM guard: check the mint GPU BEFORE spending a single generation call.
     # If the rig is short, free it (unload non-pinned LLM models) and
     # re-check; if it is STILL short, say so loudly and skip the round — this
-    # is what stops the overnight silent refusal hammer at the source.
-    guard = pool_guard.free_vram_before_mint()
+    # is what stops the overnight silent refusal hammer at the source. The
+    # picture tool's branch only: a picture service does not use this GPU.
+    guard = (pool_guard.free_vram_before_mint() if source in ("", pool_pictures.TOOL)
+             else {"ok": True})
     if not guard["ok"]:
         kind, why = pool_guard.refill_block_labels(guard)
         _pool_update(bot_id, last_error=why)
@@ -3011,6 +3154,7 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
         return 0
 
     made = 0
+    refusal = ""
     for category in plan:
         # The disable switch is honoured BETWEEN IMAGES, not between rounds.
         if not pool_enabled(bot_id):
@@ -3019,11 +3163,27 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
                      made, len(plan))
             break
         cfg = pool_load(bot_id).config      # a style/workflow edit lands too
-        if _pool_generate_one(cfg, category, bot_id=bot_id) is None:
+        now = pool_pictures.resolve_source(cfg.source, tool_ready=image_cli_available())
+        if now != source:
+            # The pool (or the household) moved to another source mid-round: the round was
+            # checked and confirmed for `source` only, so it stops; the next one starts over.
+            log.info("reaction pool: %s moved from %s to %s mid-round — stopping "
+                     "(%d of %d made this round)", resolve_bot_id(bot_id),
+                     source or "nothing", now or "nothing", made, len(plan))
+            break
+        global _LAST_GEN_REFUSAL
+        _LAST_GEN_REFUSAL = ""
+        _ROUND.source = source
+        try:
+            got = _pool_generate_one(cfg, category, bot_id=bot_id)
+        finally:
+            _ROUND.source = None
+        if got is None:
             # Rig-side failure (refusal/timeout) ends the round NOW — the
             # loop's backoff plus the VRAM guard handle the rig. Local
             # failures (compose/store) only skip this mood.
             if _LAST_GEN_RIG_REFUSED:
+                refusal = _LAST_GEN_REFUSAL
                 break
             continue
         made += 1
@@ -3054,11 +3214,13 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
         if st.daily_date == time.strftime("%Y-%m-%d") and not st.daily_owed:
             _pool_update(bot_id, batch_date=st.daily_date)
     if made == 0 and plan and pool_enabled(bot_id):
-        _pool_update(bot_id, last_error="generation-failed")
+        # A picture service's own sentence (access, a daily limit, its refusal) beats the
+        # generic word: it is what the bot's Details show.
+        _pool_update(bot_id, last_error=refusal or "generation-failed")
     return made
 
 
-def pool_replace_batch(bot_id: str | None = None) -> int:
+def pool_replace_batch(bot_id: str | None = None, *, confirm_paid: str = "") -> int:
     """MANUAL full swap (the manager's "Replace batch now" button): retire
     everything on hand for one bot and start regenerating — for when the
     character's look changed and the shelf is stale. The nightly path never
@@ -3071,9 +3233,12 @@ def pool_replace_batch(bot_id: str | None = None) -> int:
     st = pool_load(bot_id)
     if not st.config.enabled:
         return 0
+    src = pool_source(bot_id)
+    if pool_pictures.needs_confirm(src) and confirm_paid != src:
+        return 0                     # never empty a shelf that only a confirmed fill could restock
     for _mood, p in _iter_ready(bot_id):
         _retire(p)
-    made = pool_refill(bot_id=bot_id)
+    made = pool_refill(bot_id=bot_id, confirm_paid=confirm_paid)
     # Stamp only a batch that actually landed. Stamping BEFORE the refill made
     # an interrupted replace (rig down, VRAM guard, a crash) look like tonight's
     # top-up had already run, so the nightly path skipped the now-EMPTY shelf

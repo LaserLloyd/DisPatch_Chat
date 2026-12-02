@@ -2,12 +2,13 @@
 // One cohesive module: state, rendering, events, and WebSocket dispatch.
 // Leaf modules (util/api/ws/markdown) hold no app state, so there are no cycles.
 
-import { api, setOnLocked, setOnSignInRequired } from './api.js?v=38';
+import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
 import { ChatSocket } from './ws.js?v=10';
 import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=38';
-import { installChecklists, applyChecklistState } from './checklist.js?v=17';
+import { installChecklists, applyChecklistState } from './checklist.js?v=18';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
+import { row as setRow } from './settings-ui.js?v=1';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
 // helpers could never provide. `fmtSize` was renamed `fileSize` on the way over.
@@ -21,22 +22,22 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=34';
+} from './reactions.js?v=35';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=14';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=17';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=18';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
-} from './llm.js?v=23';
-import { initPrivacy, privacyRow, allowsPersistentSession, wipeStudioKeys } from './privacy.js?v=24';
+} from './llm.js?v=24';
+import { initPrivacy, privacyRow, allowsPersistentSession, wipeStudioKeys } from './privacy.js?v=25';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=8';
-import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=8';
-import { renderPinnedRail, pinToggle } from './pins.js?v=32';
+import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
+import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -44,39 +45,39 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=32';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=28';
+} from './ext-sdk.js?v=29';
 import { renderVoiceHeard } from './voice-heard.js?v=1';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
   noticeStack,
 } from './host-notice.js?v=8';
-import { renderLockSplit } from './lock-split.js?v=2';
+import { renderLockSplit } from './lock-split.js?v=3';
 import { createChatDrop } from './chatdrop.js?v=5';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
 } from './thread-pager.js?v=3';
-import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=2';
-import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=2';
+import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=3';
+import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { installExpiredImages } from './media-expired.js?v=1';
 import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=7';
-import { renderVoiceAbsent, voiceState } from './voice-absent.js?v=24';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=31';
-import { addBotRow } from './bots-edit.js?v=9';
+import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=25';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=32';
+import { addBotRow } from './bots-edit.js?v=10';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
 // modules to extend without a cascade).
-import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=5';
+import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=6';
 // 3.2: the Settings sections, the old tab ids that lead to them, and the settings search.
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=19';
+} from './settings-nav.js?v=20';
 import { mountSettingsResize } from './settings-resize.js?v=2';
-import { mountConnections } from './connections.js?v=10';
-import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=13';
-import { mountBackups } from './backup.js?v=8';
-import { maybeStartWizard } from './wizard.js?v=11';
+import { mountConnections } from './connections.js?v=11';
+import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=14';
+import { mountBackups } from './backup.js?v=9';
+import { maybeStartWizard } from './wizard.js?v=12';
 // thread-sections.js owns the Today / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
 // to render headers (suppressed on mobile, suppressed while search is open)
@@ -93,11 +94,11 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=31';
+} from './tools.js?v=32';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=9';
-import { renderLinkRail, linksSection } from './links.js?v=11';
+import { renderLinkRail, linksSection } from './links.js?v=12';
 import {
   createGallery, createChrome, keyDirection, overMedia, swipeDirection, normalizeGalleryRequest,
   ZOOM_MIN, ZOOM_MAX, ZOOM_STEP, zoomAt, clampPan, zoomLabel, detailRows, itemPrompt, generatedInfo,
@@ -105,7 +106,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=12';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=13';
 import { aboutRow } from './about.js?v=27';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -113,22 +114,22 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=10';
-import { mountPeopleSettings } from './people.js?v=21';
+} from './signin.js?v=11';
+import { mountPeopleSettings } from './people.js?v=22';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=7';
+import { createTasksUi } from './tasks.js?v=8';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=13';
-import { packDialog } from './pack-dialog.js?v=2';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=14';
+import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
-import { initAccountReset } from './account-reset.js?v=8';
-import { initProfilePicture } from './profile-picture.js?v=8';
-import { initPeoplePerms } from './people-perms.js?v=11';
-import { mountAgentsSettings } from './agents.js?v=7';
-import { pushRow } from './push.js?v=4';
+import { initAccountReset } from './account-reset.js?v=9';
+import { initProfilePicture } from './profile-picture.js?v=9';
+import { initPeoplePerms } from './people-perms.js?v=12';
+import { mountAgentsSettings } from './agents.js?v=8';
+import { pushRow } from './push.js?v=5';
 import { imageJobMessageEl } from './imagejobs.js?v=9';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=6';
 import {
@@ -4628,15 +4629,14 @@ function mountLanguagePicker(section = null) {
     nr.id = 'nim-row';
     const pr = privacyRow(t);
     pr.id = 'privacy-row';
-    for (const r of [nr, pr]) { r.classList.add('dev-row'); tidyRowText(r); }
     if (picturesBody) picturesBody.append(nr, pr);
     else row.after(nr, pr);
     // The Pin pill on each pinnable row puts that switch on the menu bar. It
-    // lives on the row rather than in a list of its own so the thing you pin and
-    // the pin control are the same object — nothing to keep in step.
+    // lives on the row (before its switch) rather than in a list of its own, so the
+    // thing you pin and the pin control are the same object: nothing to keep in step.
     for (const [r, pinId] of [[pr, 'privacy'], [nr, 'nim']]) {
       const pin = pinToggle(pinId, { t, onChange: renderPins });
-      if (pin) r.append(pin);
+      if (pin) r.querySelector('.ui-setting__control').prepend(pin);
     }
   }
 
@@ -4655,14 +4655,9 @@ function mountLanguagePicker(section = null) {
     // shortcuts (custom link buttons) are in Tools.
     document.getElementById('theme-pin-row')?.remove();
     document.getElementById('links-row')?.remove();
-    const tRow = el('div', { class: 'bm-avatar-style dev-row', id: 'theme-pin-row' }, [
-      el('span', { class: 'dev-row-text' }, [
-        el('strong', { text: t('settings.theme_button') }),
-        el('span', { class: 'dev-row-hint', text: t('settings.theme_button_desc') }),
-      ]),
-    ]);
     const tPin = pinToggle('theme', { t, onChange: () => { renderPins(); applyRailLayout(); } });
-    if (tPin) tRow.append(tPin);
+    const tRow = setRow({ label: t('settings.theme_button'), hint: t('settings.theme_button_desc'), control: tPin });
+    tRow.id = 'theme-pin-row';
     if (barBody) barBody.append(tRow);
     const barGroup = document.getElementById('dev-group-bar');
     if (barGroup) barGroup.hidden = false;
@@ -4706,24 +4701,6 @@ function mountLanguagePicker(section = null) {
     ab.classList.add('dev-row', 'dev-row-block');
     ab.querySelector('.about-title')?.remove();
     (aboutBody || dom['spane-account']).append(ab);
-  }
-}
-
-/** Normalise a row built elsewhere (nim.js, privacy.js, links.js) from the
- *  old one-line "<strong>Name</strong> — hint" shape into the pane's two-line
- *  "name / explanation" shape, without touching the modules that build them.
- *  Idempotent, and a no-op for a row that does not have that shape. */
-function tidyRowText(rowEl) {
-  const span = Array.from(rowEl.children).find((c) => c.tagName === 'SPAN' && c.querySelector(':scope > strong'));
-  if (!span || span.classList.contains('dev-row-text')) return;
-  const strong = span.querySelector(':scope > strong');
-  const rest = Array.from(span.childNodes).filter((n) => n !== strong);
-  const text = rest.map((n) => n.textContent).join('').replace(/^\s*[—–-]\s*/, '').trim();
-  rest.forEach((n) => n.remove());
-  span.classList.add('dev-row-text');
-  if (text) {
-    const cap = text.charAt(0).toLocaleUpperCase() + text.slice(1);
-    span.append(el('span', { class: 'dev-row-hint', text: cap }));
   }
 }
 
@@ -5133,8 +5110,6 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       mountLanguagePicker('account');
       activateSecurityPane({ focusField: false });
       paintAccountWho();
-      // "Archive my chats older than N months": the caller's own setting.
-      renderArchiveControl(pane, { api, t, el, toast, can: () => sessionCan('manage_history') });
       mountOwnOidcLink();
       break;
     case 'voice':
@@ -5188,9 +5163,22 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
     }
   }
   // 4.0: what the profile modules add to this section (settings-nav.js SECTION_HOOKS).
-  runSectionHooks(id, pane, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, admin: canAdmin(), openTab: (tab) => setSettingsTab(tab) });
+  runSectionHooks(id, pane, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, admin: canAdmin(), openTab: (tab) => setSettingsTab(tab), archiveRow });
   wireAdvancedDisclosures(pane);
   if (anchor) revealer.reveal(ticket, pane, anchor, id);
+}
+
+/** Account > My data: "Archive chats older than", the caller's own setting (thread-pager.js
+ *  builds the select and saves it on change), as a row of the My data card (account-reset.js). */
+function archiveRow() {
+  const group = renderArchiveControl(el('div'), { api, t, el, toast, can: () => sessionCan('manage_history') });
+  if (!group) return null;
+  const would = group.querySelector('.archive-would');
+  if (would) would.className = 'ui-setting__desc archive-would';
+  const r = setRow({ id: 'archive-after-months', label: t('archive.older_than'), hint: t('archive.hint'), control: group.querySelector('select') });
+  if (would) r.querySelector('.ui-setting__text').append(would);
+  r.dataset.anchor = 'archive-after';
+  return r;
 }
 
 /** Advanced ▸ disclosures remember, per device, whether they were left open. */
@@ -5311,7 +5299,6 @@ async function openBotManager(tab = null) {
   // rows when it mounts, for every profile; Appearance, Account and Voice need none.
   paintSettingsSummaries();
   refreshCharactersPage();
-  refreshAvatarPoolPanel();     // async; fills in the Avatar pools subsection
   if (settingsSearch) settingsSearch.reset();
   invalidateSchema();
   dom['botmanager-backdrop'].classList.remove('hidden');
@@ -5413,10 +5400,71 @@ function mountCharactersSection(pane, anchor = '') {
     const n = pane.querySelector(sel);
     if (n) n.hidden = !manager;
   }
-  const pools = pane.querySelector('#chars-pools');
-  if (pools && !manager) pools.hidden = true;     // an Admin's: refreshAvatarPoolPanel decides
+  // Picture sets and the shared reaction cards: for whoever may manage characters.
+  mountPicturePools(pane);
+  mountSharedReactionCards(pane);
   if (!manager) return;
   mountSchemaHosts(pane);
+}
+
+/** Characters > Picture sets (#chars-pools): pool-setup.js's overview of every bot whose avatar
+ *  changes. Loaded on demand; a missing module or a failed mount shows nothing, never an error. */
+let poolOverviewSeq = 0;
+async function mountPicturePools(pane) {
+  const pools = pane.querySelector('#chars-pools');
+  const host = pane.querySelector('#avatar-pool-panel');
+  if (!pools || !host) return;
+  const mine = ++poolOverviewSeq;
+  pools.hidden = true;
+  if (!sessionCan('manage_characters')) { host.replaceChildren(); return; }
+  try {
+    const mod = await import('./pool-setup.js?v=1');
+    if (mine !== poolOverviewSeq || typeof mod.mountPoolOverview !== 'function') return;
+    await mod.mountPoolOverview(host, {
+      toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
+      openDetails: (botId) => openCharacterDetails(botId),
+    });
+    if (mine === poolOverviewSeq) pools.hidden = false;
+  } catch (e) {
+    if (mine === poolOverviewSeq) { host.replaceChildren(); pools.hidden = true; }
+    console.warn('[settings] picture sets', e);
+  }
+}
+
+/** Open one bot's Details on Characters > Household (Picture sets' "Set up" links land here). */
+async function openCharacterDetails(botId) {
+  await setSettingsTab('characters#household');
+  const sel = `#chars-page-host li.cp-row[data-bot="${CSS.escape(String(botId || ''))}"]`;
+  for (let i = 0; i < 30; i += 1) {
+    const li = document.querySelector(sel);
+    const btn = li && li.querySelector('.cp-details-btn');
+    if (btn) {
+      if (btn.getAttribute('aria-expanded') !== 'true') btn.click();
+      li.scrollIntoView({ block: 'nearest' });
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+/** Characters > Shared reaction cards (#chars-pack): the reaction manager, mounted while the
+ *  drop-down is open and unmounted when it closes. */
+function mountSharedReactionCards(pane) {
+  const pack = pane.querySelector('#chars-pack');
+  const host = pane.querySelector('#chars-pack-host');
+  if (!pack || !host) return;
+  const may = sessionCan('manage_characters');
+  pack.hidden = !may;
+  if (!may) { if (pack.open) pack.open = false; host.replaceChildren(); return; }
+  if (!pack._wired) {
+    pack._wired = true;
+    pack.addEventListener('toggle', () => {
+      if (pack.open) mountReactionManager(host);
+      else unmountReactionManager();
+    });
+  }
+  if (pack.open) mountReactionManager(host);
 }
 
 let charsToolbarWired = false;
@@ -5480,10 +5528,7 @@ function onCharacterAdded(row) {
   paintSettingsSummaries();
   refreshCharactersPage();
 }
-// ---- Avatar pools: per-character one-shot thread faces (status + prompt banks) ----
-// Server truth only: the panel lists pools whose avatar_pool flag is SAVED.
-let apPools = null;          // {bot_id: status} from the last fetch / WS frame
-let apNames = new Map();     // household bot id -> name, fetched with the pools (wiped on sign-out)
+// ---- Household bot names (connections' "Used by"; Picture sets is pool-setup.js's) ----
 
 /** Names for household bots (templates are not in state.bots, which holds this profile's own
  *  copies). One targeted fetch for a session that manages characters; anyone else, or a failed
@@ -5496,98 +5541,6 @@ async function householdNames() {
   } catch { return new Map(); }
 }
 const botNameOf = (id, names) => (names && names.get(id)) || (botById(id) || {}).name || id;
-let apOpenPrompts = null;    // bot_id whose prompt editor is expanded
-async function refreshAvatarPoolPanel() {
-  if (!sessionCan('manage_characters')) return;   // a User: not theirs, would 403
-  try {
-    const [r, names] = await Promise.all([api.avatarPools(), householdNames()]);
-    apPools = r.pools || {};
-    apNames = names;
-  } catch { apPools = null; }
-  renderAvatarPoolPanel();
-}
-function renderAvatarPoolPanel() {
-  const box = dom['avatar-pool-panel'];
-  if (!box) return;
-  box.innerHTML = '';
-  const pools = apPools || {};
-  const ids = Object.keys(pools);
-  const sub = document.getElementById('chars-pools');
-  if (sub) sub.hidden = !ids.length;
-  if (!ids.length) return;
-  // 3.7: one plain sentence when the pools cannot make faces, not one red line
-  // with an environment variable name per pool.
-  const off = ids.filter((bid) => pools[bid].available === false);
-  const status = document.getElementById('chars-pools-status');
-  if (status) {
-    status.textContent = off.length
-      ? t('chars.pools_off')
-      : t('chars.pools_status', { count: ids.length });
-    status.classList.toggle('settings-sub-warn', !!off.length);
-  }
-  if (off.length) {
-    const go = el('button', { type: 'button', class: 'btn-secondary', text: t('chars.pools_off_open') });
-    go.addEventListener('click', () => setSettingsTab('connections#key:connections.image_cli'));
-    box.append(el('div', { class: 'dev-row ap-off' }, [
-      el('span', { class: 'dev-row-text' }, [el('strong', { text: t('chars.pools_off') }),
-        el('span', { class: 'dev-row-hint', text: t('chars.pools_off_hint') })]),
-      go,
-    ]));
-  }
-  ids.forEach((bid) => {
-    const p = pools[bid];
-    const name = botNameOf(bid, apNames);
-    let stats = t('settings.pool_stats', { ready: p.ready, target: p.target, spent: p.spent });
-    if (p.batch_date) stats += ' · ' + t('settings.pool_last_fill', { date: p.batch_date });
-    const row = el('div', { class: 'ap-row' }, [
-      el('span', { class: 'ap-name', text: name }),
-      el('span', { class: 'ap-stats muted', text: stats }),
-      p.has_prompts ? null : el('span', { class: 'ap-warn', text: t('settings.pool_no_prompts') }),
-      el('button', {
-        class: 'bm-avatar-btn', text: t('settings.pool_refill'),
-        disabled: p.available === false ? '' : null,
-        onclick: async () => {
-          try { await api.avatarPoolRefill(bid); toast(t('settings.pool_refill_kicked')); }
-          catch (e) { toast(e.message, true); }
-        },
-      }),
-      el('button', {
-        class: 'bm-avatar-btn', text: t('settings.pool_prompts'),
-        onclick: () => {
-          apOpenPrompts = apOpenPrompts === bid ? null : bid;
-          renderAvatarPoolPanel();
-        },
-      }),
-    ]);
-    box.append(row);
-    if (apOpenPrompts === bid) box.append(buildAvatarPromptEditor(bid));
-  });
-}
-function buildAvatarPromptEditor(bid) {
-  const base = el('textarea', { class: 'ap-ta', rows: '3', placeholder: t('settings.pool_base_ph') });
-  const vars = el('textarea', { class: 'ap-ta', rows: '4', placeholder: t('settings.pool_vars_ph') });
-  const wrap = el('div', { class: 'ap-editor' }, [base, vars]);
-  api.avatarPoolPrompts(bid).then((r) => {
-    base.value = (r.prompts && r.prompts.base) || '';
-    vars.value = ((r.prompts && r.prompts.variations) || []).join('\n');
-  }).catch((e) => toast(e.message, true));
-  wrap.append(el('button', {
-    class: 'bm-avatar-btn', text: t('settings.pool_save'),
-    onclick: async () => {
-      try {
-        await api.saveAvatarPoolPrompts(bid, {
-          base: base.value.trim(),
-          variations: vars.value.split('\n').map((s) => s.trim()).filter(Boolean),
-        });
-        toast(t('settings.pool_saved'));
-        apOpenPrompts = null;
-        refreshAvatarPoolPanel();
-      } catch (e) { toast(e.message, true); }
-    },
-  }));
-  return wrap;
-}
-
 // ---- Settings: schema rows inside the sections (js/settings_schema.js) ----
 /** Fill every `.schema-host[data-schema]` slot in `pane`. A slot names
  *  'section#anchor'; one without an anchor (under Advanced) takes the section's
@@ -5660,7 +5613,7 @@ async function mountConnectionsSection(pane) {
   // The overview rows (Discover, Routing, Permissions, Spending, Notices) are cxn-overview.js's.
   // A dynamic import, guarded: a missing module or export must never break the page.
   try {
-    const ov = await import('./cxn-overview.js?v=2');
+    const ov = await import('./cxn-overview.js?v=3');
     if (ov && typeof ov.mountCxnOverview === 'function') {
       await ov.mountCxnOverview(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
@@ -5779,15 +5732,9 @@ async function mountOwnOidcLink() {
     onChange: () => mountOwnOidcLink(),
   }) : null;
   if (!btn) { if (row) row.remove(); return; }
-  const text = el('span', { class: 'dev-row-text' }, [
-    el('strong', { text: t('oidc.title') }),
-    state.auth.oidc.label ? el('span', { class: 'dev-row-hint', text: state.auth.oidc.label }) : null,
-  ]);
-  if (!row) {
-    row = el('div', { class: 'dev-row', id: 'acct-oidc' });
-    group.append(row);
-  }
-  row.replaceChildren(text, btn);
+  const next = setRow({ label: t('oidc.title'), hint: state.auth.oidc.label || '', control: btn });
+  next.id = 'acct-oidc';
+  if (row) row.replaceWith(next); else group.append(next);
 }
 
 // ===================== Thread list collapse (desktop) =====================
@@ -8006,10 +7953,8 @@ function handleWs(data) {
       handlePoolFrame(data);
       break;
 
-    // Avatar-pool telemetry — the background top-up ticking the Bots pane.
+    // Avatar-pool telemetry: Picture sets (pool-setup.js) reads the pools when it opens.
     case 'avatar_pool':
-      apPools = data.pools || {};
-      renderAvatarPoolPanel();
       break;
 
     case 'pong':
@@ -8380,6 +8325,7 @@ function llmCtx() {
     openSettingsTab,
     closeSettings: () => closeBotManager(),
     settingsTabActive: (tab) => settingsOpen(tab),
+    isProtected: !!state.auth.protected,
   };
 }
 
@@ -8699,15 +8645,15 @@ function currentVoiceState() {
   return { state: info.state, name: (row && (row.name || row.title)) || 'DisPatch Voice', version: (row && row.version) || '' };
 }
 
-/** "Voice server found / not found" above the install steps. */
+/** The Voice page's status band: what is true while the add-on is not running here (not
+ *  installed; installed but not running). None while it runs: the add-on shows its own. */
 function paintVoiceStatus() {
   const bar = document.getElementById('voice-status');
   if (!bar) return;
-  const v = currentVoiceState();
-  bar.dataset.state = v.state;
-  bar.textContent = v.state === 'ok' ? t('voicebar.found', { name: v.name })
-    : v.state === 'absent' ? t('voicebar.missing') : t('voicebar.broken');
-  bar.hidden = false;
+  const next = voiceBand(currentVoiceState());
+  if (next) next.id = 'voice-status';
+  else bar.hidden = true;
+  if (next) bar.replaceWith(next);
 }
 
 function paintVoiceAbsent() {
@@ -8786,13 +8732,16 @@ function botRowExtra(owner, fn) {
   };
 }
 
+/** The add-ons' rows for a bot's Details. The third argument says where it is drawn, so an
+ *  add-on can return a standard .ui-setting row (docs/extensions.md, "Settings pane kit"). */
+const ROW_EXTRA_CTX = Object.freeze({ surface: 'character-details' });
 function botRowExtrasFor(bot, onChange) {
   // Every bot: the voice is set here too. The Bots tab itself is Admin-only.
   if (!bot) return [];
   const out = [];
   for (const { fn } of botRowExtras) {
     try {
-      const node = fn({ ...bot }, onChange);
+      const node = fn({ ...bot }, onChange, ROW_EXTRA_CTX);
       if (node instanceof Node) out.push(node);
     } catch (e) { console.warn('[ext] bots.rowExtra failed', e); }
   }
@@ -9318,10 +9267,18 @@ function paintAccountBlock() {
   if (host._sig === sig) return;
   host._sig = sig;
   host.replaceChildren();
+  // The host is a row of the Sign-in card: the prompt is label + hint + its two buttons; the
+  // first-account form is a block row (label, hint, then the form).
+  host.classList.remove('dev-row-block', 'sec-prompt');
+  host.removeAttribute('role');
+  host.removeAttribute('aria-label');
   if (!a.claimed && !a.pinSet && !a.setupRequired) {
+    host.classList.add('dev-row-block');
     host.append(
-      el('h3', { text: t('setup.card_title') }),
-      el('p', { class: 'muted', text: t('setup.settings_hint') }),
+      el('span', { class: 'dev-row-text' }, [
+        el('strong', { text: t('setup.card_title') }),
+        el('span', { class: 'dev-row-hint', text: t('setup.settings_hint') }),
+      ]),
       renderSetup({ setupRequired: false, onSubmit: createOwner, idPrefix: 'sec-setup' }).form,
     );
   } else if (a.claimed && canAdmin() && a.needsPassword && !passwordPromptDismissed) {
@@ -9329,11 +9286,16 @@ function paintAccountBlock() {
     go.addEventListener('click', () => openAccountForm('pw_set'));
     const later = el('button', { type: 'button', class: 'btn-secondary', text: t('setup.not_now') });
     later.addEventListener('click', () => { passwordPromptDismissed = true; paintAccountBlock(); });
-    host.append(el('div', { class: 'sec-prompt', role: 'region', 'aria-label': t('password.prompt_title') }, [
-      el('h3', { text: t('password.prompt_title') }),
-      el('p', { class: 'muted', text: t('password.prompt_body') }),
-      el('div', { class: 'bm-actions' }, [go, later]),
-    ]));
+    host.classList.add('sec-prompt');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', t('password.prompt_title'));
+    host.append(
+      el('span', { class: 'dev-row-text' }, [
+        el('strong', { text: t('password.prompt_title') }),
+        el('span', { class: 'dev-row-hint', text: t('password.prompt_body') }),
+      ]),
+      el('div', { class: 'set-actions acct-prompt-actions' }, [go, later]),
+    );
   }
   host.hidden = !host.childNodes.length;
 }
@@ -9831,8 +9793,6 @@ function closeAllOverlays() {
   txState = { items: [], filter: null, threadId: null, sessionKey: null, botId: null, missing: 0 };
   searchHits = [];
   harnessJobBodies.clear();
-  apPools = null;
-  apNames = new Map();
   const searchBox = dom['search-input'];
   if (searchBox) searchBox.value = '';
 

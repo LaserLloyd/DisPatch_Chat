@@ -160,11 +160,12 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=8" />
-  <link rel="stylesheet" href="/static/app.css?v=133" />
-  <link rel="stylesheet" href="/static/dashboard.css?v=6" />
-  <link rel="stylesheet" href="/static/tasks.css?v=4" />
-  <link rel="stylesheet" href="/static/w5.css?v=5" />
-  <link rel="stylesheet" href="/static/profiles.css?v=13" />
+  <link rel="stylesheet" href="/static/app.css?v=134" />
+  <link rel="stylesheet" href="/static/dashboard.css?v=7" />
+  <link rel="stylesheet" href="/static/tasks.css?v=5" />
+  <link rel="stylesheet" href="/static/w5.css?v=6" />
+  <link rel="stylesheet" href="/static/profiles.css?v=14" />
+  <link rel="stylesheet" href="/static/settings.css?v=1" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
        ties; theme.css holds only what the theme folder does not own. No
@@ -172,7 +173,7 @@
   <link rel="stylesheet" href="/static/ui-theme/ui-theme.css" />
   <link rel="stylesheet" href="/static/ui-theme/adapters/dispatch-extra.css" />
   <script src="/static/ui-theme/ui-components.js" defer></script>
-  <script type="module" src="/static/js/theme.js?v=25"></script>
+  <script type="module" src="/static/js/theme.js?v=26"></script>
 </head>
 <body>
   <!-- Boot veil: covers the half-assembled UI (empty headers, unpopulated
@@ -746,7 +747,7 @@
             <button class="settings-tab hidden" id="stab-characters" role="tab" data-tab="characters" aria-selected="false" aria-controls="spane-characters" tabindex="-1"><span class="stab-glyph" data-icon="bots" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_characters">Characters</span><span class="stab-summary" id="ssum-characters" data-i18n="cpage.sum">Your bots and the household's</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <h3 role="presentation" class="snav-heading" id="snav-h-household">Household</h3>
             <button class="settings-tab admin-only" id="stab-connections" role="tab" data-tab="connections" aria-selected="false" aria-controls="spane-connections" tabindex="-1"><span class="stab-glyph" data-icon="plug" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_connections">AI &amp; Connections</span><span class="stab-summary" id="ssum-connections" data-i18n="settings.sum_connections">Models, image generation and agents</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
-            <button class="settings-tab admin-only" id="stab-people" role="tab" data-tab="people" aria-selected="false" aria-controls="spane-people" tabindex="-1"><span class="stab-glyph" data-icon="users" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_people">People &amp; Access</span><span class="stab-summary" id="ssum-people" data-i18n="settings.sum_people">Profiles, sign-in rules and limits</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
+            <button class="settings-tab admin-only" id="stab-people" role="tab" data-tab="people" aria-selected="false" aria-controls="spane-people" tabindex="-1"><span class="stab-glyph" data-icon="users" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_people">People &amp; Access</span><span class="stab-summary" id="ssum-people" data-i18n="settings.sum_people">Profiles, permissions and sign-in</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <button class="settings-tab" id="stab-plugins" role="tab" data-tab="plugins" aria-selected="false" aria-controls="spane-plugins" tabindex="-1"><span class="stab-glyph" data-icon="tools" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_plugins">Tools</span><span class="stab-summary" id="ssum-plugins" data-i18n="settings.sum_plugins">Apps, links and lookups</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <button class="settings-tab admin-only" id="stab-system" role="tab" data-tab="system" aria-selected="false" aria-controls="spane-system" tabindex="-1"><span class="stab-glyph" data-icon="pulse" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_system">System</span><span class="stab-summary" id="ssum-system" data-i18n="settings.sum_system">Health, backups and network</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <h3 role="presentation" class="snav-heading" id="snav-h-addons" data-i18n="settings.group_addons" hidden>Add-ons</h3>
@@ -760,7 +761,7 @@
 
       <!-- ===== You: Appearance (this device's look; household defaults under Advanced) ===== -->
       <section class="settings-pane hidden" id="spane-appearance" role="tabpanel" aria-labelledby="stab-appearance" tabindex="0">
-        <p class="muted modal-hint" data-i18n="settings.appearance_hint">How DisPatch looks on this device. Everything here applies straight away.</p>
+        <p class="set-intro" data-i18n="settings.appearance_hint">How DisPatch looks on this device. Everything here applies straight away.</p>
         <section class="dev-group" data-anchor="theme" aria-labelledby="app-h-theme">
           <h3 class="dev-group-title" id="app-h-theme" data-i18n="settings.theme_title">Theme</h3>
           <div class="theme-grid" id="theme-grid" role="radiogroup" aria-label="Theme" data-i18n-attr="aria-label=settings.theme_title"></div>
@@ -776,7 +777,7 @@
             </label>
             <!-- Avatar style: a pure CSS attribute swap (data-avatar-style), applies at once. -->
             <div class="bm-avatar-style dev-row" id="bm-avatar-style-row" data-anchor="avatar-style">
-              <label class="dev-row-text" for="bm-avatar-select"><strong data-i18n="settings.avatar_style">Avatar style</strong><span class="dev-row-hint" data-i18n="settings.avatar_style_desc">Pictures, or names instead of pictures in the sidebar and no avatars on messages.</span></label>
+              <label class="dev-row-text" for="bm-avatar-select"><strong data-i18n="settings.avatar_style">Bot pictures</strong><span class="dev-row-hint" data-i18n="settings.avatar_style_desc">Pictures, or names instead of pictures on the bar and no pictures beside messages.</span></label>
               <select class="ui-select" id="bm-avatar-select">
                 <option value="rich" data-i18n="settings.avatar_rich">Pictures</option>
                 <option value="minimal" data-i18n="settings.avatar_minimal">Names only</option>
@@ -786,7 +787,7 @@
         </section>
         <section class="dev-group" id="dev-group-bar" data-anchor="menu-bar" aria-labelledby="dev-h-bar">
           <h3 class="dev-group-title" id="dev-h-bar" data-i18n="settings.dev_bar">Menu bar shortcuts</h3>
-          <p class="dev-group-hint" data-i18n="settings.dev_bar_hint">A pinned setting gets its own button on the menu bar, one tap away. Use the Pin button on any row.</p>
+          <p class="dev-group-hint" data-i18n="settings.dev_bar_hint">A pinned setting gets its own button on the menu bar. Website shortcuts are in Tools.</p>
           <div class="dev-group-body" id="dev-body-bar"></div>
         </section>
         <!-- Advanced (Admins): the defaults a NEW device starts with. Hidden altogether
@@ -803,56 +804,60 @@
 
       <!-- ===== You: Account (who you are, sign-in, this device's privacy) ===== -->
       <section class="settings-pane hidden" id="spane-account" role="tabpanel" aria-labelledby="stab-account" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_account">Who you are here, how you sign in, and what this device keeps.</p>
         <section class="dev-group acct-who-group" data-anchor="profile" aria-label="You" data-i18n-attr="aria-label=acct.who_aria">
           <div class="acct-who" id="acct-who"></div>
         </section>
         <section class="dev-group" id="acct-signin" data-anchor="signin" aria-labelledby="acct-h-signin">
           <h3 class="dev-group-title" id="acct-h-signin" data-i18n="acct.signin_title">Sign-in</h3>
-          <p class="muted acct-status" id="sec-status-line"></p>
-          <!-- 3.0: filled by main.js (js/signin.js builds the forms): "Create the first Admin account"
-               while the install is unclaimed, or the dismissible "set a password" prompt. -->
-          <div class="sec-body sec-account" id="sec-account" hidden></div>
-          <!-- One change at a time: the select opens exactly one form below it, so a
-               page never shows two "Current PIN" boxes. -->
-          <div class="dev-row acct-change-row" id="acct-change-row" hidden>
-            <label class="dev-row-text" for="acct-change"><strong data-i18n="acct.change_label">Change</strong><span class="dev-row-hint" data-i18n="acct.change_hint">Pick what to change; only that form opens.</span></label>
-            <select class="ui-select" id="acct-change"></select>
-          </div>
-          <div class="sec-body acct-form" id="sec-pin-form" hidden>
-            <!-- Each password field sits in its own <form> (Chromium warns about a password
-                 input outside one). data-no-submit: main.js cancels the submit. -->
-            <form class="sec-field" id="sec-current-wrap" data-no-submit hidden>
-              <label for="sec-current" data-i18n="security.current_pin">Current PIN</label>
-              <input type="password" inputmode="numeric" id="sec-current" autocomplete="off" />
-            </form>
-            <form class="sec-field" data-no-submit>
-              <label for="sec-new" id="sec-new-label" data-i18n="security.new_pin">New PIN</label>
-              <input type="password" inputmode="numeric" id="sec-new" autocomplete="off" />
-            </form>
-            <form class="sec-field" data-no-submit>
-              <label for="sec-confirm" data-i18n="security.confirm_pin">Confirm PIN</label>
-              <input type="password" inputmode="numeric" id="sec-confirm" autocomplete="off" />
-            </form>
-            <div class="lock-error" id="sec-error" role="alert" aria-live="assertive" hidden></div>
-            <div class="bm-actions acct-form-actions">
-              <button class="btn-secondary danger-text" id="sec-remove" hidden data-i18n="security.remove_pin">Remove PIN</button>
-              <button class="btn-primary" id="sec-save" data-i18n="security.set_pin">Set PIN</button>
-              <button class="btn-secondary" id="sec-cancel" data-i18n="common.cancel">Cancel</button>
+          <p class="dev-group-hint acct-status" id="sec-status-line"></p>
+          <!-- One card: the password prompt, Change (and the one form it opens), Sign out. -->
+          <div class="dev-group-body acct-signin-body">
+            <!-- 3.0: filled by main.js (js/signin.js builds the forms): "Create the first Admin account"
+                 while the install is unclaimed, or the dismissible "set a password" prompt row. -->
+            <div class="dev-row sec-account" id="sec-account" hidden></div>
+            <!-- One change at a time: the select opens exactly one form below it, so a
+                 page never shows two "Current PIN" boxes. -->
+            <div class="dev-row acct-change-row" id="acct-change-row" hidden>
+              <label class="dev-row-text" for="acct-change"><strong data-i18n="acct.change_label">Change</strong><span class="dev-row-hint" data-i18n="acct.change_hint">Pick what to change; only that form opens.</span></label>
+              <select class="ui-select" id="acct-change"></select>
+            </div>
+            <div class="sec-body acct-form" id="sec-pin-form" hidden>
+              <!-- Each password field sits in its own <form> (Chromium warns about a password
+                   input outside one). data-no-submit: main.js cancels the submit. -->
+              <form class="sec-field" id="sec-current-wrap" data-no-submit hidden>
+                <label for="sec-current" data-i18n="security.current_pin">Current PIN</label>
+                <input type="password" inputmode="numeric" id="sec-current" autocomplete="off" />
+              </form>
+              <form class="sec-field" data-no-submit>
+                <label for="sec-new" id="sec-new-label" data-i18n="security.new_pin">New PIN</label>
+                <input type="password" inputmode="numeric" id="sec-new" autocomplete="off" />
+              </form>
+              <form class="sec-field" data-no-submit>
+                <label for="sec-confirm" data-i18n="security.confirm_pin">Confirm PIN</label>
+                <input type="password" inputmode="numeric" id="sec-confirm" autocomplete="off" />
+              </form>
+              <div class="lock-error" id="sec-error" role="alert" aria-live="assertive" hidden></div>
+              <div class="bm-actions acct-form-actions">
+                <button class="btn-secondary danger-text" id="sec-remove" hidden data-i18n="security.remove_pin">Remove PIN</button>
+                <button class="btn-primary" id="sec-save" data-i18n="security.set_pin">Set PIN</button>
+                <button class="btn-secondary" id="sec-cancel" data-i18n="common.cancel">Cancel</button>
+              </div>
+            </div>
+            <div class="sec-body acct-form" id="acct-password-host" hidden></div>
+            <!-- security.recovery_note carries markup we own (a <br> and the two <code id=…> path
+                 elements the recovery instructions point at), so main.js renders it as HTML
+                 with the server's paths escaped. Admins only: a User or Basic profile can
+                 neither use nor should see those paths. -->
+            <div class="dev-row acct-lock-row">
+              <span class="dev-row-text"><strong class="acct-lock-label" data-i18n="settings.lock_now">Sign out</strong><span class="dev-row-hint" id="sec-note" hidden>
+                Lost your PIN? Use the recovery code in
+                <code class="sec-path" id="sec-recovery-path">RECOVERY-CODE.txt</code>,
+                or edit <code class="sec-path" id="sec-config-path">security.yaml</code> in the data folder.
+              </span></span>
+              <button class="btn-secondary danger-text hidden" id="bm-lock"><span class="icn bm-lock-glyph" data-icon="lock" aria-hidden="true"></span><svg class="rail-icon bm-home-glyph" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10"/><path d="M11 12h9"/><path d="M16.5 8.5 20 12l-3.5 3.5"/></svg><span class="bm-lock-label">Sign out</span></button>
             </div>
           </div>
-          <div class="sec-body acct-form" id="acct-password-host" hidden></div>
-          <div class="bm-actions sec-lock-row">
-            <button class="btn-secondary danger-text hidden" id="bm-lock"><span class="icn bm-lock-glyph" data-icon="lock" aria-hidden="true"></span><svg class="rail-icon bm-home-glyph" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10"/><path d="M11 12h9"/><path d="M16.5 8.5 20 12l-3.5 3.5"/></svg><span class="bm-lock-label">Sign out</span></button>
-          </div>
-          <!-- security.recovery_note carries markup we own (a <br> and the two <code id=…> path
-               elements the recovery instructions point at), so main.js renders it as HTML
-               with the server's paths escaped. Admins only: a User or Basic profile can
-               neither use nor should see those paths. -->
-          <p class="muted sec-note" id="sec-note" hidden>
-            Lost your PIN? Use the recovery code in
-            <code class="sec-path" id="sec-recovery-path">RECOVERY-CODE.txt</code>,
-            or edit <code class="sec-path" id="sec-config-path">security.yaml</code> in the data folder.
-          </p>
         </section>
         <!-- Notifications (Web Push): js/push.js builds the row. -->
         <section class="dev-group" id="dev-group-notify" data-anchor="notifications" aria-labelledby="dev-h-notify" hidden>
@@ -893,6 +898,7 @@
 
       <!-- ===== You: Characters (4.2: Mine | Household tabs; main.js mounts js/characters-page.js) ===== -->
       <section class="settings-pane hidden" id="spane-characters" role="tabpanel" aria-labelledby="stab-characters" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_characters">The bots you talk to: your own and the ones the household shares.</p>
         <!-- 4.2: js/characters-page.js draws the Mine | Household tabs and the rows here. The Add
              menu (blank or starter pack, main.js) is the Household tab's and is shown only there. -->
         <div class="chars-head chars-add-toolbar" id="chars-add-toolbar" data-anchor="add" hidden>
@@ -905,8 +911,13 @@
         <div class="cp-host" id="chars-page-host" data-anchor="roster"></div>
         <!-- Avatar pools: status + prompt banks for pool-enabled characters (main.js). -->
         <details class="settings-sub" id="chars-pools" data-anchor="avatar-pools" hidden>
-          <summary><span data-i18n="settings.pool_section">Picture sets</span><span class="settings-sub-hint" data-i18n="settings.pool_hint">Pictures made ahead of time for bots whose avatar changes. They use the picture maker set in AI &amp; Connections → Images.</span><span class="settings-sub-hint" id="chars-pools-status"></span></summary>
+          <summary><span data-i18n="settings.pool_section">Picture sets</span><span class="settings-sub-hint" data-i18n="settings.pool_hint">Pictures made ahead of time for bots whose avatar changes. Where each set's pictures come from is chosen in the bot's Details.</span><span class="settings-sub-hint" id="chars-pools-status"></span></summary>
           <div id="avatar-pool-panel" class="ap-panel"></div>
+        </details>
+        <!-- Shared reaction cards (filled and shown by package P4). -->
+        <details class="settings-sub" id="chars-pack" data-anchor="reaction-cards" hidden>
+          <summary><span data-i18n="chars.pack_title">Shared reaction cards</span><span class="settings-sub-hint" data-i18n="chars.pack_hint">Pictures every bot with reactions can show. Each bot's own reaction pictures are set in its Details.</span></summary>
+          <div class="settings-sub-body" id="chars-pack-host"></div>
         </details>
         <details class="settings-adv" data-adv="characters" data-anchor="advanced">
           <summary data-i18n="settings.advanced">Advanced</summary>
@@ -919,30 +930,39 @@
            #ext-pane-voice once mounted (js/ext-sdk.js settings.pane); until then
            js/voice-absent.js explains what it is and how to add it. ===== -->
       <section class="settings-pane hidden" id="spane-voice" role="tabpanel" aria-labelledby="stab-voice" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_voice">Talk to your bots and hear them answer.</p>
         <p class="voice-status" id="voice-status" role="status" hidden></p>
         <div class="ext-pane" id="ext-pane-voice"></div>
       </section>
 
       <!-- ===== Household: AI & Connections ===== -->
       <section class="settings-pane hidden" id="spane-connections" role="tabpanel" aria-labelledby="stab-connections" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_connections">The AI services DisPatch uses, what each one does here, and who may use them.</p>
+        <!-- What is set up: the matrix of jobs and services (js/cxn-overview.js, package P2b).
+             Quick setup (js/integrations.js) sits under it: the empty state when there are
+             no connections yet, a closed disclosure once there are. -->
+        <section class="dev-group" id="cxn-setup" data-anchor="setup" aria-labelledby="cxn-h-setup">
+          <h3 class="dev-group-title" id="cxn-h-setup" data-i18n="cxn.setup_title">What is set up</h3>
+          <p class="dev-group-hint" data-i18n="cxn.setup_hint">Each job DisPatch can do, the service doing it now, and the others that could.</p>
+          <div id="cxn-setup-host"></div>
+          <div id="llm-quick-host" class="llm-quick-host" data-anchor="quick-setup"></div>
+        </section>
         <details class="settings-sub" id="cxn-discover" data-anchor="discover">
           <summary><span data-i18n="cxn.disc_title">What you can connect</span><span class="settings-sub-hint" data-i18n="cxn.disc_hint">AI services, model servers on your own computers, picture makers and companion programs</span></summary>
           <div class="settings-sub-body" id="cxn-discover-host"></div>
         </details>
         <div class="cxn-host" id="cxn-host" data-anchor="list"></div>
         <div class="schema-host dev-group" data-schema="connections#list"></div>
-        <section class="dev-group" id="cxn-routing" data-anchor="routing" aria-labelledby="cxn-h-routing">
-          <h3 class="dev-group-title" id="cxn-h-routing" data-i18n="cxn.route_title">Set up everything with one service</h3>
-          <p class="dev-group-hint" data-i18n="cxn.route_hint">One key can set everything up, or pick a different service for each job. Only services you have a key for are offered.</p>
-          <!-- Quick setup (js/integrations.js): the empty state when there are no
-               connections yet, a closed disclosure once there are. -->
-          <div id="llm-quick-host" class="llm-quick-host" data-anchor="quick-setup"></div>
-          <div id="cxn-routing-host"></div>
-        </section>
         <!-- DeepSeek (js/integrations.js): one key for chat, web search, or both. -->
         <div id="llm-deepseek-host" class="llm-deepseek-host" data-anchor="deepseek"></div>
         <div id="llm-image-host" class="llm-image-host" data-anchor="images"></div>
         <div class="schema-host dev-group" data-schema="connections#images"></div>
+        <section class="dev-group" id="cxn-search" data-anchor="search" aria-labelledby="cxn-h-search">
+          <h3 class="dev-group-title" id="cxn-h-search" data-i18n="cxn.search_title">Web search</h3>
+          <p class="dev-group-hint" data-i18n="cxn.search_hint">Where bots look things up on the web when they need current facts.</p>
+          <div id="cxn-search-host"></div>
+          <div class="schema-host" data-schema="connections#search"></div>
+        </section>
         <section class="dev-group" id="cxn-perms" data-anchor="permissions" aria-labelledby="cxn-h-perms">
           <h3 class="dev-group-title" id="cxn-h-perms" data-i18n="cxn.perm_title">Who can use what</h3>
           <div id="cxn-perms-host"></div>
@@ -981,6 +1001,7 @@
 
       <!-- ===== Household: System (health, backups, network) ===== -->
       <section class="settings-pane hidden" id="spane-system" role="tabpanel" aria-labelledby="stab-system" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_system">How the DisPatch computer is doing, its backups and its network.</p>
         <section class="dev-group sys-health" id="sys-health" data-anchor="health" aria-labelledby="sys-h-health">
           <h3 class="dev-group-title" id="sys-h-health" data-i18n="settings.health_title">Health</h3>
           <div class="sys-health-host" id="sys-health-host"></div>
@@ -1001,7 +1022,7 @@
           <summary data-i18n="settings.advanced">Advanced</summary>
           <div class="schema-host" data-schema="system"></div>
           <section class="dev-group" id="dev-group-files" data-anchor="viewer" aria-labelledby="dev-h-files">
-            <h3 class="dev-group-title" id="dev-h-files" data-i18n="viewer.settings_title">Local viewer</h3>
+            <h3 class="dev-group-title" id="dev-h-files" data-i18n="viewer.settings_title">File viewer</h3>
             <div class="dev-group-body" id="dev-body-files"></div>
           </section>
         </details>
@@ -1009,28 +1030,39 @@
 
       <!-- ===== Help: addresses, installing the app, reaching it from anywhere (main.js paintHelpPane fills the address) ===== -->
       <section class="settings-pane hidden" id="spane-help" role="tabpanel" aria-labelledby="stab-help" tabindex="0">
+        <p class="set-intro" data-i18n="settings.intro_help">How to open DisPatch on your other devices, at home and away.</p>
         <section class="dev-group help-group" data-anchor="address" aria-labelledby="help-h-address">
           <h3 class="dev-group-title" id="help-h-address" data-i18n="help.address_title">Open DisPatch on another device</h3>
-          <p class="help-line"><span data-i18n="help.address_now">The address you are using now:</span> <code class="help-address" id="help-address"></code>
-            <button type="button" class="btn-secondary help-copy" id="help-address-copy" data-i18n="help.copy">Copy</button></p>
-          <p class="muted help-note" data-i18n="help.address_local">That is this computer's own address. A phone on the same Wi-Fi needs the computer's network address instead, for example http://192.0.2.20:8765. An Admin finds it under System → Network.</p>
+          <div class="dev-group-body dev-group-body--block help-card">
+            <p class="help-line"><span data-i18n="help.address_now">The address you are using now:</span> <code class="help-address" id="help-address"></code>
+              <button type="button" class="btn-secondary help-copy" id="help-address-copy" data-i18n="help.copy">Copy</button></p>
+            <p class="muted help-note" data-i18n="help.address_local">That is this computer's own address. A phone on the same Wi-Fi needs the computer's network address instead, for example http://192.0.2.20:8765. An Admin finds it under System → Network.</p>
+          </div>
         </section>
         <section class="dev-group help-group" data-anchor="install" aria-labelledby="help-h-install">
           <h3 class="dev-group-title" id="help-h-install" data-i18n="help.install_title">Install it on your phone</h3>
-          <p class="help-line" data-i18n="help.install_ios">iPhone or iPad: open the address in Safari, tap Share, then Add to Home Screen.</p>
-          <p class="help-line" data-i18n="help.install_android">Android: open the address in Chrome, open the menu, then Install app.</p>
-          <p class="help-line" data-i18n="help.install_desktop">Computer: in Chrome or Edge, use the install button at the end of the address bar.</p>
-          <p class="muted help-note" data-i18n="help.install_https">Phones install a full app only from an https:// address; on http:// you get a shortcut. The example below gives you https.</p>
+          <div class="dev-group-body dev-group-body--block help-card">
+            <p class="help-line" data-i18n="help.install_ios">iPhone or iPad: open the address in Safari, tap Share, then Add to Home Screen.</p>
+            <p class="help-line" data-i18n="help.install_android">Android: open the address in Chrome, open the menu, then Install app.</p>
+            <p class="help-line" data-i18n="help.install_desktop">Computer: in Chrome or Edge, use the install button at the end of the address bar.</p>
+            <p class="muted help-note" data-i18n="help.install_https">Phones install a full app only from an https:// address; on http:// you get a shortcut. The example below gives you https.</p>
+          </div>
         </section>
         <section class="dev-group help-group" data-anchor="anywhere" aria-labelledby="help-h-anywhere">
-          <h3 class="dev-group-title" id="help-h-anywhere" data-i18n="help.anywhere_title">Reach it from anywhere (example: Tailscale)</h3>
-          <p class="help-line" data-i18n="help.anywhere_intro">Tailscale links your own devices into a private network. One way to set it up:</p>
-          <ol class="help-steps">
-            <li data-i18n="help.anywhere_1">Install Tailscale on the DisPatch computer and on your phone, and sign in to the same account on both.</li>
-            <li><span data-i18n="help.anywhere_2">On the DisPatch computer, run:</span><pre class="help-code"><code>tailscale serve --bg 8765</code></pre></li>
-            <li data-i18n="help.anywhere_3">On your phone, open the https address it prints. It looks like https://computer-name.example.ts.net.</li>
-          </ol>
-          <p class="help-line"><a class="help-more" id="help-more" href="https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/remote-access.md#tailscale" target="_blank" rel="noopener" data-i18n="help.anywhere_more">Other ways: your own domain, a small relay server, or home network only</a></p>
+          <h3 class="dev-group-title" id="help-h-anywhere" data-i18n="help.anywhere_title">Reach it from anywhere</h3>
+          <div class="dev-group-body dev-group-body--block help-card">
+            <h4 class="set-card-title" data-i18n="help.anywhere_recommended">Recommended: Tailscale</h4>
+            <p class="help-line" data-i18n="help.anywhere_intro">Tailscale links your own devices into a private network. One way to set it up:</p>
+            <ol class="help-steps">
+              <li data-i18n="help.anywhere_1">Install Tailscale on the DisPatch computer and on your phone, and sign in to the same account on both.</li>
+              <li><span data-i18n="help.anywhere_2">On the DisPatch computer, run:</span><pre class="help-code"><code>tailscale serve --bg 8765</code></pre></li>
+              <li data-i18n="help.anywhere_3">On your phone, open the https address it prints. It looks like https://computer-name.example.ts.net.</li>
+            </ol>
+          </div>
+          <div class="dev-group-body dev-group-body--block help-card">
+            <h4 class="set-card-title" data-i18n="help.anywhere_other">Other ways</h4>
+            <p class="help-line"><a class="set-link help-more" id="help-more" href="https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/remote-access.md" target="_blank" rel="noopener" data-i18n="help.anywhere_more">Your own domain, a small relay server, or home network only</a></p>
+          </div>
         </section>
       </section>
 
@@ -1356,6 +1388,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=199"></script>
+  <script type="module" src="/static/js/main.js?v=200"></script>
 </body>
 </html>

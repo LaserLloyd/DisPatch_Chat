@@ -19,22 +19,25 @@
 // main.js calls initCharactersPage() once at boot and mountCharactersPage() when the section
 // opens; refreshCharactersPage() follows every server `bots` change.
 //
-// Optional shell deps (absent = the feature is simply not drawn): `mountReactions(host)`,
-// `unmountReactions()` and `canManageReactions` (a boolean or a function) put the shared
-// reaction-picture manager inside a reaction-enabled bot's Details.
+// A bot's Details is one form card (Identity, How it answers, Abilities, Who can use it; one
+// Save details). Under the Reactions and "New picture each chat" switches, that bot's own picture
+// set is set up in place by pool-setup.js, loaded on demand, for a profile that may manage
+// characters (`canManageReactions`, a boolean or a function, also says yes). The shared reaction
+// cards are not here: main.js mounts them in the page-level drop-down.
 
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
-import { nimEnabled } from './nim.js?v=8';
+import { nimEnabled } from './nim.js?v=9';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
-import { askDialog, errorText } from './people-perms.js?v=11';
-import { kitSection } from './bot-kits.js?v=12';
+import { askDialog, errorText } from './people-perms.js?v=12';
+import { kitSection } from './bot-kits.js?v=13';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
 } from './bot-editor.js?v=7';
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
-import { packDialog, packSummary } from './pack-dialog.js?v=2';
+import { packDialog, packSummary } from './pack-dialog.js?v=3';
+import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=1';
 
 // ------------------------------------------------------------------ pure
 
@@ -272,6 +275,7 @@ export function detailPatch(row, orig, form) {
   if (form.quick_actions !== undefined && !!form.quick_actions !== !!(row.badges || {}).quick_actions) out.quick_actions = !!form.quick_actions;
   if (form.reactions !== undefined && !!form.reactions !== !!(row.badges || {}).reactions) out.reactions = !!form.reactions;
   if (form.avatar_pool !== undefined && !!form.avatar_pool !== !!(row.badges || {}).avatar_pool) out.avatar_pool = !!form.avatar_pool;
+  if (form.reaction_autopilot !== undefined && !!form.reaction_autopilot !== !!((orig && orig.flags) || {}).reaction_autopilot) out.reaction_autopilot = !!form.reaction_autopilot;
   return out;
 }
 
@@ -399,7 +403,6 @@ export function mountCharactersPage(host, opts = {}) {
   let chip = 'all';
   let query = '';
   let hhView = HH_VIEWS.includes(lastHhView) ? lastHhView : 'bots';
-  let rxOpen = null;                   // the one open "Reaction pictures" drawer
   const open = new Set();
   const panels = new Map();            // `${tab}:${id}` -> Details node, kept across repaints
   const panelSig = new Map();          // `${tab}:${id}` -> the row (as JSON) the panel was built from
@@ -414,7 +417,7 @@ export function mountCharactersPage(host, opts = {}) {
   const tabs = el('div', { class: 'ui-tabs cp-tabs', role: 'tablist', 'aria-label': t('cpage.tabs_aria') });
   const lead = el('p', { class: 'muted cp-lead' });
   // A Basic profile has no Details and no switches: say why, once, instead of leaving it to guess.
-  const basicNote = el('p', { class: 'muted cp-basic-note', hidden: 'hidden', text: t('cpage.basic_note') });
+  const basicNote = el('p', { class: 'dev-group-hint cp-basic-note', hidden: 'hidden', text: t('cpage.basic_note') });
   // The shared default profile is used by everyone on it: "only you" would be false there.
   const shared = () => typeof d.isShared === 'function' && !!d.isShared();
   const toolbar = el('div', { class: 'cp-toolbar' });
@@ -472,47 +475,14 @@ export function mountCharactersPage(host, opts = {}) {
   }
   const reload = () => load();
   const reloadSoon = (o = {}) => { if (o && o.extras) dropPanels = true; clearTimeout(timer); timer = setTimeout(load, 150); };
-  mounted = { reload, reloadSoon, destroy: () => { mounted = null; clearTimeout(timer); closeMenu(); closeRx(); } };
+  mounted = { reload, reloadSoon, destroy: () => { mounted = null; clearTimeout(timer); closeMenu(); } };
 
-  // -------------------------------------------------------------- reaction pictures (Details)
-  const canRx = () => {
+  // This bot's picture sets are set up in Details by whoever may manage characters.
+  const canPools = () => {
     const c = d.canManageReactions;
-    try { return typeof c === 'function' ? !!c() : !!c; } catch { return false; }
+    try { if (typeof c === 'function' ? c() : c) return true; } catch { /* fall through */ }
+    return can('manage_characters', d);
   };
-  const hasRxDeps = () => typeof d.mountReactions === 'function' && typeof d.unmountReactions === 'function';
-  /** Close the open drawer and let go of the manager (drawer closed, panel gone, page left). */
-  function closeRx() {
-    if (!rxOpen) return;
-    const det = rxOpen;
-    rxOpen = null;
-    det.open = false;
-    try { d.unmountReactions(); } catch { /* ignore */ }
-    const h = det.querySelector('.cp-rx-host');
-    if (h) h.replaceChildren();
-  }
-  function rxDrawer() {
-    const host = el('div', { class: 'cp-rx-host' });
-    const det = el('details', { class: 'cp-reactions' }, [
-      el('summary', { text: t('cpage.rx_title') }),
-      el('p', { class: 'people-field-hint', text: t('cpage.rx_hint') }), host]);
-    det.addEventListener('toggle', () => {
-      if (det.open) {
-        if (rxOpen === det) return;
-        if (rxOpen) {                  // only one open: the other one closes quietly
-          const old = rxOpen;
-          rxOpen = null;
-          old.open = false;
-          const oh = old.querySelector('.cp-rx-host');
-          if (oh) oh.replaceChildren();
-        }
-        rxOpen = det;
-        try { d.mountReactions(host); } catch { /* the manager shows its own error */ }
-      } else if (rxOpen === det) {
-        closeRx();
-      }
-    });
-    return det;
-  }
 
   function paintTabs() {
     const vis = visibleTabs(data);
@@ -640,9 +610,6 @@ export function mountCharactersPage(host, opts = {}) {
     reorderHint.hidden = !(tab === 'mine' && !reorderOn() && reorderIds(all).length > 1);
     empty.hidden = shown.length > 0 || !loaded;
     empty.textContent = all.length ? t('cpage.none_match') : t(tab === 'mine' ? 'cpage.none_mine' : 'cpage.none_household');
-    // Its Details panel left the page (another tab, a dropped panel). Checked after the open
-    // panels are put back, which happens a tick after the repaint.
-    if (rxOpen) setTimeout(() => { if (rxOpen && !rxOpen.isConnected) closeRx(); }, 0);
   }
 
   // -------------------------------------------------------------- Household: Bots | Who gets which
@@ -668,11 +635,11 @@ export function mountCharactersPage(host, opts = {}) {
       el('th', { scope: 'col', title: t('cpage.who_everyone_chip'), text: t('cpage.grid_everyone') }),
       ...profiles().map((p) => el('th', { scope: 'col' }, [el('span', { class: 'cp-grid-face' }, [profileFace(p)]), el('span', { text: p.name })]))]);
     const box = (row, label, on, enabled, next, who) => {
-      const cb = el('input', { type: 'checkbox', class: 'ui-checkbox', 'aria-label': `${row.name}: ${label}`, dataset: { who },
-        ...(enabled ? {} : { disabled: 'disabled' }) });
-      cb.checked = !!on;
-      cb.addEventListener('change', () => { cb.checked = !!on; applyGiveTo(row, next(!on)); });
-      return el('td', {}, [cb]);
+      const c = check({ label, aria: `${row.name}: ${label}`, checked: on, disabled: !enabled });
+      c.querySelector('span').className = 'sr-only';
+      c.input.dataset.who = who;
+      c.input.addEventListener('change', () => { c.input.checked = !!on; applyGiveTo(row, next(!on)); });
+      return el('td', {}, [c]);
     };
     const body = g.map((gr) => el('tr', { dataset: { bot: gr.row.id } }, [
       el('th', { scope: 'row', class: 'cp-grid-bot' }, [el('span', { class: 'cp-grid-botcell' }, [pictureNode(gr.row, 'cp-grid-avatar'), el('span', { text: gr.row.name })])]),
@@ -680,8 +647,8 @@ export function mountCharactersPage(host, opts = {}) {
       ...gr.cells.map((c) => box(gr.row, c.name, c.on, gr.editable, (v) => toggleProfile(gr.row, c.id, v, profiles()), c.id))]));
     grid.replaceChildren(
       el('p', { class: 'muted cp-grid-hint', text: t('cpage.grid_hint') }),
-      el('div', { class: 'cp-grid-scroll' }, [
-        el('table', { class: 'cp-grid' }, [el('caption', { class: 'sr-only', text: t('cpage.hh_grid') }),
+      el('div', { class: 'ui-table-wrap cp-grid-scroll' }, [
+        el('table', { class: 'ui-table ui-table--compact cp-grid' }, [el('caption', { class: 'sr-only', text: t('cpage.hh_grid') }),
           el('thead', {}, [head]), el('tbody', {}, body)])]));
   }
 
@@ -885,7 +852,9 @@ export function mountCharactersPage(host, opts = {}) {
     const key = `${tab}:${row.id}`;
     if (panels.has(key)) return panels.get(key);
     const ro = !(row.actions || {}).edit;
-    const box = el('div', { class: 'cp-detail-body' }, [el('p', { class: 'muted', text: t('chars.loading') })]);
+    // One form card: its Save is the only primary in it (Enter never submits the page away).
+    const box = el('form', { class: 'cp-detail-body', novalidate: '', 'aria-label': t('chars.details_open', { name: row.name }) }, [el('p', { class: 'muted', text: t('chars.loading') })]);
+    box.addEventListener('submit', (e) => e.preventDefault());
     panels.set(key, box);
     panelSig.set(key, sigOf(row));
     const isTemplate = row.kind === 'template';
@@ -904,37 +873,39 @@ export function mountCharactersPage(host, opts = {}) {
     }
 
     const uid = `cpd-${row.id}`.replace(/[^a-zA-Z0-9_-]/g, '-');
-    const txt = (id, val, max, type = 'text') => el('input', { type, class: 'ui-input', id: `${uid}-${id}`, maxlength: String(max), value: val || '', ...(ro ? { disabled: 'disabled' } : {}) });
-    const field = (label, input, hint) => el('div', { class: 'sec-field people-field' }, [
-      el('label', { for: input.id, text: label }), input, hint ? el('span', { class: 'people-field-hint', text: hint }) : null]);
+    const off = ro ? { disabled: 'disabled' } : {};
+    const txt = (id, val, max) => el('input', { type: 'text', class: 'ui-input', id: `${uid}-${id}`, maxlength: String(max), value: val || '', ...off });
     const sw = (id, label, hint, on, enabled = true) => {
-      const cb = el('input', { type: 'checkbox', role: 'switch', class: 'ui-checkbox', id: `${uid}-${id}`, ...((ro || !enabled) ? { disabled: 'disabled' } : {}) });
-      cb.checked = !!on;
-      return { cb, row: el('div', { class: 'dev-row chr-feature', dataset: { feature: id } }, [
-        el('label', { class: 'dev-row-text', for: cb.id }, [el('strong', { text: label }), hint ? el('span', { class: 'dev-row-hint', text: hint }) : null]), cb]) };
+      const cb = toggle({ id: `${uid}-${id}`, checked: on, disabled: ro || !enabled });
+      const r = srow({ label, hint, control: cb });
+      r.dataset.feature = id;
+      return { cb, row: r };
     };
+    const note = (text) => el('div', { class: 'ui-setting cp-block' }, [el('p', { class: 'ui-setting__desc', text })]);
 
     const f = {};
     f.name = txt('name', orig.name || row.name, 40);
     f.emoji = txt('emoji', orig.emoji || row.emoji, 8);
     f.description = txt('description', orig.description || row.description, 400);
-    const identity = [field(t('cpage.field_name'), f.name), field(t('cpage.field_emoji'), f.emoji), field(t('cpage.field_description'), f.description)];
+    const identity = [srow({ label: t('cpage.field_name'), control: f.name }), srow({ label: t('cpage.field_emoji'), control: f.emoji }),
+      srow({ label: t('cpage.field_description'), control: f.description })];
 
     const brain = [];
     if (isAgentish(row)) {
-      brain.push(el('p', { class: 'people-field-hint', text: t('chars.agent_note') }));
+      brain.push(note(t('chars.agent_note')));
     } else {
       // A profile that may not choose backends (no list came back) sees the current choice, locked:
       // an empty list must never read as "no connection" and clear it on Save.
       const locked = ro || !conns.length;
+      const lock = locked ? { disabled: 'disabled' } : {};
       const cur = (orig.backend && orig.backend.connection) || '';
       const opts = conns.map((c) => ({ id: c.id, name: c.name || c.id }));
       if (cur && !opts.some((o) => o.id === cur)) opts.unshift({ id: cur, name: cur });
-      f.connection = el('select', { class: 'ui-select', id: `${uid}-conn`, ...(locked ? { disabled: 'disabled' } : {}) }, [
+      f.connection = el('select', { class: 'ui-select', id: `${uid}-conn`, ...lock }, [
         el('option', { value: '', text: t('chars.no_connection') }),
         ...opts.map((o) => el('option', { value: o.id, text: o.name }))]);
       f.connection.value = cur;
-      f.model = el('input', { type: 'text', class: 'ui-input', id: `${uid}-model`, autocomplete: 'off', spellcheck: 'false', value: (orig.backend && orig.backend.model) || '', ...(locked ? { disabled: 'disabled' } : {}) });
+      f.model = el('input', { type: 'text', class: 'ui-input', id: `${uid}-model`, autocomplete: 'off', spellcheck: 'false', value: (orig.backend && orig.backend.model) || '', ...lock });
       // The model box suggests what the chosen connection offers (its last model list); free text still works.
       const modelList = el('datalist', { id: `${uid}-models` });
       f.model.setAttribute('list', modelList.id);
@@ -945,11 +916,11 @@ export function mountCharactersPage(host, opts = {}) {
       };
       fillModels();
       f.connection.addEventListener('change', fillModels);
-      brain.push(field(t('chars.connection'), f.connection), field(t('chars.model'), f.model), modelList);
+      brain.push(srow({ label: t('chars.connection'), control: f.connection }), srow({ label: t('chars.model'), control: [f.model, modelList] }));
     }
-    f.persona = el('textarea', { class: 'ui-input cp-persona', id: `${uid}-persona`, rows: '5', maxlength: '4000', ...(ro ? { disabled: 'disabled' } : {}) });
+    f.persona = el('textarea', { class: 'ui-input cp-persona', id: `${uid}-persona`, rows: '5', maxlength: '4000', ...off });
     f.persona.value = (orig.personality && orig.personality.text) || '';
-    brain.push(field(t('cpage.field_personality'), f.persona, t('cpage.field_personality_hint')));
+    brain.push(srow({ label: t('cpage.field_personality'), hint: t('cpage.field_personality_hint'), control: f.persona }));
 
     const a = row.actions || {};
     const b = row.badges || {};
@@ -962,84 +933,108 @@ export function mountCharactersPage(host, opts = {}) {
       const sLook = sw('lookups', t('cpage.switch_lookups'), t('bots_edit.lookups_title'), b.lookups, a.lookups !== false);
       f.tools = sLook.cb; abilities.push(sLook.row);
     }
+    // This bot's own picture sets (reaction pictures, a new picture each chat): set up in place,
+    // loaded on demand, for whoever may manage characters. Shown once the switch is saved on.
+    const poolOpts = () => ({ botId: row.id, botName: f.name.value.trim() || row.name, botDescription: f.description.value.trim(),
+      toast: say, openTab: d.openTab, confirm: (m, o = {}) => confirmBox({ title: o.title || m, body: m, okText: o.okText }) });
+    const poolDrop = (cls, titleKey, hintKey, mountName) => {
+      const host = el('div', { class: 'cp-pool-host' });
+      const det = more({ kind: 'more', title: t(titleKey), hint: t(hintKey) }, host);
+      det.classList.add(cls);
+      det.addEventListener('toggle', async () => {
+        if (!det.open || host.dataset.mounted) return;
+        host.dataset.mounted = '1';
+        try { (await import('./pool-setup.js?v=1'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
+      });
+      return el('div', { class: 'ui-setting cp-block cp-more-row' }, [det]);
+    };
     if (a.reactions) {
       const sReact = sw('reactions', t('cpage.switch_reactions'), t('cpage.switch_reactions_hint'), b.reactions);
-      f.reactions = sReact.cb; abilities.push(sReact.row);
-      // The shared reaction-picture set, edited here (one set for every bot; an Admin's job).
-      if (hasRxDeps() && canRx()) abilities.push(rxDrawer());
+      const sAuto = sw('reaction_autopilot', t('cpage.switch_autopilot'), t('cpage.switch_autopilot_hint'), ((orig.flags || {}).reaction_autopilot));
+      f.reactions = sReact.cb; f.reaction_autopilot = sAuto.cb;
+      abilities.push(sReact.row, sAuto.row);
+      if (b.reactions && canPools()) abilities.push(poolDrop('cp-reactions', 'cpage.rx_title', 'cpage.rx_own_hint', 'mountReactionSetup'));
     }
     if (a.avatar_pool) {
       const sPool = sw('avatar_pool', t('cpage.switch_pool'), t('cpage.switch_pool_hint'), b.avatar_pool);
       f.avatar_pool = sPool.cb; abilities.push(sPool.row);
+      if (b.avatar_pool && canPools()) abilities.push(poolDrop('cp-avatar-set', 'cpage.pool_title', 'cpage.pool_own_hint', 'mountAvatarSetup'));
     }
     if (sHide) abilities.push(sHide.row);
-    // An add-on's per-character control (the voice add-on's voice picker, `ext.bots.rowExtra`).
-    // It saves at once, like the add-on expects; only its own fields reach the server.
+    // An add-on's per-character control (the voice add-on's voice row, `ext.bots.rowExtra`). It
+    // saves at once, like the add-on expects; only its own fields reach the server. A standard
+    // row (`.ui-setting`) sits in this card as it is, and then the core's own Voice button goes.
+    let extRow = false;
     if (a.voice_extras && !ro && typeof d.botRowExtrasFor === 'function') {
       const str = (v) => (typeof v === 'string' ? v : undefined);
       const view = { ...row, id: row.id, name: row.name,
         voice: str(row.voice) ?? str(orig.voice) ?? '', voice_rp: str(row.voice_rp) ?? str(orig.voice_rp) ?? '' };
       let nodes = [];
-      try { nodes = d.botRowExtrasFor(view, (patch) => saveExtras(row, patch)) || []; } catch { nodes = []; }
-      if (nodes.length) {
-        abilities.push(el('div', { class: 'dev-row chr-feature cp-ext', dataset: { feature: 'extras' } }, [
-          el('span', { class: 'dev-row-text' }, [el('strong', { text: t('cpage.voice_extras') }),
-            el('span', { class: 'dev-row-hint', text: t('cpage.voice_extras_hint') })]),
-          el('span', { class: 'cp-ext-slot' }, nodes)]));
+      try { nodes = d.botRowExtrasFor(view, (patch) => saveExtras(row, patch), { surface: 'character-details' }) || []; } catch { nodes = []; }
+      const own = nodes.filter((n) => n && n.classList && n.classList.contains('ui-setting'));
+      const rest = nodes.filter((n) => !own.includes(n));
+      extRow = own.length > 0;
+      abilities.push(...own);
+      if (rest.length) {
+        const r = srow({ label: t('cpage.voice_extras'), hint: t('cpage.voice_extras_hint'), control: rest });
+        r.dataset.feature = 'extras'; r.classList.add('cp-ext');
+        abilities.push(r);
       }
     }
-    if (a.voice) abilities.push(el('div', { class: 'cxn-actions' }, [el('button', { type: 'button', class: 'btn-secondary chr-voice', text: t('chars.voice_link'), onclick: () => goVoice(row) })]));
+    if (a.voice && !extRow) {
+      abilities.push(srow({ label: t('cpage.quick_voice'), hint: t('cpage.quick_voice_tip'),
+        control: el('button', { type: 'button', class: 'btn-secondary chr-voice', text: t('chars.voice_link'), onclick: () => goVoice(row) }) }));
+    }
 
-    const group = (id, title, kids) => el('fieldset', { class: 'cp-group', dataset: { group: id } }, [el('legend', { class: 'cp-legend', text: title }), ...kids]);
     const who = [];
     if (isTemplate) {
-      who.push(el('p', { class: 'people-field-hint', text: t('cpage.who_hint') }));
-      who.push(ro ? el('p', { class: 'muted', text: row.give_to === 'everyone' ? t('cpage.who_everyone') : '' }) : whoChips(row));
-      if (!ro) who.push(el('p', { class: 'people-field-hint cp-who-everyone-hint', text: t('cpage.who_everyone_hint') }));
+      who.push(el('div', { class: 'ui-setting cp-block' }, [el('p', { class: 'ui-setting__desc', text: t('cpage.who_hint') }),
+        ro ? el('p', { class: 'muted', text: row.give_to === 'everyone' ? t('cpage.who_everyone') : '' }) : whoChips(row),
+        ro ? null : el('p', { class: 'ui-setting__desc cp-who-everyone-hint', text: t('cpage.who_everyone_hint') })]));
     } else if (row.kind === 'copy') {
       const n = (row.overridden || []).length;
-      who.push(el('p', { class: 'muted', text: t(shared() ? 'cpage.who_copy_shared' : 'cpage.who_copy', { name: (row.template && row.template.name) || '' }) }));
-      who.push(el('p', { class: 'muted', text: n ? t('cpage.who_copy_custom', { fields: row.overridden.join(', ') }) : t('cpage.who_copy_clean') }));
+      who.push(el('div', { class: 'ui-setting cp-block' }, [
+        el('p', { class: 'muted', text: t(shared() ? 'cpage.who_copy_shared' : 'cpage.who_copy', { name: (row.template && row.template.name) || '' }) }),
+        el('p', { class: 'muted', text: n ? t('cpage.who_copy_custom', { fields: row.overridden.join(', ') }) : t('cpage.who_copy_clean') })]));
     } else {
-      who.push(el('p', { class: 'muted', text: t(isAgentish(row) ? 'cpage.who_agent' : shared() ? 'cpage.who_own_shared' : 'cpage.who_own') }));
-      if (a.share) {
-        who.push(el('div', { class: 'cxn-actions cp-share-actions' }, [
+      who.push(el('div', { class: 'ui-setting cp-block' }, [
+        el('p', { class: 'muted', text: t(isAgentish(row) ? 'cpage.who_agent' : shared() ? 'cpage.who_own_shared' : 'cpage.who_own') }),
+        a.share ? actions(
           el('button', { type: 'button', class: 'btn-secondary', dataset: { share: 'clone' }, text: t('cpage.menu_clone'), onclick: () => doShare(row, 'clone') }),
-          el('button', { type: 'button', class: 'btn-secondary', dataset: { share: 'move' }, text: t('cpage.menu_move'), onclick: () => doShare(row, 'move') })]));
-      }
+          el('button', { type: 'button', class: 'btn-secondary', dataset: { share: 'move' }, text: t('cpage.menu_move'), onclick: () => doShare(row, 'move') })) : null]));
     }
 
-    const kids = [group('identity', t('cpage.group_identity'), identity), group('brain', t('cpage.group_answers'), brain),
-      group('abilities', t('cpage.group_abilities'), abilities), group('who', t('cpage.group_who'), who)];
+    const group = (id, key, rows) => { const c = card(...rows); c.dataset.group = id; return [el('h4', { class: 'set-card-title', text: t(key) }), c]; };
+    const kids = [...group('identity', 'cpage.group_identity', identity), ...group('brain', 'cpage.group_answers', brain),
+      ...group('abilities', 'cpage.group_abilities', abilities), ...group('who', 'cpage.group_who', who)];
 
     if (isTemplate && (row.copies || []).length) {
-      const rows = row.copies.map((c) => {
+      kids.push(...group('copies', 'cpage.copies_title', row.copies.map((c) => {
         const p = profiles().find((x) => x.id === c.profile_id) || { name: c.profile_id };
-        return el('li', { class: 'cp-copy-row' }, [el('strong', { text: p.name }), el('span', { class: 'muted', text: ` ${t(COPY_STATE[c.state] || COPY_STATE.none)}${c.chats ? ` - ${t('cpage.copy_chats', { count: c.chats })}` : ''}` })]);
-      });
-      kids.push(el('div', { class: 'cp-copies' }, [el('h4', { class: 'chr-drawer-title', text: t('cpage.copies_title') }), el('ul', { class: 'cp-copy-list' }, rows)]));
+        return srow({ label: p.name, hint: `${t(COPY_STATE[c.state] || COPY_STATE.none)}${c.chats ? ` - ${t('cpage.copy_chats', { count: c.chats })}` : ''}` });
+      })));
     }
 
-    const err = el('p', { class: 'lock-error', role: 'alert', hidden: '' });
     if (!ro) {
+      const res = result();
       const save = el('button', { type: 'button', class: 'btn-primary', text: t('chars.save') });
       save.addEventListener('click', async () => {
         const form = {};
         for (const k of Object.keys(f)) form[k] = (f[k].type === 'checkbox') ? f[k].checked : f[k].value;
         const patch = detailPatch(row, orig, form);
-        if (!Object.keys(patch).length) { say(t('chars.nothing')); return; }
+        if (!Object.keys(patch).length) { res.say(t('chars.nothing')); return; }
         save.disabled = true;
         try {
           await call('PATCH', `/api/characters/${enc(row.id)}`, { json: patch });
           say(t('chars.saved')); panels.delete(key); await load();
-        } catch (e) { err.textContent = errorText(e); err.hidden = false; } finally { save.disabled = false; }
+        } catch (e) { res.say(errorText(e), false); } finally { save.disabled = false; }
       });
-      const actions = [save];
+      const btns = [save];
       if (row.kind !== 'template' && !isAgentish(row) && can('create_characters', d)) {
-        actions.push(el('button', { type: 'button', class: 'btn-secondary', text: t('cpage.full_editor'),
+        btns.push(el('button', { type: 'button', class: 'btn-secondary', text: t('cpage.full_editor'),
           onclick: () => openStage(async (stageBox) => renderBotEditor(stageBox, { ...row, ...orig }, { ...d, householdAvatars: household4Editor() })) }));
       }
-      kids.push(err, el('div', { class: 'cxn-actions' }, actions));
+      kids.push(actions(...btns), res);
     } else {
       kids.push(el('p', { class: 'muted', text: t('cpage.readonly') }));
     }
@@ -1115,7 +1110,6 @@ export function mountCharactersPage(host, opts = {}) {
       if (now) open.add(key); else open.delete(key);
       detailsBtn.setAttribute('aria-expanded', String(now));
       details.hidden = !now;
-      if (!now && rxOpen && details.contains(rxOpen)) closeRx();
       detailsBtn.replaceChildren(spriteIcon(now ? 'chevron-up' : 'chevron-down', 16), el('span', { class: 'cp-btn-text', text: t('chars.details') }));
       if (now && !details.firstChild) details.replaceChildren(await detailsNode(row));
     };
@@ -1174,6 +1168,6 @@ export function mountCharactersPage(host, opts = {}) {
   }
 
   load();
-  const destroy = () => { mounted = null; clearTimeout(timer); closeMenu(); closeRx(); };
+  const destroy = () => { mounted = null; clearTimeout(timer); closeMenu(); };
   return { reload, destroy };
 }

@@ -462,14 +462,19 @@ test('Connections: cards, Test result, add form with a Test before Save', { skip
   const card = pane.querySelector('[data-connection="lmstudio"]');
   assert.ok(card);
   assert.match(card.textContent, /Used by nova/);
-  assert.match(card.textContent, /Default/);
+  assert.match(card.querySelector('.cxn-card-head .ui-badge[data-state="idle"]').textContent, new RegExp(EN.cxn.status_unchecked));
   [...card.querySelectorAll('button')].find((b) => b.textContent === 'Test').click();
   await tick(); await tick();
-  assert.match(card.querySelector('.cxn-result').textContent, /Models available: 1|12 ms/);
+  assert.match(card.querySelector('.set-result[role="status"]').textContent, /Models available: 1|12 ms/);
+  assert.equal(card.querySelector('.set-result').dataset.state, 'ok');
   // add form
   [...pane.querySelectorAll('.cxn-bar button')].find((b) => b.textContent === EN.cxn.add).click();
   const form = pane.querySelector('.cxn-form');
   assert.ok(form);
+  assert.equal(form.querySelectorAll('.btn-primary').length, 1, 'one primary in the form card');
+  assert.equal(form.querySelector('.set-actions').firstElementChild.textContent, EN.cxn.add_save, 'the primary comes first');
+  assert.equal(form.querySelectorAll('input[type="checkbox"]:not(.ui-checkbox)').length, 0);
+  assert.equal(form.querySelector('label[for="cxn-f-name"]').textContent, EN.cxn.name);
   const type = form.querySelector('select');
   type.value = 'openai';
   type.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -479,7 +484,8 @@ test('Connections: cards, Test result, add form with a Test before Save', { skip
   key.value = 'sk-test';
   [...form.querySelectorAll('button')].find((b) => b.textContent === 'Test').click();
   await tick(); await tick();
-  assert.match(form.querySelector('.cxn-result').textContent, /Models available/);
+  assert.match(form.querySelector('.set-result').textContent, /Models available/);
+  assert.ok([...form.querySelectorAll('.cxn-models button')].some((b) => b.textContent === 'gpt-4o'), 'a model to pick');
   [...form.querySelectorAll('button')].find((b) => b.textContent === EN.cxn.add_save).click();
   await tick(); await tick();
   assert.equal(created.length, 1);
@@ -488,7 +494,9 @@ test('Connections: cards, Test result, add form with a Test before Save', { skip
   // discovery
   [...pane.querySelectorAll('.cxn-bar button')].find((b) => b.textContent === EN.cxn.find).click();
   await tick(); await tick();
-  assert.match(pane.querySelector('.cxn-found').textContent, /Ollama/);
+  assert.match(pane.querySelector('.cxn-found-list').textContent, /Ollama/);
+  const use = [...pane.querySelectorAll('.cxn-found-list button')].find((b) => b.textContent === EN.cxn.use_this);
+  assert.ok(use.getAttribute('aria-label').startsWith(EN.cxn.use_this), 'the accessible name starts with the visible text');
 });
 
 test('Wizard: owner step validates before it calls the server', { skip: dom.skip }, async () => {
@@ -674,23 +682,82 @@ test('schema rows: a host-tier key (4.3 HOST_KEYS) is locked with "Owner only" f
   void patches;
 });
 
-test('schema rows: a default connection whose connection was deleted shows as missing, not as None', { skip: dom.skip }, async () => {
+test('schema rows: a connection choice whose connection was deleted shows as missing, not as None', { skip: dom.skip }, async () => {
   const win = await boot();
   const S = await fresh('settings_schema.js');
-  const def = { key: 'connections.default', type: 'choice', default: '', label: 'Default connection', description: 'd',
+  const def = { key: 'connections.example_choice', type: 'choice', default: '', label: 'Default connection', description: 'd',
     group: 'connections', section: '', level: 'basic', choices_from: 'connections', choices: ['', 'c1'],
     choice_labels: { '': 'None', c1: 'Box' }, ui_section: 'connections#list' };
   const schema = { ...SCHEMA, settings: [...SCHEMA.settings, def] };
   const values = { ...VALUES, values: { ...VALUES.values,
-    'connections.default': { value: 'gone-1', source: 'store', default: '', is_default: false } } };
+    'connections.example_choice': { value: 'gone-1', source: 'store', default: '', is_default: false } } };
   const api = { settingsSchema: async () => schema, settings: async () => values, patchSettings: async () => ({ ok: true, changed: [] }) };
   const h = slotHost(win);
   await S.mountSchemaRows(h, { api, section: 'connections', anchor: 'list', claimed: new Set(['list']), role: 'owner', force: true });
-  const sel = h.querySelector('[data-key="connections.default"] select');
+  const sel = h.querySelector('[data-key="connections.example_choice"] select');
   assert.ok(sel, 'the row is drawn');
   assert.equal(sel.value, 'gone-1');
   assert.equal(sel.selectedOptions[0].textContent, EN.schema.missing_connection.replace('{id}', 'gone-1'));
   assert.deepEqual([...sel.options].map((o) => o.value), ['', 'c1', 'gone-1']);
+});
+
+test('schema rows: the default service and the pool picture source are drawn by AI & Connections, not as rows', async () => {
+  const S = await fresh('settings_schema.js');
+  for (const k of ['connections.default', 'connections.image_pool_source', 'tools.web_search_provider']) assert.ok(S.BESPOKE_KEYS.has(k), k);
+  const defs = ['connections.default', 'connections.image_pool_source', 'tools.search_brave_key'].map((key) => ({ key, ui_section: key === 'tools.search_brave_key' ? 'connections#search' : 'connections#images' }));
+  assert.deepEqual(S.rowsForSlot(defs, 'connections', 'images').map((d) => d.key), []);
+  assert.deepEqual(S.rowsForSlot(defs, 'connections', 'search').map((d) => d.key), ['tools.search_brave_key']);
+});
+
+test('schema rows: a switch is a role=switch row that saves at once and flashes; a refused save goes back and says why', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const S = await fresh('settings_schema.js');
+  const def = { key: 'system.example_flag', type: 'boolean', default: false, label: 'Example flag', description: 'Turns the example on.',
+    group: 'system', section: '', level: 'basic', ui_section: 'system#backups' };
+  const schema = { ...SCHEMA, settings: [...SCHEMA.settings, def] };
+  let stored = false;
+  let refuse = false;
+  const api = {
+    settingsSchema: async () => schema,
+    settings: async () => ({ ...VALUES, values: { ...VALUES.values, 'system.example_flag': { value: stored, source: stored ? 'store' : 'default' } } }),
+    patchSettings: async (set) => {
+      if (refuse) { const e = new Error('403: x'); e.errors = { 'system.example_flag': 'Only the Owner can change this.' }; throw e; }
+      stored = set['system.example_flag']; return { ok: true, restart_required: [] };
+    },
+  };
+  const h = slotHost(win);
+  await S.mountSchemaRows(h, { api, section: 'system', anchor: 'backups', claimed: new Set(['backups']), role: 'owner', force: true });
+  const row = () => h.querySelector('[data-key="system.example_flag"]');
+  const sw = row().querySelector('input[type="checkbox"]');
+  assert.equal(sw.getAttribute('role'), 'switch');
+  assert.equal(row().querySelector('.ui-setting__label > label').getAttribute('for'), sw.id);
+  assert.equal(sw.getAttribute('aria-describedby'), row().querySelector('.ui-setting__desc').id);
+  assert.ok(row().querySelector('.ui-setting__control > input[role="switch"]'), 'the switch sits in the control column, at the row end');
+  sw.click();
+  await tick(); await tick(); await tick();
+  assert.equal(stored, true);
+  assert.ok(row().classList.contains('settings-flash'), 'the saved row flashes once');
+  refuse = true;
+  const again = row().querySelector('input[role="switch"]');
+  assert.equal(again.checked, true);
+  again.click();
+  await tick(); await tick();
+  assert.equal(again.checked, true, 'the refused switch goes back to the saved value');
+  const err = row().querySelector('.ui-error');
+  assert.equal(err.hidden, false);
+  assert.match(err.textContent, /Only the Owner/);
+  assert.equal(again.getAttribute('aria-invalid'), 'true');
+});
+
+test('schema rows: sub-headings are card titles, never a size of their own', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const S = await fresh('settings_schema.js');
+  const mk = (key, section) => ({ key, type: 'string', default: '', label: key, description: 'd', group: 'system', section, level: 'basic', ui_section: 'system#backups' });
+  const schema = { ...SCHEMA, settings: [mk('system.a_one', 'First'), mk('system.b_two', 'Second')] };
+  const api = { settingsSchema: async () => schema, settings: async () => VALUES, patchSettings: async () => ({ ok: true }) };
+  const h = slotHost(win);
+  await S.mountSchemaRows(h, { api, section: 'system', anchor: 'backups', claimed: new Set(['backups']), role: 'owner', force: true });
+  assert.deepEqual([...h.querySelectorAll('h4')].map((x) => [x.className, x.textContent]), [['set-card-title', 'First'], ['set-card-title', 'Second']]);
 });
 
 test('Connections: Refresh available models (all) and per-card Refresh models with the source line', { skip: dom.skip }, async () => {

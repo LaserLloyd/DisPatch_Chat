@@ -23,19 +23,20 @@
 // `deps` ({ toast, confirm, role, onChanged?, api?, w5?, extraGroups?, collapseActivity? }),
 // which is also how the tests drive it without main.js.
 
-import { api as realApi } from './api.js?v=38';
-import { w5 as realW5 } from './w5-api.js?v=5';
+import { api as realApi } from './api.js?v=39';
+import { w5 as realW5 } from './w5-api.js?v=6';
 import { t, has, relTime, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
-import { nimEnabled } from './nim.js?v=8';
-import { pictureRow, isUploadedPicture } from './profile-picture.js?v=8';
+import { section, card, row, check, more, button, actions, band } from './settings-ui.js?v=1';
+import { nimEnabled } from './nim.js?v=9';
+import { pictureRow, isUploadedPicture } from './profile-picture.js?v=9';
 import { disclosureText } from './host-notice.js?v=8';
-import { linkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=2';
+import { linkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } from './profiles.js?v=6';
 import {
   askDialog, countsTally, permTables, permissionsPanel, householdPanel, giveToPanel, backendsPanel,
   profileCalls, errorText,
-} from './people-perms.js?v=11';
+} from './people-perms.js?v=12';
 
 let seq = 0;          // a newer mount supersedes a slower, older one
 let uid = 0;
@@ -65,25 +66,7 @@ const hintLine = (text, cls = '') =>
  *  host-notice.js: the sign-in popup and Settings -> Account show it too). */
 export { disclosureText };
 
-function group(id, title, hint, body) {
-  return el('section', { class: 'dev-group', id, 'aria-labelledby': `${id}-h` }, [
-    el('h3', { class: 'dev-group-title', id: `${id}-h`, text: title }),
-    hint ? el('p', { class: 'dev-group-hint', text: hint }) : null,
-    body,
-  ]);
-}
-
-/** A labelled control. The label is a real <label for>, never a placeholder. */
-function field(labelText, input, hint) {
-  if (!input.id) input.id = nextId('pf');
-  const parts = [el('label', { for: input.id, text: labelText }), input];
-  if (hint) {
-    const h = el('span', { class: 'people-field-hint', id: `${input.id}-hint`, text: hint });
-    input.setAttribute('aria-describedby', h.id);
-    parts.push(h);
-  }
-  return el('div', { class: 'sec-field people-field' }, parts);
-}
+const group = (id, title, hint, body) => section({ id, title, hint }, body);
 
 const numberInput = (value, extra = {}) =>
   el('input', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: value || '', ...extra });
@@ -204,10 +187,10 @@ function personRow(p, ctx) {
   return el('div', { class: 'dev-row people-row' + (p.disabled ? ' people-row-off' : ''), dataset: { person: p.id } }, [
     avatarNode(p),
     el('span', { class: 'dev-row-text' }, [
-      el('strong', {}, [p.name, ' ', typeBadge(p.role),
+      el('strong', {}, [p.name, typeBadge(p.role),
         p.protected ? el('span', { class: 'ui-badge people-protected', title: t('people.protected_hint'), text: t('people.protected') }) : null,
         p.lock_target ? el('span', { class: 'ui-badge people-lockscreen', text: t('people.lock_target_badge') }) : null,
-        mine ? el('span', { class: 'ui-badge', text: t('people.you_tag') }) : null]),
+        mine ? el('span', { class: 'ui-badge', text: t('people.you_tag') }) : null].filter(Boolean).flatMap((n) => [' ', n]).slice(1)),
       el('span', { class: 'people-inds' }, indicators(p)),
       warn,
       why,
@@ -325,27 +308,27 @@ function editorPanel(ctx, person) {
   const noCredential = !creating && !!person.lock_target;
   const title = creating ? t('people.new_title') : t('people.edit_title', { name: person.name });
 
-  const name = el('input', { type: 'text', maxlength: '40', value: person ? person.name : '', autocomplete: 'off' });
+  const name = el('input', { type: 'text', class: 'ui-input', maxlength: '40', value: person ? person.name : '', autocomplete: 'off' });
   const role = el('select', { class: 'ui-select people-type' }, TYPES.map((r) => el('option', { value: r, text: typeLabel(r) })));
   role.value = person ? person.role : 'user';
   if (limited) role.disabled = true;
-  const roleHint = el('span', { class: 'people-field-hint', id: nextId('pe-rh') });
-  role.setAttribute('aria-describedby', roleHint.id);
-  const avatar = el('input', { type: 'text', maxlength: '8', value: person && !/^\//.test(person.avatar || '') ? (person.avatar || '') : '', autocomplete: 'off' });
-  const pin = el('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', maxlength: '32' });
-  const password = el('input', { type: 'password', autocomplete: 'new-password', maxlength: '128' });
+  const avatar = el('input', { type: 'text', class: 'ui-input', maxlength: '8', value: person && !/^\//.test(person.avatar || '') ? (person.avatar || '') : '', autocomplete: 'off' });
+  const pin = el('input', { type: 'password', class: 'ui-input', inputmode: 'numeric', autocomplete: 'new-password', maxlength: '32' });
+  const password = el('input', { type: 'password', class: 'ui-input', autocomplete: 'new-password', maxlength: '128' });
   const fSession = numberInput(person && Number.isInteger(person.session_timeout) ? String(Math.round(person.session_timeout / 60)) : '', { min: '1', max: '43200' });
-  const disabled = el('input', { type: 'checkbox' });
-  disabled.checked = !!(person && person.disabled);
+  // Sent with the form's one Save (UI-STANDARD 3: a tick sent with a button is a checkbox).
+  const disabled = check({ label: t('people.disabled_label'), checked: !!(person && person.disabled) });
+  disabled.classList.add('people-disabled-row');
 
   const err = el('div', { class: 'lock-error people-error people-editor-error', role: 'alert', 'aria-live': 'assertive', hidden: '' });
   const showErr = (m) => { err.textContent = m || ''; err.hidden = !m; };
 
-  const pinField = field(t(creating ? 'people.pin_new' : 'people.pin_change'), pin, t('people.pin_hint'));
-  if (creating) pinField.querySelector('label').textContent = t('people.pin_optional');
-  const pwField = field(t(creating ? 'people.password_new' : 'people.password_change'), password, t('people.password_hint'));
-  if (creating) pwField.querySelector('label').textContent = t('people.password_optional');
-  const noCred = el('p', { class: 'people-field-hint people-warn', role: 'note', hidden: '', text: t('people.no_credential_warning') });
+  const f = (label, control, hint) => row({ id: nextId('pf'), label, control, hint });
+  const pinField = f(t(creating ? 'people.pin_optional' : 'people.pin_change'), pin, t('people.pin_hint'));
+  const pwField = f(t(creating ? 'people.password_optional' : 'people.password_change'), password, t('people.password_hint'));
+  const roleField = f(t('people.type_label'), role, ' ');
+  const roleHint = roleField.querySelector('.ui-setting__desc');
+  const noCred = el('p', { class: 'dev-group-hint people-warn', role: 'note', hidden: '', text: t('people.no_credential_warning') });
   const syncRole = () => {
     const r = role.value;
     roleHint.textContent = r === 'user' && person && person.role === 'basic'
@@ -403,30 +386,26 @@ function editorPanel(ctx, person) {
     lower.replaceChildren(...parts);
   };
 
-  const save = el('button', { type: 'button', class: 'btn-primary', text: t(creating ? 'people.create' : 'common.save') });
-  const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel') });
-  const actions = [save, cancel];
+  const save = button({ kind: 'primary', text: t(creating ? 'people.create' : 'common.save') });
+  const cancel = button({ text: t('common.cancel'), onClick: () => ctx.closeEditor() });
   const extra = [];
+  const btn = (key, onClick, kind) => button({ text: t(key), onClick, kind });
 
   if (!creating) {
-    const reset = el('button', { type: 'button', class: 'btn-secondary', text: t('people.reset_button') });
-    reset.addEventListener('click', () => resetProfile(ctx, person, showErr));
+    const reset = btn('people.reset_button', () => resetProfile(ctx, person, showErr));
     extra.push(reset);
     if (!limited) {
-      const out = el('button', { type: 'button', class: 'btn-secondary', text: t('people.sign_out_everywhere') });
-      out.addEventListener('click', async () => {
+      const out = btn('people.sign_out_everywhere', async () => {
         try {
           await ctx.api.signOutPerson(person.id);
           ctx.toast(t('people.signed_out', { name: person.name }));
         } catch (e) { showErr(errText(e)); }
       });
-      const del = el('button', { type: 'button', class: 'btn-secondary danger-text', text: t('people.delete') });
-      del.addEventListener('click', () => deleteProfile(ctx, person, showErr));
+      const del = btn('people.delete', () => deleteProfile(ctx, person, showErr), 'danger');
       extra.push(out, del);
 
       if (!noCredential) {
-        const setPin = el('button', { type: 'button', class: 'btn-secondary', text: t('people.pin_save') });
-        setPin.addEventListener('click', async () => {
+        const setPin = btn('people.pin_save', async () => {
           if (String(pin.value).length < 4) { showErr(t('people.err_pin_short')); return; }
           try {
             await ctx.api.setPersonPin(person.id, pin.value);
@@ -438,8 +417,7 @@ function editorPanel(ctx, person) {
         extra.unshift(setPin);
       }
       if (person.has_pin) {
-        const clr = el('button', { type: 'button', class: 'btn-secondary', text: t('people.pin_remove') });
-        clr.addEventListener('click', async () => {
+        const clr = btn('people.pin_remove', async () => {
           try {
             await ctx.api.clearPersonPin(person.id);
             ctx.toast(t('people.pin_removed', { name: person.name }));
@@ -449,8 +427,7 @@ function editorPanel(ctx, person) {
         extra.splice(1, 0, clr);
       }
       if (person.role === 'admin' && !noCredential) {
-        const setPw = el('button', { type: 'button', class: 'btn-secondary', text: t('people.password_save') });
-        setPw.addEventListener('click', async () => {
+        const setPw = btn('people.password_save', async () => {
           if (String(password.value).length < 8) { showErr(t('people.err_password_short')); return; }
           try {
             await ctx.api.setPersonPassword(person.id, password.value);
@@ -466,7 +443,7 @@ function editorPanel(ctx, person) {
 
   const collect = () => ({
     name: name.value, role: role.value, avatar: avatar.value, pin: pin.value, password: password.value,
-    sessionMinutes: fSession.value, disabled: disabled.checked,
+    sessionMinutes: fSession.value, disabled: disabled.input.checked,
     householdBots: households ? households.getValue() : undefined,
   });
 
@@ -518,38 +495,35 @@ function editorPanel(ctx, person) {
       save.disabled = false;
     }
   });
-  cancel.addEventListener('click', () => ctx.closeEditor());
 
-  const root = el('div', { class: 'people-editor dev-group-body', id: 'people-editor', role: 'group', 'aria-label': title }, [
-    el('div', { class: 'people-form' }, [
-      el('h4', { class: 'people-editor-title', text: title }),
-      limited ? el('p', { class: 'people-field-hint', text: t(mine ? 'people.self_note' : 'people.protected_note') }) : null,
-      field(t('people.name'), name),
-      field(t('people.type_label'), role), roleHint,
-      field(t('people.avatar'), avatar, t('people.avatar_hint')),
+  // The form is one section with one Save; the parts that save by themselves (what the
+  // profile can do, its bots, its connections) follow as sections of their own.
+  const form = section({ title },
+    limited ? el('p', { class: 'dev-group-hint', text: t(mine ? 'people.self_note' : 'people.protected_note') }) : null,
+    card(
+      f(t('people.name'), name),
+      roleField,
+      f(t('people.avatar'), avatar, t('people.avatar_hint')),
       creating
-        ? el('p', { class: 'people-field-hint', text: t('picture.save_first') })
-        : el('div', { class: 'sec-field people-field people-picture' }, [
-          el('span', { class: 'people-field-label', text: t('picture.title') }),
-          pictureRow({
-            profile: person, base: `/api/people/${encodeURIComponent(person.id)}/avatar`, toast: ctx.toast,
-            chooseFace: ctx.chooseFace,
-            onChanged: async (p) => { person.avatar = p.avatar; await ctx.refreshRows(); },
-          }),
-        ]),
+        ? row({ label: t('picture.title'), hint: t('picture.save_first') })
+        : row({ label: t('picture.title'), control: pictureRow({
+          profile: person, base: `/api/people/${encodeURIComponent(person.id)}/avatar`, toast: ctx.toast,
+          chooseFace: ctx.chooseFace,
+          onChanged: async (p) => { person.avatar = p.avatar; await ctx.refreshRows(); },
+        }) }),
       pinField,
       pwField,
-      noCredential ? el('p', { class: 'people-field-hint people-default-nopin', role: 'note', text: t('people.default_no_pin') }) : null,
-      noCred,
-      limited ? null : field(t('people.session_minutes'), fSession, t('people.session_hint')),
-      creating || limited ? null : el('label', { class: 'sec-remember-row people-disabled-row' }, [
-        disabled, el('span', { text: t('people.disabled_label') })]),
-      lower,
-      err,
-      el('div', { class: 'bm-actions people-actions' }, actions),
-      extra.length ? el('div', { class: 'bm-actions people-actions people-actions-extra' }, extra) : null,
-    ]),
-  ]);
+      limited ? null : f(t('people.session_minutes'), fSession, t('people.session_hint')),
+      creating || limited ? null : el('div', { class: 'ui-setting' }, [disabled]),
+    ),
+    noCredential ? el('p', { class: 'dev-group-hint people-default-nopin', role: 'note', text: t('people.default_no_pin') }) : null,
+    noCred,
+    err,
+    actions(save, cancel),
+    extra.length ? actions(...extra) : null,
+  );
+  form.classList.add('people-form');
+  const root = el('div', { class: 'people-editor-form', id: 'people-editor', role: 'group', 'aria-label': title }, [form, lower]);
   syncRole();
   fill().catch((e) => lower.replaceChildren(hintLine(t('people.load_failed', { error: errText(e) }))));
   return { root, focus: () => name.focus() };
@@ -585,8 +559,8 @@ function deviceGroup(ctx) {
       el('span', { class: 'people-row-actions' }, [forget]),
     ]));
   }
-  return group('people-devices', t('people.devices_title'), t('people.devices_intro'),
-    el('div', { class: 'dev-group-body', id: 'people-devices-body' }, rows));
+  // The drop-down's summary is the title; the list is its one card.
+  return el('div', { id: 'people-devices' }, [el('div', { class: 'dev-group-body', id: 'people-devices-body' }, rows)]);
 }
 
 // ---- Activity -----------------------------------------------------------------
@@ -605,8 +579,8 @@ function activityTable(rows) {
     el('th', { scope: 'row', text: t('people.col_total') }),
     ...COLUMNS.map((c) => el('td', { class: 'people-num', text: String(totals[c]) })),
   ]);
-  return el('div', { class: 'people-table-wrap', tabindex: '0', role: 'region', 'aria-label': t('people.activity_title') }, [
-    el('table', { class: 'people-table' }, [
+  return el('div', { class: 'ui-table-wrap people-table-wrap', tabindex: '0', role: 'region', 'aria-label': t('people.activity_title') }, [
+    el('table', { class: 'ui-table ui-table--compact people-table' }, [
       el('caption', { class: 'people-caption', text: t('people.activity_caption') }),
       el('thead', {}, [head]),
       el('tbody', {}, body),
@@ -671,13 +645,10 @@ function activityGroup(ctx) {
 
   return group('people-activity', t('people.activity_title'), t('people.activity_intro'),
     el('div', { class: 'dev-group-body dev-group-body--block', id: 'people-activity-body' }, [
-      el('div', { class: 'dev-row dev-row-block' }, [
-        el('label', { for: 'people-activity-who', class: 'dev-row-text' }, [el('strong', { text: t('people.activity_who') })]),
-        select,
-      ]),
+      row({ label: t('people.activity_who'), control: select }),
       el('div', { class: 'dev-row dev-row-block' }, [holder]),
       el('div', { class: 'dev-row dev-row-block' }, [
-        el('h4', { class: 'people-subtitle', text: t('people.audit_title') }),
+        el('h4', { class: 'set-card-title', text: t('people.audit_title') }),
         audit,
       ]),
     ]));
@@ -695,8 +666,8 @@ export async function mountPeopleSettings(pane, deps) {
   const a = deps.api || realApi;
   const w5 = deps.w5 || realW5;
   const mine = ++seq;
-  const intro = el('p', { class: 'muted modal-hint', text: t('people.page_hint') });
-  pane.replaceChildren(intro, el('p', { class: 'muted modal-hint', text: t('common.loading') }));
+  const intro = el('p', { class: 'set-intro', text: t('people.page_hint') });
+  pane.replaceChildren(intro, el('p', { class: 'set-intro', role: 'status', text: t('common.loading') }));
   let data;
   let devices = null;
   let oidc = null;
@@ -707,10 +678,8 @@ export async function mountPeopleSettings(pane, deps) {
     oidc = await loadOidc();
   } catch (e) {
     if (mine !== seq) return;
-    const retry = el('button', { type: 'button', class: 'btn-secondary', text: t('common.retry') });
-    retry.addEventListener('click', () => mountPeopleSettings(pane, deps));
-    pane.replaceChildren(intro, el('div', { class: 'dev-row dev-row-action', role: 'alert' }, [
-      hintLine(t('people.load_failed', { error: errText(e) })), retry]));
+    pane.replaceChildren(intro, band({ state: 'bad', text: t('people.load_failed', { error: errText(e) }),
+      action: button({ text: t('common.retry'), onClick: () => mountPeopleSettings(pane, deps) }) }));
     return;
   }
   if (mine !== seq) return;
@@ -729,10 +698,8 @@ export async function mountPeopleSettings(pane, deps) {
 
   const listHost = el('div', { class: 'people-list-host' });
   const editorHost = el('div', { class: 'people-editor-host' });
-  const deviceSummary = el('summary', {});
-  const deviceBody = el('div', { class: 'people-device-body' });
-  const deviceHost = el('details', { class: 'settings-sub people-device-host', dataset: { anchor: 'device' } },
-    [deviceSummary, deviceBody]);
+  const deviceHost = more({ kind: 'sub', title: '', hint: t('people.devices_intro'), anchor: 'device' });
+  const deviceSummary = deviceHost.querySelector('summary > span');
   const activityHost = el('div', { class: 'people-activity-host' });
 
   const renderList = () => {
@@ -741,16 +708,13 @@ export async function mountPeopleSettings(pane, deps) {
       g.querySelector('.dev-group-hint').after(el('p', { class: 'dev-group-hint people-disclosure', text: ctx.data.disclosure }));
     }
     listHost.replaceChildren(g);
-    if (isAdminActor(role)) {
-      const add = el('button', { type: 'button', class: 'btn-primary people-add', id: 'people-add', text: t('people.add') });
-      add.addEventListener('click', () => ctx.openEditor(null));
-      g.append(el('div', { class: 'people-add-row' }, [add]));
-    }
+    // The one primary of the list card.
+    if (isAdminActor(role)) g.append(actions(button({ id: 'people-add', kind: 'primary', text: t('people.add'), onClick: () => ctx.openEditor(null) })));
   };
   const renderDevices = () => {
     const count = ((ctx.devices && ctx.devices.devices) || []).length;
-    deviceSummary.replaceChildren(el('span', { text: t('people.devices_sub', { count }) }));
-    deviceBody.replaceChildren(deviceGroup(ctx));
+    deviceSummary.textContent = t('people.devices_sub', { count });
+    deviceHost.body.replaceChildren(deviceGroup(ctx));
   };
   const renderActivity = () => activityHost.replaceChildren(activityGroup(ctx));
 
@@ -807,11 +771,8 @@ export async function mountPeopleSettings(pane, deps) {
   listHost.dataset.anchor = 'people';
   let activityPart = activityHost;
   if (deps.collapseActivity) {
-    activityPart = el('details', { class: 'settings-sub people-activity-sub', dataset: { anchor: 'activity' } }, [
-      el('summary', {}, [el('span', { text: t('people.activity_audit') }),
-        el('span', { class: 'settings-sub-hint', text: t('people.activity_audit_hint') })]),
-      activityHost,
-    ]);
+    activityPart = more({ kind: 'sub', title: t('people.activity_audit'), hint: t('people.activity_audit_hint'), anchor: 'activity' }, activityHost);
+    activityPart.classList.add('people-activity-sub');
   } else {
     activityHost.dataset.anchor = 'activity';
   }

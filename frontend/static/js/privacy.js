@@ -12,6 +12,8 @@
 // forget itself on reload and the device would silently start caching again.
 // It is stored alone, under a key that reveals nothing about the account.
 
+import { row, toggle } from './settings-ui.js?v=1';
+
 const FLAG_KEY = 'dispatch-privacy';
 
 // Databases wiped alongside the keys. localStorage is no longer the only thing
@@ -216,26 +218,23 @@ export function allowsPersistentSession() {
   return !privacyEnabled();
 }
 
+const cap = (s) => String(s).charAt(0).toLocaleUpperCase() + String(s).slice(1);
+
 /** The Settings row. Self-contained so it can be appended by the settings
  *  modal without that modal needing to know how any of this works. */
 export function privacyRow(t) {
-  const label = document.createElement('label');
-  label.className = 'bm-avatar-style';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.id = 'privacy-toggle';
-  box.checked = privacyEnabled();
-  const text = document.createElement('span');
-  const strong = document.createElement('strong');
-  strong.textContent = t ? t('privacy.title') : 'Privacy mode';
-  text.append(strong, document.createTextNode(
-    t ? ` — ${t('privacy.hint')}`
-      : ' — keep nothing on this device: no offline cache, no saved settings,'
-        + ' no staying signed in. Slower to start, and no offline access.'));
+  // A switch row (UI-STANDARD 2): name, what it does, the switch at the end.
+  const box = toggle({ id: 'privacy-toggle', checked: privacyEnabled() });
+  const label = row({
+    label: t ? t('privacy.title') : 'Privacy mode',
+    // The locale hint was written to follow the name: on its own line it starts with a capital.
+    hint: t ? cap(t('privacy.hint')) : 'Keep nothing on this device: no offline cache, no saved settings,'
+      + ' no staying signed in. Slower to start, and no offline access.',
+    control: box,
+  });
   box.addEventListener('change', async () => {
     const needsReload = await setPrivacy(box.checked);
     if (needsReload) location.reload();
   });
-  label.append(box, text);
   return label;
 }

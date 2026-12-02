@@ -117,11 +117,12 @@ test('Send to copies: directions, one resend choice for every chat save, Send no
   const btn = (text) => [...box.querySelectorAll('button')].find((b) => b.textContent === text);
   const block = box.querySelector('.kit-send');
   assert.ok(block, 'the Send to copies block');
-  assert.equal(block.querySelector('h5').textContent, EN.kits.send_title);
+  assert.equal(block.querySelector('h4.set-card-title').textContent, EN.kits.send_title);
+  assert.ok(block.querySelector('label.ui-check > input.ui-checkbox'), 'the choice is the standard box');
   assert.match(block.textContent, /each copy gets only what it has not had, never twice/);
   const cb = block.querySelector('input[type="checkbox"]');
   assert.equal(cb.checked, true, 'send the new version: on by default');
-  assert.equal(block.querySelector(`label[for="${cb.id}"]`).textContent, EN.kits.send_versions);
+  assert.equal(cb.closest('label.ui-check').textContent, EN.kits.send_versions, 'the label wraps the box');
   // the per-form checkbox is gone; the block's choice rides on the save
   cb.checked = false; cb.dispatchEvent(new window.Event('change'));
   btn('Edit').click();

@@ -16,10 +16,11 @@
 // clicks but never moves focus, so a reaction landing mid-sentence doesn't eat
 // your keystrokes. The chat carries on underneath; dismissing takes one click.
 //
-import { api } from './api.js?v=38';
+import { api } from './api.js?v=39';
 import { el, RAIL_ICONS, iconLabel, glyphless, spriteIcon } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
-import { nimEnabled } from './nim.js?v=8';
+import { nimEnabled } from './nim.js?v=9';
+import { card, row, toggle, more, actions } from './settings-ui.js?v=1';
 
 // ===================== State =====================
 
@@ -385,13 +386,13 @@ let mgrBusy = false;
 export async function mountManager(host) {
   mgrEl = host;
   host.innerHTML = '';
-  host.append(el('p', { class: 'muted modal-hint', text: t('common.loading') }));
+  host.append(el('p', { class: 'ui-setting__desc', text: t('common.loading') }));
   await loadReactions(true);
   // Belt-and-braces with the tab's own visibility rule: curation is Admin-only
   // server-side, so any other caller would only ever collect 403s.
   if (!R.canManage) {
     host.innerHTML = '';
-    host.append(el('p', { class: 'muted modal-hint', text: t('reactions.locked') }));
+    host.append(el('p', { class: 'ui-setting__desc', text: t('reactions.locked') }));
     return;
   }
   renderManager();
@@ -431,37 +432,23 @@ export function repaintManager() {
   if (managerOpen()) renderManager();
 }
 
-function fieldRow(label, control, hint) {
-  return el('label', { class: 'rx-field' }, [
-    el('span', { class: 'rx-field-label', text: label }),
-    control,
-    ...(hint ? [el('span', { class: 'rx-field-hint', text: hint })] : []),
-  ]);
-}
-
-// The manager (3.2): Behaviour first (closed), then Add, then the pack as a
-// compact grid of thumbnails — tapping one opens its edit sheet, which saves
-// each field when it changes — then the rotating pool (closed). It used to be
-// forty-odd editable cards, each with its own Save, and the behaviour settings
-// at the bottom of a 5,600px page.
+// The manager (3.2, restyled 2026-12): Behaviour first (closed), then Add, then the pack as a
+// compact grid of thumbnails; tapping one opens its edit sheet, which saves each field when it
+// changes. Each bot's own fresh pictures are set up in that bot's Details (pool-setup.js).
 let editingId = null;          // the reaction whose edit sheet is open
+
+const numIn = (id, value, min, max) => Object.assign(el('input', { class: 'ui-input rx-num', type: 'number', id, min, max, step: '1' }), { value });
 
 function renderManager() {
   if (!mgrEl) return;
   mgrEl.innerHTML = '';
 
-  const content = el('div', { class: 'rx-body' });
-
   // ---- Behaviour (top, closed): applies when a field changes ----
   const s = R.settings;
-  const enabled = el('input', { type: 'checkbox', role: 'switch' });
-  enabled.checked = s.enabled !== false;
-  const dur = el('input', { class: 'rx-input rx-num', type: 'number', min: '1', max: '60', step: '1' });
-  dur.value = Math.round((s.default_duration_ms || 10000) / 1000);
-  const cool = el('input', { class: 'rx-input rx-num', type: 'number', min: '0', max: '60', step: '1' });
-  cool.value = Math.round((s.cooldown_ms || 0) / 1000);
-  const queue = el('input', { class: 'rx-input rx-num', type: 'number', min: '1', max: '10', step: '1' });
-  queue.value = s.queue_max || 3;
+  const enabled = toggle({ id: 'rx-enabled', checked: s.enabled !== false });
+  const dur = numIn('rx-dur', Math.round((s.default_duration_ms || 10000) / 1000), '1', '60');
+  const cool = numIn('rx-cool', Math.round((s.cooldown_ms || 0) / 1000), '0', '60');
+  const queue = numIn('rx-queue', s.queue_max || 3, '1', '10');
   const saveBehaviour = () => withBusy(async () => {
     const r = await api.reactionSettings({
       enabled: enabled.checked,
@@ -473,31 +460,23 @@ function renderManager() {
     ctx.toast(t('reactions.saved'));
   });
   for (const c of [enabled, dur, cool, queue]) c.addEventListener('change', saveBehaviour);
-  const reseedBtn = el('button', { class: 'btn-secondary' }, [spriteIcon('refresh-cw', 14), ` ${t('reactions.reseed')}`]);
-  reseedBtn.title = t('reactions.reseed_title');
-  reseedBtn.addEventListener('click', async () => {
-    await withBusy(async () => {
-      await api.reseedReactions();
-      await loadReactions(true);
-      renderManager();
-      ctx.toast(t('reactions.reseeded'));
-      ctx.onChanged();
-    });
-  });
-  content.append(el('details', { class: 'rx-section rx-fold', dataset: { anchor: 'reactions-behaviour' } }, [
-    el('summary', { class: 'rx-h3', text: t('reactions.behaviour_heading') }),
-    fieldRow(t('reactions.enabled'), enabled, t('reactions.enabled_hint')),
-    fieldRow(t('reactions.duration'), dur, t('reactions.duration_hint')),
-    fieldRow(t('reactions.cooldown'), cool, t('reactions.cooldown_hint')),
-    fieldRow(t('reactions.queue'), queue, t('reactions.queue_hint')),
-    el('div', { class: 'rx-actions' }, [reseedBtn]),
-  ]));
+  const reseedBtn = el('button', { type: 'button', class: 'btn-secondary', title: t('reactions.reseed_title') }, [spriteIcon('refresh-cw', 14), ` ${t('reactions.reseed')}`]);
+  reseedBtn.addEventListener('click', () => withBusy(async () => {
+    await api.reseedReactions();
+    await loadReactions(true);
+    renderManager();
+    ctx.toast(t('reactions.reseeded'));
+    ctx.onChanged();
+  }));
+  const behaviour = more({ kind: 'more', title: t('reactions.behaviour_heading'), anchor: 'reactions-behaviour' }, card(
+    row({ label: t('reactions.enabled'), hint: t('reactions.enabled_hint'), control: enabled }),
+    row({ label: t('reactions.duration'), hint: t('reactions.duration_hint'), control: dur }),
+    row({ label: t('reactions.cooldown'), hint: t('reactions.cooldown_hint'), control: cool }),
+    row({ label: t('reactions.queue'), hint: t('reactions.queue_hint'), control: queue })), actions(reseedBtn));
 
   // ---- Add: upload + generate ----
-  const add = el('section', { class: 'rx-section' });
-  add.append(el('h3', { class: 'rx-h3', text: t('reactions.add_heading') }));
   const fileInput = el('input', { type: 'file', accept: 'image/*', hidden: true });
-  const uploadBtn = el('button', { class: 'btn-secondary' }, [spriteIcon('upload', 14), ` ${t('reactions.upload')}`]);
+  const uploadBtn = el('button', { type: 'button', class: 'btn-secondary' }, [spriteIcon('upload', 14), ` ${t('reactions.upload')}`]);
   uploadBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
     const f = fileInput.files && fileInput.files[0];
@@ -512,12 +491,8 @@ function renderManager() {
       ctx.onChanged();
     });
   });
-  const genRow = el('div', { class: 'rx-gen-row' });
-  const genPrompt = el('input', {
-    class: 'rx-input', type: 'text', placeholder: t('reactions.generate_placeholder'),
-    autocomplete: 'off', 'aria-label': t('reactions.generate_placeholder'),
-  });
-  const genBtn = el('button', { class: 'btn-primary' }, iconLabel(RAIL_ICONS.sparkle, t('reactions.generate')));
+  const genPrompt = el('input', { class: 'ui-input', type: 'text', id: 'rx-gen', autocomplete: 'off', placeholder: t('reactions.generate_placeholder') });
+  const genBtn = el('button', { type: 'button', class: 'btn-primary' }, iconLabel(RAIL_ICONS.sparkle, t('reactions.generate')));
   genBtn.disabled = !R.canGenerate;
   if (!R.canGenerate) genBtn.title = t('reactions.generate_unavailable');
   const runGen = async () => {
@@ -535,28 +510,20 @@ function renderManager() {
   };
   genBtn.addEventListener('click', runGen);
   genPrompt.addEventListener('keydown', (e) => { if (e.key === 'Enter') runGen(); });
-  genRow.append(genPrompt, genBtn);
-  add.append(el('div', { class: 'rx-add-row' }, [uploadBtn, fileInput]), genRow);
-  if (!R.canGenerate) add.append(el('p', { class: 'muted rx-note', text: t('reactions.generate_note') }));
-  content.append(add);
 
   // ---- The pack: a grid; the open tile's edit sheet sits under the grid ----
-  const listSec = el('section', { class: 'rx-section' });
-  listSec.append(el('h3', { class: 'rx-h3', text: t('reactions.pack_heading', { count: R.items.length }) }));
-  if (!R.items.length) listSec.append(el('div', { class: 'reaction-empty', text: t('reactions.pack_empty') }));
   if (editingId && !R.items.some((r) => r.id === editingId)) editingId = null;
-  const grid = el('div', { class: 'rx-grid', role: 'list' });
-  for (const r of R.items) grid.append(managerTile(r));
-  listSec.append(grid);
+  const grid = el('div', { class: 'rx-grid', role: 'list' }, R.items.map(managerTile));
   const open = R.items.find((r) => r.id === editingId);
-  if (open) listSec.append(editSheet(open));
-  content.append(listSec);
-
-  // ---- The rotating pool (closed) ----
-  content.append(poolSection());
 
   // No footer: everything here applies on change or has a button of its own.
-  mgrEl.append(content);
+  mgrEl.append(el('div', { class: 'rx-body' }, [behaviour,
+    el('h4', { class: 'set-card-title', text: t('reactions.add_heading') }),
+    card(row({ label: t('reactions.generate_label'), hint: R.canGenerate ? null : t('reactions.generate_note'), control: [genPrompt, genBtn] })),
+    actions(uploadBtn, fileInput),
+    el('h4', { class: 'set-card-title', text: t('reactions.pack_heading', { count: R.items.length }) }),
+    R.items.length ? grid : el('p', { class: 'ui-setting__desc', text: t('reactions.pack_empty') }),
+    open ? editSheet(open) : null]));
 }
 
 /** One tile: the picture (a letter block under No-Image Mode) and the name. */
@@ -583,11 +550,8 @@ function managerTile(r) {
 
 /** The edit sheet for one reaction: each field saves when it changes. */
 function editSheet(r) {
-  const name = el('input', { class: 'rx-input', type: 'text', value: r.name, maxlength: '60', id: 'rx-sheet-name' });
-  const aliases = el('input', {
-    class: 'rx-input', type: 'text', id: 'rx-sheet-aliases',
-    value: (r.aliases || []).join(' '), placeholder: t('reactions.aliases_placeholder'),
-  });
+  const name = el('input', { class: 'ui-input', type: 'text', value: r.name, maxlength: '60', id: 'rx-sheet-name' });
+  const aliases = el('input', { class: 'ui-input', type: 'text', id: 'rx-sheet-aliases', value: (r.aliases || []).join(' '), placeholder: t('reactions.aliases_placeholder') });
   const patch = () => withBusy(async () => {
     await api.patchReaction(r.id, {
       name: name.value.trim() || r.name,
@@ -600,11 +564,10 @@ function editSheet(r) {
   });
   name.addEventListener('change', patch);
   aliases.addEventListener('change', patch);
-  const test = el('button', { class: 'btn-secondary rx-row-test', title: t('reactions.test') }, [spriteIcon('play', 14), ` ${t('reactions.test_button')}`]);
+  const test = el('button', { type: 'button', class: 'btn-secondary rx-row-test', title: t('reactions.test') }, [spriteIcon('play', 14), ` ${t('reactions.test_button')}`]);
   // App-wide test pop, fired as the enabled reaction bot (agents-only API).
   test.addEventListener('click', () => fireReaction(r.id, { thread_id: null, trace: false }));
-  const del = el('button', { class: 'btn-secondary danger-text rx-row-del' }, iconLabel(RAIL_ICONS.trash, t('common.delete')));
-  del.setAttribute('aria-label', t('reactions.delete_aria', { name: r.name }));
+  const del = el('button', { type: 'button', class: 'btn-secondary danger rx-row-del', 'aria-label': t('reactions.delete_aria', { name: r.name }) }, iconLabel(RAIL_ICONS.trash, t('common.delete')));
   del.addEventListener('click', async () => {
     if (!await ctx.confirm(t('reactions.delete_confirm', { name: r.name }))) return;
     await withBusy(async () => {
@@ -616,111 +579,18 @@ function editSheet(r) {
       ctx.onChanged();
     });
   });
-  const close = el('button', { class: 'btn-secondary', text: t('common.close') });
+  const close = el('button', { type: 'button', class: 'btn-secondary', text: t('common.close') });
   close.addEventListener('click', () => { editingId = null; renderManager(); });
   const sheet = el('div', { class: 'rx-sheet', role: 'group', 'aria-label': t('reactions.edit_aria', { name: r.name }) }, [
     nimEnabled() ? null : el('img', { class: 'rx-sheet-img', src: r.image_url, alt: '' }),
     el('div', { class: 'rx-sheet-fields' }, [
-      el('label', { class: 'rx-field', for: 'rx-sheet-name' }, [el('span', { class: 'rx-field-label', text: t('reactions.name_label') }), name]),
-      el('label', { class: 'rx-field', for: 'rx-sheet-aliases' }, [el('span', { class: 'rx-field-label', text: t('reactions.aliases_label') }), aliases]),
-      el('div', { class: 'rx-row-meta' }, [
-        el('code', { class: 'rx-row-id', text: `:react:${r.id}:` }),
-        el('span', { class: 'rx-row-src muted', text: r.source }),
-      ]),
-      el('div', { class: 'rx-actions' }, [test, del, close]),
+      card(row({ label: t('reactions.name_label'), control: name }), row({ label: t('reactions.aliases_label'), control: aliases }),
+        row({ label: t('reactions.code_label'), control: el('code', { class: 'rx-row-id', text: `:react:${r.id}:` }) })),
+      actions(test, close, del),
     ]),
   ]);
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); editingId = null; renderManager(); } });
   return sheet;
-}
-
-/** The rotating pool: status, then its settings (applied on change) and the refills. */
-function poolSection() {
-  const pool = R.pool || {};
-  const poolSec = el('details', { class: 'rx-section rx-fold' });
-  poolSec.append(el('summary', { class: 'rx-h3', text: t('reactions.pool_heading') }));
-  poolSec.append(el('p', { class: 'muted rx-note', text: t('reactions.pool_note') }));
-  if (pool.dir) {
-    // A real filesystem path: an LTR artefact in its own <code>.
-    poolSec.append(el('p', { class: 'muted rx-note' }, [t('reactions.pool_dir'), el('code', { text: pool.dir })]));
-  }
-  const lowMoods = pool.low_moods || [];
-  const stat = el('div', { class: 'rx-pool-stat' }, [
-    el('span', {}, [el('b', { text: String(pool.remaining ?? 0) }), t('reactions.pool_on_hand')]),
-    el('span', {}, [el('b', { text: String(pool.per_mood ?? 0) }), t('reactions.pool_target')]),
-    el('span', {}, [t('reactions.pool_refilled'), el('b', { text: pool.batch_date || '—' })]),
-    // "unset" is not an outage (nothing was ever configured): a how-to, not a warning.
-    pool.image_cli === 'unset'
-      ? el('span', { class: 'muted', text: t('reactions.pool_needs_cli') })
-      : el('span', { class: pool.available ? '' : 'rx-pool-warn',
-                     text: t(pool.available ? 'reactions.pool_reachable' : 'reactions.pool_unreachable') }),
-  ]);
-  if (lowMoods.length) {
-    stat.append(el('span', { class: 'rx-pool-warn' }, iconLabel(RAIL_ICONS.alert, t('reactions.pool_low', { moods: lowMoods.join(', ') }))));
-  }
-  if (pool.last_error) stat.append(el('span', { class: 'rx-pool-warn', text: pool.last_error }));
-  poolSec.append(stat);
-  const moods = pool.moods || {};
-  const moodNames = Object.keys(moods);
-  if (moodNames.length) {
-    poolSec.append(el('div', { class: 'muted rx-note rx-moods', text: moodNames.map((m) => `${m} ${moods[m]}`).join(' · ') }));
-  }
-  const poolOn = el('input', { type: 'checkbox', role: 'switch' });
-  poolOn.checked = pool.enabled !== false;
-  const perMood = el('input', { class: 'rx-input rx-num', type: 'number', min: '0', max: '100', step: '1' });
-  perMood.value = pool.per_mood ?? 20;
-  const minMood = el('input', { class: 'rx-input rx-num', type: 'number', min: '0', max: '100', step: '1' });
-  minMood.value = pool.min_per_mood ?? 5;
-  const hour = el('input', { class: 'rx-input rx-num', type: 'number', min: '0', max: '23', step: '1' });
-  hour.value = pool.refresh_hour ?? 4;
-  // Daily freshness: new images per mood each day, plus (optionally) one for every
-  // image fired since the last daily run. per_mood above is the ceiling.
-  const dailyAdd = el('input', { class: 'rx-input rx-num', type: 'number', min: '0', max: '100', step: '1' });
-  dailyAdd.value = pool.daily_add_per_mood ?? 2;
-  const refillSpent = el('input', { type: 'checkbox', role: 'switch' });
-  refillSpent.checked = pool.refill_spent_today !== false;
-  const savePool = () => withBusy(async () => {
-    const r = await api.reactionPool({
-      enabled: poolOn.checked,
-      per_mood: Number(perMood.value || 0),
-      min_per_mood: Number(minMood.value || 0),
-      refresh_hour: Number(hour.value || 4),
-      daily_add_per_mood: Number(dailyAdd.value || 0),
-      refill_spent_today: refillSpent.checked,
-    });
-    R.pool = r.pool;
-    ctx.toast(t('reactions.saved'));
-  });
-  for (const c of [poolOn, perMood, minMood, hour, dailyAdd, refillSpent]) c.addEventListener('change', savePool);
-  poolSec.append(
-    fieldRow(t('reactions.pool_enabled'), poolOn, t('reactions.pool_enabled_hint')),
-    fieldRow(t('reactions.pool_per_mood'), perMood, t('reactions.pool_per_mood_hint')),
-    fieldRow(t('reactions.pool_min'), minMood, t('reactions.pool_min_hint')),
-    fieldRow(t('reactions.pool_hour'), hour, t('reactions.pool_hour_hint')),
-    fieldRow(t('reactions.pool_daily_add'), dailyAdd, t('reactions.pool_daily_add_hint')),
-    fieldRow(t('reactions.pool_refill_spent'), refillSpent, t('reactions.pool_refill_spent_hint')),
-  );
-  const topUp = el('button', { class: 'btn-secondary' }, [spriteIcon('arrow-up', 14), ` ${t('reactions.pool_topup')}`]);
-  topUp.disabled = !pool.available;
-  topUp.title = t(pool.available ? 'reactions.pool_topup_title' : 'reactions.pool_topup_disabled');
-  topUp.addEventListener('click', () => runRefill(false));
-  const replaceNow = el('button', { class: 'btn-secondary' }, [spriteIcon('refresh-cw', 14), ` ${t('reactions.pool_replace')}`]);
-  replaceNow.disabled = !pool.available;
-  replaceNow.title = t('reactions.pool_replace_title');
-  replaceNow.addEventListener('click', () => runRefill(true));
-  async function runRefill(replace) {
-    if (replace && !await ctx.confirm(t('reactions.pool_replace_confirm'))) return;
-    await withBusy(async () => {
-      const r = await api.refillReactionPool(replace);
-      R.pool = r.pool || R.pool;
-      // Generation runs server-side in the background; reaction_pool frames
-      // update the counts here as images land.
-      ctx.toast(t('reactions.pool_refilling'));
-      renderManager();
-    }, t('reactions.pool_refill_failed'));
-  }
-  poolSec.append(el('div', { class: 'rx-actions' }, [topUp, replaceNow]));
-  return poolSec;
 }
 
 async function withBusy(fn, errPrefix) {

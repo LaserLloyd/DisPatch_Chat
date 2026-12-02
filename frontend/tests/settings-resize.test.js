@@ -89,7 +89,10 @@ test('wiring: handle, maximize button, locales, container queries, privacy key',
   const css = read('app.css');
   assert.match(css, /container:\s*smodal \/ inline-size/);
   assert.match(css, /@container smodal \(max-width:/);
-  assert.match(css, /@container smodal \(min-width:/);
+  // Panes are one column at every width (UI-STANDARD.md): no wide two-column query any more;
+  // the narrow card and stacking rules of settings.css follow the same container.
+  assert.doesNotMatch(css, /@container smodal \(min-width:/);
+  assert.match(read('settings.css'), /@container smodal \(max-width:/);
   assert.match(read('js/privacy.js'), new RegExp(`'${SIZE_KEY}'`));
   assert.match(read('js/main.js'), /from '\.\/settings-resize\.js\?v=\d+'/);
   assert.ok(read('sw.js').includes("'/static/js/settings-resize.js'"));

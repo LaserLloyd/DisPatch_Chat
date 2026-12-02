@@ -355,9 +355,13 @@ test('Who can use it: a chip tap previews, the dialog lists who gets / keeps / l
   assert.deepEqual(asks[0].tally.map((x) => x.n), [1, 0, 0]);
   assert.match(asks[0].notes[0], /Gets a copy: Sam/);
   assert.deepEqual(call('PUT /api/characters/atlas/give-to').body, { give_to: ['p1', 'p2'], token: 'T9' });
-  // groups: Identity / Brain / Abilities / Who can use it
-  const groups = [...rowEl(host, 'atlas').querySelectorAll('.cp-legend')].map((l) => l.textContent);
-  assert.deepEqual(groups, ['Identity', 'How it answers', 'Abilities', 'Who can use it']);
+  // groups: Identity / Brain / Abilities / Who can use it, each a card title over a card of rows
+  const form = rowEl(host, 'atlas').querySelector('form.cp-detail-body');
+  assert.ok(form, 'Details is one form card');
+  const groups = [...form.querySelectorAll(':scope > h4.set-card-title')].map((l) => l.textContent);
+  assert.deepEqual(groups.slice(0, 4), ['Identity', 'How it answers', 'Abilities', 'Who can use it']);
+  assert.deepEqual([...form.querySelectorAll(':scope > .ui-settings[data-group]')].map((c) => c.dataset.group).slice(0, 4), ['identity', 'brain', 'abilities', 'who']);
+  assert.equal(form.querySelectorAll(':scope > .set-actions > .btn-primary').length, 1, 'one Save details');
 });
 
 test('give_to_stale: the page previews again and asks again before the second PUT', { skip: dom.skip }, async () => {
@@ -653,7 +657,7 @@ test('L15: a User\'s own bot explains Hide in its own words, not the household\'
     'GET /api/me/backends': () => [200, { connections: [] }], 'GET /api/connections': () => [200, { connections: [] }],
   });
   rowEl(host, 'poet').querySelector('.cp-details-btn').click(); await settle();
-  const hint = rowEl(host, 'poet').querySelector('[data-feature="hidden"] .dev-row-hint').textContent;
+  const hint = rowEl(host, 'poet').querySelector('[data-feature="hidden"] .ui-setting__desc').textContent;
   assert.match(hint, /out of your bot lists/);
   assert.doesNotMatch(hint, /ticked in People/);
 });
@@ -727,7 +731,9 @@ test('M5: People create: templates given to everyone are ticked, fixed, labelled
 test('H2 / M7 / L13: Settings CSS: no CSS columns on the pane, the search survives the icon-only nav, "on" quick buttons are filled', () => {
   const css = read('app.css');
   assert.doesNotMatch(css, /column-count/);
-  assert.match(css, /#spane-appearance:not\(\.hidden\)[^}]*display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+  // Settings standard: every pane is one column (the theme grid is the only two-up area).
+  assert.doesNotMatch(css + read('settings.css'), /#spane-(appearance|account|voice)[^{]*\{[^}]*grid-template-columns/);
+  assert.match(read('settings.css'), /> \* \{ max-width: 56rem;/);
   const collapsed = css.slice(css.indexOf('@container smodal (max-width: 759px)'), css.indexOf('@container smodal (max-width: 759px)') + 1800);
   assert.doesNotMatch(collapsed, /\.settings-search \{ display: none/);
   assert.match(collapsed, /\.settings-search-input:focus/);
@@ -911,45 +917,136 @@ const rxRoutes = {
   'GET /api/connections': () => [200, { connections: [{ id: 'c1', name: 'Rig' }] }],
 };
 
-test('Reaction pictures: a drawer in Details mounts the shared manager; only one is open at a time', { skip: dom.skip }, async () => {
-  const log = [];
-  const deps = { canManageReactions: () => true,
-    mountReactions: (h) => { log.push(['mount', h.closest('.cp-row').dataset.bot]); h.replaceChildren(document.createTextNode('MANAGER')); },
-    unmountReactions: () => log.push(['unmount']) };
-  const { win, host, mod } = await mount(rxData(), rxRoutes, deps);
-  const openRow = async (id) => { rowEl(host, id).querySelector('.cp-details-btn').click(); await settle(); };
-  await openRow('poet'); await openRow('sage');
-  const drawer = (id) => rowEl(host, id).querySelector('details.cp-reactions');
-  assert.ok(drawer('poet') && drawer('sage'));
-  assert.equal(drawer('poet').querySelector('summary').textContent, 'Reaction pictures');
-  assert.match(drawer('poet').textContent, /Every bot with reactions on shares this set\./);
-  assert.deepEqual(log, [], 'nothing mounts until the drawer opens');
-  const flip = (det, on) => { det.open = on; det.dispatchEvent(new win.Event('toggle')); };
-  flip(drawer('poet'), true);
-  assert.deepEqual(log, [['mount', 'poet']]);
-  assert.match(drawer('poet').textContent, /MANAGER/);
-  flip(drawer('sage'), true);                          // opening another closes the first
-  assert.deepEqual(log, [['mount', 'poet'], ['mount', 'sage']]);
-  assert.equal(drawer('poet').open, false);
-  assert.doesNotMatch(drawer('poet').textContent, /MANAGER/);
-  flip(drawer('poet'), false);                         // the late toggle of the closed one is ignored
-  assert.equal(log.length, 2);
-  rowEl(host, 'sage').querySelector('.cp-details-btn').click();   // closing the bot drawer lets go
-  await settle();
-  assert.deepEqual(log.at(-1), ['unmount']);
-  flip(drawer('poet'), true);
-  mod.unmountCharactersPage();                         // leaving the page lets go too
-  assert.deepEqual(log.slice(-2), [['mount', 'poet'], ['unmount']]);
+test('Details: every switch is a toggle() at the END of its row, with a real label', { skip: dom.skip }, async () => {
+  const { host } = await mount(rxData(), rxRoutes);
+  rowEl(host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  const card = rowEl(host, 'poet').querySelector('.ui-settings[data-group="abilities"]');
+  const sws = [...card.querySelectorAll('input[role="switch"]')];
+  assert.ok(sws.length >= 5, `switches: ${sws.length}`);
+  for (const sw of sws) {
+    const r = sw.closest('.ui-setting');
+    assert.equal(r.dataset.kind, 'toggle');
+    assert.equal(sw.parentElement, r.querySelector('.ui-setting__control'), 'in the control column');
+    assert.equal(r.lastElementChild, sw.parentElement, 'the control column is the row end');
+    assert.ok(r.querySelector(`label[for="${sw.id}"]`).textContent.trim(), 'a real label');
+    assert.equal(sw.classList.contains('ui-checkbox'), false, 'a switch is not a box');
+  }
 });
 
-test('Reaction pictures: no drawer without the deps or without the permission, and no crash', { skip: dom.skip }, async () => {
-  for (const deps of [{}, { mountReactions() {}, unmountReactions() {}, canManageReactions: false }, { canManageReactions: true }]) {
-    const { host } = await mount(rxData(), rxRoutes, deps);
+test('React by itself: a switch under Reactions, sent with Save details as reaction_autopilot', { skip: dom.skip }, async () => {
+  const { host } = await mount(rxData(), { ...rxRoutes,
+    'GET /api/me/characters/poet': () => [200, { name: 'Poet', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' }, flags: { reaction_autopilot: false } }],
+    'PATCH /api/characters/poet': () => [200, { id: 'poet' }] });
+  rowEl(host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  const feats = [...rowEl(host, 'poet').querySelectorAll('[data-group="abilities"] > [data-feature]')].map((r) => r.dataset.feature);
+  assert.equal(feats[feats.indexOf('reactions') + 1], 'reaction_autopilot', 'right under the Reactions switch');
+  const auto = rowEl(host, 'poet').querySelector('[data-feature="reaction_autopilot"]');
+  assert.match(auto.textContent, /React by itself/);
+  assert.match(auto.querySelector('.ui-setting__desc').textContent, /no reaction of its own/);
+  auto.querySelector('input').click();
+  [...rowEl(host, 'poet').querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
+  await settle();
+  assert.equal(call('PATCH /api/characters/poet').body.reaction_autopilot, true);
+  assert.ok(!('reactions' in call('PATCH /api/characters/poet').body), 'only what changed among the switches');
+  assert.deepEqual(K.detailPatch(row(), { flags: { reaction_autopilot: true } }, { reaction_autopilot: true }), {});
+});
+
+test('Reaction pictures: for a bot with reactions on, a More drop-down loads that bot\'s own set (bot_id) only when opened', { skip: dom.skip }, async () => {
+  const data = rxData();
+  data.mine[1].badges = { ...data.mine[1].badges, reactions: true };
+  data.mine[2].badges = { ...data.mine[2].badges, reactions: true };
+  const bank = { base: '', suffix: '', categories: {} };
+  const routes = { ...rxRoutes,
+    'GET /api/reactions/prompts?bot_id=poet': () => [200, { prompts: bank, bot_id: 'poet', defaults: { suffix: 'x', categories: { nice: { label: 'Nice', prompts: ['a thumbs up'], expressions: [] } } } }],
+    'GET /api/reactions/pool?bot_id=poet': () => [200, { pool: { bot_id: 'poet', remaining: 0, per_mood: 20 } }],
+    'GET /api/pool-pictures/sources?bot_id=poet': () => [501, { detail: 'Not implemented' }],
+    'POST /api/pool-pictures/preview': () => [501, { detail: 'Not implemented' }] };
+  const { win, host } = await mount(data, routes, { role: 'admin' });
+  for (const id of ['poet', 'sage']) { rowEl(host, id).querySelector('.cp-details-btn').click(); await settle(); }
+  const drop = (id) => rowEl(host, id).querySelector('details.set-more.cp-reactions');
+  assert.ok(drop('poet') && drop('sage'));
+  assert.equal(drop('poet').querySelector('summary > span').textContent, 'Reaction pictures');
+  assert.doesNotMatch(drop('poet').textContent, /shares this set/, 'no "every bot shares" claim');
+  assert.equal(calls.filter((c) => c.key.includes('/api/reactions/')).length, 0, 'nothing loads until it opens');
+  drop('poet').open = true; drop('poet').dispatchEvent(new win.Event('toggle'));
+  await settle(20);
+  assert.ok(call('GET /api/reactions/prompts?bot_id=poet'), 'this bot\'s bank');
+  assert.ok(call('GET /api/reactions/pool?bot_id=poet'));
+  assert.equal(calls.filter((c) => c.key.includes('bot_id=sage')).length, 0, 'the other bot is untouched');
+  assert.match(drop('poet').textContent, /Start with the standard moods/);
+  assert.equal(drop('poet').querySelectorAll('.btn-primary').length, 1, 'its own Save');
+  assert.equal(drop('poet').querySelector('input[role="switch"]'), null, 'a form: no switch inside');
+});
+
+test('Reaction pictures: no drop-down without the permission, or while reactions are not saved on, and no crash', { skip: dom.skip }, async () => {
+  const on = rxData();
+  on.mine[1].badges = { ...on.mine[1].badges, reactions: true };
+  for (const [data, deps] of [[on, {}], [on, { canManageReactions: false }], [rxData(), { canManageReactions: true }]]) {
+    const { host } = await mount(data, rxRoutes, deps);
     rowEl(host, 'poet').querySelector('.cp-details-btn').click();
     await settle();
     assert.ok(rowEl(host, 'poet').querySelector('[data-feature="reactions"]'), 'the switch is still there');
     assert.equal(host.querySelectorAll('details.cp-reactions').length, 0, JSON.stringify(Object.keys(deps)));
   }
+});
+
+test('New picture each chat: with the set saved on, its own drop-down (avatar set) in Abilities', { skip: dom.skip }, async () => {
+  const data = rxData();
+  data.mine[1].actions.avatar_pool = true;
+  data.mine[1].badges = { ...data.mine[1].badges, avatar_pool: true };
+  const { host } = await mount(data, rxRoutes, { canManageReactions: true });
+  rowEl(host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  const feats = [...rowEl(host, 'poet').querySelectorAll('[data-group="abilities"] > *')];
+  const i = feats.findIndex((r) => r.dataset.feature === 'avatar_pool');
+  assert.ok(feats[i + 1].querySelector('details.set-more.cp-avatar-set'), 'right under its switch');
+});
+
+test('Voice row from an add-on: a .ui-setting row sits in Abilities as is, and the core Voice button goes', { skip: dom.skip }, async () => {
+  const data = rxData();
+  data.mine[1].actions.voice_extras = true;
+  let seen = null;
+  const mk = (cls) => (bot, onChange, ctx) => { seen = ctx; const n = document.createElement('div'); n.className = cls; n.textContent = 'Voice for ' + bot.name; return [n]; };
+  const a = await mount(data, rxRoutes, { botRowExtrasFor: mk('ui-setting voice-row') });
+  rowEl(a.host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  const card = rowEl(a.host, 'poet').querySelector('[data-group="abilities"]');
+  assert.ok(card.querySelector(':scope > .ui-setting.voice-row'), 'placed as a row of the card');
+  assert.equal(rowEl(a.host, 'poet').querySelector('.chr-voice'), null, 'no core Voice button');
+  assert.deepEqual(seen, { surface: 'character-details' });
+  const b = await mount(data, rxRoutes, { botRowExtrasFor: mk('old-picker') });
+  rowEl(b.host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  assert.ok(rowEl(b.host, 'poet').querySelector('[data-feature="extras"] .old-picker'), 'an older add-on keeps its slot');
+  assert.ok(rowEl(b.host, 'poet').querySelector('.chr-voice'), 'and the core Voice button stays');
+});
+
+test('Voice row through main.js\'s own deps shape: the add-on\'s .ui-setting row, no wrapper, no "Voice extras" title', { skip: dom.skip }, async () => {
+  // Copied from main.js: botRowExtrasFor(bot, onChange) calls every add-on fn with ROW_EXTRA_CTX and keeps Nodes.
+  const ROW_EXTRA_CTX = Object.freeze({ surface: 'character-details' });
+  const addon = (bot, onChange, ctx) => {
+    if (ctx && ctx.surface === 'character-details') {
+      const r = document.createElement('div'); r.className = 'ui-setting drive-detail-row';
+      r.innerHTML = '<div class="ui-setting__text"><div class="ui-setting__label"><label for="v">Voice</label></div></div><div class="ui-setting__control"><select id="v"></select></div>';
+      return r;
+    }
+    const s = document.createElement('span'); s.className = 'bm-voice-host'; return s;
+  };
+  const botRowExtras = [{ fn: addon }];
+  function botRowExtrasFor(bot, onChange) {
+    if (!bot) return [];
+    const out = [];
+    for (const { fn } of botRowExtras) { const node = fn({ ...bot }, onChange, ROW_EXTRA_CTX); if (node instanceof Node) out.push(node); }
+    return out;
+  }
+  const data = rxData();
+  data.mine[1].actions.voice_extras = true;
+  const { host } = await mount(data, rxRoutes, { botRowExtrasFor });
+  rowEl(host, 'poet').querySelector('.cp-details-btn').click(); await settle();
+  const card = rowEl(host, 'poet').querySelector('[data-group="abilities"]');
+  const r = card.querySelector('.drive-detail-row');
+  assert.equal(r.parentElement, card, 'a row of the Abilities card, not wrapped');
+  assert.equal(card.querySelector('[data-feature="extras"]'), null);
+  assert.doesNotMatch(card.textContent, /Voice extras/);
+  assert.equal(card.querySelector('.dev-row'), null, 'no legacy dev-row');
+  assert.equal(rowEl(host, 'poet').querySelector('.chr-voice'), null, 'the core Voice row is not shown');
 });
 
 test('Household: Bots | Who gets which; a tick runs the give-to preview and confirm, then reloads', { skip: dom.skip }, async () => {
@@ -969,6 +1066,8 @@ test('Household: Bots | Who gets which; a tick runs the give-to preview and conf
   const table = host.querySelector('.cp-grid-wrap table.cp-grid');
   assert.ok(table && !host.querySelector('.cp-grid-wrap').hidden && host.querySelector('.cp-list').hidden);
   assert.ok(host.querySelector('.cp-grid-wrap').querySelector('.cp-grid-scroll'), 'scrolls sideways on a phone');
+  assert.ok(host.querySelector('.cp-grid-wrap > div.ui-table-wrap > table.ui-table.ui-table--compact'), 'the standard table wrap');
+  assert.ok([...table.querySelectorAll('tbody input')].every((i) => i.classList.contains('ui-checkbox') && i.parentElement.matches('label.ui-check')), 'standard boxes');
   assert.match(host.querySelector('.cp-grid-hint').textContent, /You see who is affected before anything changes\./);
   assert.deepEqual([...table.querySelectorAll('thead th')].map((th) => th.lastElementChild ? th.lastElementChild.textContent : th.textContent), ['Bot', 'Everyone', 'Max', 'Sam']);
   assert.match(table.querySelector('thead th:nth-child(2)').title, /includes profiles made later/);

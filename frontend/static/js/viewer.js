@@ -27,7 +27,7 @@ import { t, fileSize } from './i18n.js?v=5';
 // markdown.js is versioned in lockstep across every importer (assets.test.js
 // enforces it) — this line moves with the rest when the integration pass bumps it.
 import { renderMarkdown, enhanceContent } from './markdown.js?v=38';
-import { nimEnabled } from './nim.js?v=8';
+import { nimEnabled } from './nim.js?v=9';
 
 // ---------------------------------------------------------------------------
 // Pure helpers (no DOM, no network) — the testable core

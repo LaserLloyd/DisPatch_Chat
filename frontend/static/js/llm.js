@@ -15,7 +15,7 @@
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
-import { mountQuickSetup, mountImageSection, mountDeepSeekSection } from './integrations.js?v=13';
+import { mountQuickSetup, mountImageSection, mountDeepSeekSection } from './integrations.js?v=14';
 
 let ctx = {
   toast: () => {},
@@ -47,14 +47,18 @@ export async function activateLlmPanel(next = {}) {
     open: !!ctx.quickOpen,
     onConfigured: async (r) => {
       if (r && r.bot) await ctx.onConnected(r.bot, { keepOpen: true });
-      mountImageSection($('llm-image-host'), { toast: ctx.toast });
+      mountImageSection($('llm-image-host'), { toast: ctx.toast, isProtected: ownerPage() });
     },
   });
   // DeepSeek: one key for chat, web search, or both. A chat change reaches the roster through
   // the server's own `bots` frame.
-  await mountDeepSeekSection($('llm-deepseek-host'), { open: !!ctx.quickOpen });
-  await mountImageSection($('llm-image-host'), { toast: ctx.toast });
+  await mountDeepSeekSection($('llm-deepseek-host'), { open: !!ctx.quickOpen, openTab: ctx.openSettingsTab });
+  await mountImageSection($('llm-image-host'), { toast: ctx.toast, isProtected: ownerPage() });
 }
+
+/** Is this the Owner's page (the only one that may read the image server list)? main.js
+ *  passes the shell's answer in ctx.isProtected; anything else = no (the list is not asked for). */
+const ownerPage = () => ctx.isProtected === true;
 
 export function llmPanelOpen() {
   return !!ctx.settingsTabActive('connections');

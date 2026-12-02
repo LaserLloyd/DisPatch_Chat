@@ -336,6 +336,16 @@ _r("DELETE", "/api/users/{profile_id}", _R(P.MANAGE_USERS, note="same rank rules
 _r("GET", "/api/plugins/manifests", _R(P.MANAGE_PLUGINS))
 _r("GET", "/api/settings/defaults", public("default theme / language / avatar style for a device that has not signed in; no secrets"))
 
+# Settings UI rework (app/setup_overview_api.py, app/search_api.py, app/pool_pictures_api.py).
+# No machine scope on any of them: the gate refuses every API key, so only a signed-in person
+# holding the permission (today: the Admins) reaches the handler.
+_r("GET", "/api/setup/overview", _R(P.MANAGE_CONNECTIONS, note="what is set up, job by job: states and service names only, never a key or a key hint; no machine"))
+_r("GET", "/api/search/providers", _R(P.MANAGE_CONNECTIONS, note="the chosen web search provider and whether each is ready; never a key or a key hint; no machine"))
+_r("POST", "/api/search/test", _R(P.MANAGE_CONNECTIONS, note="one test search with a named provider; the server builds the request (fixed host or the Owner's checked SearXNG address), the raw body is never returned; no machine"))
+_r("GET", "/api/pool-pictures/sources", _R(P.MANAGE_CHARACTERS, note="pool picture sources: ids, labels, ready, counted, a reason, the payer's name; never a key; no machine"))
+_r("POST", "/api/pool-pictures/preview", _R(P.MANAGE_CHARACTERS, note="example requests, fill counts and an estimate; nothing is generated; no machine"))
+_r("POST", "/api/pool-pictures/test", _R(P.MANAGE_CHARACTERS, note="one test picture through the pool's source (access and daily limits of the payer apply), never stored in a pool; no machine"))
+
 # --------------------------------------------------------------------------- #
 # 4.0 chat-first profiles (BUILD-PLAN-v2). One section per package, so wave packages
 # add their routes here with ``_r(...)`` without touching another package's lines.

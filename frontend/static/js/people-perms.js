@@ -19,10 +19,11 @@
 // renderPeoplePerms(pane) after the People pane is built, which adds the lock-target group.
 // Nothing runs at import time.
 
-import { api as realApi } from './api.js?v=38';
-import { w5 as realW5, failure, errorText } from './w5-api.js?v=5';
+import { api as realApi } from './api.js?v=39';
+import { w5 as realW5, failure, errorText } from './w5-api.js?v=6';
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
+import { section, card, row, toggle, checks, choices, pill, button, actions } from './settings-ui.js?v=1';
 import { entitled, toggleProfile, giveToCalls, changeGiveTo } from './give-to.js?v=3';
 
 // ------------------------------------------------------------------ words
@@ -179,33 +180,27 @@ export function countsTally(c, { voices = true } = {}) {
 // ------------------------------------------------------------------ DOM: permissions
 
 const uidn = (() => { let n = 0; return (p) => `${p}-${++n}`; })();
-
-function switchRow({ id, label, hint, checked, disabled, tag, warn, dataPerm }) {
-  const cb = el('input', { type: 'checkbox', role: 'switch', id, class: 'ui-checkbox' });
-  cb.checked = !!checked;
-  cb.disabled = !!disabled;
-  const row = el('div', { class: 'dev-row pe-perm' + (disabled ? ' pe-perm-locked' : ''), dataset: { perm: dataPerm || '' } }, [
-    el('label', { class: 'dev-row-text', for: id }, [
-      el('strong', { text: label }), tag ? el('span', { class: 'ui-badge pe-tag', text: tag }) : null,
-      hint ? el('span', { class: 'dev-row-hint', text: hint }) : null,
-      warn ? el('span', { class: 'dev-row-hint pe-warn', role: 'note', text: warn }) : null,
-    ]),
-    cb,
-  ]);
-  return { row, cb };
-}
+const errBox = () => el('div', { class: 'lock-error people-error', role: 'alert', hidden: '' });
+/** A section of the editor with a legacy class the tests and callers find it by. */
+const part = (cls, title, hint) => Object.assign(section({ title, hint }), { className: `dev-group ${cls}` });
+/** A card holding one tick list (bots, connections). */
+const listCard = (cls, items, empty) => card(el('div', { class: `ui-setting ${cls}` },
+  [items.length ? checks(items) : el('p', { class: 'ui-setting__desc', text: empty })]));
+/** The ticks of a list as check() items. */
+const tick = (id, label, hint, o) => ({ id: uidn(id), label, hint: hint || undefined, ...o });
 
 /**
- * The permission toggles of one profile. Applies each change at once (PATCH grants/denies),
+ * The permission switches of one profile. Applies each change at once (PATCH grants/denies),
  * puts the switch back and shows the server's sentence when it refuses.
  *   ctx: { tables, api, toast, confirm, onChanged(person) }
  */
 export function permissionsPanel(person, ctx) {
   const api = ctx.api || realApi;
-  const box = el('fieldset', { class: 'pe-perms dev-group', 'aria-label': t('perms.title') }, []);
+  const box = part('pe-perms', t('perms.title'));
+  const head = box.firstChild;
   const paint = () => {
     const rows = permissionRows(person, ctx.tables, { lockTarget: !!person.lock_target });
-    box.replaceChildren(el('legend', { class: 'dev-group-title', text: t('perms.title') }));
+    box.replaceChildren(head);
     if (person.role === 'admin') {
       box.append(el('p', { class: 'dev-group-hint', text: t('perms.admin_all') }));
       return;
@@ -214,22 +209,25 @@ export function permissionsPanel(person, ctx) {
     if (rows.some((r) => r.fenced)) {
       box.append(el('p', { class: 'dev-group-hint pe-fence-note', role: 'note', text: t('perms.lock_target_fence', { name: person.name }) }));
     }
-    const body = el('div', { class: 'dev-group-body' });
+    const body = card();
     for (const r of rows) {
-      const id = uidn(`pe-${r.perm}`);
-      const sw = switchRow({
-        id, dataPerm: r.perm, label: t(`perms.${r.perm}`), checked: r.on, disabled: r.fenced,
-        tag: r.fenced ? t('perms.locked') : (r.changed ? t('perms.changed') : ''),
-        warn: r.perm === 'dispatch_agents' && !r.fenced ? t('perms.agents_warning') : '',
+      const sw = toggle({ id: uidn(`pe-${r.perm}`), checked: r.on, disabled: r.fenced });
+      const rw = row({
+        label: t(`perms.${r.perm}`), control: sw,
+        hint: r.perm === 'dispatch_agents' && !r.fenced ? t('perms.agents_warning') : '',
+        badges: r.fenced ? pill('idle', t('perms.locked')) : (r.changed ? pill('info', t('perms.changed')) : null),
       });
-      sw.cb.addEventListener('change', async () => {
-        const want = sw.cb.checked;
+      rw.classList.add('pe-perm');
+      rw.dataset.perm = r.perm;
+      rw.querySelector('.ui-setting__desc')?.classList.add('pe-warn');
+      sw.addEventListener('change', async () => {
+        const want = sw.checked;
         if (want && r.agent && !await ctx.confirm(t('perms.agents_confirm', { name: person.name }),
           { danger: true, okText: t('perms.agents_confirm_ok') })) {
-          sw.cb.checked = false;
+          sw.checked = false;
           return;
         }
-        sw.cb.disabled = true;
+        sw.disabled = true;
         try {
           const next = withToggle(person, r.perm, want, ctx.tables);
           const saved = await api.patchPerson(person.id, next);
@@ -238,18 +236,16 @@ export function permissionsPanel(person, ctx) {
           if (ctx.onChanged) ctx.onChanged(person);
           paint();
         } catch (e) {
-          sw.cb.checked = !want;
-          sw.cb.disabled = false;
+          sw.checked = !want;
+          sw.disabled = false;
           ctx.toast(errorText(e), true);
         }
       });
-      body.append(sw.row);
+      body.append(rw);
     }
     box.append(body);
     if (hasOverrides(person)) {
-      const back = el('button', { type: 'button', class: 'btn-secondary pe-defaults',
-        text: t('perms.reset_defaults', { type: t(`people.type_${person.role}`) }) });
-      back.addEventListener('click', async () => {
+      const back = button({ text: t('perms.reset_defaults', { type: t(`people.type_${person.role}`) }), onClick: async () => {
         back.disabled = true;
         try {
           const saved = await api.patchPerson(person.id, { grants: [], denies: [] });
@@ -258,8 +254,9 @@ export function permissionsPanel(person, ctx) {
           if (ctx.onChanged) ctx.onChanged(person);
           paint();
         } catch (e) { back.disabled = false; ctx.toast(errorText(e), true); }
-      });
-      box.append(el('div', { class: 'pe-actions' }, [back]));
+      } });
+      back.classList.add('pe-defaults');
+      box.append(actions(back));
     }
   };
   paint();
@@ -284,51 +281,29 @@ export function householdPanel(person, ctx) {
   // ticked and fixed, and never sent in the list (naming it would turn "everyone" into a list).
   const everyone = (b) => !!b && b.give_to === 'everyone';
   const picked = new Set(Array.isArray(current) ? current.filter((id) => !everyone(bots.find((b) => b.id === id))) : []);
-  const name = uidn('pe-hh');
-  const box = el('fieldset', { class: 'pe-household dev-group', 'aria-label': t('perms.household_bots') });
-  const list = el('div', { class: 'pe-household-list dev-group-body' });
-  const err = el('div', { class: 'lock-error people-error', role: 'alert', hidden: '' });
-
-  const radio = (value, label) => {
-    const id = uidn('pe-hr');
-    const input = el('input', { type: 'radio', name, id, value, class: 'ui-radio' });
-    input.checked = mode === value;
-    input.addEventListener('change', () => { mode = value; paintList(); });
-    return el('label', { class: 'ui-check pe-radio', for: id }, [input, ' ', label]);
-  };
-  const paintList = () => {
-    list.replaceChildren();
-    list.hidden = mode === 'all';
-    if (mode === 'all') return;
-    if (!bots.length) { list.append(el('p', { class: 'muted', text: t('perms.household_empty') })); return; }
-    for (const b of bots) {
-      const id = uidn('pe-hb');
-      const cb = el('input', { type: 'checkbox', id, class: 'ui-checkbox', value: b.id });
-      cb.checked = everyone(b) || picked.has(b.id);
-      if (everyone(b)) cb.disabled = true;
-      cb.addEventListener('change', () => { if (cb.checked) picked.add(b.id); else picked.delete(b.id); });
-      const tags = [];
-      if (everyone(b)) tags.push(t('perms.give_everyone'));
-      if (b.backend_kind === 'agent' || (b.backend && b.backend.kind === 'agent') || b.agent) tags.push(t('perms.household_agent'));
-      if (b.hidden || (b.flags && b.flags.hidden)) tags.push(t('perms.household_hidden'));
-      list.append(el('label', { class: 'bkp-check pe-hb', for: id }, [
-        cb, ' ', `${b.emoji ? `${b.emoji} ` : ''}${b.name}`,
-        tags.length ? el('span', { class: 'dev-row-hint', text: ` (${tags.join(', ')})` }) : null]));
-    }
-  };
-
-  box.append(el('legend', { class: 'dev-group-title', text: t('perms.household_bots') }),
-    el('p', { class: 'dev-group-hint', text: t(role === 'basic' ? 'perms.household_basic_hint' : 'perms.household_user_hint') }),
-    el('div', { class: 'pe-radios', role: 'radiogroup', 'aria-label': t('perms.household_bots') }, [
-      role === 'user' ? radio('all', t('perms.household_all')) : null,
-      radio('pick', t('perms.household_pick'))]),
-    list, err);
+  const box = part('pe-household', t('perms.household_bots'),
+    t(role === 'basic' ? 'perms.household_basic_hint' : 'perms.household_user_hint'));
+  const list = listCard('pe-household-list', bots.map((b) => {
+    const tags = [];
+    if (everyone(b)) tags.push(t('perms.give_everyone'));
+    if (b.backend_kind === 'agent' || (b.backend && b.backend.kind === 'agent') || b.agent) tags.push(t('perms.household_agent'));
+    if (b.hidden || (b.flags && b.flags.hidden)) tags.push(t('perms.household_hidden'));
+    return tick('pe-hb', `${b.emoji ? `${b.emoji} ` : ''}${b.name}`, tags.join(', '), {
+      value: b.id, checked: everyone(b) || picked.has(b.id), disabled: everyone(b),
+      onChange: (on) => { if (on) picked.add(b.id); else picked.delete(b.id); },
+    });
+  }), t('perms.household_empty'));
+  const err = errBox();
+  const paintList = () => { list.hidden = mode === 'all'; };
+  box.append(choices({ name: uidn('pe-hh'), legend: t('perms.household_bots'), value: mode,
+    onChange: (v) => { mode = v; paintList(); },
+    options: [role === 'user' ? { value: 'all', label: t('perms.household_all') } : null,
+      { value: 'pick', label: t('perms.household_pick') }].filter(Boolean) }), list, err);
   paintList();
 
   box.getValue = () => householdValue(role, mode, picked);
   if (ctx.save) {
-    const save = el('button', { type: 'button', class: 'btn-secondary', text: t('perms.household_save') });
-    save.addEventListener('click', async () => {
+    const save = button({ kind: 'primary', text: t('perms.household_save'), onClick: async () => {
       save.disabled = true;
       err.hidden = true;
       try {
@@ -338,8 +313,8 @@ export function householdPanel(person, ctx) {
         ctx.toast(t('perms.household_saved'));
         if (ctx.onChanged) ctx.onChanged(person);
       } catch (e) { err.textContent = errorText(e); err.hidden = false; } finally { save.disabled = false; }
-    });
-    box.append(el('div', { class: 'pe-actions' }, [save]));
+    } });
+    box.append(actions(save));
   }
   return box;
 }
@@ -355,77 +330,51 @@ export function giveToPanel(person, ctx) {
   const profiles = ctx.profiles || [];
   const calls = giveToCalls(ctx.call || ((method, url, body) => call(method, url, body)));
   const ask = ctx.ask || ((o) => askDialog(o));
-  const box = el('fieldset', { class: 'pe-household pe-giveto dev-group', 'aria-label': t('perms.household_bots') });
-  const err = el('div', { class: 'lock-error people-error', role: 'alert', hidden: '' });
-  const list = el('div', { class: 'pe-household-list dev-group-body' });
-  if (!templates.length) list.append(el('p', { class: 'muted', text: t('perms.household_empty') }));
-  for (const row of templates) {
-    const id = uidn('pe-hb');
-    const cb = el('input', { type: 'checkbox', id, class: 'ui-checkbox', value: row.id });
-    cb.checked = entitled(row, person.id);
-    cb.addEventListener('change', async () => {
-      const want = cb.checked;
-      cb.disabled = true;
-      err.hidden = true;
-      try {
-        const fresh = await changeGiveTo({ row, next: toggleProfile(row, person.id, want, profiles), profiles, calls, ask });
-        if (fresh) {
-          row.give_to = fresh.give_to;
-          ctx.toast(t('perms.give_saved', { name: row.name, profile: person.name }));
-          if (ctx.onChanged) ctx.onChanged(person);
-        } else cb.checked = !want;
-      } catch (e) {
-        cb.checked = !want;
-        err.textContent = e && e.code === 'give_to_stale' ? t('cpage.change_stale') : errorText(e);
-        err.hidden = false;
-      } finally { cb.disabled = false; }
-    });
-    const tag = row.give_to === 'everyone' ? t('perms.give_everyone') : '';
-    list.append(el('label', { class: 'bkp-check pe-hb', for: id }, [
-      cb, ' ', `${row.emoji ? `${row.emoji} ` : ''}${row.name}`,
-      tag ? el('span', { class: 'dev-row-hint', text: ` (${tag})` }) : null]));
-  }
-  box.append(el('legend', { class: 'dev-group-title', text: t('perms.household_bots') }),
-    el('p', { class: 'dev-group-hint', text: t(person.role === 'basic' ? 'perms.give_basic_hint' : 'perms.give_hint') }),
-    list, err);
+  const box = part('pe-household pe-giveto', t('perms.household_bots'),
+    t(person.role === 'basic' ? 'perms.give_basic_hint' : 'perms.give_hint'));
+  const err = errBox();
+  const items = templates.map((row) => tick('pe-hb', `${row.emoji ? `${row.emoji} ` : ''}${row.name}`,
+    row.give_to === 'everyone' ? t('perms.give_everyone') : '', {
+      value: row.id, checked: entitled(row, person.id),
+      // Each tick saves by itself, after the dialog (UI-STANDARD 5c).
+      onChange: async (want, cb) => {
+        cb.disabled = true;
+        err.hidden = true;
+        try {
+          const fresh = await changeGiveTo({ row, next: toggleProfile(row, person.id, want, profiles), profiles, calls, ask });
+          if (fresh) {
+            row.give_to = fresh.give_to;
+            ctx.toast(t('perms.give_saved', { name: row.name, profile: person.name }));
+            if (ctx.onChanged) ctx.onChanged(person);
+          } else cb.checked = !want;
+        } catch (e) {
+          cb.checked = !want;
+          err.textContent = e && e.code === 'give_to_stale' ? t('cpage.change_stale') : errorText(e);
+          err.hidden = false;
+        } finally { cb.disabled = false; }
+      },
+    }));
+  box.append(listCard('pe-household-list', items, t('perms.household_empty')), err);
   return box;
 }
 
 // ------------------------------------------------------------------ DOM: backends
 
-/** Which connections a profile's own bots may run on (`PUT .../backends`). */
+/** Which connections a profile's own bots may run on (`PUT .../backends`): one small form. */
 export function backendsPanel(person, ctx) {
   const calls = ctx.calls || profileCalls;
   const conns = ctx.connections || [];
   const allowed = person.backends && Array.isArray(person.backends.allowed) ? person.backends.allowed : null;
   let mode = allowed ? 'only' : 'all';
   const picked = new Set(allowed || []);
-  const name = uidn('pe-be');
-  const box = el('fieldset', { class: 'pe-backends dev-group', 'aria-label': t('perms.backends') });
-  const list = el('div', { class: 'dev-group-body' });
-  const err = el('div', { class: 'lock-error people-error', role: 'alert', hidden: '' });
-  const radio = (value, label) => {
-    const id = uidn('pe-br');
-    const input = el('input', { type: 'radio', name, id, value, class: 'ui-radio' });
-    input.checked = mode === value;
-    input.addEventListener('change', () => { mode = value; paintList(); });
-    return el('label', { class: 'ui-check pe-radio', for: id }, [input, ' ', label]);
-  };
-  const paintList = () => {
-    list.replaceChildren();
-    list.hidden = mode === 'all';
-    if (mode === 'all') return;
-    if (!conns.length) { list.append(el('p', { class: 'muted', text: t('perms.backends_none') })); return; }
-    for (const c of conns) {
-      const id = uidn('pe-bc');
-      const cb = el('input', { type: 'checkbox', id, class: 'ui-checkbox', value: c.id });
-      cb.checked = picked.has(c.id);
-      cb.addEventListener('change', () => { if (cb.checked) picked.add(c.id); else picked.delete(c.id); });
-      list.append(el('label', { class: 'bkp-check', for: id }, [cb, ' ', `${c.name}${c.type_label ? ` (${c.type_label})` : ''}`]));
-    }
-  };
-  const save = el('button', { type: 'button', class: 'btn-secondary', text: t('perms.backends_save') });
-  save.addEventListener('click', async () => {
+  const box = part('pe-backends', t('perms.backends'), t('perms.backends_hint'));
+  const list = listCard('pe-backends-list', conns.map((c) => tick('pe-bc', `${c.name}${c.type_label ? ` (${c.type_label})` : ''}`, '', {
+    value: c.id, checked: picked.has(c.id),
+    onChange: (on) => { if (on) picked.add(c.id); else picked.delete(c.id); },
+  })), t('perms.backends_none'));
+  const err = errBox();
+  const paintList = () => { list.hidden = mode === 'all'; };
+  const save = button({ kind: 'primary', text: t('perms.backends_save'), onClick: async () => {
     save.disabled = true;
     err.hidden = true;
     try {
@@ -433,12 +382,11 @@ export function backendsPanel(person, ctx) {
       person.backends = (r && r.backends) || (mode === 'all' ? {} : { allowed: [...picked] });
       ctx.toast(t('perms.backends_saved'));
     } catch (e) { err.textContent = errorText(e); err.hidden = false; } finally { save.disabled = false; }
-  });
-  box.append(el('legend', { class: 'dev-group-title', text: t('perms.backends') }),
-    el('p', { class: 'dev-group-hint', text: t('perms.backends_hint') }),
-    el('div', { class: 'pe-radios', role: 'radiogroup', 'aria-label': t('perms.backends') }, [
-      radio('all', t('perms.backends_all')), radio('only', t('perms.backends_only'))]),
-    list, err, el('div', { class: 'pe-actions' }, [save]));
+  } });
+  box.append(choices({ name: uidn('pe-be'), legend: t('perms.backends'), value: mode,
+    onChange: (v) => { mode = v; paintList(); },
+    options: [{ value: 'all', label: t('perms.backends_all') }, { value: 'only', label: t('perms.backends_only') }] }),
+  list, err, actions(save));
   paintList();
   return box;
 }
@@ -491,36 +439,39 @@ export function lockTargetGroup(deps) {
   const state = lockState(profiles);
   let target = state.target;
   let pid = state.profileId || (cands[0] ? cands[0].id : '');
-  const name = uidn('pe-lt');
-  const err = el('div', { class: 'lock-error people-error', role: 'alert', hidden: '' });
-  const pick = el('select', { class: 'ui-select pe-lock-pick', 'aria-label': t('people.lock_default_pick') },
+  const err = errBox();
+  const pickId = uidn('pe-lp');
+  const pick = el('select', { class: 'ui-select pe-lock-pick', id: pickId },
     cands.map((p) => el('option', { value: p.id, text: p.name })));
   pick.value = pid;
-  // 4.3 Fable: one profile that qualifies is named in the label, not offered as a one-item list.
+  // 4.3 Fable: one profile that qualifies is named in the option, not offered as a one-item list.
   pick.hidden = cands.length <= 1;
-  const fence = el('p', { class: 'dev-row-hint pe-fence', role: 'note' });
+  const pickLine = el('div', { class: 'set-actions' }, [el('label', { for: pickId, text: t('people.lock_default_pick') }), pick]);
+  pickLine.hidden = pick.hidden;
   // 4.3 Fable: the first thing the group says is where a device that has not signed in lands.
   const lead = el('p', { class: 'dev-group-hint pe-lock-lead', role: 'status' });
+  const note = (cls, text) => el('small', { class: `ui-check__hint ${cls}`, role: 'note', text });
+  const fence = note('pe-fence', '');
+  const pinned = pinnedOut(profiles);
+  const opts = choices({ name: uidn('pe-lt'), legend: t('lock.target_title'), value: target,
+    onChange: (v) => apply(v, pid),
+    options: [{ value: 'default_profile', label: '', disabled: !cands.length },
+      { value: 'profile_list', label: t('lock.target_list') }] });
+  const radios = [...opts.querySelectorAll('input')];
+  const defLabel = radios[0].nextElementSibling;
+  defLabel.classList.add('pe-lock-default-label');
+  // What the default option leaves out or why it is off: hints under that option.
+  defLabel.parentElement.append(...[fence,
+    cands.length ? null : note('pe-lock-none', t('people.lock_none')),
+    pinned.length ? note('pe-lock-pin-hint', t('people.lock_pin_hint', { names: pinned.map((p) => p.name).join(', ') })) : null].filter(Boolean));
   const paintFence = () => {
     const p = cands.find((x) => x.id === pid);
-    const lab = group.querySelector('.pe-lock-default-label');
-    if (lab) lab.textContent = p ? t('lock.target_default', { name: p.name }) : t('people.lock_default_none');
+    defLabel.textContent = p ? t('lock.target_default', { name: p.name }) : t('people.lock_default_none');
     fence.hidden = target !== 'default_profile' || !p;
     fence.textContent = p ? t('perms.lock_target_fence', { name: p.name }) : '';
     lead.textContent = target === 'default_profile' && p
       ? t('people.lock_lead', { name: p.name }) : t('people.lock_lead_list');
     pick.disabled = !cands.length;
-  };
-
-  const radio = (value, label, extra) => {
-    const id = uidn('pe-lr');
-    const input = el('input', { type: 'radio', name, id, value, class: 'ui-radio' });
-    input.checked = target === value;
-    input.disabled = value === 'default_profile' && !cands.length;
-    input.addEventListener('change', () => { if (input.checked) apply(value, pid); });
-    return el('div', { class: 'dev-row pe-lock-row' }, [
-      el('label', { class: 'ui-check pe-lock-label', for: id }, [input, ' ',
-        el('strong', { class: value === 'default_profile' ? 'pe-lock-default-label' : '', text: label })]), extra]);
   };
 
   async function apply(nextTarget, nextPid) {
@@ -548,26 +499,15 @@ export function lockTargetGroup(deps) {
   function repaint(tg, id) {
     target = tg; pid = id;
     pick.value = id;
-    for (const r of group.querySelectorAll(`input[name="${name}"]`)) r.checked = r.value === tg;
+    for (const r of radios) r.checked = r.value === tg;
     paintFence();
   }
   // Choosing a profile in the list is choosing it as the default.
   pick.addEventListener('change', () => apply('default_profile', pick.value));
 
-  const group = el('section', { class: 'dev-group people-lock', id: 'people-lock', 'data-anchor': 'lock-target',
-    'aria-labelledby': 'people-lock-h' }, [
-    el('h3', { class: 'dev-group-title', id: 'people-lock-h', text: t('lock.target_title') }),
-    lead,
-    el('p', { class: 'dev-group-hint', text: t('lock.target_hint') }),
-    el('div', { class: 'dev-group-body', role: 'radiogroup', 'aria-labelledby': 'people-lock-h' }, [
-      radio('default_profile', '', pick),
-      radio('profile_list', t('lock.target_list'), null),
-    ]),
-    cands.length ? null : el('p', { class: 'dev-row-hint', text: t('people.lock_none') }),
-    pinnedOut(profiles).length ? el('p', { class: 'dev-row-hint pe-lock-pin-hint', role: 'note',
-      text: t('people.lock_pin_hint', { names: pinnedOut(profiles).map((p) => p.name).join(', ') }) }) : null,
-    fence, err,
-  ]);
+  const group = section({ id: 'people-lock', anchor: 'lock-target', title: t('lock.target_title') },
+    lead, el('p', { class: 'dev-group-hint', text: t('lock.target_hint') }), opts, pickLine, err);
+  group.classList.add('people-lock');
   paintFence();
   return group;
 }

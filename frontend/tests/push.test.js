@@ -26,6 +26,8 @@ const t = (k) => `[${k}]`;
 function fakeWin({ secure = true, apis = true, vapid = { public_key: 'AQ', subscribed: false },
   vapidStatus = 200 } = {}) {
   const win = new jsdom.JSDOM('<!doctype html><html><body></body></html>').window;
+  // The row is built by the Settings builders (settings-ui.js), which use the page's document.
+  Object.defineProperty(globalThis, 'document', { value: win.document, configurable: true, writable: true });
   const calls = [];
   Object.defineProperty(win, 'isSecureContext', { value: secure });
   if (apis) {
@@ -102,6 +104,17 @@ test('an ordinary (not remembered) session: disabled with the remember hint',
     await tick();
     assert.equal(row.querySelector('#push-toggle').disabled, true);
     assert.equal(row.querySelector('#push-hint').textContent, '[push.needs_remember]');
+  });
+
+test('the row is a standard switch row: role=switch at the row end, the hint tied to it',
+  { skip: domSkip(jsdom ? false : 'jsdom is not installed') }, () => {
+    const { win } = fakeWin({ secure: false });
+    const row = pushRow(t, { win });
+    assert.ok(row.classList.contains('ui-setting'));
+    const box = row.querySelector('.ui-setting__control > #push-toggle');
+    assert.equal(box.getAttribute('role'), 'switch');
+    assert.equal(row.querySelector('.ui-setting__label > label').getAttribute('for'), 'push-toggle');
+    assert.equal(box.getAttribute('aria-describedby'), 'push-hint');
   });
 
 test('sw.js shows a title only and opens the thread on click', () => {

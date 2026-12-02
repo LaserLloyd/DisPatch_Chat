@@ -14,6 +14,8 @@
 // What it deliberately does NOT do: hide anything from the server, or from
 // anyone who opens devtools. See canDisableNim() below.
 
+import { row, toggle } from './settings-ui.js?v=1';
+
 const FLAG_KEY = 'dispatch-nim';
 
 // The live answer, mirrored in memory.
@@ -191,6 +193,9 @@ export function shouldDropMessage(msg, stripSource) {
   return isMediaOnly(msg, stripSource);
 }
 
+/** The locale hints were written to follow the name on one line; on a line of their own they start with a capital. */
+const cap = (s) => String(s).charAt(0).toLocaleUpperCase() + String(s).slice(1);
+
 /** The Settings row. Self-contained, like privacyRow(), so the settings modal
  *  needs to know nothing about how any of this works.
  *
@@ -207,25 +212,16 @@ export function shouldDropMessage(msg, stripSource) {
 export function nimRow(t, { locked: deviceLocked = false, pinSet = true, onChange } = {}) {
   const on = nimEnabled();
   const locked = on && !canDisableNim(deviceLocked);
-  const label = document.createElement('label');
-  label.className = 'bm-avatar-style';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.id = 'nim-toggle';
-  box.checked = on;
-  box.disabled = locked;
-  const text = document.createElement('span');
-  const strong = document.createElement('strong');
-  strong.textContent = t ? t('nim.title') : 'No-Image Mode';
   const hintKey = locked ? 'nim.hint_locked' : (pinSet ? 'nim.hint' : 'nim.hint_nopin');
   const hintEn = locked
-    ? ' — pictures are hidden. Sign in to turn this off.'
-    : ' — hide every picture: chat pictures, profile and bot pictures and reactions. Nothing is'
+    ? 'Pictures are hidden. Sign in to turn this off.'
+    : 'Hide every picture: chat pictures, profile and bot pictures and reactions. Nothing is'
       + ' downloaded.' + (pinSet
         ? ' Once on, a device nobody is signed in on keeps it on until someone signs in.'
         : ' Set a PIN to stop this being switched off.');
-  text.append(strong, document.createTextNode(t ? ` — ${t(hintKey)}` : hintEn));
-  label.append(box, text);
+  // A switch row (UI-STANDARD 2). Locked = shown ON and disabled, never hidden.
+  const box = toggle({ id: 'nim-toggle', checked: on, disabled: locked });
+  const label = row({ label: t ? t('nim.title') : 'No-Image Mode', hint: t ? cap(t(hintKey)) : hintEn, control: box });
   box.addEventListener('change', () => {
     setNim(box.checked);
     if (onChange) onChange(box.checked);

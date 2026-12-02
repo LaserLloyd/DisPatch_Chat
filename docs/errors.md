@@ -249,6 +249,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`owner_exists`](#owner_exists) | 409 | This install already has an owner. |
 | [`owner_immutable`](#owner_immutable) | 409 | The Owner's profile type can't be changed. |
 | [`owner_required`](#owner_required) | 409 | Create the Owner profile first. |
+| [`paid_confirm_needed`](#paid_confirm_needed) | 409 | Filling this set uses a service that may bill per picture. |
 | [`panel_disabled`](#panel_disabled) | 404 | Clients panel disabled |
 | [`password_invalid`](#password_invalid) | 400 | Password invalid. |
 | [`password_required`](#password_required) | 409 | Set a password for the Owner first. |
@@ -262,7 +263,13 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`pin_not_set`](#pin_not_set) | 400 | No PIN is set |
 | [`pin_too_short`](#pin_too_short) | 400 | PIN must be at least {} characters |
 | [`plugin_needs_approval`](#plugin_needs_approval) | 409 | This plugin needs approval |
+| [`pool_picture_failed`](#pool_picture_failed) | 502 | The picture could not be made. |
+| [`pool_picture_refused`](#pool_picture_refused) | 422 | That picture can't be made from these prompts. |
 | [`pool_settings_invalid`](#pool_settings_invalid) | 400 | Invalid pool settings |
+| [`pool_source_not_ready`](#pool_source_not_ready) | 503 | This picture source is not set up. |
+| [`pool_source_refused`](#pool_source_refused) | 403 | This picture service cannot be used for this set. |
+| [`pool_spend_limit`](#pool_spend_limit) | 429 | Today's picture limit is reached for the profile that pays or for the household. |
+| [`pool_test_busy`](#pool_test_busy) | 429 | A test picture cannot be made right now. |
 | [`practice_unreachable`](#practice_unreachable) | 502 | Clients backend (practice box) is unreachable |
 | [`pref_identifier_invalid`](#pref_identifier_invalid) | 400 | prefs.{} must be a short identifier (letters, digits, . _ : / @ -; not starting with -) |
 | [`pref_model_invalid`](#pref_model_invalid) | 400 | prefs.model must be one of this advisor's models: {} |
@@ -297,6 +304,10 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`schedule_limit`](#schedule_limit) | 409 | A profile can have at most 20 schedules. |
 | [`schedule_not_found`](#schedule_not_found) | 404 | Unknown schedule. |
 | [`schedule_owner_only`](#schedule_owner_only) | 403 | Only the schedule's own profile can change it; an Admin may only switch it off or delete it. |
+| [`search_address_refused`](#search_address_refused) | 400 | That search address cannot be used. |
+| [`search_provider_not_ready`](#search_provider_not_ready) | 400 | That search provider is not ready. |
+| [`search_provider_unknown`](#search_provider_unknown) | 400 | There is no search provider with that name. |
+| [`search_test_busy`](#search_test_busy) | 429 | That provider was tested a moment ago. |
 | [`session_key_required`](#session_key_required) | 400 | session_key required |
 | [`session_not_found`](#session_not_found) | 404 | no such session |
 | [`settings_invalid`](#settings_invalid) | 400 | Invalid settings |
@@ -2200,6 +2211,14 @@ HTTP **409** - Create the Owner profile first.
 
 **Fix:** Create the Owner profile first (Settings → Account).
 
+## paid_confirm_needed
+
+<a id="paid_confirm_needed"></a>
+
+HTTP **409** - Filling this set uses a service that may bill per picture.
+
+**Fix:** Check the number of pictures and the estimated cost, then confirm to fill the set.
+
 ## panel_disabled
 
 <a id="panel_disabled"></a>
@@ -2304,6 +2323,22 @@ HTTP **409** - This plugin needs approval
 
 **Fix:** Review the permissions it asks for, then enable it again with approve set to that list.
 
+## pool_picture_failed
+
+<a id="pool_picture_failed"></a>
+
+HTTP **502** - The picture could not be made.
+
+**Fix:** Read the reason shown with the set. Try again later, or choose another picture source for the set.
+
+## pool_picture_refused
+
+<a id="pool_picture_refused"></a>
+
+HTTP **422** - That picture can't be made from these prompts.
+
+**Fix:** Change the set's prompts so they describe adults only and no real person, then try again.
+
 ## pool_settings_invalid
 
 <a id="pool_settings_invalid"></a>
@@ -2311,6 +2346,38 @@ HTTP **409** - This plugin needs approval
 HTTP **400** - Invalid pool settings
 
 **Fix:** Check the request and resend it.
+
+## pool_source_not_ready
+
+<a id="pool_source_not_ready"></a>
+
+HTTP **503** - This picture source is not set up.
+
+**Fix:** Set up the picture tool, the image server or a picture service under AI & Connections, or choose another source for the set.
+
+## pool_source_refused
+
+<a id="pool_source_refused"></a>
+
+HTTP **403** - This picture service cannot be used for this set.
+
+**Fix:** Choose another picture source, or ask the Owner to allow picture services for the profile that pays.
+
+## pool_spend_limit
+
+<a id="pool_spend_limit"></a>
+
+HTTP **429** - Today's picture limit is reached for the profile that pays or for the household.
+
+**Fix:** Wait until midnight, or ask the Owner to raise the daily picture limits under AI & Connections.
+
+## pool_test_busy
+
+<a id="pool_test_busy"></a>
+
+HTTP **429** - A test picture cannot be made right now.
+
+**Fix:** Wait for the test picture already being made or for the set being filled, or a few seconds after the last test picture, then try again.
 
 ## practice_unreachable
 
@@ -2583,6 +2650,38 @@ HTTP **404** - Unknown schedule.
 HTTP **403** - Only the schedule's own profile can change it; an Admin may only switch it off or delete it.
 
 **Fix:** Ask the profile that made the schedule to change it.
+
+## search_address_refused
+
+<a id="search_address_refused"></a>
+
+HTTP **400** - That search address cannot be used.
+
+**Fix:** Give the http:// or https:// address of your own SearXNG server, without a user name or password. Link-local and cloud metadata addresses are refused.
+
+## search_provider_not_ready
+
+<a id="search_provider_not_ready"></a>
+
+HTTP **400** - That search provider is not ready.
+
+**Fix:** Add its API key or its server address under AI & Connections, Web search, then try again.
+
+## search_provider_unknown
+
+<a id="search_provider_unknown"></a>
+
+HTTP **400** - There is no search provider with that name.
+
+**Fix:** Pick one of the providers listed under AI & Connections, Web search.
+
+## search_test_busy
+
+<a id="search_test_busy"></a>
+
+HTTP **429** - That provider was tested a moment ago.
+
+**Fix:** Wait a few seconds and press Test again. Each test is a real search, so tests of one provider are spaced 10 seconds apart.
 
 ## session_key_required
 

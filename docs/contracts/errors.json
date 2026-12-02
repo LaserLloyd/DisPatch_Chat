@@ -2327,6 +2327,14 @@
       "status": 409
     },
     {
+      "code": "paid_confirm_needed",
+      "docs": "paid_confirm_needed",
+      "fix": "Check the number of pictures and the estimated cost, then confirm to fill the set.",
+      "message": "Filling this set uses a service that may bill per picture.",
+      "patterns": [],
+      "status": 409
+    },
+    {
       "code": "panel_disabled",
       "docs": "panel_disabled",
       "fix": "Enable the feature in Settings > Plugins & Apps, or ignore this panel.",
@@ -2462,6 +2470,22 @@
       "status": 409
     },
     {
+      "code": "pool_picture_failed",
+      "docs": "pool_picture_failed",
+      "fix": "Read the reason shown with the set. Try again later, or choose another picture source for the set.",
+      "message": "The picture could not be made.",
+      "patterns": [],
+      "status": 502
+    },
+    {
+      "code": "pool_picture_refused",
+      "docs": "pool_picture_refused",
+      "fix": "Change the set's prompts so they describe adults only and no real person, then try again.",
+      "message": "That picture can't be made from these prompts.",
+      "patterns": [],
+      "status": 422
+    },
+    {
       "code": "pool_settings_invalid",
       "docs": "pool_settings_invalid",
       "fix": "Check the request and resend it.",
@@ -2470,6 +2494,38 @@
         "Invalid pool settings"
       ],
       "status": 400
+    },
+    {
+      "code": "pool_source_not_ready",
+      "docs": "pool_source_not_ready",
+      "fix": "Set up the picture tool, the image server or a picture service under AI & Connections, or choose another source for the set.",
+      "message": "This picture source is not set up.",
+      "patterns": [],
+      "status": 503
+    },
+    {
+      "code": "pool_source_refused",
+      "docs": "pool_source_refused",
+      "fix": "Choose another picture source, or ask the Owner to allow picture services for the profile that pays.",
+      "message": "This picture service cannot be used for this set.",
+      "patterns": [],
+      "status": 403
+    },
+    {
+      "code": "pool_spend_limit",
+      "docs": "pool_spend_limit",
+      "fix": "Wait until midnight, or ask the Owner to raise the daily picture limits under AI & Connections.",
+      "message": "Today's picture limit is reached for the profile that pays or for the household.",
+      "patterns": [],
+      "status": 429
+    },
+    {
+      "code": "pool_test_busy",
+      "docs": "pool_test_busy",
+      "fix": "Wait for the test picture already being made or for the set being filled, or a few seconds after the last test picture, then try again.",
+      "message": "A test picture cannot be made right now.",
+      "patterns": [],
+      "status": 429
     },
     {
       "code": "practice_unreachable",
@@ -2803,6 +2859,44 @@
         "Only the schedule's own profile can change it; an Admin may only switch it off or delete it."
       ],
       "status": 403
+    },
+    {
+      "code": "search_address_refused",
+      "docs": "search_address_refused",
+      "fix": "Give the http:// or https:// address of your own SearXNG server, without a user name or password. Link-local and cloud metadata addresses are refused.",
+      "message": "That search address cannot be used.",
+      "patterns": [
+        "That search address cannot be used. {}"
+      ],
+      "status": 400
+    },
+    {
+      "code": "search_provider_not_ready",
+      "docs": "search_provider_not_ready",
+      "fix": "Add its API key or its server address under AI & Connections, Web search, then try again.",
+      "message": "That search provider is not ready.",
+      "patterns": [],
+      "status": 400
+    },
+    {
+      "code": "search_provider_unknown",
+      "docs": "search_provider_unknown",
+      "fix": "Pick one of the providers listed under AI & Connections, Web search.",
+      "message": "There is no search provider with that name.",
+      "patterns": [
+        "There is no search provider with that name."
+      ],
+      "status": 400
+    },
+    {
+      "code": "search_test_busy",
+      "docs": "search_test_busy",
+      "fix": "Wait a few seconds and press Test again. Each test is a real search, so tests of one provider are spaced 10 seconds apart.",
+      "message": "That provider was tested a moment ago.",
+      "patterns": [
+        "That provider was tested a moment ago. Wait a few seconds and try again."
+      ],
+      "status": 429
     },
     {
       "code": "session_key_required",

@@ -103,8 +103,8 @@ function buildGallery(ui) {
     // The opt-in themes follow the core set behind a labelled rule, so the
     // six DisPatch has always shipped read as the main choice.
     if (t.set !== 'core' && (i === 0 || themes[i - 1].set === 'core')) {
-      nodes.push(el('p', {
-        class: 'theme-group-label', role: 'presentation',
+      nodes.push(el('h4', {
+        class: 'set-card-title', role: 'presentation',
         'data-i18n': 'settings.theme_more', text: 'More themes',
       }));
     }

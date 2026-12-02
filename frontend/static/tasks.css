@@ -114,7 +114,6 @@
 .agents-form textarea, .agents-form select, .agents-form input[type="text"], .agents-form input[type="url"], .agents-form input[type="number"] { width: 100%; font: inherit; }
 .agents-form h4, .agents-form h5 { margin: 8px 0 0; }
 .agents-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.agents-check input { width: 1.2em; height: 1.2em; }
 .agents-mcp-row { border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .agents-budget { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .agents-publish { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 12px; }

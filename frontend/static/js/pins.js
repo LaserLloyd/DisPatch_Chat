@@ -13,8 +13,8 @@
 // rail from the phone is the normal case, not an edge one.
 
 import { railIcon, RAIL_ICONS } from './util.js?v=24';
-import { nimEnabled, setNim, canDisableNim, minimalAvatarsEnabled, setMinimalAvatars } from './nim.js?v=8';
-import { privacyEnabled, setPrivacy } from './privacy.js?v=24';
+import { nimEnabled, setNim, canDisableNim, minimalAvatarsEnabled, setMinimalAvatars } from './nim.js?v=9';
+import { privacyEnabled, setPrivacy } from './privacy.js?v=25';
 import { loadLayout, saveLayout, moveItem, themeOnRail } from './railmenu.js?v=7';
 
 const KEY = 'dispatch-pinned-settings';

@@ -392,7 +392,7 @@ test('My data: an Admin gets Restore (opens System -> Backups); everyone else is
   assert.equal(user.querySelector('#ar-restore-user').textContent, EN.reset.restore_user);
 });
 
-test('My data and Reset sit before the closed "Good to know" notice, which stays last', { skip: dom.skip }, async () => {
+test('My data (with Reset as its last row) sits before the closed "Good to know" notice, which stays last', { skip: dom.skip }, async () => {
   const { reset, win, shell } = await setup({});
   const host = win.document.createElement('div');
   const notices = win.document.createElement('details');
@@ -401,7 +401,11 @@ test('My data and Reset sit before the closed "Good to know" notice, which stays
   reset.renderAccountReset(host, shell);
   reset.renderAccountReset(host, shell);   // a remount keeps the order
   assert.equal(host.lastElementChild, notices);
-  assert.deepEqual([...host.children].map((n) => n.dataset.anchor || n.className), ['', 'mydata', 'reset', 'settings-notices']);
+  assert.deepEqual([...host.children].map((n) => n.dataset.anchor || n.className), ['', 'mydata', 'settings-notices']);
+  // One card of rows: download, restore, then Reset (danger) last.
+  const rows = [...host.querySelectorAll('[data-anchor="mydata"] .ui-setting')];
+  assert.equal(rows.at(-1).dataset.anchor, 'reset');
+  assert.ok(rows.at(-1).querySelector('#ar-open.danger'));
 });
 
 test('Reset: Cancel and Esc close the panel without a POST', { skip: dom.skip }, async () => {

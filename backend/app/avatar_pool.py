@@ -28,15 +28,15 @@ Pool images are never web-served from here. A drawn pair enters the snapshot
 store (avatar_snapshots.snapshot_pair) and serves through the existing
 thread-keyed, owner-checked route — no new static surface.
 
-Generation is two host calls per pair, both through the image CLI (fixed
-argv, never shell): a plain generate for the full portrait, then
-``--crop-face`` on the local file for the square face — the rig's detector,
-never a local blind crop (house doctrine).
+Generation goes through pool_pictures.make. With the picture tool it is two host calls per
+pair (fixed argv, never shell): a plain generate for the full portrait, then ``--crop-face`` on
+the local file for the square face — the rig's detector, never a local blind crop (house
+doctrine). A picture service has no face detector, so its square portrait is published as BOTH
+halves (the ratio is forced to 1:1): nothing is cropped blindly.
 """
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
 import random
@@ -51,10 +51,9 @@ from typing import NamedTuple
 
 import yaml
 
-from . import avatar_snapshots, config, pool_common, pool_guard
+from . import avatar_snapshots, config, pool_common, pool_guard, pool_pictures
 from .reactions import (
     _IMAGE_CLI,
-    IMAGE_CLI_TIMEOUT_S,
     IMAGE_EXTS,
     MOOD_DIR_RE,
     _is_image_cli_error,
@@ -370,6 +369,65 @@ def _snapshot_pair(pair: Pair) -> str | None:
                                           suffix=pair.face.suffix.lower())
 
 
+def config_preview(values: dict | None, bot_id: str) -> AvatarPoolConfig:
+    """The pool config a form holds (``values`` over the saved one), validated as a save would
+    validate it, and NOT saved. Raises PoolError (400) for a bad value."""
+    bot_id = _require_bot_id(bot_id)
+    cur = load_state(bot_id).config.to_dict()
+    editable = set(cur) - {"bot_id"}
+    for k, v in (values or {}).items():
+        if k == "bot_id":
+            continue
+        if k not in editable:
+            raise PoolError(f"Unknown pool setting: {k}")
+        cur[k] = v
+    try:
+        cur["source"] = pool_pictures.check_source(cur.get("source"))
+        cfg = _clamp(AvatarPoolConfig(**cur))
+    except (TypeError, ValueError) as e:
+        raise PoolError(str(e)) from None
+    cfg.bot_id = bot_id
+    return cfg
+
+
+#: What a preview shows where the prompt helper's character description would go (a preview
+#: never runs a command).
+HELPER_PLACEHOLDER = "[the character, from the prompt helper]"
+
+
+def sample_prompts(bank: dict, n: int = 3) -> list[dict]:
+    """Up to ``n`` example prompts, one per category, composed as :func:`compose_prompt`
+    composes them; a bank that takes its character from the prompt helper shows a placeholder
+    there instead of running it."""
+    categories = bank.get("categories") or []
+    if bank_owns_identity(bank):
+        identity = [str(bank.get("base") or ""), str(bank.get("suffix") or "")]
+    else:
+        identity = [HELPER_PLACEHOLDER]
+    out: list[dict] = []
+    for cat in categories[:n]:
+        bodies = cat.get("expressions") or cat.get("prompts") or []
+        if not bodies:
+            continue
+        parts = [*identity, random.choice(bodies), str(bank.get("background") or "")]
+        out.append({"label": str(cat.get("label") or cat.get("name") or ""),
+                    "prompt": ", ".join(p for p in (x.strip().strip(",").strip() for x in parts) if p)})
+    return out
+
+
+def _note_drawn(bot_id: str) -> None:
+    """Count one pair drawn by a new thread, while the pool's source may bill (what that source
+    may replace tonight). Counted under the current resolved source only (:func:`_align_ledger`)."""
+    try:
+        with _yaml_lock:
+            st = _align_ledger(bot_id)
+            if not pool_pictures.needs_confirm(st.ledger if st.ledger != "none" else ""):
+                return                     # a free source refills by itself; nothing to keep
+            update_state(bot_id, drawn=min(10_000, st.drawn + 1))
+    except Exception:                      # bookkeeping never fails a thread
+        log.warning("avatar pool: could not count a draw for %s", bot_id, exc_info=True)
+
+
 def draw_snapshot_for_thread(bot) -> tuple[str | None, bool]:
     """Draw + burn a pair for a NEW thread. Returns (snapshot_id, explicit).
 
@@ -403,6 +461,7 @@ def draw_snapshot_for_thread(bot) -> tuple[str | None, bool]:
             consume(bot_id, pair)
             continue
         if consume(bot_id, pair):
+            _note_drawn(bot_id)
             return sid, True
         # Lost the burn race to a concurrent creator — redraw.
 
@@ -429,6 +488,9 @@ class AvatarPoolConfig:
     max_per_cycle: int = 3           # a pair is TWO rig calls — keep runs short
     style: str = ""                  # image CLI style preset (overrides bank)
     workflow: str = ""               # image CLI workflow (overrides bank)
+    # Where the pairs come from (pool_pictures.SOURCES); "" follows the household setting.
+    # A file written before this field reads as "".
+    source: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -439,6 +501,16 @@ class PoolState:
     config: AvatarPoolConfig
     batch_date: str = ""             # local YYYY-MM-DD of the last completed fill
     last_error: str = ""
+    # With a source that may bill per picture the nightly run only replaces what was used:
+    # `drawn` counts pairs drawn by new threads since the last daily run; the run moves it to
+    # `owed` (dated `owed_date`) and makes at most that many. Written only once non-zero.
+    drawn: int = 0
+    owed: int = 0
+    owed_date: str = ""
+    # Which resolved source `drawn` / `owed` / `owed_date` were kept under
+    # (pool_pictures.ledger_key): discarded the moment the resolved source differs, in either
+    # direction. "" (an older file) matches nothing, so its counters are dropped.
+    ledger: str = ""
 
 
 _state_cache: dict[str, tuple[PoolState, float | None]] = {}
@@ -466,6 +538,7 @@ def _clamp(cfg: AvatarPoolConfig) -> AvatarPoolConfig:
     cfg.max_per_cycle = max(1, min(10, _int_or(cfg.max_per_cycle, d.max_per_cycle)))
     cfg.style = str(cfg.style or "")[:60]
     cfg.workflow = str(cfg.workflow or "")[:60]
+    cfg.source = pool_pictures.clean_source(cfg.source)
     return cfg
 
 
@@ -496,7 +569,11 @@ def load_state(bot_id: str) -> PoolState:
     cfg.bot_id = bot_id                  # the FILENAME owns the identity
     st = PoolState(config=cfg,
                    batch_date=str(raw.get("batch_date") or ""),
-                   last_error=str(raw.get("last_error") or "")[:300])
+                   last_error=str(raw.get("last_error") or "")[:300],
+                   drawn=max(0, min(10_000, _int_or(raw.get("drawn"), 0))),
+                   owed=max(0, min(10_000, _int_or(raw.get("owed"), 0))),
+                   owed_date=str(raw.get("owed_date") or ""),
+                   ledger=str(raw.get("ledger") or "")[:40])
     _state_cache[bot_id] = (st, mtime)
     return _copy_state(st)
 
@@ -506,7 +583,9 @@ def _copy_state(st: PoolState) -> PoolState:
     CACHED object made one caller's edit visible to every other reader before
     (or instead of) it was ever persisted."""
     return PoolState(config=AvatarPoolConfig(**st.config.to_dict()),
-                     batch_date=st.batch_date, last_error=st.last_error)
+                     batch_date=st.batch_date, last_error=st.last_error,
+                     drawn=st.drawn, owed=st.owed, owed_date=st.owed_date,
+                     ledger=st.ledger)
 
 
 def update_state(bot_id: str, **fields) -> PoolState:
@@ -533,6 +612,9 @@ def save_state(st: PoolState, bot_id: str) -> PoolState:
                   "batch_date": st.batch_date}
     if st.last_error:
         body["last_error"] = st.last_error
+    for k in ("drawn", "owed", "owed_date", "ledger"):
+        if getattr(st, k):
+            body[k] = getattr(st, k)
     path = _cfg_path(bot_id)
     with _yaml_lock:                       # serialise with every other writer
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -564,6 +646,10 @@ def _update_config_locked(values: dict, bot_id: str) -> AvatarPoolConfig:
         if k not in editable:
             raise PoolError(f"Unknown pool setting: {k}")
         cur[k] = v
+    try:
+        cur["source"] = pool_pictures.check_source(cur.get("source"))
+    except ValueError as e:
+        raise PoolError(str(e)) from None
     st.config = _clamp(AvatarPoolConfig(**cur))
     return save_state(st, bot_id).config
 
@@ -950,6 +1036,7 @@ def status(bot_id: str) -> dict:
     """One bot's pool, as the manager panel and the WS frame report it."""
     bot_id = _require_bot_id(bot_id)
     st = load_state(bot_id)
+    src_status = _source_status(st.config)
     ready = len(list_pairs(ready_dir(bot_id)))
     spent = len(list_pairs(spent_dir(bot_id)))
     bank = bank_load(bot_id)
@@ -961,7 +1048,11 @@ def status(bot_id: str) -> dict:
         "batch_date": st.batch_date,
         "needs_refill": needs_refill(bot_id),
         "due_daily": daily_due(bot_id),
-        "available": image_cli_available(),
+        # Where the pairs come from now and whether that source is set up (`image_cli` stays:
+        # it is the picture tool's own state).
+        **src_status,
+        "drawn_since_daily": (st.drawn if st.ledger == pool_pictures.ledger_key(
+            src_status["resolved_source"]) else 0),
         # WHY, not just THAT — see the reaction pool's status for the reason.
         "image_cli": image_cli_state(),
         "has_prompts": bool(bank.get("categories")),
@@ -969,6 +1060,42 @@ def status(bot_id: str) -> dict:
         "dir": str(ready_dir(bot_id)),    # where to hand-drop pairs
         "bot_id": bot_id,
     }
+
+
+def _source_status(cfg: AvatarPoolConfig) -> dict:
+    tool_ok = image_cli_available()
+    src = pool_pictures.resolve_source(cfg.source, tool_ready=tool_ok)
+    ok = bool(src) and pool_pictures.ready(src, tool_ready=tool_ok)[0]
+    return {"resolved_source": src, "available": ok, "counted": pool_pictures.counted(src),
+            "may_bill": pool_pictures.needs_confirm(src)}
+
+
+def pool_source(bot_id: str) -> str:
+    """The resolved source of one bot's avatar pool right now ("" = nothing)."""
+    return pool_pictures.resolve_source(load_state(bot_id).config.source,
+                                        tool_ready=image_cli_available())
+
+
+def _align_ledger(bot_id: str, source: str | None = None) -> PoolState:
+    """Discard the draw count and the night's debt when the pool's resolved source is not the
+    one they were kept under (in either direction), and record the current one. ``source`` =
+    a round's pinned source; None resolves it now."""
+    with _yaml_lock:
+        st = load_state(bot_id)
+        if source is None:
+            source = pool_pictures.resolve_source(st.config.source,
+                                                  tool_ready=image_cli_available())
+        key = pool_pictures.ledger_key(source)
+        if st.ledger == key:
+            return st
+        if st.drawn or st.owed or st.owed_date:
+            log.info("avatar pool: %s now uses %s; counters kept under %s are discarded",
+                     bot_id, key, st.ledger or "an older version")
+        return update_state(bot_id, drawn=0, owed=0, owed_date="", ledger=key)
+
+
+#: The source a refill round pinned for its pairs (per thread; see reactions._ROUND).
+_ROUND = threading.local()
 
 
 def sweep(max_age_s: int = pool_common.PART_STALE_S) -> int:
@@ -997,35 +1124,14 @@ def _run_image_cli(argv: list[str], out_dir: Path) -> list[Path]:
     Only files that resolve inside ``out_dir`` are returned. The caller
     publishes these paths and then UNLINKS them, so a result naming a file
     elsewhere on disk would have us copy and delete something we never asked
-    for; such an entry is ignored and left untouched.
+    for; such an entry is ignored and left untouched. The call itself is
+    pool_pictures.run_tool (shared with the reaction pool).
     """
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True,
-                              timeout=IMAGE_CLI_TIMEOUT_S, check=False)
-        result = json.loads(proc.stdout or "{}")
-    except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError) as e:
-        pool_guard.note_refill_failure("rig-error", str(e))
-        log.warning("image CLI call failed (%s): %s", argv[1] if len(argv) > 1 else "?", e)
+        return pool_pictures.run_tool(argv, out_dir, note_empty=False)
+    except pool_pictures.PoolPictureError as e:
+        log.warning("image CLI call failed (%s): %s", argv[1] if len(argv) > 1 else "?", e.message)
         return []
-    if result.get("status") != "ok":
-        kind = pool_guard.classify_cli_failure(
-            str(result.get("message")), str(result.get("error_code") or ""))
-        pool_guard.note_refill_failure(kind, str(result.get("message"))[:200])
-        log.warning("image CLI refused (%s): %s", kind, result.get("message"))
-        return []
-    out = out_dir.resolve()
-    keep: list[Path] = []
-    for raw in (result.get("files") or []):
-        try:
-            f = Path(raw).resolve()
-        except (OSError, ValueError, TypeError):
-            continue
-        if out not in f.parents:
-            log.warning("ignoring a generated file outside %s: %s", out, raw)
-            continue
-        if f.is_file():
-            keep.append(f)
-    return keep
 
 
 def _unlink_quiet(p: Path) -> None:
@@ -1038,10 +1144,11 @@ def _unlink_quiet(p: Path) -> None:
 def generate_pair(bot_id: str) -> str | None:
     """Generate one full+face pair into ready/. Returns the stem, or None.
 
-    Full portrait first (plain generate), then the rig's face detector on the
-    local file (``--crop-face`` — never a local blind crop). Published full
-    first and face LAST: a pair is only drawable once complete, so the face's
-    atomic rename is the go-live moment. BLOCKING — call in a thread.
+    With the picture tool: the full portrait first (plain generate), then the rig's face
+    detector on the local file (``--crop-face`` — never a local blind crop). With a picture
+    service: one square portrait, published as both halves. Published full first and face LAST:
+    a pair is only drawable once complete, so the face's atomic rename is the go-live moment.
+    BLOCKING — call in a thread.
     """
     bot_id = _require_bot_id(bot_id)
     st = load_state(bot_id)
@@ -1053,16 +1160,8 @@ def generate_pair(bot_id: str) -> str | None:
     out_dir = _generate_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Background band: a pool pair is drawn for a thread that does not exist
-    # yet, so it yields to anything with a person waiting on it.
-    argv = [str(_IMAGE_CLI), "--count", "1", "--priority", "3",
-            "--ratio", bank.get("ratio") or "1:1", "--output", str(out_dir)]
     style = st.config.style or bank.get("style") or ""
     workflow = st.config.workflow or bank.get("workflow") or ""
-    if style and not style.strip().startswith("-"):
-        argv += ["--style", style[:60]]
-    if workflow and not workflow.strip().startswith("-"):
-        argv += ["--workflow", workflow[:60]]
     # The bank's own negative wins; the helper's is only fetched for a bank
     # that took its identity from the helper too. It negates "realistic",
     # "dark skin", "short hair" and a list of hair and eye colours — sending it
@@ -1070,10 +1169,16 @@ def generate_pair(bot_id: str) -> str | None:
     negative = str(bank.get("negative") or "").strip()
     if not negative and not bank_owns_identity(bank):
         negative = _prompt_helper("--negative") or ""
-    if negative:
-        argv += ["--negative", negative]
-    # `--` ends option parsing: the composed prompt is a positional, never a flag.
-    argv += ["--", prompt]
+    pinned = getattr(_ROUND, "source", None)
+    source = pinned if pinned is not None else pool_pictures.resolve_source(
+        st.config.source, tool_ready=image_cli_available())
+    if source not in ("", pool_pictures.TOOL):
+        return _service_pair(bot_id, source, prompt, out_dir, workflow=workflow, negative=negative)
+
+    # Background band: a pool pair is drawn for a thread that does not exist
+    # yet, so it yields to anything with a person waiting on it.
+    argv = pool_pictures.tool_argv(_IMAGE_CLI, prompt, bank.get("ratio") or "1:1", out_dir,
+                                   style=style, workflow=workflow, negative=negative)
     fulls = _run_image_cli(argv, out_dir)
     if not fulls:
         return None
@@ -1103,42 +1208,101 @@ def generate_pair(bot_id: str) -> str | None:
         if not faces:
             return None
         face_src = faces[0]
-        sfx = full_src.suffix.lower() if full_src.suffix.lower() in IMAGE_EXTS else ".png"
-        fsfx = face_src.suffix.lower() if face_src.suffix.lower() in IMAGE_EXTS else ".png"
-        dest = ready_dir(bot_id)
-        if not pool_common.publish_copy(full_src, dest / f"{stem}-full{sfx}"):
-            return None
-        # Face last — this rename is what makes the pair drawable.
-        if not pool_common.publish_copy(face_src, dest / f"{stem}-face{fsfx}"):
-            _unlink_quiet(dest / f"{stem}-full{sfx}")   # never leave a half-pair
-            return None
-        ok = True
-        return stem
+        ok = _publish_pair(bot_id, stem, full_src, face_src)
+        return stem if ok else None
     finally:
         for f in fulls + faces:
             _unlink_quiet(f)
         if ok:
-            pool_guard.note_refill_success()
-            st = load_state(bot_id)
-            if st.last_error or not st.batch_date:
-                update_state(bot_id, last_error="",
-                             batch_date=st.batch_date or time.strftime("%Y-%m-%d"))
+            _note_made(bot_id)
 
 
-def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False) -> int:
+#: The plain sentence of the last picture-service refusal, for the round's last_error.
+_LAST_REFUSAL = ""
+
+
+def _service_pair(bot_id: str, source: str, prompt: str, out_dir: Path, *,
+                  workflow: str, negative: str) -> str | None:
+    """One pair from a picture service: a 1:1 portrait, the same bytes as both halves."""
+    global _LAST_REFUSAL
+    from .reactions import _stage_bytes
+    try:
+        blob = pool_pictures.make(source, prompt, "1:1", payer=pool_pictures.payer_for(bot_id),
+                                  workflow=workflow, negative=negative)
+    except pool_pictures.PoolPictureError as e:
+        _LAST_REFUSAL = e.message[:300]
+        log.warning("avatar pool: %s could not make a picture for %s: %s", source, bot_id, e.message)
+        return None
+    staged = _stage_bytes(blob, out_dir)
+    stem = uuid.uuid4().hex[:10]
+    ok = False
+    try:
+        ok = _publish_pair(bot_id, stem, staged, staged)
+        return stem if ok else None
+    finally:
+        _unlink_quiet(staged)
+        if ok:
+            _note_made(bot_id)
+
+
+def _publish_pair(bot_id: str, stem: str, full_src: Path, face_src: Path) -> bool:
+    sfx = full_src.suffix.lower() if full_src.suffix.lower() in IMAGE_EXTS else ".png"
+    fsfx = face_src.suffix.lower() if face_src.suffix.lower() in IMAGE_EXTS else ".png"
+    dest = ready_dir(bot_id)
+    if not pool_common.publish_copy(full_src, dest / f"{stem}-full{sfx}"):
+        return False
+    # Face last — this rename is what makes the pair drawable.
+    if not pool_common.publish_copy(face_src, dest / f"{stem}-face{fsfx}"):
+        _unlink_quiet(dest / f"{stem}-full{sfx}")   # never leave a half-pair
+        return False
+    return True
+
+
+def _note_made(bot_id: str) -> None:
+    pool_guard.note_refill_success()
+    st = load_state(bot_id)
+    if st.last_error or not st.batch_date:
+        update_state(bot_id, last_error="",
+                     batch_date=st.batch_date or time.strftime("%Y-%m-%d"))
+
+
+def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False,
+           confirm_paid: str = "", paid_daily: bool = False) -> int:
     """Generate toward the target for one bot. BLOCKING — call in a thread.
 
     Capped at ``max_per_cycle`` pairs per run (a pair is two rig calls); the
     caller loops until the deficit is gone, same shape as the reaction pool.
+
+    The round resolves its source ONCE and makes every pair with it; it stops when the pool's
+    resolved source changes mid-round.
+
+    A source that may bill (pool_pictures.needs_confirm) never fills the shelf by itself:
+    with ``confirm_paid`` naming that same source (a person confirmed it, count and cost) it
+    fills toward the target; with ``paid_daily`` (the nightly run) it makes at most the pairs
+    drawn while it was the pool's source, since the last nightly run (:func:`start_paid_daily`,
+    :func:`_align_ledger`); otherwise it makes nothing.
     """
+    global _LAST_REFUSAL
     st = load_state(bot_id)
     if not st.config.enabled:
         return 0
-    if not image_cli_available():
-        # Same contract as the reaction pool: a pool that cannot generate says
-        # so loudly and records which way it is broken.
-        update_state(bot_id, last_error=note_image_cli_unavailable(st.last_error))
-        return 0
+    tool_ok = image_cli_available()
+    source = pool_pictures.resolve_source(st.config.source, tool_ready=tool_ok)
+    if source in ("", pool_pictures.TOOL):
+        if not tool_ok:
+            # Same contract as the reaction pool: a pool that cannot generate says
+            # so loudly and records which way it is broken.
+            update_state(bot_id, last_error=note_image_cli_unavailable(st.last_error))
+            return 0
+    else:
+        ok, why = pool_pictures.ready(source)
+        if ok:
+            ok, why = pool_pictures.payer_allowed(source, pool_pictures.payer_for(bot_id))
+        if not ok:
+            update_state(bot_id, last_error=why[:300])     # stored; nothing is sent
+            return 0
+    paid = pool_pictures.needs_confirm(source)
+    confirmed = paid and confirm_paid == source
     need = deficit(bot_id, only_low=only_low)
     # The CLI answered, so any CLI fault on record is disproved; and if the pool
     # is already at target, nothing is attempted this round and nothing failed.
@@ -1148,6 +1312,12 @@ def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False) -> 
     if pool_common.stale_error(st.last_error, cli_ok=True, at_target=need <= 0,
                                cli_fault=_is_image_cli_error(st.last_error)):
         update_state(bot_id, last_error="")
+    if paid and not confirmed:
+        if not paid_daily:
+            log.info("avatar pool: %s uses %s, which may bill per picture; the shelf is filled "
+                     "only when someone confirms that source", bot_id, source)
+            return 0
+        need = min(need, _align_ledger(bot_id, source).owed)
     want = need
     if limit is not None:
         want = min(want, limit)
@@ -1156,24 +1326,62 @@ def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False) -> 
         return 0
     # VRAM guard, same as the reaction pool: free the rig BEFORE minting and
     # skip the round (loudly) if it is still short after unloading non-pinned
-    # idle LLM models on the image host.
-    guard = pool_guard.free_vram_before_mint()
-    if not guard["ok"]:
-        kind, why = pool_guard.refill_block_labels(guard)
-        update_state(bot_id, last_error=why)
-        pool_guard.note_refill_failure(kind, guard["reason"], actor=bot_id)
-        log.error("avatar pool refill for %s BLOCKED (%s): %s",
-                  bot_id, kind, guard["reason"])
-        return 0
+    # idle LLM models on the image host. The picture tool's branch only.
+    if source in ("", pool_pictures.TOOL):
+        guard = pool_guard.free_vram_before_mint()
+        if not guard["ok"]:
+            kind, why = pool_guard.refill_block_labels(guard)
+            update_state(bot_id, last_error=why)
+            pool_guard.note_refill_failure(kind, guard["reason"], actor=bot_id)
+            log.error("avatar pool refill for %s BLOCKED (%s): %s",
+                      bot_id, kind, guard["reason"])
+            return 0
     made = 0
+    _LAST_REFUSAL = ""
     for _ in range(want):
-        if generate_pair(bot_id) is None:
+        now = pool_pictures.resolve_source(load_state(bot_id).config.source,
+                                           tool_ready=image_cli_available())
+        if now != source:
+            log.info("avatar pool: %s moved from %s to %s mid-round — stopping (%d made)",
+                     bot_id, source or "nothing", now or "nothing", made)
+            break
+        _ROUND.source = source
+        try:
+            got = generate_pair(bot_id)
+        finally:
+            _ROUND.source = None
+        if got is None:
             break
         made += 1
+        if paid and paid_daily and not confirmed:
+            with _yaml_lock:
+                update_state(bot_id, owed=max(0, load_state(bot_id).owed - 1))
     if made == 0:
         st = load_state(bot_id)
         # Never let the generic "it produced nothing" overwrite the specific
         # reason already on record (missing bank, or any image-CLI fault).
-        if st.last_error != "no-prompt-bank" and not _is_image_cli_error(st.last_error):
+        if _LAST_REFUSAL:
+            update_state(bot_id, last_error=_LAST_REFUSAL)
+        elif st.last_error != "no-prompt-bank" and not _is_image_cli_error(st.last_error):
             update_state(bot_id, last_error="generation-failed")
     return made
+
+
+def start_paid_daily(bot_id: str) -> int:
+    """Open today's nightly run for a pool whose source may bill per picture: the pairs drawn
+    since the last run become what is owed today (once a day; a resumed run keeps it).
+    Returns what is owed."""
+    today = time.strftime("%Y-%m-%d")
+    with _yaml_lock:
+        st = _align_ledger(bot_id)
+        if st.owed_date == today:
+            return st.owed
+        st = update_state(bot_id, owed=min(10_000, st.owed + st.drawn), drawn=0,
+                          owed_date=today)
+        return st.owed
+
+
+def paid_daily_done(bot_id: str) -> bool:
+    """Is today's paid nightly run paid off (nothing owed, or the shelf is full)?"""
+    st = load_state(bot_id)
+    return st.owed <= 0 or deficit(bot_id) <= 0

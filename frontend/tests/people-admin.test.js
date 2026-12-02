@@ -343,6 +343,13 @@ test('permissions: never-items are not offered; switching one off sends denies o
   const perms = [...ed.querySelectorAll('.pe-perm')].map((r) => r.dataset.perm);
   assert.ok(perms.includes('use_images') && perms.includes('dispatch_agents'));
   assert.ok(!perms.includes('manage_users') && !perms.includes('use_tools'), perms.join());
+  // Each permission is a row with a real switch at its end, named by the row label.
+  for (const r of ed.querySelectorAll('.pe-perm')) {
+    const s = r.querySelector('.ui-setting__control > input[type="checkbox"][role="switch"]');
+    assert.ok(s, r.dataset.perm);
+    assert.equal(s.classList.contains('ui-checkbox'), false);
+    assert.equal(r.querySelector(`.ui-setting__label > label[for="${s.id}"]`).textContent, EN.perms[r.dataset.perm]);
+  }
   apiCalls.length = 0;
   const sw = ed.querySelector('[data-perm="use_images"] input');
   sw.checked = false;
@@ -489,7 +496,9 @@ test('backends: every connection by default, or a pick, saved through the backen
   const only = [...be.querySelectorAll('input[type="radio"]')][1];
   only.checked = true;
   only.dispatchEvent(new window.Event('change'));
-  const c1 = [...be.querySelectorAll('.dev-group-body input')].find((i) => i.value === 'c1');
+  // The pick list is a tick list (checks()), shown under the radios once "Only these" is chosen.
+  assert.equal(be.querySelector('.pe-backends-list').closest('.ui-settings').hidden, false);
+  const c1 = [...be.querySelectorAll('.pe-backends-list input.ui-checkbox')].find((i) => i.value === 'c1');
   c1.checked = true;
   c1.dispatchEvent(new window.Event('change'));
   apiCalls.length = 0;

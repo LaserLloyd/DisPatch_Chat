@@ -6,7 +6,8 @@ what it is for:
 * **chat** - Atlas (the household's direct-API bot) answers through DeepSeek; any other
   character can pick the same connection in Characters.
 * **web search** - the built-in ``web_search`` and ``news_search`` lookups ask DeepSeek's search
-  API instead of DuckDuckGo, for every bot that lists them, whatever model the bot chats with.
+  API instead of DuckDuckGo, for every bot that lists them, whatever model the bot chats with
+  (DeepSeek is one of the providers in ``livetools/search_providers.py``).
 * **a mix** - either one alone: DeepSeek search while chat runs on another provider, or DeepSeek
   chat while search stays on DuckDuckGo.
 
@@ -279,4 +280,9 @@ def store_key(key: str) -> connections.Connection:
 
 
 def set_search(on: bool, actor: str = "") -> None:
-    settings_store.set_many({SETTING: "deepseek" if on else "duckduckgo"}, actor=actor)
+    """The DeepSeek box's search tick. Off only undoes DeepSeek: a search provider chosen in
+    the Web search section (SearXNG, Brave Search, Tavily) is left alone."""
+    if on:
+        settings_store.set_many({SETTING: "deepseek"}, actor=actor)
+    elif search_enabled():
+        settings_store.set_many({SETTING: "duckduckgo"}, actor=actor)

@@ -39,11 +39,13 @@ no account, no cloud, no telemetry.
 - **Atlas**, a general assistant who works as soon as you give him an API key or
   point him at a local model server, with lookups built in: web and news search,
   a page fetch, weather, Wikipedia, exchange rates, the time and a calculator.
+  Web search uses DuckDuckGo with no key; an Admin can pick DeepSeek, Brave Search or
+  Tavily (each with its own key) or, as the Owner, your own SearXNG server instead.
 - **Three first-run chats** that explain the app: one introduces Atlas, one tours
   how DisPatch works, one walks through setting up the add-ons.
 - **Quick actions** on desktop: summarise, translate, fix grammar and other
   ready-made prompts, for any bot.
-- **A personality for every bot.** Settings → Characters → ⋯ → Personality has ten presets
+- **A personality for every bot.** Settings → Characters → a bot's Details → Personality has ten presets
   (Sleek assistant, Cat-girl, Warm friend, Patient tutor and more) and an editor;
   `{name}` and `{user}` in the text are filled in for each reply.
 - **Profiles and roles.** Admin, User and Basic profiles, each with an optional
@@ -54,12 +56,16 @@ no account, no cloud, no telemetry.
 - **Thirteen themes**, eight languages, and a phone-installable PWA with push pings.
 - **Pictures in chat** from an image API (MiniMax, OpenAI, xAI Grok or any
   OpenAI-compatible images endpoint) or your own image server, and reaction images.
+  A bot's reaction pictures and picture set (look, moods, how many, where they come
+  from, a preview and a test picture) are set up in its Details. They can come from
+  any picture service; **Automatic** never uses one that bills, and a paid service fills
+  a set only after a confirmation that names the count and the cost.
   **Image Studio** (an app in the rail) makes pictures on
   demand from the same provider, and the lightbox steps through every picture in
   a thread.
 - **One key for everything**: pick MiniMax, OpenAI or xAI, paste one key, and
   chat, pictures and (where offered) knowledge search are set up and tested.
-- **Apps** you drop in as folders, and a Settings → Plugins & Apps section that shows what
+- **Apps** you drop in as folders, and a Settings → Tools section that shows what
   is installed and what each one asks to be allowed to do.
 - **Connections and characters.** One record per model server (a key is stored
   once, in your keyring or a 0600 file, never in a chat's settings), characters that
@@ -88,7 +94,7 @@ no account, no cloud, no telemetry.
 ## Works with
 
 DisPatch connects to these, all optional. Each one's status shows in
-**Settings → Plugins & Apps → Discover more**, and
+**Settings → AI & Connections → What you can connect**, and
 [docs/integrations.md](docs/integrations.md) has the setup for every one, the
 alternatives, and a feature-by-feature matrix of what needs what.
 
@@ -352,8 +358,9 @@ lose the data by accident.
 
 The wizard has six short steps: the first Admin account, a model server (it looks for StudioForge, LM Studio
 and Ollama, or takes an API key), voice, people (User and Basic profiles), network exposure, and a checklist. Every step is also available from the command line
-([docs/first-run.md](docs/first-run.md)). After that, everything is in the gear menu, in seven sections with one search box: **AI & Connections**
-(the servers you talk to), **Characters**, **People & Access**, **System** (health and backups) and the rest ([docs/settings.md](docs/settings.md),
+([docs/first-run.md](docs/first-run.md)). After that, everything is in the gear menu, in nine sections with one search box: **AI & Connections**
+(the services you use, with **What is set up** at the top: one row per job, the service doing it now and
+whether it works), **Characters**, **People & Access**, **Tools**, **System** (health and backups), **Help** and the rest ([docs/settings.md](docs/settings.md),
 [docs/connections.md](docs/connections.md), [docs/characters.md](docs/characters.md),
 [docs/backups.md](docs/backups.md)).
 
@@ -493,30 +500,30 @@ Full reference: [docs/accounts.md](docs/accounts.md).
   <tr>
     <td width="50%">
       <img src="docs/screenshots/welcome.png"
-           alt="The first screen of a new install: three chats, Meet Atlas, How DisPatch works and Set up add-ons, ready to open." />
+           alt="A new install with Atlas open: four guide chats (Set up add-ons, Meet Atlas, Using DisPatch, How DisPatch works) and the Meet Atlas chat, where Atlas explains what it is, where it is set up and how to change or reset it." />
     </td>
     <td width="50%">
       <img src="docs/screenshots/ai-models.png"
-           alt="Settings → AI &amp; Connections: a connection card with Test and Edit, the default connection, the one-provider quick setup and image generation." />
+           alt="Settings → AI &amp; Connections, What is set up: one row per job (Chat, Pictures in chat, Reaction and avatar pictures, Web search, Voice) with its status, the service doing it now and how many more can be added." />
     </td>
   </tr>
   <tr>
-    <td align="center"><em>First run: two chats that explain the app</em></td>
-    <td align="center"><em>Settings → AI & Connections: connect Atlas in a minute</em></td>
+    <td align="center"><em>First run: guide chats that explain the app</em></td>
+    <td align="center"><em>Settings → AI & Connections: what each service does here</em></td>
   </tr>
   <tr>
     <td width="50%">
       <img src="docs/screenshots/quick-actions.png"
-           alt="An empty desktop thread showing a row of quick-action chips." />
+           alt="A new, empty chat with Atlas showing the quick-action chips." />
     </td>
     <td width="50%">
       <img src="docs/screenshots/plugins-tab.png"
-           alt="Settings → Plugins &amp; Apps: the add-ons list with the voice add-on's install command, apps and tools, and the built-in lookups." />
+           alt="Settings → Tools, the Add-ons section: the voice chat add-on is not installed, with its install command, a Copy button and Show the steps." />
     </td>
   </tr>
   <tr>
     <td align="center"><em>Quick actions on desktop</em></td>
-    <td align="center"><em>Settings → Plugins & Apps</em></td>
+    <td align="center"><em>Settings → Tools: add-ons</em></td>
   </tr>
   <tr>
     <td width="50%">
@@ -558,12 +565,12 @@ on a phone, in a few of the thirteen themes.
     </td>
     <td width="50%">
       <img src="docs/screenshots/settings-theme.png"
-           alt="Settings → Appearance: a grid of live miniature previews for the nine core themes, a More themes row with four more, and a check mark on the active one." />
+           alt="Settings → Appearance: live miniature previews of the nine core themes with a Dark or Light label, a check mark on the active Glacier theme, and the start of the More themes row." />
     </td>
   </tr>
   <tr>
     <td align="center"><em>Checklist tables — ticks sync to every device</em></td>
-    <td align="center"><em>Settings → Appearance — thirteen skins, live previews</em></td>
+    <td align="center"><em>Settings → Appearance: thirteen themes, live previews</em></td>
   </tr>
 </table>
 
@@ -579,13 +586,13 @@ on a phone, in a few of the thirteen themes.
     </td>
     <td width="33%">
       <img src="docs/screenshots/bot-manager.png"
-           alt="Settings → Characters: Atlas, Nova, Scout and more characters with drag handles, Details and a ⋯ menu." />
+           alt="Settings → Characters, the Mine tab: Atlas, Nova and Scout with drag handles and Hide, Pictures, Lookups, Voice, Details and ☰ menu buttons, above New bot and Build with AI." />
     </td>
   </tr>
   <tr>
     <td align="center"><em>Phone — thread list</em></td>
     <td align="center"><em>Phone — conversation</em></td>
-    <td align="center"><em>Settings — the bot roster</em></td>
+    <td align="center"><em>Settings → Characters: your bots</em></td>
   </tr>
 </table>
 
@@ -794,7 +801,9 @@ install's PIN and history is in [docs/security.md](docs/security.md#upgrading-to
 - Agent- and script-posted pictures arrive as an instant placeholder in the
   thread that resolves into the image when the render lands — failures turn
   the placeholder into a visible warning, never silence
-- Per-bot avatar pools and one-shot reaction overlays, topped up automatically
+- Per-bot avatar pools and one-shot reaction overlays, topped up automatically from your
+  picture tool, the image server or a picture service you name (a paid one only replaces
+  used pictures; filling a set with it needs your confirmation)
 - Every thumbnail opens its full-resolution original in the lightbox, which steps
   through the thread's pictures (arrow keys, side buttons or a swipe)
 
@@ -963,7 +972,7 @@ DisPatch ships with no model and talks to no cloud until you tell it to. Making
 it answer takes about a minute and needs no agent stack:
 
 1. Open **⚙ Settings → AI & Connections**.
-2. Press **Add a connection** (or **Set up everything with one provider**), pick
+2. Press **Add a service** (or **Use one service for everything**), pick
    a provider, paste a key if it needs one, press **Test**, pick a model from the
    list and **Save**.
 3. In **Settings → Characters**, open Atlas's **Details** (or any other
@@ -1009,20 +1018,22 @@ Full setup notes, per provider: [docs/llm-providers.md](docs/llm-providers.md).
 
 ### Reaching it from outside your house
 
-DisPatch does not depend on any commercial mesh VPN. The supported ladder, in
-order of what most people should pick first, is in
-[docs/remote-access.md](docs/remote-access.md):
+DisPatch does not depend on any commercial mesh VPN, but a private network is
+the simplest way in. The methods, in the order most people should try them, are
+in [docs/remote-access.md](docs/remote-access.md):
 
-1. **Reverse proxy with a real certificate** (Caddy + Let's Encrypt DNS-01).
-   TLS terminates on *your* hardware.
-2. **Behind CGNAT?** A cheap VPS forwarding raw TCP to a WireGuard tunnel. Your
-   traffic stays encrypted end-to-end past the VPS — it only sees ciphertext.
-3. **LAN only.** Perfectly valid. The docs cover getting real certificates for a
-   private network so browsers stop complaining.
+1. **Tailscale (recommended).** `tailscale serve --bg 8765` gives you a private
+   https address for your own devices. No open port, no domain needed.
+2. **Reverse proxy with a real certificate** (Caddy + Let's Encrypt). Your own
+   domain, and TLS terminates on *your* hardware.
+3. **Behind CGNAT?** A cheap VPS forwarding raw TCP to a WireGuard tunnel. Your
+   traffic stays encrypted end-to-end past the VPS, which only sees ciphertext.
+4. **Home network only.** Perfectly valid. The docs cover getting real
+   certificates for a private network so browsers stop complaining.
 
-The public hostname is the same in all three, which matters: passkeys are bound
-to it permanently, so you can change how you reach the box without invalidating
-every device.
+Passkeys are bound to the hostname you register them on, so pick a name you
+will keep. With your own domain you can change how you reach the box without
+invalidating every device.
 
 ## Security
 

@@ -38,9 +38,10 @@ test('a profile with no credential sets its first PIN without a "current" one', 
 });
 
 test('Settings shell: voice status bar, connections overview, characters reactions drawer and hook deps are wired', () => {
-  assert.match(MAIN, /bar\.textContent = v\.state === 'ok' \? t\('voicebar\.found', \{ name: v\.name \}\)/);
-  assert.match(MAIN, /t\('voicebar\.missing'\) : t\('voicebar\.broken'\)/);
-  assert.match(MAIN, /import\('\.\/cxn-overview\.js\?v=2'\)/);
+  // The band says what is true while the add-on does not run (voice-absent.js voiceBand); none once it runs.
+  assert.match(MAIN, /const next = voiceBand\(currentVoiceState\(\)\);/);
+  assert.doesNotMatch(MAIN, /voicebar\.found/);
+  assert.match(MAIN, /import\('\.\/cxn-overview\.js\?v=3'\)/);
   assert.match(MAIN, /ov\.mountCxnOverview\(pane, \{[\s\S]*?voiceState: \(\) => currentVoiceState\(\)/);
   assert.match(MAIN, /pane, isProtected: !!state\.auth\.protected, mountSchema: \(el\) => mountSchemaHosts\(el\)/);
   assert.match(MAIN, /mountReactions: \(h\) => mountReactionManager\(h\), unmountReactions: \(\) => unmountReactionManager\(\)/);

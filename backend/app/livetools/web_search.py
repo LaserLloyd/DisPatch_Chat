@@ -1,11 +1,13 @@
-"""``web_search`` tool: DuckDuckGo text search via ``ddgs`` (blocking, run in a thread).
+"""``web_search`` tool: one search provider, chosen in Settings, with DuckDuckGo as the fallback.
 
-DisPatch 4.3: when the host sets :data:`provider` (``app.deepseek_tools.search_target``) and it
-answers ``(origin, key)``, the search goes to DeepSeek's search API instead; a DeepSeek failure
-falls back to DuckDuckGo and the result says why. Unset (the ChatForge port), nothing changes.
+The provider comes from ``tools.web_search_provider`` (``search_providers``: DuckDuckGo, DeepSeek,
+SearXNG, Brave Search, Tavily). A chosen provider that is not set up, or that fails, hands the
+search to DuckDuckGo and the result says so; such a fallback result is never cached. Zero rows
+from a working provider is "No results found." (no fallback).
 
-Spacing between real searches and a small TTL cache keep us under ddgs rate limits.
-``_ddgs_factory``, ``_clock`` and ``_sleep`` are module-level so tests can replace them.
+Spacing between real DuckDuckGo searches and a small TTL cache keep us under ddgs rate limits.
+``_clock`` and ``_sleep`` are module-level so tests can replace them (``search_providers.
+_ddgs_factory`` for the ddgs client).
 """
 
 from __future__ import annotations
@@ -16,34 +18,20 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
+from . import search_providers
 from .registry import ToolResult
 
 SNIPPET_CHARS = 200
 MAX_QUERY_CHARS = 300
-DDGS_TIMEOUT_S = 10
 CACHE_TTL_S = 600.0
 CACHE_SIZE = 32
 
 _clock = time.monotonic
 _sleep = asyncio.sleep
 
-#: ``() -> (origin, key) | None``: set by the host to route searches to DeepSeek.
-provider: Callable[[], tuple[str, str] | None] | None = None
-
-
-def _ddgs_factory(timeout: int = DDGS_TIMEOUT_S) -> Any:
-    from ddgs import DDGS  # imported lazily: it pulls in a lot of dependencies
-
-    return DDGS(timeout=timeout)
-
-
-def _friendly_error(exc: BaseException) -> str:
-    name = type(exc).__name__
-    if name == "RatelimitException" or "ratelimit" in str(exc).lower():
-        return "Search is rate-limited right now; try again shortly."
-    if name == "TimeoutException" or isinstance(exc, TimeoutError):
-        return "Search timed out; try again shortly."
-    return "Search unavailable; try again shortly."
+#: Kept so an older host that still assigns it keeps working; no longer read (the provider is
+#: chosen by the ``tools.web_search_provider`` setting, see ``search_providers``).
+provider: Callable[[], Any] | None = None
 
 
 def _format(results: list[dict[str, Any]]) -> str:
@@ -114,58 +102,49 @@ class WebSearch:
         verb = "News" if news else "Searched"
         key: tuple[str, ...] = (query.casefold(), str(n)) + (("news",) if news else ())
 
-        target = None
-        if provider is not None:
-            try:
-                target = provider()
-            except Exception:  # a broken hook must not break search
-                target = None
-        if target:
-            key = key + ("deepseek",)
+        pid = search_providers.chosen()
+        key = (*key, pid)
         cached = self._cache_get(key)
         if cached is not None:
             text, count = cached
             return ToolResult(True, text, f"{verb}: {query} ({count} results, cached)")
 
-        note = ""
-        if target:
-            from .. import deepseek_tools  # the host module; only reached when it set the hook
-
-            try:
-                found = await deepseek_tools.search(query, n, base=target[0], key=target[1],
-                                                    kind=kind)
-            except deepseek_tools.DeepSeekError as exc:
-                note = f"(DeepSeek search failed: {exc} These results are from DuckDuckGo.)\n"
+        note = why = ""
+        if pid != search_providers.DEFAULT:
+            prov = search_providers.PROVIDERS[pid]
+            ready, reason = await asyncio.to_thread(search_providers.ready, pid)
+            if not ready:
+                why = "not set up"
+                note = (f"({prov.label} is not set up: {reason} "
+                        "These results are from DuckDuckGo.)\n")
             else:
-                if not found:
-                    return ToolResult(True, "No results found.", f"{verb} (DeepSeek): {query} (0 results)")
-                text = _format(found)
-                self._cache_put(key, text, len(found))
-                return ToolResult(True, text, f"{verb} (DeepSeek): {query} ({len(found)} results)")
+                try:
+                    found = await search_providers.run(pid, query, n, kind)
+                except search_providers.SearchError as exc:
+                    why = "failed"
+                    note = f"({prov.label} search failed: {exc} These results are from DuckDuckGo.)\n"
+                else:
+                    if not found:
+                        return ToolResult(True, "No results found.",
+                                          f"{verb} ({prov.label}): {query} (0 results)")
+                    text = _format(found)
+                    self._cache_put(key, text, len(found))
+                    return ToolResult(True, text,
+                                      f"{verb} ({prov.label}): {query} ({len(found)} results)")
+            fallback = f", {prov.label} {why}"
+        else:
+            fallback = ""
 
         await self._wait_turn()
         try:
-            results = await asyncio.wait_for(
-                asyncio.to_thread(self._blocking_search, query, n, kind), DDGS_TIMEOUT_S + 5
-            )
-        except TimeoutError as exc:
-            return ToolResult(False, note + _friendly_error(exc), "search timed out")
-        except Exception as exc:
-            if "no results" in str(exc).lower():
-                return ToolResult(True, note + "No results found.", f"{verb}: {query} (0 results)")
-            message = _friendly_error(exc)
-            return ToolResult(False, note + message, "search failed")
+            results = await search_providers.run(search_providers.DEFAULT, query, n, kind)
+        except search_providers.SearchError as exc:
+            return ToolResult(False, note + str(exc),
+                              "search timed out" if exc.code == "timeout" else "search failed")
         if not results:
             return ToolResult(True, note + "No results found.", f"{verb}: {query} (0 results)")
         text = _format(results)
-        if note:  # a DeepSeek fallback is not cached: the next call tries DeepSeek again
-            return ToolResult(True, note + text, f"{verb}: {query} ({len(results)} results, DeepSeek failed)")
+        if note:  # a fallback is not cached: the next call tries the chosen provider again
+            return ToolResult(True, note + text, f"{verb}: {query} ({len(results)} results{fallback})")
         self._cache_put(key, text, len(results))
         return ToolResult(True, text, f"{verb}: {query} ({len(results)} results)")
-
-    @staticmethod
-    def _blocking_search(query: str, n: int, kind: str = "text") -> list[dict[str, Any]]:
-        ddgs = _ddgs_factory(timeout=DDGS_TIMEOUT_S)
-        if kind == "news":
-            return list(ddgs.news(query, max_results=n) or [])
-        return list(ddgs.text(query, max_results=n) or [])

@@ -162,7 +162,7 @@ test('Settings → Tools is a section every profile sees (its admin-only rows ar
   assert.match(MAIN, /toolSettings: \(feature, host\) => mountSchemaRows\(host, \{\s*section: 'plugins', anchor: `tool:\$\{feature\}`/);
   // A row's change is saved shortly after it happens (no Save button).
   assert.match(TOOLS, /function saveSoon\(\)/);
-  assert.match(TOOLS, /cb\.addEventListener\('change', \(\) => \{ draft\[idx\]\.enabled = cb\.checked; draftDirty = true; saveSoon\(\); \}\);/);
+  assert.match(TOOLS, /toggle\(\{ label: t\('tools\.enabled_aria', \{ name \}\), checked: tool\.enabled !== false,\s+onChange: \(v\) => \{ draft\[idx\]\.enabled = v; draftDirty = true; saveSoon\(\); \} \}\)/);
 });
 
 test('the deep link opens after the feature probes', () => {
@@ -214,7 +214,7 @@ test('tool tiles are bot-shaped themed tiles, not hard-coded hue blocks', () => 
 const SW = read('sw.js');
 const REPO = join(STATIC, '..', '..');
 
-test('the sw.js CACHE is local-chat-v236 (app-neutral wording)', () => {
+test('the sw.js CACHE is local-chat-v237 (the Settings standard)', () => {
   const m = /const CACHE = '([^']+)'/.exec(SW);
   assert.ok(m, 'sw.js must declare CACHE');
   // v181: round-3 fixes (a later deep link wins over one still mounting; backups-card notes).
@@ -291,7 +291,7 @@ test('the sw.js CACHE is local-chat-v236 (app-neutral wording)', () => {
   // v168: ForgeUI 1.2.0 vendored whole (ui-components + locales join SHELL; dispatch-extra.css).
   // The shell is cached by PATH, so an installed client keeps all of the old
   // shell without this bump. If you bump again, bump here too.
-  assert.equal(m[1], 'local-chat-v236');
+  assert.equal(m[1], 'local-chat-v237');
 });
 
 test('js/app-sdk.js is precached; the old in-shell app modules are not', () => {

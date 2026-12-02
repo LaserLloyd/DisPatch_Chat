@@ -50,10 +50,11 @@
 // Pure-ish module: no side effects at import time (it is in sw.js SHELL and
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
-import { api } from './api.js?v=38';
+import { api } from './api.js?v=39';
 import { SOURCE_URL } from './about.js?v=27';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
+import { card, row as setRow, toggle, check, actions, button } from './settings-ui.js?v=1';
 import {
   setHost as winSetHost, openWindow as winOpen, minimizeWindow as winMinimize, closeWindow as winClose,
   closeAll as winCloseAll, setProfile as winSetProfile, syncKnown as winSyncKnown, setLive as winSetLive,
@@ -1963,9 +1964,11 @@ function toolRow(tool, idx) {
   // builtin's from the code: only the switch is the operator's here.
   const builtin = tool.kind === 'builtin' || isApp(tool);
   const row = el('tr', { class: 'tools-row', dataset: { idx: String(idx) } });
+  // Each cell names its column, so the row reads as a card at narrow widths (data-narrow="cards").
+  const td = (cls, col, kids) => el('td', { class: cls, 'data-label': col ? t(`tools.col_${col}`) : null }, kids);
 
   // Icon
-  const iconCell = el('td', { class: 'tools-cell-icon' });
+  const iconCell = td('tools-cell-icon', 'icon');
   if (builtin) {
     iconCell.append(toolTile(tool));
   } else {
@@ -1986,10 +1989,11 @@ function toolRow(tool, idx) {
   row.append(iconCell);
 
   // Title
-  const titleCell = el('td', { class: 'tools-cell-title' });
+  const tbox = el('div');
+  const titleCell = td('tools-cell-title', 'title', [tbox]);
   if (builtin) {
-    titleCell.append(el('span', { text: name }));
-    if (isApp(tool)) titleCell.append(el('div', { class: 'muted tools-id', text: tool.id }));
+    tbox.append(el('span', { text: name }));
+    if (isApp(tool)) tbox.append(el('div', { class: 'muted tools-id', text: tool.id }));
   }
   else {
     const inp = el('input', {
@@ -1998,48 +2002,45 @@ function toolRow(tool, idx) {
     });
     inp.addEventListener('input', () => { draft[idx].title = inp.value; draftDirty = true; });
     inp.addEventListener('change', () => saveSoon());
-    titleCell.append(inp, el('div', { class: 'muted tools-id', text: tool.id }));
+    tbox.append(inp, el('div', { class: 'muted tools-id', text: tool.id }));
   }
   row.append(titleCell);
 
-  row.append(el('td', { class: 'tools-cell-kind', text: t(KIND_LABEL[tool.kind] || 'tools.kind_static') }));
+  row.append(td('tools-cell-kind', 'kind', [t(KIND_LABEL[tool.kind] || 'tools.kind_static')]));
 
   // Location (read-only by design: paths and refresh live in tools.yaml)
-  const loc = el('td', { class: 'tools-cell-loc' });
+  // One box per cell, so a narrow card shows the column name and the whole value side by side.
+  const box = el('div');
+  const loc = td('tools-cell-loc', 'location', [box]);
   if (isApp(tool)) {
-    loc.append(el('code', { class: 'tools-loc', dir: 'ltr', text: appSrc(tool) }));
+    box.append(el('code', { class: 'tools-loc', dir: 'ltr', text: appSrc(tool) }));
   } else if (!builtin) {
-    loc.append(el('code', { class: 'tools-loc', dir: 'ltr', text: locationText(tool) }));
-    if (tool.has_refresh || tool.refresh) loc.append(el('span', { class: 'tools-badge', text: t('tools.has_refresh') }));
+    box.append(el('code', { class: 'tools-loc', dir: 'ltr', text: locationText(tool) }));
+    if (tool.has_refresh || tool.refresh) box.append(el('span', { class: 'tools-badge', text: t('tools.has_refresh') }));
   } else if (tool.available === false) {
     // The switch is what gets saved; the feature itself is off on this install.
-    loc.append(el('span', { class: 'muted', text: t('tools.not_installed') }));
+    box.append(el('span', { class: 'muted', text: t('tools.not_installed') }));
   } else {
-    loc.append(el('span', { class: 'muted tools-loc-none', text: '—' }));
+    box.append(el('span', { class: 'muted tools-loc-none', text: '—' }));
   }
   // How it opens: only where a tab is a real alternative (a page at an
   // address — static, url, or a builtin the server gave an address field).
   const windowable = tool.kind === 'static' || tool.kind === 'url'
     || (tool.kind === 'builtin' && Object.prototype.hasOwnProperty.call(tool, 'open_url'));
   if (windowable) {
-    const wl = el('label', { class: 'tools-open-window', title: t('tools.open_window_aria', { name }) });
-    const wcb = el('input', { type: 'checkbox', 'aria-label': t('tools.open_window_aria', { name }) });
-    wcb.checked = tool.open === 'window';
-    wcb.addEventListener('change', () => { draft[idx].open = wcb.checked ? 'window' : 'frame'; draftDirty = true; saveSoon(); });
-    wl.append(wcb, document.createTextNode(' ' + t('tools.col_open')));
-    loc.append(el('div', {}, [wl]));
+    // A tick with its word; the long name says which tool for a screen reader.
+    box.append(el('div', {}, [check({ label: t('tools.col_open'), aria: t('tools.open_window_aria', { name }),
+      checked: tool.open === 'window',
+      onChange: (on) => { draft[idx].open = on ? 'window' : 'frame'; draftDirty = true; saveSoon(); } })]));
   }
   row.append(loc);
 
   // Enabled
-  const onCell = el('td', { class: 'tools-cell-on' });
-  const lbl = el('label', { class: 'switch', title: t('tools.enabled_aria', { name }) });
-  const cb = el('input', { type: 'checkbox', 'aria-label': t('tools.enabled_aria', { name }) });
-  cb.checked = tool.enabled !== false;
-  cb.addEventListener('change', () => { draft[idx].enabled = cb.checked; draftDirty = true; saveSoon(); });
-  lbl.append(cb, el('span', { class: 'slider' }));
-  onCell.append(lbl);
+  const onCell = td('tools-cell-on', 'enabled', [toggle({ label: t('tools.enabled_aria', { name }), checked: tool.enabled !== false,
+    onChange: (v) => { draft[idx].enabled = v; draftDirty = true; saveSoon(); } })]);
   row.append(onCell);
+  // The last cell holds the row's icon buttons: ⚙ for a built-in, the bin for a tool of your own.
+  const rmCell = td('tools-cell-rm');
 
   // A built-in tool's own settings (address, folder, port: schema rows the
   // caller draws), under a ⚙ button that opens a row below this one (3.2).
@@ -2055,11 +2056,10 @@ function toolRow(tool, idx) {
       if (openGears.has(bi.feature)) openGears.delete(bi.feature); else openGears.add(bi.feature);
       renderSettings();
     });
-    onCell.append(gear);
+    rmCell.append(gear);
   }
 
   // Remove
-  const rmCell = el('td', { class: 'tools-cell-rm' });
   if (!builtin) {
     rmCell.append(el('button', {
       type: 'button', class: 'icon-btn ghost tools-remove',
@@ -2076,12 +2076,13 @@ export const GUIDE_URL = `${SOURCE_URL}/blob/main/docs/custom-tools.md`;
 
 function guideLink() {
   return el('a', {
-    class: 'tools-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer',
+    class: 'set-link tools-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer',
     text: t('plugins.guide'),
   });
 }
 
 const closeAdd = () => { addOpen = false; addStep = 'choose'; renderSettings(); };
+const back = () => { addStep = 'choose'; renderSettings(); };
 
 /** Step 1 of "Add a tool": four cards, one per kind of thing you can add. */
 function addChoices() {
@@ -2095,7 +2096,7 @@ function addChoices() {
   ]);
   const go = (step) => () => { addStep = step; renderSettings(); const f = $('tools-add-id'); if (f) f.focus(); };
   return el('div', { class: 'tools-add-choose', id: 'tools-add-choose' }, [
-    el('p', { class: 'tools-add-lead', text: t('plugins.add_choose') }),
+    el('h4', { class: 'set-card-title', text: t('plugins.add_choose') }),
     el('div', { class: 'tools-choices' }, [
       card('url', t('plugins.add_site'), t('plugins.add_site_hint'), go('url')),
       card('shortcut', t('plugins.add_shortcut'), t('plugins.add_shortcut_hint'), () => {
@@ -2109,10 +2110,7 @@ function addChoices() {
         owner ? t('plugins.add_folder_hint') : t('plugins.add_folder_owner'), go('static'), !owner),
       card('app', t('plugins.add_app'), t('plugins.add_app_hint'), go('app')),
     ]),
-    el('div', { class: 'tools-add-actions' }, [
-      guideLink(),
-      el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel'), onclick: closeAdd }),
-    ]),
+    actions(guideLink(), button({ text: t('common.cancel'), onClick: closeAdd })),
   ]);
 }
 
@@ -2120,19 +2118,16 @@ function addForm() {
   if (addStep === 'choose') return addChoices();
   if (addStep === 'app') {
     return el('div', { class: 'tools-add-app', id: 'tools-add-app' }, [
-      el('p', { class: 'muted', text: t('plugins.add_app_hint') }),
-      el('div', { class: 'tools-add-actions' }, [
-        guideLink(),
-        el('button', { type: 'button', class: 'btn-secondary', text: t('common.back'),
-          onclick: () => { addStep = 'choose'; renderSettings(); } }),
-      ]),
+      el('h4', { class: 'set-card-title', text: t('plugins.add_app') }),
+      el('p', { class: 'dev-group-hint', text: t('plugins.add_app_hint') }),
+      actions(guideLink(), button({ text: t('common.back'), onClick: back })),
     ]);
   }
-  const form = el('form', { class: 'tools-add-form', novalidate: 'novalidate' });
+  const form = el('form', { id: 'tools-add-form', novalidate: 'novalidate', 'aria-label': t(addStep === 'static' ? 'plugins.add_folder' : 'plugins.add_site') });
   const kind = { value: addStep === 'static' ? 'static' : 'url' };
   const field = (key, id, attrs = {}) => {
-    const input = el('input', { type: 'text', class: 'tools-input', id, autocomplete: 'off', spellcheck: 'false', ...attrs });
-    return [el('label', { class: 'sec-field tools-field', for: id }, [el('span', { text: t(key) }), input]), input];
+    const input = el('input', { type: 'text', class: 'ui-input', id, autocomplete: 'off', spellcheck: 'false', ...attrs });
+    return [setRow({ label: t(key), control: input }), input];
   };
   const [fId, iId] = field('tools.field_id', 'tools-add-id', { maxlength: '40', dir: 'ltr' });
   const [fTitle, iTitle] = field('tools.field_title', 'tools-add-title', { maxlength: '80' });
@@ -2147,14 +2142,10 @@ function addForm() {
     fUrl.classList.toggle('hidden', !isUrl);
   };
   syncKind();
-  form.append(fId, fTitle, fIcon, fRoot, fEntry, fUrl);
-  const actions = el('div', { class: 'tools-add-actions' }, [
-    el('button', { type: 'submit', class: 'btn-primary', text: t('tools.add_confirm') }),
-    el('button', { type: 'button', class: 'btn-secondary', text: t('common.back'),
-      onclick: () => { addStep = 'choose'; renderSettings(); } }),
-    el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel'), onclick: closeAdd }),
-  ]);
-  form.append(actions);
+  form.append(el('h4', { class: 'set-card-title', text: form.getAttribute('aria-label') }),
+    card(fId, fTitle, fIcon, fRoot, fEntry, fUrl),
+    actions(el('button', { type: 'submit', class: 'btn-primary', text: t('tools.add_confirm') }),
+      button({ text: t('common.back'), onClick: back }), button({ text: t('common.cancel'), onClick: closeAdd })));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const id = iId.value.trim();
@@ -2192,7 +2183,7 @@ function renderSettings() {
   // The Plugins group already says what this table is for; this line is only
   // the operator's pointer to tools.yaml, kept small and wrapping so a long
   // server path does not take over a phone screen.
-  host.append(el('p', { class: 'muted modal-hint tools-path-note' }, [
+  host.append(el('p', { class: 'dev-group-hint tools-path-note' }, [
     `${t('tools.settings_path')} `,
     el('code', { class: 'tools-path', dir: 'ltr', text: toolsPath || 'tools.yaml' }),
   ]));
@@ -2204,7 +2195,7 @@ function renderSettings() {
   const rows = sortedDraft();
   if (!rows.length) host.append(el('p', { class: 'muted', text: t('tools.empty') }));
   else {
-    const table = el('table', { class: 'tools-table' });
+    const table = el('table', { class: 'ui-table ui-table--compact' });
     table.append(el('thead', {}, [el('tr', {}, [
       el('th', { scope: 'col', text: t('tools.col_icon') }),
       el('th', { scope: 'col', text: t('tools.col_title') }),
@@ -2227,14 +2218,15 @@ function renderSettings() {
       }
     }
     table.append(body);
-    host.append(el('div', { class: 'tools-table-wrap' }, [table]));
-    host.append(el('p', { class: 'muted tools-loc-hint', text: t('tools.location_hint') }));
+    // A record table: one card per tool at narrow widths (UI-STANDARD 4).
+    host.append(el('div', { class: 'ui-table-wrap', 'data-narrow': 'cards' }, [table]));
+    host.append(el('p', { class: 'set-matrix-legend tools-loc-hint', text: t('tools.location_hint') }));
   }
   const addArea = el('div', { class: 'tools-add-area', dataset: { anchor: 'add' } });
   if (addOpen) addArea.append(addForm());
   else {
     addArea.append(el('button', {
-      type: 'button', class: 'btn-secondary tools-add-btn', id: 'tools-add',
+      type: 'button', class: 'btn-secondary', id: 'tools-add',
       onclick: () => {
         addOpen = true; addStep = 'choose'; renderSettings();
         const c = document.querySelector('#tools-add-choose .tools-choice:not([disabled])');

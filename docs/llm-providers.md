@@ -11,7 +11,7 @@ assistant.
 ## The two-step version
 
 1. Sign in as an Admin and open **⚙ Settings → AI & Connections**. Press **Add a
-   connection** (or **Set up everything with one provider**).
+   service** under **Services** (or **Use one service for everything**).
 2. Pick a provider, paste a key if it needs one (or enter a local server's
    address), press **Test**, pick a model from the list it returns, and **Save**.
 3. In **Settings → Characters**, open the bot's **Details** (Atlas, or any other
@@ -159,7 +159,7 @@ profile's bots may use it (an Admin can narrow which connections a profile's own
 may pick), and nobody but an Admin sees it.
 
 A newly connected household bot is available to Users by default and to a Basic profile
-only once an Admin adds it to that profile's household list (Settings → People).
+only once an Admin adds it to that profile's household list (Settings → People & Access).
 Decide deliberately: anyone who can use the bot spends your tokens.
 
 ## Configuration reference

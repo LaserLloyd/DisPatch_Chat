@@ -15,7 +15,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
-import { nimEnabled } from './nim.js?v=8';
+import { nimEnabled } from './nim.js?v=9';
 import { avatarSpec, markNode } from './profiles.js?v=6';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc', '0', 'back'];

@@ -2,7 +2,7 @@
 
 DisPatch is a private chat app for your own AI. You run it on one machine, protect it with a password, and everyone you add opens it from their own phone, tablet or laptop with a profile of their own. The conversations live in one SQLite file on your server, and the AI behind each bot is whatever you choose to connect. Nothing here needs an account with us, and nothing is sent anywhere you did not point it.
 
-![Welcome screen](/static/guide/welcome.png)
+![The Meet Atlas chat on a new install](/static/guide/welcome.png)
 
 Turn it on: you already have. Add a PIN under Settings → Account if you want a quicker sign-in.
 
@@ -12,32 +12,34 @@ Every conversation partner is a bot, and every bot has a backend that decides wh
 
 A **direct API** bot talks to a model API itself: any OpenAI-compatible service, the Anthropic API, or a model server on your own network such as LM Studio, Ollama or StudioForge. It streams replies, can use lookups, and can fall back to a second model if the first fails. Atlas is one of these. An **agent** bot hands the turn to an agent runtime on the same machine, such as an OpenClaw gateway or a command-line agent, and can use tools, files and long jobs. An **app** bot belongs to an app package. The older `api:` block still works and is shown as a legacy direct API bot, without lookups.
 
-![Settings → Characters](/static/guide/bots-tab.png)
+![Settings → Characters, the Mine tab](/static/guide/bots-tab.png)
 
-Turn it on: Settings → Characters lists the household's bots. Add one, rename it, or remove it there (the **More** menu, ☰); removing a bot keeps its chats, but they can't be continued.
+Turn it on: Settings → Characters lists your own bots on **Mine** and the household's on **Household**. Add one there (**New bot**, or **New household bot** on Household), rename it in its **Details**, or delete it from its ☰ menu. DisPatch asks first: deleting a bot deletes its chats too, except an agent bot's, which stay but can't be continued.
 
 ## Connect an AI
 
 Atlas works the moment she has a model behind her.
 
-1. Open Settings → AI & Connections and press Add a connection.
+1. Open Settings → AI & Connections and, under **Services**, press **Add a service**.
 2. Choose a provider. For a local server, enter its address instead of a key.
 3. Paste the API key if the provider wants one, press Test, pick a model from the list that comes back and Save.
 4. Choose that connection for Atlas: your own Atlas in **Settings → Characters**, on the **Mine** tab (**Details**); the household Atlas on the **Household** tab.
 
 The key is kept in your computer's keyring when one is available, otherwise in a file only the DisPatch user can read (mode 0600). It is not encrypted, and it is never shown again or sent back to the browser. If you would rather keep it out of both, name an environment variable and DisPatch reads the key from there. A connection belongs to the whole household: every profile's bots can use it, and only an Admin ever sees it. Details per provider are in [llm-providers.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/llm-providers.md).
 
-![Settings → AI & Connections](/static/guide/ai-models.png)
+![Settings → AI & Connections, What is set up](/static/guide/ai-models.png)
 
-Turn it on: Settings → AI & Connections, add a connection and Test it; then pick it in the Details of Atlas or another direct API bot (Settings → Characters: Mine for your own, Household for the household's).
+Turn it on: Settings → AI & Connections, add a service and Test it; then pick it in the Details of Atlas or another direct API bot (Settings → Characters: Mine for your own, Household for the household's).
 
-Quickest of all: Settings → AI & Connections → **Set up everything with one provider**. Pick MiniMax, OpenAI or xAI, paste one key, and chat, pictures and (where the provider has it) knowledge search are set up and tested in one go.
+Quickest of all: Settings → AI & Connections → **Use one service for everything**. Pick MiniMax, OpenAI or xAI, paste one key, press **Set up**, and chat, pictures and (where the provider has it) knowledge search are set up and tested in one go.
+
+At the top of the same page, **What is set up** has one row per job (chat, pictures, reaction and avatar pictures, web search, voice, knowledge search, agents, lookups): the service doing it now, whether it works, and the other services that could. Where one setting decides it, you change it right there.
 
 ## Lookups
 
 A direct API bot on an OpenAI-compatible provider can look things up while it answers. There are eight: web search, news search, a page fetch, weather, Wikipedia, exchange rates, the current time and a calculator. They only read; none of them can run a program or touch your machine, and the page fetch refuses private and local addresses. Each lookup that runs leaves a small notice row before the answer.
 
-Lookups are on or off per bot, and every profile can use them. An install-wide switch lives in Settings → Plugins & Apps.
+Lookups are on or off per bot, and every profile can use them. An install-wide switch, **Live lookups**, lives in Settings → Tools. Web and news search use DuckDuckGo unless an Admin picks another engine under Settings → AI & Connections → **Web search**: DeepSeek, Brave Search or Tavily (each with its own key), or your own SearXNG server (its address, which only the Owner can set). If the chosen engine is not ready or fails, the search uses DuckDuckGo and says so.
 
 Turn it on: Settings → Characters, open the bot's Details and switch Lookups on.
 
@@ -67,9 +69,9 @@ Turn it on: Settings → Account to set your PIN; Settings → People & Access t
 
 Reactions are small pictures a bot can attach to a message to show a mood, drawn from a pack you build; the built-in pack works with nothing else installed. Pictures on request use the `[[pic:…]]` marker: the bot writes a description, a placeholder appears at once, and the image replaces it when it is ready. DisPatch does not draw anything itself. It sends the request to an image API (MiniMax, OpenAI, xAI Grok, or any host with the OpenAI images endpoint) or to your own image server. API pictures are billed per image, and DisPatch makes one per request.
 
-Refilling reaction pictures or a bot's picture set automatically needs a picture tool of your own (`DISPATCH_IMAGE_CLI`); refills never use a paid API.
+Reaction pictures and a bot's picture set are filled by your own picture tool (`DISPATCH_IMAGE_CLI`), the image server, or a picture service. **Automatic**, the default, never uses a service that bills. A service that bills per picture fills a set only when someone chooses that service for it and confirms the fill, which names how many pictures and what they may cost; after that, DisPatch by itself only replaces pictures that were used. A bot's own reaction pictures and picture set (the look, the moods, how many, where they come from, a preview and a test picture) are set up in its **Details**.
 
-Turn it on: Settings → AI & Connections → Image generation, press Test, Save; then switch Pictures in chat on in a bot's Details (Settings → Characters). The "Set up add-ons" chat and [integrations.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/integrations.md) cover every option.
+Turn it on: Settings → AI & Connections → **Pictures**, choose the image provider, press Test, Save; then switch Pictures in chat on in a bot's Details (Settings → Characters). The "Set up add-ons" chat and [integrations.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/integrations.md) cover every option.
 
 ## Voice chat
 
@@ -87,21 +89,21 @@ Turn it on: install the add-on, restart, then open Settings → Voice, switch it
 
 ## Apps and tools
 
-**Tools & more** holds pages and small apps you add yourself: a static folder, a web address, or an app package with its own backend, page and bot. They are listed in `tools.yaml` and in the `apps/<id>/` folder of your install. Settings → Plugins & Apps shows all of it in one place: installed add-ons with an on/off switch, your apps and tools, and the built-in lookups. An add-on can also add a tab of its own to Settings.
+**Tools & more** holds pages and small apps you add yourself: a static folder, a web address, or an app package with its own backend, page and bot. They are listed in `tools.yaml` and in the `apps/<id>/` folder of your install. Settings → Tools shows all of it in one place: your tools and apps, the built-in lookups, and installed add-ons with an on/off switch. An add-on can also add a tab of its own to Settings.
 
-![Settings → Plugins & Apps](/static/guide/plugins-tab.png)
+![Settings → Tools, the Add-ons section](/static/guide/plugins-tab.png)
 
-Turn it on: Settings → Plugins & Apps; see [apps.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/apps.md) and [extensions.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/extensions.md) to write your own.
+Turn it on: Settings → Tools; see [apps.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/apps.md) and [extensions.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/extensions.md) to write your own.
 
 ## Agents
 
 An agent bot connects DisPatch to a runtime that can act: read and write files, run commands, work for an hour on a task. DisPatch speaks to an OpenClaw gateway over its WebSocket, or runs an agent command-line tool. Because agents act on real machines, they are off for Users and Basic profiles until an Admin switches them on, and never available to the shared DisPatch profile. An app can bring a bot of its own that works through an agent.
 
-Turn it on: add an agent bot in Settings → Characters (Add → New character), choose Agent, and name the agent; see [agents.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/agents.md).
+Turn it on: add an agent bot in Settings → Characters (**New bot**, or on Household **New household bot** → **New bot**), choose **Agent** as its type, and name the agent; see [agents.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/agents.md).
 
 ## Remote access
 
-Out of the box DisPatch listens only on the computer it runs on (the Docker compose file opens it to your home network). To use it from other devices or away from home, put it behind Tailscale Serve, a reverse proxy with a real certificate, or a small VPS tunnel. Docker, a Raspberry Pi, Windows and bare Linux all have a guide. Notifications and installing on a phone's home screen need the https address.
+Out of the box DisPatch listens only on the computer it runs on (the Docker compose file opens it to your home network). To use it from other devices or away from home, put it behind Tailscale Serve (the simplest way), a reverse proxy with a real certificate, or a small VPS tunnel. Docker, a Raspberry Pi, Windows and bare Linux all have a guide. Notifications and installing on a phone's home screen need the https address.
 
 Turn it on: pick a route in [remote-access.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/remote-access.md), then follow the deploy guide for your platform.
 

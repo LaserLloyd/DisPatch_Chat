@@ -1,22 +1,20 @@
-// Settings -> AI & Connections: the servers DisPatch talks to.
+// Settings -> AI & Connections -> Services: the servers DisPatch talks to.
 //
-// One card per connection (name, type, address, the result of its last Test, the characters that use
-// it) with Test / Edit / Delete, an "Add a connection" form (pick a type, address, key, Test before you
-// save) and "Find servers", which looks for StudioForge, LM Studio, Ollama and OpenAI-compatible
-// servers on this computer (and, if you ask, the home network). A key is typed once and never shown
-// again; an existing connection shows "key saved" and lets you replace or remove it.
+// One list card, one item per service: name, type and status pills, address, one metrics line,
+// "In use for" (from the `cxn:overview` event cxn-overview.js dispatches on the page), the model
+// list and an Advanced "Offer this service for" (the stored capabilities list, not a permission).
+// A toolbar adds, finds and refreshes; the Add / Edit form is one form card. Below: "Other keys"
+// (Civitai, and Access for programs from machine-access.js, loaded on demand) and the
+// "Add a custom key" form. A key is typed once and never shown again.
 //
-// Each card also shows a status pill, capability chips, a metrics line and an Advanced "Offer this
-// service for" (the stored capabilities list, not a permission). Below the list: "Other keys" (Civitai,
-// and Access for programs from machine-access.js, loaded on demand) and the "Add a custom key" box.
-//
-// The server does the real work (address checks, the SSRF guard, the Test); this file only turns its
-// answers into plain sentences and decides what to offer. Pure helpers are exported for the tests.
+// The server does the real work (address checks, the SSRF guard, the Test); this file turns its
+// answers into plain sentences. Pure helpers are exported for the tests.
 
-import { w5 as realApi, errorText } from './w5-api.js?v=5';
-import { api as coreApi } from './api.js?v=38';
+import { w5 as realApi, errorText } from './w5-api.js?v=6';
+import { api as coreApi } from './api.js?v=39';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
+import * as ui from './settings-ui.js?v=1';
 
 // ------------------------------------------------------------------ pure
 
@@ -103,7 +101,7 @@ export function usedByText(ids, nameOf = (id) => id, max = 5, personal = 0) {
 /** Does the connection's name already say its type? Then the type chip is noise. */
 export const nameSaysType = (c) => !!(c && c.type_label && String(c.name || '').toLowerCase().includes(String(c.type_label).toLowerCase()));
 
-/** The chips a card shows: what this service is set up to do, in the household's words. */
+/** What a key turns on (Add a custom key), in the household's words. */
 export const CAP_CHIPS = ['chat', 'images', 'tools', 'web_search', 'voice', 'other'];
 const CHIP_KEYS = {
   chat: 'cxn.chip_chat', images: 'cxn.chip_images', tools: 'cxn.chip_tools',
@@ -136,10 +134,28 @@ export function statusOf(conn) {
   return 'problem';
 }
 const STATUS = {
-  connected: { key: 'cxn.status_connected', icon: 'circle-check' },
-  unchecked: { key: 'cxn.status_unchecked', icon: 'clock' },
-  problem: { key: 'cxn.status_problem', icon: 'triangle-alert' },
+  connected: ['ok', 'cxn.status_connected', 'circle-check'],
+  unchecked: ['idle', 'cxn.status_unchecked', 'clock'],
+  problem: ['warn', 'cxn.status_problem', 'triangle-alert'],
 };
+
+/** Job ids of the `GET /api/setup/overview` document, in words (a job's own `label` wins). */
+const JOB_KEYS = {
+  chat: 'cxn.chip_chat', pictures: 'cxn.job_pictures', images: 'cxn.job_pictures',
+  pool_pictures: 'cxn.job_pool', reaction_pictures: 'cxn.job_pool', pool: 'cxn.job_pool',
+  web_search: 'cxn.chip_web_search', search: 'cxn.chip_web_search', voice: 'cxn.chip_voice',
+  embeddings: 'cxn.job_knowledge', knowledge: 'cxn.job_knowledge', knowledge_search: 'cxn.job_knowledge',
+  agents: 'cxn.job_agents', lookups: 'cxn.job_lookups', live_lookups: 'cxn.job_lookups',
+};
+
+/** "In use for": the jobs of the overview whose cell for this connection (`conn:<id>`) is
+ *  `chosen`, as [{id, label}]. No overview yet: nothing. */
+export function inUseJobs(overview, connectionId) {
+  const sid = `conn:${connectionId}`;
+  return ((overview && overview.jobs) || [])
+    .filter((j) => j && j.cells && j.cells[sid] === 'chosen')
+    .map((j) => ({ id: j.id, label: j.label || (JOB_KEYS[j.id] ? t(JOB_KEYS[j.id]) : String(j.id).replace(/_/g, ' ')) }));
+}
 
 const CIVITAI_DOCS = 'https://civitai.com/user/account';
 
@@ -228,32 +244,25 @@ export function formPayload(f, { editing = false } = {}) {
 
 // ------------------------------------------------------------------ DOM
 
-function field(label, input, hint) {
-  if (!input.id) input.id = `cxn-${Math.random().toString(36).slice(2, 8)}`;
-  const kids = [el('label', { for: input.id, text: label }), input];
-  if (hint) kids.push(el('span', { class: 'people-field-hint', text: hint }));
-  return el('div', { class: 'sec-field people-field' }, kids);
-}
+/** A button whose accessible name starts with its visible text: "Test: Home server". */
+const named = (text, name, kind, onClick) => {
+  const b = ui.button({ text, kind, onClick });
+  if (name) b.setAttribute('aria-label', `${text}: ${name}`);
+  return b;
+};
 
-function resultBox() {
-  return el('div', { class: 'cxn-result', role: 'status', 'aria-live': 'polite', hidden: '' });
-}
-
-function paintResult(box, r, onPickModel) {
+/** A Test result on a result line: ok, a warning (no colour) or a failure. */
+function sayTest(line, r) {
   const [kind, head, detail] = describeTest(r);
-  box.hidden = false;
-  box.className = `cxn-result cxn-${kind}`;
-  box.textContent = '';
-  box.append(el('strong', { text: head }));
-  if (detail) box.append(' ', el('span', { text: detail }));
-  if (r && r.ok && r.models && r.models.length && onPickModel) {
-    const list = el('div', { class: 'cxn-models' }, r.models.slice(0, 12).map((m) => {
-      const b = el('button', { type: 'button', class: 'btn-secondary cxn-model', text: m });
-      b.addEventListener('click', () => onPickModel(m));
-      return b;
-    }));
-    box.append(el('p', { class: 'muted', text: t('cxn.pick_model') }), list);
-  }
+  line.say(detail ? `${head} · ${detail}` : head, kind === 'ok' ? true : (kind === 'bad' ? false : null));
+}
+
+/** The status pill: word + icon, never colour alone. */
+function statusPill(c) {
+  const [state, key, icon] = STATUS[statusOf(c)];
+  const p = ui.pill(state, t(key));
+  p.prepend(spriteIcon(icon, 12));
+  return p;
 }
 
 /** Is the person the main Admin (the Owner)? 4.3 #31: naming a server environment variable as a
@@ -266,10 +275,8 @@ export async function resolveProtected(deps = {}) {
   try { const r = await me(); return !!(r && r.protected); } catch { return false; }
 }
 
-/** The "Only the Owner can ..." line, with its lock icon and a hover title. */
-function ownerNote(key) {
-  return el('span', { class: 'people-field-hint cxn-owner-only', title: t(key) }, [spriteIcon('lock', 12), ` ${t(key)}`]);
-}
+/** The "Only the Owner can ..." line, with its lock icon. */
+const ownerNote = (key) => el('p', { class: 'ui-setting__desc cxn-owner-only' }, [spriteIcon('lock', 12), ` ${t(key)}`]);
 
 /** A JSON call for the routes w5-api.js does not wrap (the DeepSeek box), shaped like its errors. */
 async function fetchJson(url, { method = 'GET', body } = {}) {
@@ -288,15 +295,21 @@ async function fetchJson(url, { method = 'GET', body } = {}) {
   return b;
 }
 
+/** A form card's last part: the error, the buttons, the result line. */
+const formFoot = (...kids) => el('div', { class: 'cxn-form-foot' }, kids);
+const errLine = () => el('p', { class: 'ui-error', role: 'alert', hidden: '' });
+const showErr = (e, text) => { e.textContent = text; e.hidden = !text; };
+
 /**
  * Mount into `pane`. deps: { api?, toast, confirm(msg, opts), openTab(tab), onChanged(),
  * botName(id) -> the character's display name for "Used by", isProtected?,
- * pane? (the whole AI & Connections page: holds #cxn-custom-key-host and gets the cxn-no-civitai
- * class), mountSchema?(host) (fills the .schema-host slots of a block built here),
+ * pane? (the whole AI & Connections page: holds #cxn-custom-key-host, gets the cxn-no-civitai
+ * class, and carries the `cxn:overview` event the "In use for" lines read),
+ * mountSchema?(host) (fills the .schema-host slots of a block built here),
  * machineApi? (apiTokenInfo / rotateApiToken / setMachineAccess; defaults to api.js unless a
  * test api was injected) }
  * After every change to the list (add, edit, delete, what a service is offered for, adopt, a custom
- * key) `cxn:changed` is dispatched on `pane`: the routing table listens.
+ * key) `cxn:changed` is dispatched on `pane`: the overview listens.
  */
 export async function mountConnections(pane, deps = {}) {
   const api = deps.api || realApi;
@@ -304,36 +317,43 @@ export async function mountConnections(pane, deps = {}) {
   const toast = deps.toast || (() => {});
   const ask = deps.confirm || (async () => true);
   pane.textContent = '';
-  const state = { types: [], list: [], editing: null, mode: null, catalog: {},
-    civitaiSet: null, deepseekSet: false, deepseekSearch: false, deepseekState: null };
+  const state = { types: [], list: [], catalog: {}, overview: null,
+    civitaiSet: null, deepseekSet: false, deepseekState: null };
   // The page around this list (P1 passes it): the custom-key box and the pane-wide class live there.
   const page = deps.pane || null;
-  // The list changed: the shell's hook, and `cxn:changed` on the page so the routing table
-  // (cxn-overview.js) reads the connections again.
   const changed = (detail = { kind: 'list' }) => {
     if (deps.onChanged) deps.onChanged();
     const win = page && page.ownerDocument && page.ownerDocument.defaultView;
     const CE = (win && win.CustomEvent) || globalThis.CustomEvent;
     if (page && typeof page.dispatchEvent === 'function' && CE) page.dispatchEvent(new CE('cxn:changed', { detail }));
   };
-  const top = el('div', { class: 'cxn-top' }, [
-    el('h3', { class: 'dev-group-title', text: t('cxn.title') }),
-    el('p', { class: 'dev-group-hint', text: t('cxn.hint') }),
-  ]);
-  const addBtn = el('button', { type: 'button', class: 'btn-primary', text: t('cxn.add') });
-  const findBtn = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.find') });
-  const lanBox = el('input', { type: 'checkbox', id: 'cxn-lan', class: 'ui-checkbox' });
-  const adoptBtn = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.adopt'), title: t('cxn.adopt_title') });
-  const refreshAllBtn = el('button', { type: 'button', class: 'btn-secondary', id: 'cxn-refresh-all', text: t('cxn.refresh_all'), title: t('cxn.refresh_all_title') });
-  const refreshNote = el('span', { class: 'people-field-hint cxn-refresh-note', role: 'status', 'aria-live': 'polite' });
-  const addHint = el('span', { class: 'people-field-hint cxn-add-hint', text: t('cxn.add_hint') });
-  const bar = el('div', { class: 'cxn-bar' }, [addBtn, addHint, findBtn, refreshAllBtn, el('label', { class: 'bkp-check', for: 'cxn-lan' }, [lanBox, ' ', t('cxn.lan')]), adoptBtn, refreshNote]);
-  const found = el('div', { class: 'cxn-found dev-group-body', hidden: '' });
+  // "In use for" comes from the overview the What is set up matrix loads (one truth for both).
+  if (page && typeof page.addEventListener === 'function') {
+    if (page._cxnOverview) page.removeEventListener('cxn:overview', page._cxnOverview);
+    page._cxnOverview = (e) => { state.overview = e.detail || null; paintInUse(); };
+    page.addEventListener('cxn:overview', page._cxnOverview);
+  }
+
+  // ---- Toolbar -------------------------------------------------------------------------
+  const lan = ui.check({ id: 'cxn-lan', label: t('cxn.lan') });
+  const refreshNote = ui.result();
+  refreshNote.classList.add('cxn-refresh-note');
+  const addBtn = ui.button({ text: t('cxn.add'), kind: 'primary', onClick: () => openForm(null) });
+  const findBtn = ui.button({ text: t('cxn.find'), onClick: () => find() });
+  const refreshAllBtn = ui.button({ id: 'cxn-refresh-all', text: t('cxn.refresh_all'), onClick: () => refreshAll() });
+  refreshAllBtn.title = t('cxn.refresh_all_title');
+  const adoptBtn = ui.button({ text: t('cxn.adopt'), onClick: () => adopt() });
+  adoptBtn.title = t('cxn.adopt_title');
+  const bar = ui.actions(addBtn, findBtn, refreshAllBtn, adoptBtn, refreshNote);
+  bar.classList.add('cxn-bar');
+  const foundNote = el('p', { class: 'dev-group-hint cxn-found-note', role: 'status', 'aria-live': 'polite' });
+  const found = el('div', { class: 'dev-group-body cxn-found-list' });
   const formHost = el('div', { class: 'cxn-formhost' });
-  const listHost = el('div', { class: 'cxn-list dev-group-body' });
+  const listHost = el('div', { class: 'dev-group-body cxn-list' });
   // "Other keys": a stable host after the list; load() repaints the list, never this.
   const otherHost = el('div', { class: 'cxn-other-host' });
-  pane.append(top, bar, found, formHost, listHost, otherHost);
+  pane.append(ui.section({ id: 'cxn-services', title: t('cxn.title'), hint: t('cxn.hint') },
+    bar, el('div', { class: 'cxn-lan' }, [lan]), foundNote, found, formHost, listHost), otherHost);
 
   // Reads the page needs beyond the list. With an injected api (tests, older shells) only what it
   // offers is called; the real one reads the settings values and the DeepSeek box.
@@ -355,7 +375,7 @@ export async function mountConnections(pane, deps = {}) {
       try {
         const d = await dsGet();
         state.deepseekState = d && typeof d === 'object' ? d : null;
-        state.deepseekSet = !!(d && d.has_key); state.deepseekSearch = !!(d && d.search);
+        state.deepseekSet = !!(d && d.has_key);
       } catch { state.deepseekState = null; /* keep what the list says */ }
     }
     // Civitai's who-may-make-pictures rows mean nothing until there is a Civitai key.
@@ -366,7 +386,7 @@ export async function mountConnections(pane, deps = {}) {
     try {
       const d = await api.connections();
       state.types = d.types;
-      state.list = d.connections.map((c) => ({ ...c, is_default: !!d.default && c.id === d.default }));
+      state.list = d.connections;
     } catch (e) {
       listHost.textContent = errorText(e);
       return;
@@ -385,19 +405,43 @@ export async function mountConnections(pane, deps = {}) {
   function paintList() {
     listHost.textContent = '';
     if (!state.list.length) {
-      listHost.append(el('p', { class: 'muted cxn-empty', text: t('cxn.empty') }));
+      listHost.append(ui.empty({ text: t('cxn.empty'), action: ui.button({ text: t('cxn.find'), onClick: () => find() }) }));
       return;
     }
-    for (const c of state.list) listHost.append(card(c));
+    for (const c of state.list) listHost.append(item(c));
   }
 
-  function card(c) {
-    const [kind, head, detail] = describeStored(c);
-    const test = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.test'), 'aria-label': t('cxn.test_aria', { name: c.name }) });
-    const edit = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.edit'), 'aria-label': t('cxn.edit_aria', { name: c.name }) });
-    const refresh = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.refresh_one'), 'aria-label': t('cxn.refresh_one_aria', { name: c.name }) });
-    const modelsEl = el('span', { class: 'dev-row-hint cxn-models-line', text: modelsLine(c, state.catalog[c.id]) });
-    refresh.addEventListener('click', async () => {
+  /** Fill every card's "In use for" line from the last overview. */
+  function paintInUse() {
+    for (const node of listHost.querySelectorAll('.cxn-card')) {
+      const line = node.querySelector('.cxn-inuse');
+      if (line) fillInUse(line, node.dataset.connection);
+    }
+  }
+  function fillInUse(line, id) {
+    const jobs = inUseJobs(state.overview, id);
+    line.replaceChildren(...(jobs.length ? [el('span', { text: t('cxn.in_use_for') }), ...jobs.map((j) => ui.pill(null, j.label))] : []));
+    line.hidden = !jobs.length;
+  }
+
+  /** One service in the list card. */
+  function item(c) {
+    const st = statusOf(c);
+    const [, head, detail] = describeStored(c);
+    const res = ui.result();
+    const modelsEl = el('p', { class: 'dev-row-hint cxn-models-line', text: modelsLine(c, state.catalog[c.id]) });
+    const test = named(t('cxn.test'), c.name, null, async () => {
+      test.disabled = true;
+      res.say(t('cxn.testing'));
+      try {
+        const r = await api.testConnection(c.id);
+        sayTest(res, r);
+        Object.assign(c, r.connection || {});
+        deps.onChanged && deps.onChanged();
+      } catch (e) { sayTest(res, { ok: false, message: errorText(e) }); }
+      finally { test.disabled = false; }
+    });
+    const refresh = named(t('cxn.refresh_one'), null, null, async () => {
       refresh.disabled = true;
       refresh.textContent = t('cxn.refreshing');
       try {
@@ -410,166 +454,135 @@ export async function mountConnections(pane, deps = {}) {
       } catch (e) { modelsEl.textContent = t('cxn.models_error', { error: errorText(e) }); }
       finally { refresh.disabled = false; refresh.textContent = t('cxn.refresh_one'); }
     });
-    const del = el('button', { type: 'button', class: 'btn-secondary danger-text', text: t('cxn.delete'), 'aria-label': t('cxn.delete_aria', { name: c.name }) });
-    const res = resultBox();
-    test.addEventListener('click', async () => {
-      test.disabled = true;
-      res.hidden = false; res.className = 'cxn-result cxn-idle'; res.textContent = t('cxn.testing');
-      try {
-        const r = await api.testConnection(c.id);
-        paintResult(res, r);
-        Object.assign(c, r.connection || {});
-        deps.onChanged && deps.onChanged();
-      } catch (e) { paintResult(res, { ok: false, message: errorText(e) }); }
-      finally { test.disabled = false; }
-    });
-    edit.addEventListener('click', () => openForm(c));
-    del.addEventListener('click', async () => {
+    refresh.setAttribute('aria-label', t('cxn.refresh_one_aria', { name: c.name }));
+    const edit = named(t('cxn.edit'), c.name, null, () => openForm(c));
+    const del = named(t('cxn.delete'), c.name, 'danger', async () => {
       if (!await ask(t('cxn.delete_confirm', { name: c.name }), { okText: t('cxn.delete'), danger: true })) return;
       try { await api.deleteConnection(c.id); toast(t('cxn.deleted')); changed({ kind: 'delete', id: c.id }); load(); }
       catch (e) { toast(errorText(e), true); }
     });
-    const users = usedByText(c.in_use_by, deps.botName, 5, Number(c.in_use_personal || 0));
-    const st = STATUS[statusOf(c)];
-    const pill = el('span', { class: `cxn-pill cxn-pill-${statusOf(c)}` }, [spriteIcon(st.icon, 12), ` ${t(st.key)}`]);
-    const chips = el('span', { class: 'cxn-chips', role: 'list', 'aria-label': t('cxn.allow_some') },
-      capabilityChips(c, { deepseekSearch: state.deepseekSearch }).filter((x) => x.on)
-        .map((x) => el('span', { class: 'cxn-chip', role: 'listitem', text: chipLabel(x.id) })));
-    const metrics = metricsLine(c);
     const cred = c.credential || {};
-    return el('div', { class: 'dev-row cxn-card', dataset: { connection: c.id } }, [
-      el('span', { class: 'dev-row-text' }, [
-        el('span', { class: 'cxn-card-head' }, [
-          el('strong', { text: c.name }), nameSaysType(c) ? null : el('span', { class: 'ui-badge', text: c.type_label }),
-          c.is_default ? el('span', { class: 'ui-badge ui-badge--info', text: t('cxn.default') }) : null,
-          pill,
-        ]),
-        chips.childNodes.length ? chips : null,
-        el('span', { class: 'dev-row-hint cxn-url', text: c.base_url }),
-        el('span', { class: `dev-row-hint cxn-status cxn-${kind}`, text: detail ? `${head} · ${detail}` : head }),
-        metrics ? el('span', { class: 'dev-row-hint cxn-metrics', text: metrics }) : null,
-        el('span', { class: 'dev-row-hint', text: `${cred.has_key ? t('cxn.key_saved') : (cred.kind === 'env' ? t('cxn.key_env', { name: cred.env }) : t('cxn.no_key'))} · ${users}` }),
-        modelsEl,
-        res,
+    const key = cred.has_key ? t('cxn.key_saved') : (cred.kind === 'env' ? t('cxn.key_env', { name: cred.env }) : t('cxn.no_key'));
+    const metrics = metricsLine(c);
+    const inUse = el('p', { class: 'dev-row-hint cxn-inuse', hidden: '' });
+    fillInUse(inUse, c.id);
+    const hint = (text, cls = '') => el('p', { class: `dev-row-hint ${cls}`.trim(), text });
+    return el('div', { class: 'dev-row dev-row-block cxn-card', dataset: { connection: c.id } }, [
+      el('div', { class: 'cxn-card-head' }, [
+        el('h4', { class: 'set-card-title', text: c.name }),
+        nameSaysType(c) ? null : ui.pill(null, c.type_label),
+        statusPill(c),
       ]),
-      test, refresh, edit, del,
-      cardAdvanced(c),
+      hint(c.base_url, 'cxn-url'),
+      // Why it needs attention; "Connected" and "Not checked yet" say it all on the pill.
+      st === 'problem' ? hint(detail ? `${head} · ${detail}` : head, 'cxn-status') : null,
+      metrics ? hint(metrics, 'cxn-metrics') : null,
+      inUse,
+      hint(`${key} · ${usedByText(c.in_use_by, deps.botName, 5, Number(c.in_use_personal || 0))}`),
+      modelsEl,
+      ui.actions(test, refresh, edit, del),
+      res,
+      offerFor(c),
     ]);
   }
 
   /** Advanced, per card: what this service is offered for. "Allow everything" (on when the
    *  stored list covers all the type offers) hides the single ticks; unticking it shows them.
-   *  This is the existing `capabilities` field, not a permission: who may use a service is
-   *  decided in People and per bot. */
-  function cardAdvanced(c) {
+   *  Each tick saves at once. This is the existing `capabilities` field, not a permission: who
+   *  may use a service is decided in People and per bot. */
+  function offerFor(c) {
     const type = state.types.find((x) => x.id === c.type) || { capabilities: [] };
     const offered = [...new Set([...(type.capabilities || []), ...(c.capabilities || [])])]
       .filter((x) => CAP_KEYS[x]);
     const uid = `cxn-allow-${String(c.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-    const all = el('input', { type: 'checkbox', class: 'ui-checkbox', id: `${uid}-all` });
-    all.checked = allowsAll(c, type);
-    const some = el('fieldset', { class: 'cxn-capfield cxn-allow-some' }, [el('legend', { text: t('cxn.allow_some') })]);
-    const ticks = offered.map((cap) => {
-      const cb = el('input', { type: 'checkbox', class: 'ui-checkbox', id: `${uid}-${cap}`, value: cap });
-      cb.checked = (c.capabilities || []).includes(cap);
-      some.append(el('label', { class: 'bkp-check', for: cb.id }, [cb, ' ', t(CAP_KEYS[cap])]));
-      return cb;
-    });
-    some.hidden = all.checked;
-    const err = el('p', { class: 'lock-error', role: 'alert', hidden: '' });
+    const err = errLine();
     const save = async (caps, undo, focusId) => {
-      err.hidden = true;
+      showErr(err, '');
       try {
         const r = await api.patchConnection(c.id, { capabilities: caps });
         c.capabilities = (r && Array.isArray(r.capabilities)) ? r.capabilities : caps;
         toast(t('cxn.saved'));
         changed({ kind: 'capabilities', id: c.id });
-        // Redraw this card only (its chips change), with Advanced still open and focus kept.
+        // Redraw this card only, with Advanced still open and focus kept.
         const node = det.closest('.cxn-card');
         if (node) {
-          const next = card(c);
-          const d = next.querySelector('.cxn-card-adv');
+          const next = item(c);
+          const d = next.querySelector('details.set-more');
           if (d) d.open = true;
           node.replaceWith(next);
           const f = focusId && next.querySelector(`[id="${focusId}"]`);
           if (f) f.focus();
         }
-      } catch (e) { undo(); err.textContent = errorText(e); err.hidden = false; }
+      } catch (e) { undo(); showErr(err, errorText(e)); }
     };
-    all.addEventListener('change', () => {
-      some.hidden = all.checked;
-      if (!all.checked) return;   // unticking only reveals the single ticks
-      const before = [...(c.capabilities || [])];
-      const caps = [...new Set([...before, ...(type.capabilities || [])])];
-      ticks.forEach((cb) => { cb.checked = caps.includes(cb.value); });
-      save(caps, () => { all.checked = false; some.hidden = false; }, all.id);
-    });
-    for (const cb of ticks) {
-      cb.addEventListener('change', () => {
-        const caps = ticks.filter((x) => x.checked).map((x) => x.value);
+    const ticks = offered.map((cap) => ui.check({ id: `${uid}-${cap}`, value: cap, label: t(CAP_KEYS[cap]),
+      checked: (c.capabilities || []).includes(cap),
+      onChange: (on, cb) => {
+        const caps = ticks.filter((x) => x.input.checked).map((x) => x.input.value);
         // An empty list would drop the service from every bot picker without a word: keep the tick.
-        if (!caps.length) {
-          cb.checked = true;
-          err.textContent = t('cxn.allow_keep_one'); err.hidden = false;
-          return;
-        }
-        save(caps, () => { cb.checked = !cb.checked; }, cb.id);
-      });
-    }
-    const det = el('details', { class: 'cxn-card-adv' }, [
-      el('summary', { text: t('cxn.card_adv') }),
-      el('label', { class: 'bkp-check', for: all.id }, [all, ' ', t('cxn.allow_all')]),
-      some,
-      el('p', { class: 'dev-row-hint', text: t('cxn.allow_models_note') }),
-      err,
+        if (!caps.length) { cb.checked = true; showErr(err, t('cxn.allow_keep_one')); return; }
+        save(caps, () => { cb.checked = !on; }, cb.id);
+      } }));
+    const some = el('div', { class: 'cxn-allow-some' }, [
+      el('p', { class: 'dev-row-hint', text: t('cxn.allow_some') }),
+      ui.checks(ticks, { inline: true, legend: t('cxn.allow_some') }),
     ]);
+    const all = ui.check({ id: `${uid}-all`, label: t('cxn.allow_all'), checked: allowsAll(c, type),
+      onChange: (on) => {
+        some.hidden = on;
+        if (!on) return;   // unticking only reveals the single ticks
+        const caps = [...new Set([...(c.capabilities || []), ...(type.capabilities || [])])];
+        ticks.forEach((x) => { x.input.checked = caps.includes(x.input.value); });
+        save(caps, () => { all.input.checked = false; some.hidden = false; }, all.input.id);
+      } });
+    some.hidden = all.input.checked;
+    const det = ui.more({ kind: 'more', title: t('cxn.card_adv') },
+      all, some, el('p', { class: 'dev-row-hint', text: t('cxn.allow_models_note') }), err);
     return det;
   }
 
-  function closeForm() { formHost.textContent = ''; state.editing = null; }
+  // ---- Add / Edit: one form card ----------------------------------------------------------
+  function closeForm() { formHost.textContent = ''; }
 
   function openForm(existing, preset) {
     closeForm();
-    state.editing = existing || null;
     const editing = !!existing;
-    const typeSel = el('select', { class: 'ui-select' },
+    const input = (attrs) => el('input', { class: 'ui-input', autocomplete: 'off', spellcheck: 'false', ...attrs });
+    const typeSel = el('select', { class: 'ui-select', id: 'cxn-f-type' },
       state.types.map((x) => el('option', { value: x.id, text: x.label })));
-    const name = el('input', { type: 'text', class: 'ui-input', maxlength: '80' });
-    const url = el('input', { type: 'url', class: 'ui-input', autocomplete: 'off', spellcheck: 'false', placeholder: 'http://127.0.0.1:1234/v1' });
-    const key = el('input', { type: 'password', class: 'ui-input', autocomplete: 'new-password' });
-    const env = el('input', { type: 'text', class: 'ui-input', autocomplete: 'off', spellcheck: 'false', placeholder: 'OPENAI_API_KEY' });
-    const model = el('input', { type: 'text', class: 'ui-input', autocomplete: 'off', spellcheck: 'false', list: 'cxn-models' });
+    const name = input({ type: 'text', id: 'cxn-f-name', maxlength: '80', spellcheck: null });
+    const url = input({ type: 'url', id: 'cxn-f-url', placeholder: 'http://127.0.0.1:1234/v1' });
+    const key = input({ type: 'password', id: 'cxn-f-key', autocomplete: 'new-password', spellcheck: null });
+    const env = input({ type: 'text', id: 'cxn-f-env', placeholder: 'OPENAI_API_KEY' });
+    const model = input({ type: 'text', id: 'cxn-f-model', list: 'cxn-models' });
     const modelList = el('datalist', { id: 'cxn-models' });
-    const clear = el('input', { type: 'checkbox', class: 'ui-checkbox', id: 'cxn-clear' });
-    const caps = el('div', { class: 'cxn-caps', role: 'group', 'aria-label': t('cxn.capabilities') });
-    const result = resultBox();
-    const keyRow = field(t('cxn.key'), key);
-    const keyHint = el('span', { class: 'people-field-hint' });
-    keyRow.append(keyHint);
-    const envRow = el('details', { class: 'cxn-adv' }, [el('summary', { text: t('cxn.key_env_title') }), field(t('cxn.key_env_label'), env, t('cxn.key_env_hint'))]);
+    const clear = ui.check({ id: 'cxn-clear', label: t('cxn.clear_key') });
+    const caps = el('div');
+    const result = ui.result();
+    const picks = el('div', { class: 'cxn-models', hidden: '' });
+    const keyRow = ui.row({ label: t('cxn.key'), hint: ' ', control: key });
+    const keyHint = keyRow.querySelector('.ui-setting__desc');
+    const envMore = ui.more({ kind: 'more', title: t('cxn.key_env_title') },
+      ui.row({ label: t('cxn.key_env_label'), hint: t('cxn.key_env_hint'), control: env }));
+    envMore.classList.add('cxn-adv');
     if (!owner) {
       // A second Admin may keep the variable a connection already names, never name a new one.
       env.disabled = true;
       env.title = t('cxn.owner_only_env');
-      envRow.append(ownerNote('cxn.owner_only_env'));
+      envMore.body.append(ownerNote('cxn.owner_only_env'));
     }
+    const envRow = envMore;
     const urlNote = ownerNote('cxn.owner_only_move');
     urlNote.hidden = true;
-    const clearRow = el('label', { class: 'bkp-check', for: 'cxn-clear', hidden: '' }, [clear, ' ', t('cxn.clear_key')]);
-    const save = el('button', { type: 'button', class: 'btn-primary', text: editing ? t('cxn.save') : t('cxn.add_save') });
-    const testBtn = el('button', { type: 'button', class: 'btn-secondary', text: t('cxn.test') });
-    const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel') });
-    const err = el('p', { class: 'lock-error', role: 'alert', hidden: '' });
+    const urlRow = ui.row({ label: t('cxn.address'), hint: t('cxn.address_hint'), control: url });
+    urlRow.querySelector('.ui-setting__text').append(urlNote);
+    const clearRow = el('div', { class: 'ui-setting', hidden: '' }, [clear]);
+    const err = errLine();
 
-    const paintCaps = (selected, offered) => {
-      caps.textContent = '';
-      for (const cap of ['chat', 'vision', 'images', 'embeddings', 'tools', 'agent']) {
-        const id = `cxn-cap-${cap}`;
-        const cb = el('input', { type: 'checkbox', id, class: 'ui-checkbox', value: cap });
-        cb.checked = selected.includes(cap);
-        caps.append(el('label', { class: 'bkp-check', for: id }, [cb, ' ', t(CAP_KEYS[cap])]));
-      }
-      void offered;
+    const paintCaps = (selected) => {
+      caps.replaceChildren(ui.checks(['chat', 'vision', 'images', 'embeddings', 'tools', 'agent'].map((cap) => (
+        { id: `cxn-cap-${cap}`, value: cap, label: t(CAP_KEYS[cap]), checked: selected.includes(cap) })),
+      { inline: true, legend: t('cxn.capabilities') }));
     };
     const selectedCaps = () => [...caps.querySelectorAll('input:checked')].map((i) => i.value);
     const typeOf = () => state.types.find((x) => x.id === typeSel.value) || state.types[0];
@@ -581,7 +594,6 @@ export async function mountConnections(pane, deps = {}) {
       envRow.hidden = !d.needsKey;
       key.required = d.keyRequired && !editing;
       keyHint.textContent = d.keyRequired ? t('cxn.key_required_hint') : t('cxn.key_optional_hint');
-      url.readOnly = false;
       url.placeholder = d.base_url || 'http://host:port/v1';
     }
 
@@ -606,23 +618,30 @@ export async function mountConnections(pane, deps = {}) {
 
     const gather = () => ({
       type: typeSel.value, name: name.value, base_url: url.value, api_key: key.value, api_key_env: env.value,
-      default_model: model.value, capabilities: selectedCaps(), clearKey: clear.checked,
+      default_model: model.value, capabilities: selectedCaps(), clearKey: clear.input.checked,
     });
-    const pickModel = (m) => { model.value = m; };
-    testBtn.addEventListener('click', async () => {
+    const testBtn = ui.button({ text: t('cxn.test'), onClick: async () => {
       testBtn.disabled = true;
-      result.hidden = false; result.className = 'cxn-result cxn-idle'; result.textContent = t('cxn.testing');
+      picks.hidden = true;
+      result.say(t('cxn.testing'));
       try {
         const g = gather();
         const r = await api.testConnectionForm({ type: g.type, base_url: g.base_url, api_key: g.api_key,
           ...(editing ? { use_connection: existing.id } : {}) });
-        paintResult(result, r, pickModel);
-        if (r.models) { modelList.textContent = ''; r.models.forEach((m) => modelList.append(el('option', { value: m, text: m }))); }
-      } catch (e) { paintResult(result, { ok: false, message: errorText(e) }); }
+        sayTest(result, r);
+        if (r.models) {
+          modelList.replaceChildren(...r.models.map((m) => el('option', { value: m, text: m })));
+          if (r.ok && r.models.length) {
+            picks.replaceChildren(el('p', { class: 'dev-row-hint', text: t('cxn.pick_model') }),
+              ...r.models.slice(0, 12).map((m) => ui.button({ text: m, onClick: () => { model.value = m; } })));
+            picks.hidden = false;
+          }
+        }
+      } catch (e) { sayTest(result, { ok: false, message: errorText(e) }); }
       finally { testBtn.disabled = false; }
-    });
-    save.addEventListener('click', async () => {
-      err.hidden = true;
+    } });
+    const save = ui.button({ text: editing ? t('cxn.save') : t('cxn.add_save'), kind: 'primary', onClick: async () => {
+      showErr(err, '');
       save.disabled = true;
       try {
         const g = gather();
@@ -633,86 +652,82 @@ export async function mountConnections(pane, deps = {}) {
         changed({ kind: editing ? 'edit' : 'add', id: editing ? existing.id : '' });
         await load();
       } catch (e) {
-        err.textContent = errorText(e); err.hidden = false;
+        showErr(err, errorText(e));
       } finally { save.disabled = false; }
-    });
-    cancel.addEventListener('click', closeForm);
+    } });
+    const cancel = ui.button({ text: t('common.cancel'), onClick: closeForm });
 
-    formHost.append(el('div', { class: 'cxn-form dev-group' }, [
-      el('h3', { class: 'dev-group-title', text: editing ? t('cxn.edit_title', { name: existing.name }) : t('cxn.add_title') }),
-      field(t('cxn.type'), typeSel), field(t('cxn.name'), name), field(t('cxn.address'), url, t('cxn.address_hint')), urlNote,
-      keyRow, envRow, clearRow,
-      field(t('cxn.default_model'), model, t('cxn.default_model_hint')), modelList,
-      el('fieldset', { class: 'cxn-capfield' }, [el('legend', { text: t('cxn.capabilities') }), caps]),
-      err, result,
-      el('div', { class: 'cxn-actions' }, [testBtn, save, cancel]),
+    formHost.append(el('div', { class: 'cxn-form' }, [
+      el('h4', { class: 'set-card-title', text: editing ? t('cxn.edit_title', { name: existing.name }) : t('cxn.add_title') }),
+      ui.card(
+        ui.row({ label: t('cxn.type'), control: typeSel }),
+        ui.row({ label: t('cxn.name'), control: name }),
+        urlRow, keyRow, envRow, clearRow,
+        ui.row({ label: t('cxn.default_model'), hint: t('cxn.default_model_hint'), control: [model, modelList] }),
+        el('div', { class: 'ui-setting cxn-caps-row' }, [el('p', { class: 'ui-setting__label', text: t('cxn.capabilities') }), caps]),
+        formFoot(err, ui.actions(save, testBtn, cancel), result, picks),
+      ),
     ]));
     name.focus();
   }
 
-  addBtn.addEventListener('click', () => openForm(null));
-  findBtn.addEventListener('click', async () => {
+  async function find() {
     findBtn.disabled = true;
-    found.hidden = false; found.textContent = t('cxn.searching');
+    found.textContent = '';
+    foundNote.textContent = t('cxn.searching');
     try {
-      const d = await api.discoverConnections({ lan: lanBox.checked });
-      found.textContent = '';
-      if (!d.found.length) { found.append(el('p', { class: 'muted', text: t('cxn.found_none') })); return; }
-      found.append(el('p', { class: 'dev-group-hint', text: t('cxn.found_title', { count: d.found.length }) }));
+      const d = await api.discoverConnections({ lan: lan.input.checked });
+      foundNote.textContent = d.found.length ? t('cxn.found_title', { count: d.found.length }) : t('cxn.found_none');
       for (const f of d.found) {
-        const add = el('button', { type: 'button', class: 'btn-secondary', text: f.already_added ? t('cxn.already_added') : t('cxn.use_this'), 'aria-label': t('cxn.use_aria', { name: f.product }) });
-        if (f.already_added) add.disabled = true;
-        add.addEventListener('click', () => { openForm(null, { type: f.type, base_url: f.base_url, label: f.product }); });
+        const use = f.already_added
+          ? ui.button({ text: t('cxn.already_added'), disabled: true })
+          : named(t('cxn.use_this'), f.product, null, () => openForm(null, { type: f.type, base_url: f.base_url, label: f.product }));
         found.append(el('div', { class: 'dev-row' }, [
-          el('span', { class: 'dev-row-text' }, [el('strong', { text: f.product }), ' ', el('span', { class: 'dev-row-hint', text: `${f.base_url}${f.version ? ` · ${f.version}` : ''}${f.models && f.models.length ? ` · ${t('cxn.ok_models', { count: f.models.length })}` : ''}` })]),
-          add,
+          el('span', { class: 'dev-row-text' }, [el('strong', { text: f.product }), el('span', { class: 'dev-row-hint',
+            text: `${f.base_url}${f.version ? ` · ${f.version}` : ''}${f.models && f.models.length ? ` · ${t('cxn.metric_models', { count: f.models.length })}` : ''}` })]),
+          use,
         ]));
       }
-    } catch (e) { found.textContent = errorText(e); }
+    } catch (e) { foundNote.textContent = errorText(e); }
     finally { findBtn.disabled = false; }
-  });
-  refreshAllBtn.addEventListener('click', async () => {
+  }
+
+  async function refreshAll() {
     refreshAllBtn.disabled = true;
     refreshAllBtn.textContent = t('cxn.refreshing');
-    refreshNote.textContent = '';
+    refreshNote.clear();
     try {
       const r = await api.refreshAllModels();
       const sum = refreshAllSummary(r);
-      refreshNote.textContent = t(sum.key, sum.vars);
-      toast(t(sum.key, sum.vars), sum.error);
+      refreshNote.say(t(sum.key, sum.vars), !sum.error);
       deps.onChanged && deps.onChanged();
       await load();
-    } catch (e) { refreshNote.textContent = errorText(e); toast(errorText(e), true); }
+    } catch (e) { refreshNote.say(errorText(e), false); }
     finally { refreshAllBtn.disabled = false; refreshAllBtn.textContent = t('cxn.refresh_all'); }
-  });
-  adoptBtn.addEventListener('click', async () => {
+  }
+
+  async function adopt() {
     try {
       const r = await api.adoptConnections();
-      toast(r.linked ? t('cxn.adopted', { count: r.linked }) : t('cxn.adopted_none'));
+      refreshNote.say(r.linked ? t('cxn.adopted', { count: r.linked }) : t('cxn.adopted_none'), true);
+      // Nothing left to move: the button has done its job for this visit.
+      adoptBtn.hidden = !r.linked;
       changed({ kind: 'adopt' });
       load();
-    } catch (e) { toast(errorText(e), true); }
-  });
+    } catch (e) { refreshNote.say(errorText(e), false); }
+  }
 
   // ---- Other keys: Civitai and Access for programs ----------------------------------
   async function buildOther() {
-    const civitai = el('div', { class: 'dev-row dev-row-block cxn-keycard' }, [
-      el('span', { class: 'dev-row-text' }, [
-        el('strong', { text: 'Civitai' }),
-        el('span', { class: 'dev-row-hint', text: t('cxn.civitai_what') }),
-      ]),
-      el('div', { class: 'schema-host', dataset: { schema: 'connections#keys' } }),
-    ]);
-    const keysGroup = el('section', { class: 'dev-group cxn-other', id: 'cxn-other', 'aria-labelledby': 'cxn-other-h',
-      dataset: { anchor: 'keys' } }, [
-      el('h3', { class: 'dev-group-title', id: 'cxn-other-h', text: t('cxn.other_title') }),
-      el('div', { class: 'dev-group-body' }, [civitai]),
-    ]);
+    const keysGroup = ui.section({ id: 'cxn-other', anchor: 'keys', title: t('cxn.other_title') },
+      el('h4', { class: 'set-card-title', text: 'Civitai' }),
+      el('p', { class: 'dev-group-hint', text: t('cxn.civitai_what') }),
+      el('div', { class: 'schema-host', dataset: { schema: 'connections#keys' } }));
     const parts = [keysGroup];
     const machineApi = deps.machineApi || (deps.api ? null : coreApi);
     if (machineApi && typeof machineApi.apiTokenInfo === 'function') {
       try {
-        const mod = await import('./machine-access.js?v=2');
+        const mod = await import('./machine-access.js?v=3');
         const g = await mod.machineAccessGroup({ api: machineApi, toast, confirm: ask, isProtected: owner });
         if (g) parts.push(g);
       } catch { /* the card is optional; People's audit still shows key changes */ }
@@ -723,7 +738,7 @@ export async function mountConnections(pane, deps = {}) {
     }
   }
 
-  // ---- Add a custom key ----------------------------------------------------------------
+  // ---- Add a custom key: one form card ------------------------------------------------------
   const ckHost = page && typeof page.querySelector === 'function' ? page.querySelector('#cxn-custom-key-host') : null;
   function paintCustomKey() {
     if (!ckHost) return;
@@ -732,26 +747,28 @@ export async function mountConnections(pane, deps = {}) {
       deepseekReadable: !!(dsGet && dsPut && state.deepseekState),
       added: state.list.map((c) => c.type), owner,
     });
-    if (!tpls.length) { ckHost.replaceChildren(el('p', { class: 'muted', text: t('cxn.ck_none') })); return; }
+    if (!tpls.length) { ckHost.replaceChildren(ui.empty({ text: t('cxn.ck_none') })); return; }
     const sel = el('select', { class: 'ui-select', id: 'cxn-ck-kind' },
       tpls.map((x) => el('option', { value: x.id, text: x.label })));
-    const chips = el('span', { class: 'cxn-chips', role: 'list' });
-    const lead = el('span', { text: `${t('cxn.ck_enables')} ` });
-    const enables = el('p', { class: 'cxn-ck-enables' }, [lead, chips]);
-    const kindNote = el('p', { class: 'dev-row-hint cxn-ck-note', hidden: '' });
+    const chips = el('span', { class: 'cxn-ck-chips' });
+    const lead = el('span');
+    const enables = el('p', { class: 'ui-setting__desc cxn-ck-enables' }, [lead, chips]);
+    const kindNote = el('p', { class: 'ui-setting__desc cxn-ck-note', hidden: '' });
+    const kindRow = ui.row({ label: t('cxn.ck_template'), control: sel });
+    kindRow.querySelector('.ui-setting__text').append(enables, kindNote);
     const key = el('input', { type: 'password', class: 'ui-input', id: 'cxn-ck-key', autocomplete: 'new-password', spellcheck: 'false' });
     const url = el('input', { type: 'url', class: 'ui-input', id: 'cxn-ck-url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://host/v1' });
-    const urlRow = field(t('cxn.ck_address'), url);
-    const docs = el('a', { class: 'llm-docs cxn-ck-docs', target: '_blank', rel: 'noopener noreferrer', text: t('llm.docs_link') });
-    const keyRow = field(t('cxn.ck_paste'), key);
-    keyRow.append(docs);
-    const save = el('button', { type: 'button', class: 'btn-primary', text: t('cxn.ck_save') });
-    const msg = el('p', { class: 'people-field-hint cxn-ck-msg', role: 'status', 'aria-live': 'polite' });
-    const err = el('p', { class: 'lock-error', role: 'alert', hidden: '' });
+    const urlRow = ui.row({ label: t('cxn.ck_address'), control: url });
+    const docs = el('a', { class: 'set-link cxn-ck-docs', target: '_blank', rel: 'noopener noreferrer', text: t('llm.docs_link') });
+    const keyRow = ui.row({ label: t('cxn.ck_paste'), control: key });
+    keyRow.querySelector('.ui-setting__text').append(docs);
+    const msg = ui.result();
+    msg.classList.add('cxn-ck-msg');
+    const err = errLine();
     const pick = () => tpls.find((x) => x.id === sel.value) || tpls[0];
     const paint = () => {
       const x = pick();
-      chips.replaceChildren(...x.enables.map((id) => el('span', { class: 'cxn-chip', role: 'listitem', text: chipLabel(id) })));
+      chips.replaceChildren(...x.enables.map((id) => ui.pill(null, chipLabel(id))));
       urlRow.hidden = !x.needsUrl;
       // DeepSeek's key switches nothing on: its chips say what the key can be used for.
       lead.textContent = `${t(x.lead || 'cxn.ck_enables')} `;
@@ -760,13 +777,13 @@ export async function mountConnections(pane, deps = {}) {
       docs.hidden = !x.docs;
       if (x.docs) docs.href = x.docs; else docs.removeAttribute('href');
     };
-    sel.addEventListener('change', () => { err.hidden = true; msg.textContent = ''; paint(); });
-    save.addEventListener('click', async () => {
+    sel.addEventListener('change', () => { showErr(err, ''); msg.clear(); paint(); });
+    const save = ui.button({ text: t('cxn.ck_save'), kind: 'primary', onClick: async () => {
       const x = pick();
       const k = key.value.trim();
-      err.hidden = true; msg.textContent = '';
-      if (!k) { err.textContent = t('cxn.key_required_hint'); err.hidden = false; key.focus(); return; }
-      if (x.needsUrl && !url.value.trim()) { err.textContent = t('cxn.bad_url'); err.hidden = false; url.focus(); return; }
+      showErr(err, ''); msg.clear();
+      if (!k) { showErr(err, t('cxn.key_required_hint')); key.focus(); return; }
+      if (x.needsUrl && !url.value.trim()) { showErr(err, t('cxn.bad_url')); url.focus(); return; }
       save.disabled = true;
       try {
         if (x.kind === 'civitai') {
@@ -774,7 +791,7 @@ export async function mountConnections(pane, deps = {}) {
         } else if (x.kind === 'deepseek') {
           if (!dsPut || !dsGet) throw new Error(t('cxn.bad_other'));
           // Store the key and change nothing else: read what chat and web search use now and
-          // send it back as it is (the routing table is where DeepSeek is switched on for a job).
+          // send it back as it is (What is set up is where DeepSeek is chosen for a job).
           const cur = await dsGet();
           if (!cur || typeof cur !== 'object') throw new Error(t('cxn.bad_other'));
           await dsPut({ api_key: k, chat: !!cur.chat, search: !!cur.search });
@@ -792,16 +809,13 @@ export async function mountConnections(pane, deps = {}) {
         toast(done);
         await load();
         const m = ckHost.querySelector('.cxn-ck-msg');
-        if (m) m.textContent = done;
+        if (m && m.say) m.say(done, true);
         changed({ kind: x.kind, id: x.id });
       } catch (e) {
-        err.textContent = errorText(e); err.hidden = false;
+        showErr(err, errorText(e));
       } finally { save.disabled = false; }
-    });
-    ckHost.replaceChildren(el('div', { class: 'cxn-ck' }, [
-      field(t('cxn.ck_template'), sel), enables, kindNote, keyRow, urlRow, err, msg,
-      el('div', { class: 'cxn-actions' }, [save]),
-    ]));
+    } });
+    ckHost.replaceChildren(ui.card(kindRow, keyRow, urlRow, formFoot(err, ui.actions(save), msg)));
     paint();
   }
 

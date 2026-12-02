@@ -1,5 +1,6 @@
-// Settings -> You -> Account: "Reset to default" (preview with counts, blunt confirm,
-// token, 409 on a stale preview) and "My data" (export own). Owned by WP-FE-YOU.
+// Settings -> You -> Account: "My data", one card of rows (UI-STANDARD 2): Download my chats,
+// Restore from a backup, Archive chats older than (main.js hands the row in), and last
+// "Reset this profile" (preview with counts, blunt confirm, token, 409 on a stale preview).
 //
 //   GET  /api/me/reset/preview -> {counts:{bots,chats,pictures,files,voices}, token, expires_in,
 //                                  keeps_voices, outcome:"atlas"|"household"}
@@ -11,6 +12,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
+import { section, card, row, button, actions, result } from './settings-ui.js?v=1';
 import { profileReq, withShell, initBotEditor } from './bot-editor.js?v=7';
 
 let shell = {};
@@ -48,7 +50,8 @@ export function isSharedProfile(auth) {
 
 // ------------------------------------------------------------------ DOM
 
-/** Add the Reset / My data group to the Account pane `host`. Safe to call again on every mount. */
+/** Add the "My data" section to the Account pane `host`. Safe to call again on every mount.
+ *  deps.archiveRow(): the "Archive chats older than" row, or null when this profile has none. */
 export function renderAccountReset(host, deps = {}) {
   if (!host) return;
   const d = withShell({ ...shell, ...deps });
@@ -59,27 +62,27 @@ export function renderAccountReset(host, deps = {}) {
   const shared = isSharedProfile(auth);
 
   const panel = el('div', { class: 'ar-confirm', role: 'alertdialog', 'aria-labelledby': 'ar-confirm-title', hidden: 'hidden' });
-  const status = el('div', { class: 'ar-status', role: 'status', 'aria-live': 'polite' });
-  const openBtn = el('button', { class: 'ui-btn ui-btn--danger', type: 'button', id: 'ar-open', text: t('reset.button') });
+  const status = result();
+  const openBtn = button({ id: 'ar-open', text: t('reset.button'), kind: 'danger' });
 
   const closePanel = () => { panel.hidden = true; panel.replaceChildren(); openBtn.disabled = false; openBtn.focus(); };
 
   async function showPreview(stale = false) {
     openBtn.disabled = true;
-    status.textContent = '';
+    status.clear();
     let preview;
     try {
       preview = await profileReq('GET', '/api/me/reset/preview');
     } catch (e) {
-      status.textContent = e.message; openBtn.disabled = false; return;
+      status.say(e.message, false); openBtn.disabled = false; return;
     }
-    const confirmBtn = el('button', { class: 'ui-btn ui-btn--danger', type: 'button', id: 'ar-confirm', text: t('reset.confirm_button') });
-    const cancelBtn = el('button', { class: 'ui-btn', type: 'button', id: 'ar-cancel', text: t('common.cancel'), onclick: closePanel });
+    const confirmBtn = button({ id: 'ar-confirm', text: t('reset.confirm_button'), kind: 'danger' });
+    const cancelBtn = button({ id: 'ar-cancel', text: t('common.cancel'), onClick: closePanel });
     panel.replaceChildren(...[
-      el('h4', { class: 'ar-title', id: 'ar-confirm-title', text: t('reset.confirm_title', { name }) }),
-      stale ? el('p', { class: 'yo-error', role: 'alert', text: t('reset.stale') }) : null,
+      el('h4', { class: 'set-card-title ar-title', id: 'ar-confirm-title', text: t('reset.confirm_title', { name }) }),
+      stale ? el('p', { class: 'ui-error', role: 'alert', text: t('reset.stale') }) : null,
       ...confirmLines(preview, { name, shared }).map((l) => el('p', { class: 'ar-line', text: l })),
-      el('div', { class: 'yo-actions yo-foot' }, [cancelBtn, confirmBtn]),
+      actions(cancelBtn, confirmBtn),
     ].filter(Boolean));
     panel.hidden = false;
     cancelBtn.focus();
@@ -90,12 +93,12 @@ export function renderAccountReset(host, deps = {}) {
         await profileReq('POST', '/api/me/reset', { json: { token: preview.token } });
       } catch (e) {
         if (e.status === 409 || e.code === 'reset_stale') { await showPreview(true); return; }
-        panel.replaceChildren(el('p', { class: 'yo-error', role: 'alert', text: e.message }),
-          el('div', { class: 'yo-actions yo-foot' }, [el('button', { class: 'ui-btn', type: 'button', text: t('common.close'), onclick: closePanel })]));
+        panel.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: e.message }),
+          actions(button({ text: t('common.close'), onClick: closePanel })));
         return;
       }
       panel.hidden = true; panel.replaceChildren();
-      status.textContent = t('reset.done');
+      status.say(t('reset.done'), true);
       if (d.toast) d.toast(t('reset.done'));
       if (typeof d.onReset === 'function') d.onReset();
       else setTimeout(() => { try { location.reload(); } catch { /* not in a page */ } }, 900);
@@ -103,26 +106,27 @@ export function renderAccountReset(host, deps = {}) {
   }
   openBtn.addEventListener('click', () => showPreview(false));
 
-  const resetGroup = el('section', { class: 'dev-group', 'data-anchor': 'reset', 'aria-labelledby': 'ar-h-reset' }, [
-    el('h3', { class: 'dev-group-title', id: 'ar-h-reset', text: t('reset.title') }),
-    el('p', { class: 'muted', text: t(auth && auth.role === 'basic' ? 'reset.desc_basic' : 'reset.desc') }),
-    shared ? el('p', { class: 'muted', text: t('reset.shared_warning') }) : null,
-    openBtn, panel, status,
-  ]);
-  const dataGroup = el('section', { class: 'dev-group', 'data-anchor': 'mydata', 'aria-labelledby': 'ar-h-data' }, [
-    el('h3', { class: 'dev-group-title', id: 'ar-h-data', text: t('reset.my_data') }),
-    el('p', { class: 'muted', text: t('reset.export_hint') }),
-    el('a', { class: 'ui-btn', id: 'ar-export', href: '/api/me/export', download: '', text: t('reset.export') }),
-    // Restore: an Admin puts the whole household back from a backup (System -> Backups);
-    // anyone else is told who to ask.
-    el('h4', { class: 'ar-subtitle', text: t('reset.restore_title') }),
-    ...(d.admin
-      ? [el('p', { class: 'muted', text: t('reset.restore_admin') }),
-         el('button', { class: 'ui-btn', type: 'button', id: 'ar-restore',
-           text: t('reset.restore_open'), onclick: () => { if (typeof d.openTab === 'function') d.openTab('system#backups'); } })]
-      : [el('p', { class: 'muted', id: 'ar-restore-user', text: t('reset.restore_user') })]),
-  ]);
+  // Download: a link the browser saves (same look as the other row buttons).
+  const exportRow = row({ label: t('reset.export'), hint: t('reset.export_hint'),
+    control: el('a', { class: 'btn-secondary', id: 'ar-export', href: '/api/me/export', download: '', text: t('reset.export_button') }) });
+  // Restore: an Admin puts the whole household back from a backup (System -> Backups);
+  // anyone else is told who to ask.
+  const restoreRow = d.admin
+    ? row({ label: t('reset.restore_label'), hint: t('reset.restore_admin'),
+      control: button({ id: 'ar-restore', text: t('reset.restore_open'), onClick: () => { if (typeof d.openTab === 'function') d.openTab('system#backups'); } }) })
+    : row({ label: t('reset.restore_label'), hint: t('reset.restore_user') });
+  if (!d.admin) restoreRow.querySelector('.ui-setting__desc').id = 'ar-restore-user';
+  let archive = null;
+  try { archive = typeof d.archiveRow === 'function' ? d.archiveRow() : null; } catch { archive = null; }
+  // Reset: destructive, so last; the confirm panel opens under it inside the same card.
+  const resetRow = row({ label: t('reset.title'),
+    hint: [t(auth && auth.role === 'basic' ? 'reset.desc_basic' : 'reset.desc'), shared ? t('reset.shared_warning') : ''].filter(Boolean).join(' '),
+    control: [openBtn, status] });
+  resetRow.dataset.anchor = 'reset';
+  resetRow.querySelector('.ui-setting__text').append(panel);
+  const dataGroup = section({ id: 'ar-data', anchor: 'mydata', title: t('reset.my_data') },
+    card(exportRow, restoreRow, archive, resetRow));
   // The closed "Good to know" notice stays the last thing on the page.
   const notices = host.querySelector(':scope > details.settings-notices');
-  if (notices) notices.before(dataGroup, resetGroup); else host.append(dataGroup, resetGroup);
+  if (notices) notices.before(dataGroup); else host.append(dataGroup);
 }

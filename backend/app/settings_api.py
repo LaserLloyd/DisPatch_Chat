@@ -53,11 +53,41 @@ HOST_SETTING_KEYS: frozenset[str] = frozenset({
     # The image server in Image Studio: the Owner, and only the names the Owner ticked.
     "connections.image_access.server_profiles",
     "connections.image_civitai_key",
+    "tools.search_searxng_url",    # a server the host contacts for every web search (SearXNG)
 })
 #: The Civitai-round subset of HOST_SETTING_KEYS (their refusal names pictures, not programs).
 IMAGE_OWNER_KEYS: frozenset[str] = frozenset(
     k for k in HOST_SETTING_KEYS if k.startswith(("connections.image_access.", "connections.image_civitai_key")))
 IMAGE_OWNER_DETAIL = "Only the Owner decides who may make pictures and sets the Civitai key."
+
+#: The SearXNG address: stored as a base address (the search code appends ``/search`` itself)
+#: and checked with the connections address guard before it is stored.
+SEARXNG_URL_KEY = "tools.search_searxng_url"
+SEARCH_ADDRESS_DETAIL = ("That search address cannot be used. Give the http:// or https:// address of "
+                         "your own SearXNG server, without a user name or password; link-local and "
+                         "cloud metadata addresses are refused.")
+
+
+def searxng_base(raw: str) -> str:
+    """``raw`` as a base address: no query, no fragment, no trailing ``/search`` or ``/``.
+    Raises :class:`connections.ConnectionError_` when the address guard refuses it.
+
+    The guard is always the strict one (``allow_private=False``): loopback and home-network
+    addresses pass, as they do for model servers, but ``connections.allow_private_targets``
+    never lifts the metadata / link-local / unspecified / multicast refusals for this key."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    from . import connections
+
+    try:
+        u = urlsplit(raw.strip())
+    except ValueError:
+        raise connections.ConnectionError_("connection_invalid_url", "That is not a valid address.") from None
+    path = u.path.rstrip("/")
+    if path.lower().endswith("/search"):
+        path = path[: -len("/search")].rstrip("/")
+    base = urlunsplit((u.scheme, u.netloc, path, "", ""))
+    return connections.check_target(base, allow_private=False)
 
 
 def _with_plugins() -> None:
@@ -113,9 +143,32 @@ async def settings_patch(request: Request, payload: dict[str, Any] = Body(...)):
         if locked:
             raise fail(403, "permission_denied",
                        f"Only an Admin can change {settings_schema.get_def(sorted(locked)[0]).label}.")
+    # The household's picture source for reaction and avatar sets: every choice other than
+    # "auto" and the picture tool needs the caller to pass the same check a single set applies
+    # to that source (pool_pictures.caller_allowed: picture-service access for a service or a
+    # custom host, image-server access for the image server). A reset stays with whoever may
+    # change the setting; a value that is not a source is the store's own 422.
+    from . import pool_pictures
+    pool_src = changes.get(pool_pictures.HOUSEHOLD_KEY)
+    if isinstance(pool_src, str):
+        wanted = pool_src.strip().lower()
+        if wanted in pool_pictures.SOURCES and wanted not in (pool_pictures.AUTO, pool_pictures.TOOL) \
+                and not pool_pictures.caller_allowed(wanted, policy.of(request).principal):
+            raise fail(403, "pool_source_refused",
+                       "This picture source cannot be chosen for reaction and avatar sets: your "
+                       "profile may not use it.")
     # The image server allowlist is sanitised before it is stored: an id that may not
     # be named (a Basic profile, the shared sign-in profile, a name that does not
     # exist) must not stick, and a hand-edited value cannot grant one either.
+    # The SearXNG address is a server the host will contact: refused before it is stored
+    # when the address guard says no, and stored as a base address.
+    url = changes.get(SEARXNG_URL_KEY)
+    if isinstance(url, str) and url.strip():
+        from . import connections
+        try:
+            changes[SEARXNG_URL_KEY] = searxng_base(url)
+        except connections.ConnectionError_:
+            raise fail(400, "search_address_refused", SEARCH_ADDRESS_DETAIL) from None
     raw = changes.get(image_access.SERVER_PROFILES_KEY)
     if isinstance(raw, list) and all(isinstance(x, str) for x in raw):
         changes[image_access.SERVER_PROFILES_KEY] = image_access.sanitize_server_profiles(raw)

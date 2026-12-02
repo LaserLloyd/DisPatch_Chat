@@ -592,23 +592,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .modal-hint { font-size: 12.5px; padding: 10px 18px 0; }
 /* Avatar pools section (Bots pane, below the roster) */
 .ap-panel { margin: 4px 14px 12px; border-top: 1px solid var(--border-strong); padding-top: 10px; }
-.ap-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; flex-wrap: wrap; }
-.ap-name { font-weight: 600; min-width: 72px; }
-.ap-stats { flex: 1 1 auto; font-size: 12px; }
-.ap-warn { color: var(--error-text); font-size: 12px; }
-.ap-editor { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
-.ap-editor .bm-avatar-btn { align-self: flex-start; }
-.ap-ta { width: 100%; resize: vertical; box-sizing: border-box; }
 /* Row = handle + up/down + avatar + name + photo + switch: needs more than
    the 420px default or the visibility switch clips off the right edge. The
    width now comes from .settings-modal (which has to hold the dashboard's card
    grid too) — comfortably more than the 640px this row was tuned to. */
-.switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; inset: 0; background: var(--border-light); border-radius: 999px; transition: .15s; }
-.slider::before { content: ""; position: absolute; height: 18px; width: 18px; inset-inline-start: 3px; top: 3px; background: var(--on-accent); border-radius: 50%; transition: .15s; }
-.switch input:checked + .slider { background: var(--accent); }
-.switch input:checked + .slider::before { transform: translateX(18px); }
 .modal-footer { padding: 14px 18px; border-top: 1px solid var(--border-strong); display: flex; justify-content: flex-end; }
 /* the face picker for an AI picture: Discard / Try again on the left, Save on the right */
 .crop-footer { gap: 8px; flex-wrap: wrap; }
@@ -773,34 +760,20 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
     .snav-heading:first-child { display: none; }
   }
 }
-/* Wide: the plain cards of Appearance, Account and Voice sit two to a row; notes
-   and disclosures keep the full width. A grid grows the pane's scroll HEIGHT, never
-   its width (CSS columns on a fixed-height pane spilled sideways). Sections that
-   hold tables stay one column. The query is on the whole body, so the threshold
-   includes the 224px nav. */
-@container smodal (min-width: 1200px) {
-  #spane-appearance:not(.hidden), #spane-account:not(.hidden), #spane-voice:not(.hidden) {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; column-gap: 0; overflow-x: hidden;
-  }
-  #spane-appearance > *, #spane-account > *, #spane-voice > * { grid-column: 1 / -1; min-width: 0; }
-  #spane-appearance > .dev-group, #spane-account > .dev-group, #spane-voice > .dev-group { grid-column: auto; margin-top: 0; padding-top: 16px; }
-}
 
 /* The pane is the ONE scroll region between header and footer. Modules that
-   used to be the modal's direct scroll child (.sec-body, .llm-body, .rx-body,
+   used to be the modal's direct scroll child (.sec-body, .rx-body,
    .bm-list, .dash-body) hand that job over here — a scroller inside a scroller
    traps the wheel and, on a phone, the flick. */
 .settings-pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .settings-pane > .sec-body,
-.settings-pane > .llm-body,
 .settings-pane > .rx-body,
 .settings-pane > .dash-body { overflow: visible; flex: 0 0 auto; min-height: 0; }
 /* Busy = a manager request in flight. Same treatment its backdrop used to get. */
 .settings-pane.busy { pointer-events: none; opacity: .7; }
 /* A pane's lead sentence (Security's status line, AI models' intro) sat 4px
    above the first field label, so the two read as one run of small text. */
-.settings-pane > .modal-hint + .sec-body,
-.settings-pane > .modal-hint + .llm-body { padding-top: 12px; }
+.settings-pane > .modal-hint + .sec-body { padding-top: 12px; }
 
 /* ---- Theme gallery (Settings → Theme; the cards are built by js/theme.js) ----
    A conventional picker: a grid of miniature app windows. Each CARD carries
@@ -871,20 +844,12 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 1;
 }
 .theme-card[aria-checked="true"] .theme-check { display: grid; }
-/* The rule between the core themes and the opt-in ones. It sits in the grid,
-   so it spans every column. */
-.theme-group-label {
-  grid-column: 1 / -1; margin: 6px 0 0; padding-top: 10px;
-  border-top: 1px solid var(--border-light);
-  font-size: 12px; font-weight: 600; color: var(--text-secondary);
-}
 .theme-revision { margin: 0; padding: 0 18px 16px; font-size: 12px; }
 /* Lock now is a security action, not a device preference — it rides with the
    PIN controls rather than the footer's Set/Remove pair. */
 /* `.sec-body` in the selector: .bm-actions (declared further down, same
    specificity) re-added its 18px side padding, so "Lock now" sat indented from
    the PIN fields above it. */
-.sec-body .sec-lock-row { padding-inline: 0; }
 
 /* ===================== Toast / Reconnect ===================== */
 .toast {
@@ -1241,12 +1206,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .crop-controls { display: flex; align-items: center; gap: 12px; padding: 12px 18px 0; }
 .crop-controls input[type="range"] { flex: 1; accent-color: var(--accent); }
-.bm-avatar-btn {
-  background: var(--bg-hover); border: 1px solid var(--border-strong); border-radius: 8px;
-  height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600;
-  white-space: nowrap; flex-shrink: 0; cursor: pointer;
-}
-.bm-avatar-btn:hover { border-color: var(--accent); }
 
 /* ===================== Mobile tabs ===================== */
 .mobile-tabs { display: none; }
@@ -1571,17 +1530,12 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   padding: 10px 12px; color: var(--text-primary); font-size: 15px;
 }
 .sec-field input:focus { outline: none; border-color: var(--accent); }
-.sec-note { font-size: 12px; line-height: 1.6; }
 .bm-avatar-style { display: flex; align-items: flex-start; gap: 9px; padding: 10px 2px 2px;
   font-size: 13px; color: var(--text-secondary); cursor: pointer; line-height: 1.45;
   border-top: 1px solid var(--border-strong); }
 .bm-avatar-style input { accent-color: var(--accent); width: 16px; height: 16px;
   margin-top: 1px; flex: none; }
 .bm-avatar-style strong { color: var(--text-primary); font-weight: 600; }
-.sec-remember-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px;
-  color: var(--text-primary); cursor: pointer; line-height: 1.45; }
-.sec-remember-row input { accent-color: var(--accent); width: 16px; height: 16px;
-  margin-top: 2px; flex: none; }
 .sec-forget { align-self: flex-start; font-size: 13px; }
 .sec-path { font-family: var(--font-mono); font-size: 11px; word-break: break-all; background: var(--code-inline); padding: 1px 5px; border-radius: 4px; }   /* theme-aware (was black-on-light in light mode) */
 .danger-text { color: var(--error-text); }
@@ -2639,34 +2593,6 @@ body.tool-full #collapse-threads { display: none; }
 .terminal-actions .btn-secondary { padding: 7px 11px; white-space: nowrap; flex: 0 0 auto; }
 
 /* ===================== Connect an AI ===================== */
-/* Deliberately built out of the pieces that already exist — .modal, .sec-field,
-   .btn-primary/.btn-secondary — so it inherits every theme, focus-ring and RTL
-   rule in this file for free. What is new here is only the layout of the body
-   and the one-line test result. */
-.llm-body {
-  padding: 6px 18px 10px; display: flex; flex-direction: column; gap: 13px;
-}
-.llm-body select {
-  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 10px;
-  padding: 10px 12px; color: var(--text-primary); font-size: 15px; width: 100%;
-}
-.llm-body select:focus { outline: none; border-color: var(--accent); }
-.llm-body textarea {
-  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 10px;
-  padding: 10px 12px; color: var(--text-primary); font-size: 14px;
-  font-family: inherit; resize: vertical; min-height: 64px;
-}
-.llm-body textarea:focus { outline: none; border-color: var(--accent); }
-.llm-docs { font-size: 12.5px; color: var(--accent-text); align-self: flex-start; }
-.llm-test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-/* The result line is the whole feedback surface for Test: it has to be able to
-   hold a full sentence from a provider without pushing the button around. */
-.llm-result {
-  font-size: 12.5px; line-height: 1.5; color: var(--text-secondary);
-  flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere;
-}
-.llm-result.good { color: var(--success-text); }
-.llm-result.bad { color: var(--error-text); }
 
 /* First-run card in the empty chat area. Bigger than the "pick a bot" prompt
    it replaces, because on a fresh install it is the only thing to do. */
@@ -3027,13 +2953,6 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
    positioning of its own, so without this it escapes to the nearest positioned
    ancestor and renders off-screen. */
 .composer { position: relative; }
-.reaction-empty {
-  grid-column: 1 / -1;
-  padding: 18px 10px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 13px;
-}
 
 /* ---- In-transcript trace chip ---- */
 
@@ -3128,39 +3047,8 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ---- Pack manager ---- */
 
 .rx-body { padding: 4px 0 10px; }
-.rx-section { padding: 12px 18px; border-bottom: 1px solid var(--border-strong); }
-.rx-section:last-child { border-bottom: none; }
-.rx-h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-muted); margin-bottom: 10px; }
-.rx-note { font-size: 12px; margin-top: 8px; }
-
-.rx-add-row { display: flex; gap: 8px; margin-bottom: 8px; }
-.rx-gen-row { display: flex; gap: 8px; }
-.rx-input {
-  background: var(--bg-input);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 13px;
-  min-width: 0;
-}
-.rx-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.rx-gen-row .rx-input { flex: 1; }
 .rx-num { width: 86px; }
-.rx-row-meta { display: flex; gap: 10px; align-items: center; font-size: 11px; }
 .rx-row-id { background: var(--code-inline); padding: 1px 5px; border-radius: 4px; font-family: var(--font-mono); }
-.rx-row-src { text-transform: uppercase; letter-spacing: .05em; font-size: 10px; }
-
-.rx-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 6px 0; }
-.rx-field-label { font-size: 13px; }
-.rx-field-hint { grid-column: 1 / -1; font-size: 11.5px; color: var(--text-muted); }
-.rx-field input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
-.rx-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-
-.rx-pool-stat { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px; }
-.rx-pool-stat b { color: var(--text-primary); }
-.rx-pool-warn { color: var(--warning-text); }
 
 @media (max-width: 768px) {
   .reaction-card { width: min(360px, 92vw); }
@@ -3204,9 +3092,7 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
      is no way back out except pinching — the same reason #input is pinned to
      16px above. */
   .sec-field input,
-  .llm-body select, .llm-body textarea,
-  .lang-select, #bm-lang,
-  .rx-input { min-height: 44px; font-size: 16px; }
+  .lang-select, #bm-lang { min-height: 44px; font-size: 16px; }
   /* ▶ test-fire: 44 tall already, but a 31px-wide glyph button is a miss. */
   .rx-row-test { min-width: 44px; }
   /* Text-only disclosure controls — 19px tall each. */
@@ -3315,7 +3201,6 @@ a.markdown-file-link > code,
 /* --- Mirrored transforms (transform is never flipped by `dir`) --- */
 
 /* F14 · Bot-visibility toggle knob travels toward the RTL "on" side. */
-[dir="rtl"] .switch input:checked + .slider::before { transform: translateX(-18px); }
 
 /* F52 · Directional glyphs hard-coded in index.html. Each button contains
    nothing but the glyph, so an optical flip is safe and complete. */
@@ -3512,8 +3397,8 @@ hr.rule { border: none; border-top: 1px solid var(--border-strong); margin: 8px 
 /* Inline icon + text, for the Bot Manager's chips (Safe / React / Pool /
    Change photo). These sit INSIDE the text flow, so the icon is sized in `em`
    to track the label and nudged down to sit on the same optical line. */
-.bm-safe-btn, .bm-avatar-btn { display: inline-flex; align-items: center; gap: 5px; }
-.bm-safe-btn .rail-icon, .bm-avatar-btn .rail-icon {
+.bm-safe-btn { display: inline-flex; align-items: center; gap: 5px; }
+.bm-safe-btn .rail-icon {
   width: 1.15em; height: 1.15em; flex: none;
 }
 /* Generic inline icon + label (2026-09-18 sweep): the thread menu, the
@@ -3535,10 +3420,6 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
 .dash-card-title .rail-icon, .dash-log-toggle .rail-icon,
 .dash-stale .rail-icon, .dash-fix-glyph .rail-icon { width: 1em; height: 1em; flex: none; }
 
-/* Reaction Manager: the generate button and the low-stock warning. */
-.rx-gen-row .rail-icon { width: 15px; height: 15px; flex: none; }
-.rx-pool-warn { display: inline-flex; align-items: center; gap: 5px; }
-.rx-pool-warn .rail-icon { width: 1em; height: 1em; flex: none; }
 .bubble-error-text { display: inline-flex; align-items: center; gap: 5px; }
 .bubble-error-text .rail-icon { width: 1em; height: 1em; flex: none; }
 .empty-emoji .rail-icon { width: 38px; height: 38px; display: block; margin: 0 auto; opacity: .55; }
@@ -3679,17 +3560,10 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
    `margin-left: auto` to push it over. */
 .bm-avatar-style:has(.pin-toggle) { display: flex; align-items: center; gap: 8px; }
 
-/* ---- Settings → Device, grouped (2026-09-26) ------------------------------
-   The pane used to be one undifferentiated stack — a select, three checkboxes,
-   two editors, a lone pin row, a button and a footer — separated by hairlines
-   that did not line up (some rows had them, the editors did not). It is now
-   titled groups, each a card of rows, and every row has the same anatomy:
-   name + one-line explanation on the start side, the control on the end side,
-   the Pin pill just before the control. The markup is index.html #dev-group-*;
-   rows built in other modules are normalised by main.js tidyRowText(). */
-#botmanager .settings-pane > .modal-hint { padding-inline: 20px; }
-.dev-group { margin: 16px 18px 0; }
-.dev-group:last-child { margin-bottom: 18px; }
+/* ---- Section and row kit outside Settings ----------------------------------
+   Inside the Settings window these classes (and the switch drawn on a row's
+   checkbox) are styled by settings.css, the one source for Settings. What is
+   left here is the plain look other surfaces borrow (the setup wizard's lists). */
 .dev-group[hidden] { display: none; }
 .dev-group-title {
   margin: 0 0 6px 2px;
@@ -3704,9 +3578,6 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
   overflow: hidden;
 }
 .dev-group-body:empty { display: none; }
-
-/* One row. Beats .bm-avatar-style / .bm-links / .about-row, which each brought
-   their own padding and top rule. */
 .dev-group-body > .dev-row {
   display: flex; align-items: center; gap: 12px;
   margin: 0; padding: 12px 14px;
@@ -3717,72 +3588,9 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
 .dev-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dev-row-text > strong { color: var(--text-primary); font-weight: 600; font-size: 14px; }
 .dev-row-hint { color: var(--text-secondary); font-size: 12.5px; }
-.dev-row .bm-forced-note { display: block; color: var(--warning-text, var(--text-secondary)); font-size: 12px; font-weight: 600; }
-/* Control column: the text is first in reading order, the pill then the
-   switch/select/button at the end — whatever order the builder appended. */
-.dev-row > .pin-toggle { order: 2; margin-inline-start: 0; }
-.dev-row > input[type="checkbox"],
-.dev-row > .lang-select,
-.dev-row > .btn-secondary { order: 3; flex: none; }
-.dev-row > .lang-select { max-width: 48%; min-width: 150px; }
-/* Block rows (link editor, viewer roots, About) stack instead of lining up. */
-.dev-group-body > .dev-row-block { display: block; }
-.dev-row-block .dev-row-text { margin-bottom: 2px; }
-.dev-row-block .bm-links-list:empty { display: none; }
-.dev-row-block .bm-links-addrow { margin-top: 10px; }
 #about-row { gap: 2px; }
 #about-row .about-line { font-size: 13px; }
 #about-row .about-source { color: var(--accent-text); font-size: 13px; font-weight: 600; }
-
-/* The row's on/off switch. Same look as the Bots-tab .switch, but drawn on the
-   checkbox itself (appearance: none) so nim.js/privacy.js keep building a
-   plain <input type="checkbox"> — its checked/disabled/change behaviour, and
-   the NIM ratchet that rides on `disabled`, are untouched. The knob is a
-   background gradient rather than ::before because form controls do not get
-   pseudo-elements in every engine. OFF uses text-secondary for knob and ring
-   so the control keeps 3:1 against the card in every palette; ON is the
-   accent/on-accent pair. #botmanager in the selector: the night contrast
-   profile redraws every checkbox as a 14px box (bottom of this file), and
-   the switch has to outrank that. 3.2: every Settings section, and the
-   boolean rows drawn from the settings schema, use it (one switch look). */
-#botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"] {
-  -webkit-appearance: none; appearance: none;
-  width: 44px; height: 26px; margin: 0; flex: none; cursor: pointer;
-  border-radius: 999px; box-shadow: none;
-  border: 1.5px solid var(--text-secondary);
-  background-color: var(--bg-input, var(--bg-secondary));
-  background-image: radial-gradient(circle closest-side, var(--text-secondary) 0 82%, transparent 90%);
-  background-size: 22px 22px; background-repeat: no-repeat;
-  background-position: 1px center;
-  transition: background-color .18s ease, border-color .18s ease, background-position .2s ease;
-}
-#botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"]:checked {
-  border-color: var(--accent-text);   /* same reason as .pin-toggle.pinned */
-  background-color: var(--accent);
-  background-image: radial-gradient(circle closest-side, var(--on-accent) 0 82%, transparent 90%);
-  background-position: calc(100% - 1px) center;
-  box-shadow: none;
-}
-[dir="rtl"] #botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"] { background-position: calc(100% - 1px) center; }
-[dir="rtl"] #botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"]:checked { background-position: 1px center; }
-#botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* Disabled (the NIM ratchet on a locked device, or Minimal avatars while NIM
-   drives it): still reads ON/OFF, just visibly not operable. */
-#botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"]:disabled { opacity: .55; cursor: not-allowed; }
-#botmanager .dev-row:has(> input:disabled) { cursor: default; }
-@media (prefers-reduced-motion: reduce) {
-  #botmanager :is(.dev-row, .ui-setting__control) > input[type="checkbox"] { transition: none; }
-}
-@media (max-width: 768px) {
-  .dev-group { margin-inline: 12px; }
-  #botmanager .settings-pane > .modal-hint { padding-inline: 14px; }
-  .dev-group-body > .dev-row { padding: 12px; gap: 10px; }
-  /* Language: the select would squeeze the name to a sliver at 390px. */
-  .dev-group-body > .bm-lang { flex-wrap: wrap; }
-  .dev-group-body > .bm-lang > .lang-select { max-width: none; flex: 1 1 100%; }
-  .dev-group-body > .dev-row-action { flex-wrap: wrap; }
-  .dev-group-body > .dev-row-action > .btn-secondary { flex: 1 1 100%; justify-content: center; }
-}
 
 /* A line icon inside a standard button (iconLabel()'s [svg, text] pair, no
    .icn wrapper) — e.g. the Health tab's "Run deep check". Without this the
@@ -4427,7 +4235,6 @@ body.tools-sheet-open::after {
 :root[data-contrast-profile="night"] .lightbox-close:hover { background: var(--accent); color: var(--on-accent); }
 :root[data-contrast-profile="night"] .scroll-bottom:hover { color: var(--on-accent); }
 :root[data-contrast-profile="night"] .spinner { border-color: color-mix(in srgb, var(--on-warning) 30%, transparent); border-top-color: var(--on-warning); }
-:root[data-contrast-profile="night"] .ap-warn { color: var(--danger-text); }
 :root[data-contrast-profile="night"] .crop-stage { background: var(--surface-sunken); }
 
 /* Service notes (DeepSeek Harness, StudioForge). */
@@ -4605,8 +4412,6 @@ body.tools-sheet-open::after {
 .tool-note .tool-note-actions { justify-content: center; flex-wrap: wrap; margin-top: 4px; }
 /* Menu row: the ↗ that says a window-mode tool leaves DisPatch. */
 .tools-item-ext { flex: none; font-size: 13px; }
-/* Settings → Tools: the "New window" switch under a row's location. */
-.tools-open-window { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
 .tool-refresh { padding: 6px 11px; white-space: nowrap; flex: 0 0 auto; }
 .tool-refresh:disabled { opacity: .6; cursor: progress; }
 /* A failed refresh: one collapsed line, the tail behind the disclosure. */
@@ -4623,15 +4428,6 @@ body.tools-sheet-open::after {
 }
 
 /* Settings → Tools */
-.tools-pane { padding: 4px 18px 12px; gap: 10px; }
-.tools-table-wrap { overflow-x: auto; }
-.tools-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tools-table th {
-  text-align: start; font-size: 11px; font-weight: 700; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--text-muted); padding: 6px 8px;
-  border-bottom: 1px solid var(--border-strong);
-}
-.tools-table td { padding: 8px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
 .tools-row.invalid td { background: color-mix(in oklab, var(--error-text) 10%, transparent); }
 .tools-cell-icon .tool-avatar { width: 32px; height: 32px; border-radius: 9px; }
 .tools-cell-icon .tool-avatar .tool-glyph-text { font-size: 16px; }
@@ -4661,13 +4457,11 @@ body.tools-sheet-open::after {
 /* .switch is sized for a flex row (Bots); inside a table cell it is an
    inline label whose width/height would not apply and the track vanished. */
 .tools-cell-on .switch { display: inline-block; vertical-align: middle; }
-.tools-add-btn { align-self: flex-start; }
 .tools-add-form {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;
   padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--bg-tertiary);
 }
-.tools-field span { font-size: 12px; color: var(--text-secondary); }
 .tools-add-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
 
 /* Advisor handoff card: the brief is the bubble's markdown; this strip under it
@@ -4697,8 +4491,7 @@ body.tools-sheet-open::after {
 .chat-actions-ext[hidden] { display: none; }
 #ext-pane-voice { padding-bottom: 18px; }
 .ext-row .dev-row-text code,
-.plugins-voice-missing .dev-row-text code,
-.ext-details code { font-family: var(--font-mono); font-size: 0.92em; }
+.plugins-voice-missing .dev-row-text code { font-family: var(--font-mono); font-size: 0.92em; }
 .ext-cmd-row { position: relative; margin-top: 8px; }
 .ext-cmd {
   margin: 0; padding: 8px 64px 8px 10px;
@@ -4715,12 +4508,7 @@ body.tools-sheet-open::after {
 .ext-cmd-row > .copy-btn { opacity: 1; }
 .ext-note { display: block; margin-top: 8px; }
 .ext-detail { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; color: var(--text-primary); }
-.ext-actions { margin-top: 10px; }
-.ext-details { margin-top: 12px; }
-.ext-details > summary { cursor: pointer; color: var(--text-primary); font-size: 13px; font-weight: 600; }
-.ext-details > .dev-row-hint { display: block; margin-top: 6px; }
 .ext-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.ext-link { color: var(--accent-text); font-size: 13px; font-weight: 600; }
 
 /* ===================== Voice chat: what was not heard (js/voice-heard.js) ===================== */
 /* The part of a spoken reply the listener talked over: muted, behind a mic-off
@@ -4778,9 +4566,9 @@ body.tools-sheet-open::after {
    desktop layout is unchanged.
    ========================================================================== */
 
-/* Server paths (Security note, Plugins tools pointer): small, monospace,
+/* Server paths (PIN recovery note, Plugins tools pointer): small, monospace,
    wrap anywhere instead of pushing a phone screen sideways. */
-.sec-note .sec-path,
+#sec-note .sec-path,
 .tools-path-note .tools-path {
   font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5;
   overflow-wrap: anywhere; word-break: normal;
@@ -4788,29 +4576,8 @@ body.tools-sheet-open::after {
 .tools-path-note { font-size: 12px; margin: 0; }
 .tools-path { background: var(--code-inline); padding: 1px 5px; border-radius: 4px; }
 
-@media (max-width: 480px) {
-
-  /* Reactions: the describe box takes its own full line, Generate under it. */
-  .rx-gen-row { flex-wrap: wrap; }
-  .rx-gen-row .rx-input { flex: 1 1 100%; }
-  .rx-gen-row .btn-primary { flex: 1 1 auto; }
-}
-
 /* Plugins -> tools table: cards instead of a sideways scroller. */
 @media (max-width: 600px) {
-  .tools-table-wrap { overflow-x: visible; }
-  .tools-table, .tools-table tbody { display: block; }
-  .tools-table thead {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-  }
-  .tools-table tr.tools-row {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "icon title on rm" ". kind kind kind" "loc loc loc loc";
-    gap: 4px 10px; align-items: center; margin-bottom: 8px; padding: 10px;
-    background: var(--bg-tertiary); border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-  }
-  .tools-table .tools-row td { display: block; padding: 0; border: 0; min-width: 0; }
   .tools-row.invalid { border-color: var(--error-text); }
   .tools-cell-icon { grid-area: icon; }
   .tools-cell-title { grid-area: title; font-weight: 600; }
@@ -4832,8 +4599,6 @@ body.tools-sheet-open::after {
 .qs-absent, .qs-skipped { color: var(--text-muted); }
 .llm-quick-host { padding: 6px 18px 0; }
 .llm-image-host { margin: 18px 18px 0; padding-top: 12px; border-top: 1px solid var(--border-light); }
-.llm-image-host .llm-body { padding: 0; }
-.img-api-fields[hidden] { display: none; }
 .img-preview { display: block; max-width: min(256px, 100%); border-radius: var(--radius-sm); margin-top: 8px; }
 .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .cat-card { border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0; }
@@ -4885,12 +4650,6 @@ body.tools-sheet-open::after {
 .setup-form { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 8px; }
 .setup-field input { width: 100%; }
 .setup-actions { justify-content: flex-start; flex-wrap: wrap; }
-.sec-account { border-bottom: 1px solid var(--border-strong); padding-bottom: 14px; }
-.sec-account[hidden] { display: none; }
-.sec-account h3 { font-size: 14px; margin: 0; }
-.sec-account .muted { margin: 0; font-size: 12.5px; }
-.sec-prompt { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--accent);
-  border-radius: var(--radius-md); background: var(--accent-wash); }
 .firstrun-card { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 300; width: min(340px, calc(100vw - 32px));
   padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--radius-lg);
   background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
@@ -4917,21 +4676,16 @@ body.tools-sheet-open::after {
 .people-role-owner, .people-role-admin { border-color: var(--accent); color: var(--accent-text); }
 .people-inds { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .people-disabled { color: var(--warning-text, var(--text-secondary)); font-weight: 600; }
-.people-add-row { padding: 10px 14px; }
 .people-editor { margin: 12px 18px 0; padding: 14px; border: 1px solid var(--accent); border-radius: var(--radius-md);
   background: var(--bg-tertiary); display: block; }
 .people-editor-host:empty { display: none; }
-.people-editor-title { margin: 0 0 8px; font-size: 15px; }
 .people-form { display: flex; flex-direction: column; gap: 10px; }
 .people-field input, .people-field select { width: 100%; max-width: 360px; }
 .people-field-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
-.people-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
-.people-actions-extra { border-top: 1px solid var(--border-strong); padding-top: 10px; }
 .people-disabled-row { align-self: flex-start; }
 .people-error[hidden] { display: none; }
 .people-row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .people-device { flex-wrap: wrap; }
-.people-subtitle { margin: 0 0 6px; font-size: 13.5px; }
 .people-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .people-table { border-collapse: collapse; width: 100%; font-size: 13px; color: var(--text-primary); }
 .people-table th, .people-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-strong); text-align: start; white-space: nowrap; }
@@ -5092,38 +4846,8 @@ body.tools-sheet-open::after {
 .chat-drop-hint { margin: 0; font-size: 12px; color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .chat-drop-target { transition: none; } }
 
-/* ===================== Settings 3.2: sections, disclosures, rows ===================== */
-/* Advanced and subsection disclosures: a quiet summary row at the bottom of a
-   section (Advanced) or a titled card with a one-line hint (Reactions, Agents…). */
-.settings-adv, .settings-sub { margin: 16px 18px 0; }
-.settings-adv:last-child, .settings-sub:last-child { margin-bottom: 18px; }
-.settings-adv > summary, .settings-sub > summary {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  list-style: none; cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; font-weight: 600;
-}
-.settings-adv > summary::-webkit-details-marker, .settings-sub > summary::-webkit-details-marker { display: none; }
-.settings-adv > summary::before, .settings-sub > summary::before {
-  content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
-  -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat;
-  transition: transform .15s ease;
-}
-[dir="rtl"] .settings-adv > summary::before, [dir="rtl"] .settings-sub > summary::before { transform: scaleX(-1); }
-.settings-adv[open] > summary::before, .settings-sub[open] > summary::before { transform: rotate(90deg); }
-.settings-adv > summary:focus-visible, .settings-sub > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.settings-adv > summary { background: none; border-style: dashed; color: var(--text-secondary); font-size: 13px; }
-.settings-sub-hint { flex: 1 1 100%; margin-inline-start: 17px; font-size: 12.5px; font-weight: 400; color: var(--text-secondary); }
-.settings-sub-hint:empty { display: none; }
-.settings-sub-warn { color: var(--warning-text, var(--text-primary)); font-weight: 600; }
-.settings-adv[open] > summary, .settings-sub[open] > summary { margin-bottom: 4px; }
-.settings-adv > .dev-group, .settings-adv > .schema-host, .settings-adv > .dev-group-body { margin-inline: 0; }
-.settings-adv > .dev-group-body { margin-top: 8px; }
-.settings-sub-body > .dev-group:first-child, .settings-sub-body > .rx-body { margin-top: 8px; }
-.settings-sub-body .dev-group { margin-inline: 0; }
+/* ===================== Settings 3.2: schema hosts ===================== */
 .schema-host[hidden] { display: none; }
-.settings-pane > .schema-host.dev-group { margin-top: 10px; }
-.schema-host .schema-section { margin: 14px 2px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
 .schema-restart-banner {
   margin: 12px 18px 0; padding: 9px 12px; border-radius: var(--radius-md);
   border: 1px solid var(--warning, var(--border-light)); background: var(--bg-tertiary);
@@ -5166,8 +4890,6 @@ body.tools-sheet-open::after {
 }
 .bm-row-menu .menu-item:hover, .bm-row-menu .menu-item:focus-visible { background: var(--bg-hover); outline: none; }
 .bm-row-menu .menu-item.danger-text { color: var(--error-text, var(--error)); }
-.chr-drawer-title { margin: 0 2px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
-.ap-off { gap: 10px; }
 
 /* ---- Account ---- */
 .acct-who-group { margin-top: 14px; }
@@ -5176,20 +4898,7 @@ body.tools-sheet-open::after {
 .acct-avatar-text { display: grid; place-items: center; background: var(--bg-hover); font-size: 20px; font-weight: 700; color: var(--text-primary); }
 .acct-who-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
 .acct-name { font-size: 15px; color: var(--text-primary); }
-.acct-status { margin: 0 2px 8px; font-size: 13px; }
-.acct-change-row { margin-bottom: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-tertiary); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
-.acct-change-row[hidden] { display: none; }
-.acct-change-row .ui-select { max-width: 50%; min-width: 170px; }
-.acct-form { padding: 4px 2px 8px; }
 .acct-form-actions { padding-inline: 0; justify-content: flex-start; }
-#acct-signin .sec-prompt { margin-bottom: 10px; }
-#acct-signin .sec-prompt .bm-actions { padding-inline: 0; }
-#acct-signin .sec-lock-row { padding-inline: 0; }
-#acct-signin .sec-note { padding: 0 2px; }
-@media (max-width: 480px) {
-  .acct-change-row { flex-wrap: wrap; }
-  .acct-change-row .ui-select { max-width: none; flex: 1 1 100%; }
-}
 
 /* ---- People & Access ---- */
 .people-forget-row { padding-inline: 0; justify-content: flex-start; }
@@ -5205,7 +4914,6 @@ body.tools-sheet-open::after {
 .sys-health:not(.open) :is(.dash-cards, .dash-h3, .dash-findings, .dash-log-head, .dash-log) { display: none; }
 .sys-health-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .sys-health-bar .dash-updated { font-size: 12px; }
-.sys-backups-host .bkp-section:first-child .schema-section { margin-top: 10px; }
 
 /* ---- AI & Connections / Agents ---- */
 .agents-backend .task-pill { align-self: flex-start; }
@@ -5238,13 +4946,10 @@ body.tools-sheet-open::after {
 .tools-settings-rows .ui-settings { margin: 0; }
 
 @media (max-width: 899px) {
-  .settings-adv, .settings-sub { margin-inline: 12px; }
   .chars-toolbar { padding: 0 12px; }
   .chars-add-host { margin: 0 12px; }
   .schema-restart-banner { margin-inline: 12px; }
 }
-.dev-group > .theme-grid { padding: 4px 0 8px; }
-.dev-group > .theme-revision { padding: 0 2px 4px; }
 #acct-signin .bm-actions .btn-secondary, #acct-signin .bm-actions .btn-primary { flex: 0 1 auto; width: auto; }
 .people-forget-row .btn-secondary { flex: 0 1 auto; }
 .ui-setting__control > input[type="number"] { max-width: 9em; }
@@ -5252,25 +4957,7 @@ body.tools-sheet-open::after {
 .tools-cell-kind { white-space: nowrap; }
 .tools-cell-on { white-space: nowrap; }
 .tools-cell-on > * { vertical-align: middle; }
-.cxn-bar .bkp-check { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-/* Quick setup and the DeepSeek box: the same disclosure card. */
-:is(#qs-box, #ds-box) { margin: 16px 18px 0; }
-:is(#qs-box, #ds-box) > summary { list-style: none; cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  background: var(--bg-tertiary); font-size: 14px; font-weight: 600; color: var(--text-primary); }
-:is(#qs-box, #ds-box) > summary::-webkit-details-marker { display: none; }
-:is(#qs-box, #ds-box) > summary::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
-  -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat; transition: transform .15s ease; }
-:is(#qs-box, #ds-box)[open] > summary::before { transform: rotate(90deg); }
-[dir="rtl"] :is(#qs-box, #ds-box):not([open]) > summary::before { transform: scaleX(-1); }
-@media (max-width: 899px) { :is(#qs-box, #ds-box) { margin-inline: 12px; } }
 /* ---- Reactions manager (3.2): a grid of the pack, one edit sheet ---- */
-.rx-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; margin-bottom: 0; min-height: 32px; }
-.rx-fold > summary::-webkit-details-marker { display: none; }
-.rx-fold > summary::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary); -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat; transition: transform .15s ease; }
-[dir="rtl"] .rx-fold:not([open]) > summary::before { transform: scaleX(-1); }
-.rx-fold[open] > summary { margin-bottom: 10px; }
-.rx-fold[open] > summary::before { transform: rotate(90deg); }
 .rx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .rx-tile {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px;
@@ -5284,16 +4971,6 @@ body.tools-sheet-open::after {
 .rx-sheet { display: flex; gap: 14px; margin-top: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: var(--radius-md); background: var(--bg-secondary); }
 .rx-sheet-img { width: 120px; height: 120px; border-radius: var(--radius-md); object-fit: cover; flex: none; }
 .rx-sheet-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.rx-sheet .rx-field .rx-input { width: min(100%, 320px); }
-.rx-field input[role="switch"] { -webkit-appearance: none; appearance: none; width: 44px; height: 26px; margin: 0; cursor: pointer; border-radius: 999px;
-  border: 1.5px solid var(--text-secondary); background-color: var(--bg-input, var(--bg-secondary));
-  background-image: radial-gradient(circle closest-side, var(--text-secondary) 0 82%, transparent 90%); background-size: 22px 22px;
-  background-repeat: no-repeat; background-position: 1px center; transition: background-position .2s ease; }
-.rx-field input[role="switch"]:checked { border-color: var(--accent-text); background-color: var(--accent);
-  background-image: radial-gradient(circle closest-side, var(--on-accent) 0 82%, transparent 90%); background-position: calc(100% - 1px) center; }
-[dir="rtl"] .rx-field input[role="switch"] { background-position: calc(100% - 1px) center; }
-[dir="rtl"] .rx-field input[role="switch"]:checked { background-position: 1px center; }
-.rx-field input[role="switch"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 600px) {
   .rx-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .rx-sheet { flex-direction: column; }
@@ -5301,9 +4978,9 @@ body.tools-sheet-open::after {
 }
 #spane-account > .host-notice { margin-top: 12px; }
 @media (max-width: 899px) { #spane-account > .host-notice { margin-inline: 12px; } }
-/* 3.2: plain notes inside Settings cards (a module's status line, the backups checkbox)
-   read at the card's size, not the body's. */
-#botmanager .settings-pane :is(.sys-backups-host p.muted, .sys-backups-host .bkp-check) { font-size: 13px; line-height: 1.45; }
+/* 3.2: plain notes inside Settings cards (a module's status line) read at the card's
+   size, not the body's. */
+#botmanager .settings-pane .sys-backups-host p.muted { font-size: 13px; line-height: 1.45; }
 #botmanager .settings-pane .sys-backups-host > p.muted { margin: 4px 2px 8px; }
 
 /* ---- Profile picture (WP-AVATAR): Settings -> Account and the People editor ---- */
@@ -5319,7 +4996,6 @@ body.tools-sheet-open::after {
 .pp-hint { margin: 0; font-size: 12px; }
 .pp-status { min-height: 1.2em; font-size: 13px; }
 .pp-status.pp-bad { color: var(--error-text); }
-.people-field-label { font-weight: 600; font-size: 13px; }
 
 /* The default profile's picture (4.1): the DisPatch mark drawn inline (profiles.js markNode).
    The avatar class beside it sets the size and the round (or rounded) frame; overflow clips
@@ -5331,8 +5007,6 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .signin-oidc-row { width: 100%; display: flex; justify-content: center; margin-top: 6px; }
 .signin-oidc-row .signin-oidc { width: 100%; max-width: 320px; }
 .oidc-card .oidc-form { display: flex; flex-direction: column; gap: 8px; }
-.oidc-card .oidc-field { display: flex; flex-direction: column; gap: 4px; }
-.oidc-card .oidc-field input { width: 100%; min-width: 0; }
 .oidc-card .oidc-toggle-row { display: flex; align-items: center; gap: 8px; }
 .oidc-card .oidc-redirect { overflow-wrap: anywhere; font-size: 0.85em; }
 .oidc-warn { color: var(--warning-text, var(--error-text)); font-weight: 600; margin: 4px 0; }
@@ -5426,35 +5100,6 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .keep-unlocked-secret { min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-secondary); color: var(--text-primary); }
 
 /* ===== Settings overhaul: notices drop-down, voice status line, Help page ===== */
-.settings-notices { margin: 16px 18px 0; color: var(--text-secondary); font-size: 13px; }
-.settings-notices:last-child { margin-bottom: 18px; }
-.settings-notices > summary {
-  display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer;
-  padding: 10px 12px; min-height: 44px; box-sizing: border-box;
-  border: 1px solid var(--border-light); border-radius: var(--radius-md);
-  background: none; color: var(--text-secondary); font-size: 13px; font-weight: 600;
-}
-.settings-notices > summary::-webkit-details-marker { display: none; }
-.settings-notices > summary::before {
-  content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
-  -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat;
-  transition: transform .15s ease;
-}
-[dir="rtl"] .settings-notices > summary::before { transform: scaleX(-1); }
-.settings-notices[open] > summary::before { transform: rotate(90deg); }
-.settings-notices > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.settings-notices[open] > summary { margin-bottom: 4px; }
-.settings-notices > .host-notice, .settings-notices-body > .host-notice { margin-inline: 0; }
-
-.voice-status {
-  margin: 16px 18px 0; padding: 10px 12px; border: 1px solid var(--border-light);
-  border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-primary); font-size: 13.5px;
-}
-.voice-status[hidden] { display: none; }
-.voice-status[data-state="ok"] { border-color: var(--accent); }
-.voice-status[data-state="missing"] { border-color: var(--border-strong); border-style: dashed; color: var(--text-secondary); }
-.voice-status[data-state="broken"] { border-color: var(--danger); }
-
 .help-group .help-line { margin: 8px 0; line-height: 1.5; overflow-wrap: anywhere; }
 .help-group .help-note { margin: 8px 0; font-size: 12.5px; line-height: 1.5; }
 .help-address {
@@ -5468,10 +5113,8 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   margin: 6px 0; padding: 8px 10px; overflow-x: auto; border-radius: var(--radius-md);
   background: var(--bg-tertiary); border: 1px solid var(--border-light); font-size: 13px;
 }
-.help-more { color: var(--accent); }
 
 /* ===== Tools: guided "Add a tool" ===== */
-.tools-add-lead { margin: 0 0 8px; font-weight: 600; }
 .tools-choices {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
 }
@@ -5487,7 +5130,6 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .tools-choice-hint { font-size: 12.5px; color: var(--text-secondary); }
 .tools-add-area { margin-top: 12px; }
 .tools-add-actions .tools-guide-link, .plugins-guide-link { margin-inline-end: auto; align-self: center; color: var(--accent); }
-.plugins-lookups-add .ext-actions { margin-top: 6px; }
 @media (max-width: 480px) {
   .tools-choices { grid-template-columns: 1fr; }
 }
@@ -5497,10 +5139,5 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 #plugins-shortcuts .bm-links-list { margin: 0 0 10px; }
 #plugins-shortcuts .bm-links-list:empty { display: none; }
 #plugins-shortcuts .bm-links-addrow { margin-top: 0; }
-.img-access-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
 .cxn-perm-legend { margin: 8px 2px 10px; }
 .cxn-ck-note { margin: 0 0 8px; }
-.ds-toggle { display: flex; align-items: flex-start; gap: 8px; }
-.ds-toggle > input { flex: none; margin-top: 2px; }
-#cxn-routing .llm-quick-host { padding: 0; }
-#cxn-routing #qs-box { margin-inline: 0; }

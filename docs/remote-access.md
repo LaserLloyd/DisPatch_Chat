@@ -1,8 +1,11 @@
 # Reaching DisPatch Chat from outside your house
 
+The simplest way is a private network such as Tailscale: nothing is opened to the
+internet, you need no domain, and there is a worked example first below.
 DisPatch does not depend on Tailscale, ZeroTier, or any other commercial mesh
-VPN. This guide is the ladder: start at the top, stop at the first rung that
-works for your situation.
+VPN. The other methods are here for people who want their own domain or cannot
+use a private network. Start at the top and stop at the first method that works
+for your situation.
 
 The full reasoning — including the options rejected and why — is in
 [design/remote-access-and-auth.md](design/remote-access-and-auth.md).
@@ -14,18 +17,50 @@ The full reasoning — including the options rejected and why — is in
 Everything below preserves that. It is why Cloudflare Tunnel is not the default
 recommendation: it terminates your TLS, which means Cloudflare reads every
 message in plaintext. That may be an acceptable trade for you — it is a
-legitimate rung on this ladder — but it should be a decision, not a default.
+legitimate option — but it should be a decision, not a default.
 
-A second reason the ladder is ordered this way: **your public hostname is
+A second thing to know whichever method you pick: **your hostname is
 permanent.** Passkeys are cryptographically bound to it. Pick a name you control
 and can keep, and you can change *how* traffic reaches your house — port
 forward today, VPS tomorrow — without invalidating a single device's credentials.
-Bind your identity to a transport (a Tailscale MagicDNS name, `*.trycloudflare.com`, a LAN IP)
-and you cannot.
+Bind your identity to a transport name you cannot keep (`*.trycloudflare.com`, a LAN IP)
+and you cannot. A Tailscale name is stable, but see the note under Tailscale below.
 
 ---
 
-## Rung 1 — Reverse proxy with a real certificate (recommended)
+<a id="tailscale"></a>
+
+## Tailscale (recommended)
+
+**Use when:** you want to reach DisPatch from your own phone or laptop without opening a port to the internet
+and without owning a domain. This is one example of a private network; any similar tool works the same way.
+Settings → Help shows the same steps.
+
+1. Install Tailscale on the computer that runs DisPatch and on your phone, and sign in to the same account on both.
+2. On the DisPatch computer, run:
+
+   ```
+   tailscale serve --bg 8765
+   ```
+
+   `8765` is DisPatch's port. Tailscale puts an https address in front of it and keeps the port closed to the internet.
+3. On your phone, open the https address it prints. It looks like `https://computer-name.example.ts.net`.
+
+Only devices signed in to your Tailscale account can open that address. Because the address is https, phones can
+install DisPatch as a full app and passkeys work (see [LAN only](#lan-only) for why that matters).
+
+Things to know:
+
+- DisPatch sees every request arriving from `tailscale serve` as coming from the same local address. Keep sign-in on
+  (do not set `anonymous_access` to anything but `none`), exactly as for any reverse proxy.
+- If you also put DisPatch behind a proxy of your own, the proxy rules in [security.md](security.md) apply.
+- Tailscale Funnel makes the address public. Do not use it unless you mean to; [the reverse proxy section](#reverse-proxy-with-a-real-certificate) is the better way to do that.
+- A passkey registered on the Tailscale name works only through that name, so choose the name you will keep before
+  anyone registers a passkey.
+
+---
+
+## Reverse proxy with a real certificate
 
 **Use when:** you have a domain name and a routable IP address.
 
@@ -53,7 +88,7 @@ resolves to a routable address, with port 80 reachable.
 
 **DNS-01 is better if you can get it** — it survives an ISP blocking port 80, it
 is the only challenge that works for a name resolving to a private address
-(Rung 3), and it issues wildcards. It needs a Caddy binary built with your DNS
+(see [LAN only](#lan-only)), and it issues wildcards. It needs a Caddy binary built with your DNS
 provider's module, which means building a custom image (`caddy:2-builder` with
 `xcaddy build --with github.com/caddy-dns/<provider>`) and adding the `tls`
 block yourself. Not shipped, deliberately: the module is provider-specific and
@@ -69,7 +104,7 @@ $host;` and read [deploy-docker.md](deploy-docker.md#the-one-that-will-get-you-h
 
 ---
 
-## Rung 2 — Behind CGNAT: a small VPS relay
+## Behind CGNAT: a small VPS relay
 
 **Use when:** your ISP gives you a shared address, so port forwarding cannot
 work. Common with mobile broadband, Starlink, and much of Europe and Asia.
@@ -94,7 +129,7 @@ Full setup: [design/remote-access-and-auth.md § 2](design/remote-access-and-aut
 
 ---
 
-## Rung 3 — LAN only
+## LAN only
 
 **Use when:** you only ever use DisPatch at home, or you would rather run a VPN
 and keep nothing exposed.
@@ -112,7 +147,7 @@ Two ways to get a real certificate on a private network:
 
 - **DNS-01 for a real domain that resolves to a private address.** Works
   properly, trusted by every device, no per-device setup. Recommended — but it
-  needs the custom Caddy build described in Rung 1, since the shipped image
+  needs the custom Caddy build described in [the reverse proxy section](#reverse-proxy-with-a-real-certificate), since the shipped image
   cannot answer a DNS challenge.
 - **`tls internal`** (Caddy's built-in CA). Easy, but every device must install
   the CA certificate, and iOS in particular makes that tedious.
@@ -123,37 +158,9 @@ unavailable. Use a hostname.
 
 ---
 
-## Tailscale
-
-**Use when:** you want to reach DisPatch from your own phone or laptop without opening a port to the internet
-and without owning a domain. This is one example of a private network; any similar tool works the same way.
-Settings → Help shows the same steps.
-
-1. Install Tailscale on the computer that runs DisPatch and on your phone, and sign in to the same account on both.
-2. On the DisPatch computer, run:
-
-   ```
-   tailscale serve --bg 8765
-   ```
-
-   `8765` is DisPatch's port. Tailscale puts an https address in front of it and keeps the port closed to the internet.
-3. On your phone, open the https address it prints. It looks like `https://computer-name.example.ts.net`.
-
-Only devices signed in to your Tailscale account can open that address. Because the address is https, phones can
-install DisPatch as a full app and passkeys work (see Rung 3 for why that matters).
-
-Things to know:
-
-- DisPatch sees every request arriving from `tailscale serve` as coming from the same local address. Keep sign-in on
-  (do not set `anonymous_access` to anything but `none`), exactly as for any reverse proxy.
-- If you also put DisPatch behind a proxy of your own, the proxy rules in [security.md](security.md) apply.
-- Tailscale Funnel makes the address public. Do not use it unless you mean to; Rung 1 is the better way to do that.
-
----
-
 ## The local viewer follows you
 
-Whichever rung you land on, the **local viewer** works from it: a phone on
+Whichever method you land on, the **local viewer** works from it: a phone on
 mobile data opens a file on the host the same way the desktop in the next room
 does, because the server reads the bytes and the browser only renders them. No
 filesystem access, no VPN-specific plumbing, nothing to configure per device.
@@ -198,8 +205,8 @@ that affects a decision you make *today*: choose a hostname you will keep.
 ## What about push notifications?
 
 Web push requires the browser vendor's push service to reach a publicly
-resolvable endpoint. On rung 1 and rung 2 this works. On a LAN-only or VPN-only
+resolvable endpoint. With a reverse proxy or a relay server this works. On a LAN-only or VPN-only
 install it generally does not, and no amount of local configuration fixes it —
 the constraint is in the browser, not in DisPatch.
 
-If push matters to your household, that is a real argument for rungs 1–2.
+If push matters to your household, that is a real argument for the reverse proxy or the relay server.

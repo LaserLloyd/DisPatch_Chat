@@ -25,6 +25,7 @@
 // mode's wipe must forget a device's links like everything else it forgets.
 
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
+import { card, row, check, button, actions } from './settings-ui.js?v=1';
 
 const KEY = 'dispatch-custom-links';
 
@@ -194,79 +195,58 @@ export function renderLinkRail(container, { openViewer = null } = {}) {
   }
 }
 
-/** The Settings → Device editor: current links, each with a remove ✕, and an
- *  add row (glyph · label · URL). Built fresh on every Device-pane mount, like
- *  its neighbours; `onChange` is how the rail finds out (main.js passes
- *  renderPins). Which profiles get the editor is the caller's decision. */
+/** The Settings → Tools "Shortcuts on this device" body: the current links as a list card,
+ *  each with a remove ✕, then a small form card (icon · name · address · "Open in viewer")
+ *  with one Add button. `onChange` is how the rail finds out (main.js passes renderPins).
+ *  Which profiles get the editor is the caller's decision. */
 export function linksSection(t, { onChange = null } = {}) {
-  const wrap = el('div', { class: 'bm-links', id: 'links-row' });
-  wrap.append(el('span', {}, [
-    el('strong', { text: t('links.title') }),
-    ` — ${t('links.hint')}`,
-  ]));
-
-  const list = el('div', { class: 'bm-links-list' });
+  const list = el('div', { class: 'dev-group-body bm-links-list' });
   const err = el('p', { class: 'bm-links-error', role: 'alert', hidden: '' });
   const showErr = (msg) => { err.textContent = msg; err.hidden = !msg; };
 
   const paint = () => {
-    list.innerHTML = '';
-    for (const entry of customLinks()) {
-      list.append(el('div', { class: 'bm-links-item' }, [
-        el('span', { class: 'bm-links-glyph', 'aria-hidden': 'true' },
-          entry.glyph ? [entry.glyph] : [railIcon(RAIL_ICONS.link)]),
-        el('span', { class: 'bm-links-label' }, [
-          entry.label,
-          // Viewer-mode rows are visibly different, or the list would show two
-          // identical-looking rows that behave differently on tap.
-          entry.open === 'viewer'
-            ? el('span', {
-              class: 'link-viewer-mark',
-              title: t('links.open_in_viewer'),
-              'aria-label': t('links.open_in_viewer'),
-            }, [' ', spriteIcon('external-link', 12)])
-            : null,
-        ]),
-        el('span', { class: 'bm-links-url', text: entry.url }),
-        el('button', {
-          type: 'button',
-          class: 'bm-links-remove',
-          title: t('links.remove'),
-          'aria-label': `${t('links.remove')}: ${entry.label}`,
-          onclick: () => {
-            removeLink(entry.id);
-            paint();
-            if (onChange) onChange();
-          },
-        }, [railIcon(RAIL_ICONS.close)]),
-      ]));
-    }
+    list.replaceChildren(...customLinks().map((entry) => el('div', { class: 'dev-row bm-links-item' }, [
+      el('span', { class: 'bm-links-glyph', 'aria-hidden': 'true' },
+        entry.glyph ? [entry.glyph] : [railIcon(RAIL_ICONS.link)]),
+      el('span', { class: 'bm-links-label' }, [
+        entry.label,
+        // Viewer-mode rows are visibly different, or the list would show two
+        // identical-looking rows that behave differently on tap.
+        entry.open === 'viewer'
+          ? el('span', {
+            class: 'link-viewer-mark',
+            title: t('links.open_in_viewer'),
+            'aria-label': t('links.open_in_viewer'),
+          }, [' ', spriteIcon('external-link', 12)])
+          : null,
+      ]),
+      el('code', { class: 'bm-links-url', text: entry.url }),
+      el('button', {
+        type: 'button',
+        class: 'bm-links-remove',
+        title: t('links.remove'),
+        'aria-label': `${t('links.remove')}: ${entry.label}`,
+        onclick: () => {
+          removeLink(entry.id);
+          paint();
+          if (onChange) onChange();
+        },
+      }, [railIcon(RAIL_ICONS.close)]),
+    ])));
   };
   paint();
 
-  const glyph = el('input', {
-    class: 'bm-links-in-glyph', maxlength: '4', placeholder: '🔗',  // forgeui: allow-icons
-    'aria-label': t('links.glyph'),
-  });
-  const label = el('input', {
-    class: 'bm-links-in-label', maxlength: '40', placeholder: t('links.label'),
-    'aria-label': t('links.label'),
-  });
-  // type=text, not type=url: the field now accepts `~/reports/x.md` too, and a
+  const text = (cls, attrs) => el('input', { type: 'text', class: `ui-input ${cls}`, autocomplete: 'off', ...attrs });
+  const glyph = text('bm-links-in-glyph', { maxlength: '4', placeholder: '🔗' });  // forgeui: allow-icons
+  const label = text('bm-links-in-label', { maxlength: '40' });
+  // type=text, not type=url: the field accepts `~/reports/x.md` too, and a
   // type=url input reports that as invalid to the browser's own UI while we
   // validate it ourselves.
-  const url = el('input', {
-    class: 'bm-links-in-url', type: 'text', placeholder: t('links.url_or_path'),
-    'aria-label': t('links.url_or_path'), inputmode: 'url', autocomplete: 'off',
-    spellcheck: 'false',
-  });
-  const viewerBox = el('input', {
-    class: 'bm-links-in-viewer', type: 'checkbox',
-    'aria-label': t('links.open_in_viewer'),
-  });
-  const viewerLabel = el('label', { class: 'bm-links-viewer-toggle' }, [
-    viewerBox, el('span', { text: t('links.open_in_viewer') }),
-  ]);
+  const url = text('bm-links-in-url', { placeholder: t('links.url_or_path'), inputmode: 'url', spellcheck: 'false', dir: 'ltr' });
+  // Sent with the Add button: a checkbox, not a switch (UI-STANDARD 3).
+  const viewer = check({ label: t('links.open_in_viewer') });
+  const viewerBox = viewer.input;
+  viewerBox.classList.add('bm-links-in-viewer');
   // A local path has nowhere else to go, so the choice is made for you and the
   // control says so rather than silently disagreeing with what happens.
   const syncViewerBox = () => {
@@ -278,39 +258,38 @@ export function linksSection(t, { onChange = null } = {}) {
   url.addEventListener('input', syncViewerBox);
   syncViewerBox();
 
-  const add = el('button', {
-    type: 'button', class: 'btn-secondary bm-links-add', text: t('links.add'), title: t('links.add'), 'aria-label': t('links.add'),
-    onclick: () => {
-      showErr('');
-      if (!label.value.trim()) { showErr(t('links.need_label')); label.focus(); return; }
-      if (!validTarget(url.value)) { showErr(t('links.need_url')); url.focus(); return; }
-      const entry = addLink({
-        glyph: glyph.value,
-        label: label.value,
-        url: url.value,
-        open: viewerBox.checked ? 'viewer' : 'tab',
-      });
-      if (!entry) { showErr(t('links.need_url')); return; }
-      glyph.value = ''; label.value = ''; url.value = '';
-      viewerBox.checked = false;
-      syncViewerBox();
-      paint();
-      if (onChange) onChange();
-      label.focus();
-    },
-  });
-  // Enter in any field adds — the three inputs are one form in spirit, and the
-  // pane has no <form> to submit.
+  const add = button({ kind: 'primary', text: t('links.add'), onClick: () => {
+    showErr('');
+    if (!label.value.trim()) { showErr(t('links.need_label')); label.focus(); return; }
+    if (!validTarget(url.value)) { showErr(t('links.need_url')); url.focus(); return; }
+    const entry = addLink({
+      glyph: glyph.value,
+      label: label.value,
+      url: url.value,
+      open: viewerBox.checked ? 'viewer' : 'tab',
+    });
+    if (!entry) { showErr(t('links.need_url')); return; }
+    glyph.value = ''; label.value = ''; url.value = '';
+    viewerBox.checked = false;
+    syncViewerBox();
+    paint();
+    if (onChange) onChange();
+    label.focus();
+  } });
+  add.classList.add('bm-links-add');
+  // Enter in any field adds: the fields are one form, and the pane has no <form> to submit.
   for (const input of [glyph, label, url]) {
     input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); add.click(); }
     });
   }
-
-  wrap.append(
+  let n = 0;
+  const f = (key, input) => row({ id: `links-in-${++n}`, label: t(key), control: input });
+  return el('div', { id: 'links-row' }, [
     list,
-    el('div', { class: 'bm-links-addrow' }, [glyph, label, url, viewerLabel, add]),
+    card(f('links.glyph', glyph), f('links.label', label), f('links.url_or_path', url),
+      el('div', { class: 'ui-setting' }, [viewer])),
     err,
-  );
-  return wrap;
+    actions(add),
+  ]);
 }

@@ -17,7 +17,8 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { profileReq } from './bot-editor.js?v=7';
-import { askDialog } from './people-perms.js?v=11';
+import { askDialog } from './people-perms.js?v=12';
+import { card, row, toggle, check } from './settings-ui.js?v=1';
 
 const base = (id) => `/api/characters/${encodeURIComponent(id)}/kit`;
 
@@ -102,7 +103,7 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
   }
 
   function paint(stage = null) {
-    const head = el('h4', { class: 'chr-drawer-title', text: t(ctx.chatsOnly ? 'kits.chats' : 'kits.title') });
+    const head = el('h4', { class: 'set-card-title', text: t(ctx.chatsOnly ? 'kits.chats' : 'kits.title') });
     if (!kit.copyable && !kit.managed && !ctx.chatsOnly) {
       box.replaceChildren(head, el('p', { class: 'muted', text: t('copybot.agent_refused') }));
       return;
@@ -116,15 +117,11 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
       box.replaceChildren(head, el('p', { class: 'people-field-hint', text: t('kits.what') }), el('div', { class: 'cxn-actions' }, [on]));
       return;
     }
-    const sw = ctx.chatsOnly ? null : (() => {
-      const sw = el('input', { type: 'checkbox', role: 'switch', class: 'ui-checkbox', id: `kit-auto-${bot.id}`.replace(/[^a-zA-Z0-9_-]/g, '-') });
-      sw.checked = !!kit.auto_clone;
-      sw.addEventListener('change', async () => {
-        sw.disabled = true;
-        try { await save(kitBody(kit, { autoClone: sw.checked })); } catch (e) { sw.checked = !sw.checked; say((e && e.message) || String(e), true); } finally { sw.disabled = false; }
-      });
-      return sw;
-    })();
+    const sw = ctx.chatsOnly ? null : toggle({ id: `kit-auto-${bot.id}`.replace(/[^a-zA-Z0-9_-]/g, '-'), checked: kit.auto_clone,
+      onChange: async (on, cb) => {
+        cb.disabled = true;
+        try { await save(kitBody(kit, { autoClone: on })); } catch (e) { cb.checked = !on; say((e && e.message) || String(e), true); } finally { cb.disabled = false; }
+      } });
     const rows = (kit.chats || []).map((c) => {
       const acts = [];
       if (!c.builtin) {
@@ -155,11 +152,9 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
       ? [head, el('p', { class: 'people-field-hint', text: t('kits.chats_what') }),
         rows.length ? list : el('p', { class: 'muted', text: t('kits.no_chats') })]
       : [head, el('p', { class: 'people-field-hint', text: t('kits.what') }),
-        el('div', { class: 'dev-row chr-feature', dataset: { feature: 'auto_clone' } }, [
-          el('label', { class: 'dev-row-text', for: sw.id }, [el('strong', { text: t('kits.auto_clone') }),
-            el('span', { class: 'dev-row-hint', text: t('kits.auto_clone_hint') })]), sw]),
+        card(row({ label: t('kits.auto_clone'), hint: t('kits.auto_clone_hint'), control: sw })),
         el('p', { class: 'muted kit-copies', text: t('kits.copies', { count: kit.copies || 0 }) }),
-        el('h5', { class: 'kit-sub', text: t('kits.chats') }),
+        el('h4', { class: 'set-card-title', text: t('kits.chats') }),
         rows.length ? list : el('p', { class: 'muted', text: t('kits.no_chats') })];
     kids.push(sendBlock());
     if (stage) {
@@ -182,9 +177,7 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
   /** "Send to copies": how chats reach copies, the resend choice for every chat save, and Send now. */
   function sendBlock() {
     const id = `kit-send-${bot.id}`.replace(/[^a-zA-Z0-9_-]/g, '-');
-    const cb = el('input', { type: 'checkbox', class: 'ui-checkbox', id });
-    cb.checked = sendVersions;
-    cb.addEventListener('change', () => { sendVersions = cb.checked; });
+    const cb = check({ id, label: t('kits.send_versions'), checked: sendVersions, onChange: (on) => { sendVersions = on; } });
     const now = el('button', { type: 'button', class: 'btn-secondary kit-send-now', text: t('kits.send_now') });
     now.addEventListener('click', async () => {
       const count = Number(kit.copies) || 0;
@@ -194,10 +187,9 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
       try { kit = await calls.push(bot.id); say(t('kits.pushed', { count: kit.posted || 0 })); paint(); } catch (e) { say((e && e.message) || String(e), true); } finally { now.disabled = false; }
     });
     return el('div', { class: 'kit-send', role: 'group', 'aria-labelledby': `${id}-h` }, [
-      el('h5', { class: 'kit-sub', id: `${id}-h`, text: t('kits.send_title') }),
+      el('h4', { class: 'set-card-title', id: `${id}-h`, text: t('kits.send_title') }),
       el('p', { class: 'people-field-hint', text: t('kits.send_how') }),
-      el('div', { class: 'dev-row' }, [
-        el('label', { class: 'dev-row-text', for: id }, [el('strong', { text: t('kits.send_versions') })]), cb]),
+      cb,
       el('div', { class: 'cxn-actions' }, [now])]);
   }
 

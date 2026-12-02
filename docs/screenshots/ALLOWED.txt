@@ -77,3 +77,13 @@ guide/phone-chats.png
 guide/phone-bots.png
 guide/composer-menu.png
 guide/profile-picture.png
+
+# Re-shot 2026-12-03 for the Settings rework from a fresh scratch install with synthetic
+# data (Alex/Ada/Sam/Mia, Nova/Scout letter-block bots, the shipped Atlas avatar, the
+# DisPatch mark, demo-model on a loopback connection, invented dinner chatter) and opened
+# one by one: welcome, ai-models, quick-actions, plugins-tab, bot-manager, settings-theme,
+# readme/{chat,settings,people-profiles}, guide/{welcome,ai-models,quick-actions,
+# plugins-tab,bots-tab,profile-picture}. No System tab, no file path, no address other
+# than loopback, no real name in frame. The other pictures are unchanged.
+# ai-models.png and guide/ai-models.png re-shot again 2026-12-03 (same data and framing) after the
+# Automatic chooser label became "Automatic (free only)"; opened both, nothing cut off or private.

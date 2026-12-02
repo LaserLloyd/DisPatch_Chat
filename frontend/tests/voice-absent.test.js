@@ -116,24 +116,39 @@ test('absent: what it is, three steps with copyable commands, Check again', dom,
   for (const pre of root.querySelectorAll('pre.ext-cmd')) {
     assert.equal(pre.closest('.ext-cmd-row').getAttribute('dir'), 'ltr');
   }
-  // Same components as the rest of the Settings modal.
-  assert.ok(root.querySelectorAll('section.dev-group > .dev-group-body > .dev-row').length >= 5);
-  assert.equal(root.querySelectorAll('details.ext-details').length, 3);
+  // The Settings standard's own components: titled sections, cards of rows, set-more drop-downs.
+  assert.ok(root.querySelectorAll('section.dev-group > .ui-settings > .ui-setting').length >= 5);
+  assert.equal(root.querySelectorAll('details.set-more').length, 3);
+  assert.equal(root.querySelectorAll('details:not(.set-more)').length, 0, 'no browser triangle');
+  assert.equal(root.querySelectorAll('.btn-primary').length, 1, 'one primary button on the page');
   const btn = root.querySelector('button.ext-check-again');
   assert.ok(btn.classList.contains('btn-primary'));
   btn.click();
   assert.equal(checks, 1);
-  const links = [...root.querySelectorAll('a.ext-link')];
+  const links = [...root.querySelectorAll('a.set-link')];
   assert.equal(links[0].href, m.VOICE_REPO_URL);
   for (const a of links) assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
   assert.equal(root.dataset.voiceState, 'absent');
   // No markup is ever parsed from a string: the backticked `uv sync` is a <code>.
-  assert.ok([...root.querySelectorAll('.dev-row-hint code')].some((c) => c.textContent === 'uv sync'));
+  assert.ok([...root.querySelectorAll('.ui-setting__desc code')].some((c) => c.textContent === 'uv sync'));
   // ...and every inline command is a left-to-right isolate: in an Arabic
   // sentence `--offline` otherwise renders as "offline--" (V3, measured).
-  for (const c of root.querySelectorAll('.dev-row-hint code, summary code')) {
+  for (const c of root.querySelectorAll('.ui-setting__desc code, summary code')) {
     assert.equal(c.getAttribute('dir'), 'ltr', c.textContent);
   }
+}));
+
+test('the band says what is true: not installed, or installed but not running; none once it runs', dom, withDom(async (win, root) => {
+  const m = await load();
+  const absent = m.voiceBand(m.voiceState([], 'entry_points'));
+  assert.ok(absent.classList.contains('set-band'));
+  assert.equal(absent.dataset.state, 'info');
+  assert.equal(absent.getAttribute('role'), 'status');
+  assert.match(absent.textContent, /not installed/);
+  const failed = m.voiceBand(m.voiceState([{ id: 'voice', state: 'failed', detail: 'x' }]));
+  assert.equal(failed.dataset.state, 'bad');
+  assert.match(failed.textContent, /installed but not running/);
+  assert.equal(m.voiceBand(m.voiceState([{ id: 'voice', state: 'ok' }], 'entry_points')), null, 'the add-on shows its own band');
 }));
 
 test('Arabic: "1.x" stays one left-to-right run inside the RTL title', () => {
@@ -214,13 +229,13 @@ test('disabled, and installed-but-cannot-load-here', dom, withDom(async (win, ro
   assert.match(root.textContent, /Failed to fetch/);
 }));
 
-test('disabled by the operator in Settings -> Plugins says so, not "DISPATCH_EXTENSIONS"', dom, withDom(async (win, root) => {
+test('disabled by the operator in Settings -> Tools says so, not "DISPATCH_EXTENSIONS"', dom, withDom(async (win, root) => {
   const m = await load();
   const off = { id: 'voice', name: 'DisPatch Voice', version: '1.1.0', state: 'disabled',
     detail: 'Switched off in Settings -> Plugins; it loads again after you switch it on and restart.' };
   m.renderVoiceAbsent(root, m.voiceState([off], 'entry_points'), {});
   assert.match(root.textContent, /Voice chat is switched off/);
-  assert.match(root.textContent, /Settings → Plugins/);
+  assert.match(root.textContent, /Settings → Tools/);
   assert.doesNotMatch(root.textContent, /DISPATCH_EXTENSIONS/);
 }));
 

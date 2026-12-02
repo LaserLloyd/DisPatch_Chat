@@ -410,6 +410,15 @@ _CORE: tuple[SettingDef, ...] = (
        "The key Image Studio uses for Civitai. Create one on your Civitai account page. DisPatch keeps it "
        "but never shows it again.", "connections", section="Civitai", env="CIVITAI_API_KEY",
        legacy_prefix_alias=False, secret=True),
+    _d("connections.image_pool_source", "choice", "auto", "Reaction and avatar pictures come from",
+       "Where pictures for bots' reaction sets and avatar sets are made, unless a bot's own set says "
+       "otherwise. Automatic uses the picture tool, else the image server; never a service or address "
+       "that may bill.", "connections", section="Picture sets",
+       choices=["auto", "tool", "server", "minimax", "openai", "xai", "custom"],
+       choice_labels={"auto": "Automatic (free only)",
+                      "tool": "The picture tool on the DisPatch computer", "server": "The image server",
+                      "minimax": "MiniMax", "openai": "OpenAI", "xai": "xAI Grok",
+                      "custom": "Custom picture service"}),
     _d("connections.gpu_cli", "string", "", "GPU status command",
        "A command that reports free graphics-card memory, so refills wait while the card is busy.", "connections",
        section="Image server", level="advanced", env="DISPATCH_GPU_CLI"),
@@ -433,11 +442,23 @@ _CORE: tuple[SettingDef, ...] = (
        "service directly. Off removes them from every bot at once.", "tools", section="Lookups",
        binding="file:tools"),
     _d("tools.web_search_provider", "choice", "duckduckgo", "Web search engine",
-       "Where the web and news search lookups get their results. DeepSeek needs a DeepSeek API "
-       "key (Settings -> AI & Connections -> DeepSeek) and is billed per search by DeepSeek; "
-       "DuckDuckGo needs no key. If DeepSeek fails, the search falls back to DuckDuckGo and says so.",
-       "tools", section="Lookups", choices=["duckduckgo", "deepseek"],
-       choice_labels={"duckduckgo": "DuckDuckGo (no key)", "deepseek": "DeepSeek (your API key)"}),
+       "Where the web and news search lookups get their results. DuckDuckGo needs nothing; DeepSeek "
+       "uses the key of your DeepSeek connection; SearXNG needs the address of your own server; Brave "
+       "Search and Tavily need their own API key. If the one you pick is not ready or fails, the "
+       "search uses DuckDuckGo instead and says so.",
+       "tools", section="Lookups", choices=["duckduckgo", "deepseek", "searxng", "brave", "tavily"],
+       choice_labels={"duckduckgo": "DuckDuckGo (no key)", "deepseek": "DeepSeek (your API key)",
+                      "searxng": "SearXNG (your own server)", "brave": "Brave Search (your API key)",
+                      "tavily": "Tavily (your API key)"}),
+    _d("tools.search_searxng_url", "url", "", "SearXNG address",
+       "The address of your own SearXNG server, for example http://127.0.0.1:8888. JSON output must "
+       "be switched on in its settings.", "tools", section="Lookups", placeholder="http://127.0.0.1:8888"),
+    _d("tools.search_brave_key", "secret", None, "Brave Search API key",
+       "The key web search uses for Brave Search. DisPatch keeps it but never shows it again.",
+       "tools", section="Lookups", secret=True),
+    _d("tools.search_tavily_key", "secret", None, "Tavily API key",
+       "The key web search uses for Tavily. DisPatch keeps it but never shows it again.",
+       "tools", section="Lookups", secret=True),
     _d("tools.openclaw_bin", "string", "openclaw", "OpenClaw command",
        "The openclaw program agent bots use. Change it when it is not on the PATH.",
        "tools", section="Agents", level="advanced", env="OPENCLAW_BIN", legacy_prefix_alias=False,
@@ -534,7 +555,7 @@ _CORE: tuple[SettingDef, ...] = (
 #: Everything under ``system.`` is here; the rest are the named ones.
 OWNER_ONLY_PREFIXES: tuple[str, ...] = (
     "system.", "tools.openclaw_bin", "tools.agent_", "tools.gateway_ws", "tools.turn_transport",
-    "tools.mirror_", "tools.harness", "tools.mail", "tools.practice",
+    "tools.mirror_", "tools.harness", "tools.mail", "tools.practice", "tools.search_",
     "connections.allow_private_targets", "connections.callback_base",
     "connections.image", "connections.gpu", "connections.studioforge",
     "people.machine_loopback_trust", "people.lock_target", "people.default_profile",
@@ -569,12 +590,15 @@ UI_SECTIONS: tuple[tuple[str, str], ...] = (
     ("characters.", "characters"),
     ("connections.default", "connections#list"),
     ("connections.image_jobs", "connections#images"),
+    ("connections.image_pool_source", "connections#images"),
     ("connections.image_access", "connections#images"),
     ("connections.image_spend", "connections#spending"),
     ("connections.image_civitai_key", "connections#keys"),
     ("connections.studioforge_", "plugins#tool:studioforge"),
     ("connections.", "connections"),
     ("tools.livetools_enabled", "plugins#lookups"),
+    ("tools.web_search_provider", "connections#search"),
+    ("tools.search_", "connections#search"),
     ("tools.openclaw_bin", "connections#agents"),
     ("tools.agent_", "connections#agents"),
     ("tools.gateway_ws", "connections#agents"),

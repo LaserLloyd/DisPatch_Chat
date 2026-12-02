@@ -1,5 +1,6 @@
-// Settings -> AI & Connections: the cards (status pill, capability chips, metrics, the per-card
-// "Offer this service for"), the Other keys group and "Add a custom key".
+// Settings -> AI & Connections: the service cards (status pill, "In use for" from the overview,
+// metrics, the per-card "Offer this service for"), the Other keys group, "Add a custom key" and
+// Access for programs (scopes in words).
 //
 //   1. The pure helpers of connections.js (no DOM).
 //   2. The DOM half against the real index.html and en.json, with a fake api injected.
@@ -137,30 +138,84 @@ const conn = (over = {}) => ({
   in_use_by: [], ...over,
 });
 
-test('cards show the pill, chips and metrics', { skip: dom.skip }, async () => {
+test('inUseJobs: the jobs whose cell for conn:<id> is chosen, in words', { skip: dom.skip }, async () => {
+  await withEnglish();
+  const C = await fresh('connections.js');
+  const ov = { services: [], jobs: [
+    { id: 'chat', cells: { 'conn:mm': 'chosen', 'conn:ds': 'ready' } },
+    { id: 'pictures', cells: { 'conn:mm': 'chosen' } },
+    { id: 'web_search', cells: { 'conn:mm': 'ready', 'search:duckduckgo': 'chosen' } },
+    { id: 'agents', label: 'Agent programs', cells: { 'conn:ds': 'chosen' } },
+    { id: 'new_job', cells: { 'conn:ds': 'chosen' } },
+  ] };
+  assert.deepEqual(C.inUseJobs(ov, 'mm'), [{ id: 'chat', label: 'Chat' }, { id: 'pictures', label: EN.cxn.job_pictures }]);
+  assert.deepEqual(C.inUseJobs(ov, 'ds').map((j) => j.label), ['Agent programs', 'new job'], 'a label from the server wins; no raw underscores');
+  assert.deepEqual(C.inUseJobs(ov, 'none'), []);
+  assert.deepEqual(C.inUseJobs(null, 'mm'), []);
+  assert.deepEqual(C.inUseJobs({ jobs: [{ id: 'chat' }] }, 'mm'), []);
+});
+
+test('cards: title, type and status pills, one metrics line, In use for from the overview event', { skip: dom.skip }, async () => {
   const win = await boot();
   const C = await fresh('connections.js');
-  const list = [conn(), conn({ id: 'ds', name: 'DeepSeek', type: 'deepseek', type_label: 'DeepSeek', capabilities: ['chat', 'tools'], last_test: {} })];
+  const list = [conn(), conn({ id: 'ds', name: 'DeepSeek', type: 'deepseek', type_label: 'DeepSeek', capabilities: ['chat', 'tools'], last_test: {} }),
+    conn({ id: 'bad', name: 'Garage box', type: 'openai_compatible', type_label: 'OpenAI-compatible server',
+      last_test: { ok: false, problem: 'unreachable', message: 'Connection refused', at: '2026-11-11T01:00:00+00:00' } })];
   const api = {
     connections: async () => ({ connections: list, types: TYPES, default: 'mm' }),
     deepseek: async () => ({ has_key: true, search: true }),
   };
+  const page = win.document.getElementById('spane-connections');
   const host = win.document.getElementById('cxn-host');
-  await C.mountConnections(host, { api, toast() {} });
+  await C.mountConnections(host, { api, toast() {}, pane: page });
+  const status = (id) => host.querySelector(`[data-connection="${id}"] .cxn-card-head .ui-badge[data-state]`);
   const mm = host.querySelector('[data-connection="mm"]');
-  assert.match(mm.querySelector('.cxn-pill').textContent, new RegExp(EN.cxn.status_connected));
-  assert.ok(mm.querySelector('.cxn-pill svg'), 'the pill has an icon, not colour alone');
-  assert.deepEqual([...mm.querySelectorAll('.cxn-chip')].map((x) => x.textContent), ['Chat', 'Pictures', 'Tools']);
+  assert.equal(mm.querySelector('h4.set-card-title').textContent, 'Home MiniMax');
+  assert.equal(status('mm').textContent, EN.cxn.status_connected);
+  assert.equal(status('mm').dataset.state, 'ok');
+  assert.ok(status('mm').querySelector('svg'), 'the pill has an icon, not colour alone');
+  const typePills = (id) => [...host.querySelectorAll(`[data-connection="${id}"] .cxn-card-head .ui-badge:not([data-state])`)].map((x) => x.textContent);
+  assert.deepEqual(typePills('mm'), [], 'the name already says MiniMax');
+  assert.deepEqual(typePills('bad'), ['OpenAI-compatible server'], 'the type as a neutral pill');
   assert.match(mm.querySelector('.cxn-metrics').textContent, /^90 ms · 1 model · checked /);
-  const ds = host.querySelector('[data-connection="ds"]');
-  assert.match(ds.querySelector('.cxn-pill').textContent, new RegExp(EN.cxn.status_unchecked));
-  assert.deepEqual([...ds.querySelectorAll('.cxn-chip')].map((x) => x.textContent), ['Chat', 'Tools', 'Web search']);
-  assert.match(host.querySelector('.cxn-bar').textContent, new RegExp(EN.cxn.add_hint));
+  assert.equal(mm.querySelector('.cxn-status'), null, 'no second "Models available" line under a connected card');
+  assert.doesNotMatch(mm.textContent, new RegExp(EN.cxn.ok_models.replace('{count}', '')));
+  assert.equal(status('ds').textContent, EN.cxn.status_unchecked);
+  assert.equal(status('ds').dataset.state, 'idle');
+  assert.equal(status('bad').textContent, EN.cxn.status_problem);
+  assert.equal(status('bad').dataset.state, 'warn');
+  assert.match(host.querySelector('[data-connection="bad"] .cxn-status').textContent, /Could not reach the server · Connection refused/);
+  // buttons: Test, Refresh models, Edit, Delete (danger, last); each accessible name starts with its text
+  const btns = [...mm.querySelectorAll('.set-actions button')];
+  assert.deepEqual(btns.map((b) => b.textContent), [EN.cxn.test, EN.cxn.refresh_one, EN.cxn.edit, EN.cxn.delete]);
+  assert.ok(btns.at(-1).classList.contains('danger'));
+  for (const b of btns) assert.ok(b.getAttribute('aria-label').startsWith(b.textContent), b.getAttribute('aria-label'));
+  assert.equal(host.querySelectorAll('.cxn-card .btn-primary').length, 0, 'no primary on a service card');
+  // no capability chips from the type: "In use for" waits for the overview
+  for (const card of host.querySelectorAll('.cxn-card')) assert.equal(card.querySelector('.cxn-inuse').hidden, true);
+  page.dispatchEvent(new win.CustomEvent('cxn:overview', { detail: { services: [], jobs: [
+    { id: 'chat', cells: { 'conn:mm': 'chosen', 'conn:ds': 'ready' } },
+    { id: 'pictures', cells: { 'conn:mm': 'chosen' } }] } }));
+  const inuse = mm.querySelector('.cxn-inuse');
+  assert.equal(inuse.hidden, false);
+  assert.equal(inuse.firstChild.textContent, EN.cxn.in_use_for);
+  assert.deepEqual([...inuse.querySelectorAll('.ui-badge')].map((x) => x.textContent), ['Chat', EN.cxn.job_pictures]);
+  assert.equal(host.querySelector('[data-connection="ds"] .cxn-inuse').hidden, true, 'ready is not in use');
+  // the toolbar: one primary (Add a service), the home-network tick as a checkbox on its own line
+  const bar = host.querySelector('.cxn-bar');
+  assert.deepEqual([...bar.querySelectorAll('.btn-primary')].map((b) => b.textContent), [EN.cxn.add]);
+  assert.equal(host.querySelector('#cxn-lan').closest('label.ui-check').parentElement.classList.contains('cxn-lan'), true);
+  assert.equal(host.querySelector('h3.dev-group-title').textContent, EN.cxn.title);
   // the Other keys group: a stable host after the list, with the Civitai slot
   const other = host.querySelector('[data-anchor="keys"]');
   assert.ok(other);
   assert.match(other.textContent, /Civitai/);
   assert.ok(other.querySelector('.schema-host[data-schema="connections#keys"]'));
+  // a re-mount keeps one listener
+  await C.mountConnections(host, { api, toast() {}, pane: page });
+  page.dispatchEvent(new win.CustomEvent('cxn:overview', { detail: { jobs: [{ id: 'chat', cells: { 'conn:ds': 'chosen' } }] } }));
+  assert.equal(host.querySelector('[data-connection="ds"] .cxn-inuse').textContent, `${EN.cxn.in_use_for}Chat`);
+  assert.equal(host.querySelector('[data-connection="mm"] .cxn-inuse').hidden, true);
 });
 
 test('card Advanced PATCHes capabilities', { skip: dom.skip }, async () => {
@@ -174,7 +229,7 @@ test('card Advanced PATCHes capabilities', { skip: dom.skip }, async () => {
   };
   const host = win.document.getElementById('cxn-host');
   await C.mountConnections(host, { api, toast() {} });
-  let adv = host.querySelector('[data-connection="mm"] .cxn-card-adv');
+  let adv = host.querySelector('[data-connection="mm"] details.set-more');
   assert.match(adv.querySelector('summary').textContent, new RegExp(EN.cxn.card_adv));
   assert.match(adv.textContent, new RegExp(EN.cxn.allow_models_note));
   assert.doesNotMatch(adv.textContent, /\bAllow\b(?! everything)/, 'the ticks are "Offer this service for", never a permission');
@@ -186,23 +241,24 @@ test('card Advanced PATCHes capabilities', { skip: dom.skip }, async () => {
   await tick();
   assert.equal(patches.length, 0, 'unticking only reveals the single ticks');
   assert.equal(adv.querySelector('.cxn-allow-some').hidden, false);
-  assert.match(adv.querySelector('.cxn-allow-some legend').textContent, new RegExp(EN.cxn.allow_some));
+  assert.match(adv.querySelector('.cxn-allow-some').textContent, new RegExp(EN.cxn.allow_some));
+  assert.equal(adv.querySelectorAll('input[type="checkbox"]:not(.ui-checkbox)').length, 0, 'every tick is the standard box');
   const pics = adv.querySelector('input[value="images"]');
   pics.checked = false;
   pics.dispatchEvent(new win.Event('change'));
   await tick(); await tick();
   assert.deepEqual(patches[0], ['mm', { capabilities: ['chat', 'tools'] }]);
   const card = host.querySelector('[data-connection="mm"]');
-  assert.deepEqual([...card.querySelectorAll('.cxn-chip')].map((x) => x.textContent), ['Chat', 'Tools'], 'the Pictures chip is gone');
-  adv = card.querySelector('.cxn-card-adv');
+  assert.equal(card.querySelector('input[value="images"]').checked, false, 'the redrawn card keeps the change');
+  adv = card.querySelector('details.set-more');
   assert.equal(adv.open, true, 'Advanced stays open on the redrawn card');
   // after a reload the chip stays gone and "Allow everything" reads off
   await C.mountConnections(host, { api, toast() {} });
   const again = host.querySelector('[data-connection="mm"]');
-  assert.ok(![...again.querySelectorAll('.cxn-chip')].some((x) => x.textContent === 'Pictures'));
-  assert.equal(again.querySelector('.cxn-card-adv input[id$="-all"]').checked, false);
+  assert.equal(again.querySelector('details.set-more input[value="images"]').checked, false);
+  assert.equal(again.querySelector('details.set-more input[id$="-all"]').checked, false);
   // ticking "Allow everything" puts the type's list back
-  const all2 = again.querySelector('.cxn-card-adv input[id$="-all"]');
+  const all2 = again.querySelector('details.set-more input[id$="-all"]');
   all2.checked = true;
   all2.dispatchEvent(new win.Event('change'));
   await tick(); await tick();
@@ -234,9 +290,10 @@ test('custom key: MiniMax shows its chips, saves through the connection route, t
   assert.ok([...sel.options].some((o) => o.value === 'civitai'));
   sel.value = 'minimax';
   sel.dispatchEvent(new win.Event('change'));
-  assert.deepEqual([...ck.querySelectorAll('.cxn-chip')].map((x) => x.textContent), ['Chat', 'Pictures', 'Tools']);
-  assert.equal(ck.querySelector('.cxn-ck-docs').getAttribute('href'), 'https://platform.minimax.io/');
-  const urlRow = ck.querySelector('#cxn-ck-url').closest('.sec-field');
+  assert.deepEqual([...ck.querySelectorAll('.cxn-ck-chips .ui-badge')].map((x) => x.textContent), ['Chat', 'Pictures', 'Tools']);
+  assert.equal(ck.querySelector('a.set-link.cxn-ck-docs').getAttribute('href'), 'https://platform.minimax.io/');
+  assert.equal(ck.querySelectorAll('.btn-primary').length, 1, 'one primary: Save key');
+  const urlRow = ck.querySelector('#cxn-ck-url').closest('.ui-setting');
   assert.equal(urlRow.hidden, true, 'a listed service needs no address');
   // a blank key is refused before any call
   [...ck.querySelectorAll('button')].find((b) => b.textContent === EN.cxn.ck_save).click();
@@ -287,7 +344,7 @@ test('custom key: DeepSeek stores the key and sends chat and search back unchang
     assert.equal(note.hidden, true, 'the routing pointer is DeepSeek\'s only');
     sel.value = 'deepseek';
     sel.dispatchEvent(new win.Event('change'));
-    assert.deepEqual([...ck.querySelectorAll('.cxn-chip')].map((x) => x.textContent), ['Chat', 'Web search']);
+    assert.deepEqual([...ck.querySelectorAll('.cxn-ck-chips .ui-badge')].map((x) => x.textContent), ['Chat', 'Web search']);
     assert.equal(note.hidden, false);
     assert.match(ck.querySelector('.cxn-ck-enables').textContent, new RegExp(`^${EN.cxn.ck_can_use}`));
     assert.equal(note.textContent, EN.cxn.ck_ds_note);
@@ -341,7 +398,7 @@ test('every list change tells the page (cxn:changed): add, edit, delete, capabil
   [...host.querySelectorAll('.cxn-form button')].find((b) => b.textContent === EN.cxn.save).click();
   await settle();
   // capabilities
-  const adv = host.querySelector('[data-connection="mm"] .cxn-card-adv');
+  const adv = host.querySelector('[data-connection="mm"] details.set-more');
   const all = adv.querySelector('input[id$="-all"]');
   all.checked = false; all.dispatchEvent(new win.Event('change'));
   const pics = adv.querySelector('input[value="images"]');
@@ -363,7 +420,7 @@ test('unticking the last "Offer this service for" box is refused on the page', {
   };
   const host = win.document.getElementById('cxn-host');
   await C.mountConnections(host, { api, toast() {} });
-  const adv = host.querySelector('[data-connection="mm"] .cxn-card-adv');
+  const adv = host.querySelector('[data-connection="mm"] details.set-more');
   const chat = adv.querySelector('input[value="chat"]');
   assert.equal(chat.checked, true);
   chat.checked = false;
@@ -371,7 +428,7 @@ test('unticking the last "Offer this service for" box is refused on the page', {
   await tick(); await tick();
   assert.deepEqual(patches, [], 'an empty list is never sent');
   assert.equal(chat.checked, true, 'the tick stays');
-  const err = adv.querySelector('.lock-error');
+  const err = adv.querySelector('.ui-error');
   assert.equal(err.hidden, false);
   assert.equal(err.textContent, EN.cxn.allow_keep_one);
 });
@@ -381,10 +438,11 @@ test('Access for programs: on AI & Connections, the Owner rotates, a second Admi
     const win = await boot();
     const C = await fresh('connections.js');
     const rotated = [];
+    const trusts = [];
     const machineApi = {
-      apiTokenInfo: async () => ({ has_token: true, machine_loopback_trust: false, machine_scopes: ['inject'] }),
+      apiTokenInfo: async () => ({ has_token: true, machine_loopback_trust: false, machine_scopes: ['machine:inject'] }),
       rotateApiToken: async () => { rotated.push(1); return { api_token: 'new-machine-key' }; },  // scrub-ok: a fake key
-      setMachineAccess: async () => ({}),
+      setMachineAccess: async (b) => { trusts.push(b); return {}; },
     };
     const api = { connections: async () => ({ connections: [], types: TYPES, default: '' }) };
     const host = win.document.getElementById('cxn-host');
@@ -396,17 +454,51 @@ test('Access for programs: on AI & Connections, the Owner rotates, a second Admi
     assert.match(g.textContent, new RegExp(EN.cxn.machine_what.slice(0, 40).replace(/[()]/g, '\\$&')));
     assert.ok(g.querySelector('.schema-host[data-schema="connections#machine"]'));
     assert.ok(mounted && mounted.contains(g), 'mountSchema gets the built group');
-    const rotate = g.querySelector('.dev-row button');
-    const trust = g.querySelector('input[type="checkbox"]');
+    const rotate = g.querySelector('#cxn-machine-rotate');
+    const trust = g.querySelector('input[type="checkbox"][role="switch"]');
+    assert.equal(trust.id, 'cxn-machine-trust');
+    assert.equal(g.querySelector('label[for="cxn-machine-trust"]').textContent, EN.people.machine_trust);
     assert.equal(rotate.disabled, !owner);
     assert.equal(trust.disabled, !owner);
+    const badges = [...g.querySelectorAll('.ui-setting__label .ui-badge')];
     if (!owner) {
-      assert.match(g.textContent, new RegExp(EN.agents.only_owner.replace(/[()]/g, '\\$&')));
+      assert.equal(badges.length, 2, 'the key button and the trust switch each say why');
+      for (const b of badges) { assert.equal(b.textContent, EN.settings.owner_only_badge); assert.equal(b.title, EN.agents.only_owner); }
     } else {
+      assert.equal(badges.length, 0);
       rotate.click();
       await tick(); await tick();
       assert.equal(rotated.length, 1);
       assert.equal(g.querySelector('.people-key-input').value, 'new-machine-key');
+      assert.equal(g.querySelectorAll('.btn-primary').length, 1, 'Copy is the one primary');
+      trust.checked = true;
+      trust.dispatchEvent(new win.Event('change'));
+      await tick();
+      assert.deepEqual(trusts, [{ machineLoopbackTrust: true }]);
     }
   }
+});
+
+test('Access for programs: scopes are words, the raw id only in a title', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const M = await fresh('machine-access.js');
+  const src = read('../../backend/app/contracts/permissions.py');
+  const block = src.slice(src.indexOf('class MachineScope'), src.indexOf('\n\n\n', src.indexOf('class MachineScope')));
+  const names = [...block.matchAll(/= "machine:(\w+)"/g)].map((m) => m[1]);
+  assert.ok(names.length >= 19);
+  assert.deepEqual([...M.SCOPE_NAMES].sort(), [...names].sort(), 'one locale key per MachineScope');
+  for (const n of names) {
+    assert.ok(EN.cxn[`scope_${n}`], `cxn.scope_${n}`);
+    assert.equal(M.scopeLabel(`machine:${n}`), EN.cxn[`scope_${n}`]);
+    assert.equal(M.scopeLabel(n), EN.cxn[`scope_${n}`]);
+  }
+  assert.equal(M.scopeLabel('machine:something_new'), 'machine:something_new', 'an unknown scope falls back to its id');
+  const g = await M.machineAccessGroup({ api: { apiTokenInfo: async () => ({ has_token: false, machine_scopes: ['machine:inject', 'machine:image_jobs', 'machine:health'] }) },
+    isProtected: false });
+  win.document.body.append(g);
+  const pills = [...g.querySelectorAll('.cxn-scopes .ui-badge')];
+  assert.deepEqual(pills.map((p) => p.textContent), [EN.cxn.scope_inject, EN.cxn.scope_image_jobs, EN.cxn.scope_health]);
+  assert.deepEqual(pills.map((p) => p.title), ['machine:inject', 'machine:image_jobs', 'machine:health']);
+  assert.doesNotMatch(g.textContent, /machine:/, 'no raw scope id is visible');
+  assert.equal(g.querySelector('.cxn-scopes .ui-setting__label, .cxn-scopes-row .ui-setting__label').textContent, EN.people.machine_scopes);
 });

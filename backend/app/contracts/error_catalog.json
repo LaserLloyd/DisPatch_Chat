@@ -3543,6 +3543,111 @@
     "The pins could not be saved just now"
    ],
    "seeded": false
+  },
+  {
+   "code": "search_address_refused",
+   "status": 400,
+   "message": "That search address cannot be used.",
+   "fix": "Give the http:// or https:// address of your own SearXNG server, without a user name or password. Link-local and cloud metadata addresses are refused.",
+   "docs": "search_address_refused",
+   "patterns": [
+    "That search address cannot be used. {}"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "search_provider_not_ready",
+   "status": 400,
+   "message": "That search provider is not ready.",
+   "fix": "Add its API key or its server address under AI & Connections, Web search, then try again.",
+   "docs": "search_provider_not_ready",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "search_provider_unknown",
+   "status": 400,
+   "message": "There is no search provider with that name.",
+   "fix": "Pick one of the providers listed under AI & Connections, Web search.",
+   "docs": "search_provider_unknown",
+   "patterns": [
+    "There is no search provider with that name."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "search_test_busy",
+   "status": 429,
+   "message": "That provider was tested a moment ago.",
+   "fix": "Wait a few seconds and press Test again. Each test is a real search, so tests of one provider are spaced 10 seconds apart.",
+   "docs": "search_test_busy",
+   "patterns": [
+    "That provider was tested a moment ago. Wait a few seconds and try again."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "paid_confirm_needed",
+   "status": 409,
+   "message": "Filling this set uses a service that may bill per picture.",
+   "fix": "Check the number of pictures and the estimated cost, then confirm to fill the set.",
+   "docs": "paid_confirm_needed",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_picture_failed",
+   "status": 502,
+   "message": "The picture could not be made.",
+   "fix": "Read the reason shown with the set. Try again later, or choose another picture source for the set.",
+   "docs": "pool_picture_failed",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_picture_refused",
+   "status": 422,
+   "message": "That picture can't be made from these prompts.",
+   "fix": "Change the set's prompts so they describe adults only and no real person, then try again.",
+   "docs": "pool_picture_refused",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_source_not_ready",
+   "status": 503,
+   "message": "This picture source is not set up.",
+   "fix": "Set up the picture tool, the image server or a picture service under AI & Connections, or choose another source for the set.",
+   "docs": "pool_source_not_ready",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_source_refused",
+   "status": 403,
+   "message": "This picture service cannot be used for this set.",
+   "fix": "Choose another picture source, or ask the Owner to allow picture services for the profile that pays.",
+   "docs": "pool_source_refused",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_spend_limit",
+   "status": 429,
+   "message": "Today's picture limit is reached for the profile that pays or for the household.",
+   "fix": "Wait until midnight, or ask the Owner to raise the daily picture limits under AI & Connections.",
+   "docs": "pool_spend_limit",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "pool_test_busy",
+   "status": 429,
+   "message": "A test picture cannot be made right now.",
+   "fix": "Wait for the test picture already being made or for the set being filled, or a few seconds after the last test picture, then try again.",
+   "docs": "pool_test_busy",
+   "patterns": [],
+   "seeded": false
   }
  ]
 }

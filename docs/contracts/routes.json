@@ -2278,6 +2278,30 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/pool-pictures/preview",
+      "requirement": {
+        "note": "example requests, fill counts and an estimate; nothing is generated; no machine",
+        "permission": "manage_characters"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/pool-pictures/sources",
+      "requirement": {
+        "note": "pool picture sources: ids, labels, ready, counted, a reason, the payer's name; never a key; no machine",
+        "permission": "manage_characters"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/pool-pictures/test",
+      "requirement": {
+        "note": "one test picture through the pool's source (access and daily limits of the payer apply), never stored in a pool; no machine",
+        "permission": "manage_characters"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/practice-links/{client_id}",
       "requirement": {
@@ -2507,6 +2531,22 @@
     },
     {
       "method": "GET",
+      "path": "/api/search/providers",
+      "requirement": {
+        "note": "the chosen web search provider and whether each is ready; never a key or a key hint; no machine",
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/search/test",
+      "requirement": {
+        "note": "one test search with a named provider; the server builds the request (fixed host or the Owner's checked SearXNG address), the raw body is never returned; no machine",
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/settings",
       "requirement": {
         "permission": "manage_settings"
@@ -2532,6 +2572,14 @@
       "path": "/api/settings/schema",
       "requirement": {
         "permission": "manage_settings"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/overview",
+      "requirement": {
+        "note": "what is set up, job by job: states and service names only, never a key or a key hint; no machine",
+        "permission": "manage_connections"
       }
     },
     {

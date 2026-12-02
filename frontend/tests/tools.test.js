@@ -422,7 +422,7 @@ test('Settings → Tools: the guided add offers four choices; the folder one is 
   assert.ok(!cards.some((c) => c.dataset.choice !== 'static' && c.disabled));
   // The app card explains and links to the guide; no form.
   cards.find((c) => c.dataset.choice === 'app').click();
-  assert.equal(pane.querySelector('.tools-add-form'), null);
+  assert.equal(pane.querySelector('#tools-add-form'), null);
   const a = pane.querySelector('#tools-add-app a');
   assert.match(a.href, /\/blob\/main\/docs\/custom-tools\.md$/);
   // The shortcut card closes the flow and focuses the shortcuts editor when there is one.
@@ -439,8 +439,8 @@ test('Settings → Tools: the guided add offers four choices; the folder one is 
   const f2 = pane.querySelector('.tools-choice[data-choice="static"]');
   assert.equal(f2.disabled, false);
   f2.click();
-  assert.ok(pane.querySelector('#tools-add-root') && !pane.querySelector('#tools-add-root').closest('label').classList.contains('hidden'));
-  assert.ok(pane.querySelector('#tools-add-url').closest('label').classList.contains('hidden'));
+  assert.ok(pane.querySelector('#tools-add-root') && !pane.querySelector('#tools-add-root').closest('.ui-setting').classList.contains('hidden'));
+  assert.ok(pane.querySelector('#tools-add-url').closest('.ui-setting').classList.contains('hidden'));
 });
 
 test('Settings → Tools: table, add, toggle, PUT, inline 422', { skip: dom.skip }, async () => {
@@ -473,11 +473,11 @@ test('Settings → Tools: table, add, toggle, PUT, inline 422', { skip: dom.skip
   assert.equal(pane.querySelector('#tools-add-kind'), null, 'the kind is chosen on the cards, not in the form');
   pane.querySelector('#tools-add-id').value = 'Bad Id';
   pane.querySelector('#tools-add-title').value = 'Grafana';
-  pane.querySelector('.tools-add-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+  pane.querySelector('#tools-add-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
   assert.equal(doc.getElementById('tools-settings-error').classList.contains('hidden'), false, 'bad id refused inline');
   pane.querySelector('#tools-add-id').value = 'grafana';
   pane.querySelector('#tools-add-url').value = 'https://grafana.example/';
-  pane.querySelector('.tools-add-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+  pane.querySelector('#tools-add-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
   assert.equal(pane.querySelectorAll('.tools-row').length, FIXTURE.tools.length + 1);
   assert.equal(mod.toolsSettingsDirty(), true);
 
@@ -1202,6 +1202,15 @@ test('Settings → Plugins & Apps: a row saves on its own (no Save button), and 
   routes['PUT /api/tools'] = (opts) => { puts += 1; return [200, { tools: JSON.parse(opts.body).tools.map((x) => ({ ...FIXTURE.tools.find((f) => f.id === x.id), ...x })) }]; };
   // A switch flips: one PUT shortly after, with no button to press.
   const cb = pane.querySelector('.tools-row .tools-cell-on input[type=checkbox]');
+  // The record table of the standard: a switch per row (named by the tool), cards at narrow widths.
+  assert.equal(cb.getAttribute('role'), 'switch');
+  assert.match(cb.getAttribute('aria-label'), /^Show .+ on the bar$/);
+  assert.equal(pane.querySelector('.ui-table-wrap[data-narrow="cards"] > table.ui-table').querySelectorAll('.switch, .slider').length, 0);
+  for (const cell of pane.querySelectorAll('.tools-row > td:not(.tools-cell-rm)')) assert.ok(cell.dataset.label, cell.className);
+  for (const nw of pane.querySelectorAll('.tools-cell-loc input[type=checkbox]')) {
+    assert.ok(!nw.hasAttribute('role') && nw.closest('label.ui-check'), 'New window is a checkbox with its word');
+    assert.match(nw.getAttribute('aria-label'), /in a new window/);
+  }
   cb.checked = !cb.checked;
   cb.dispatchEvent(new win.Event('change'));
   assert.equal(puts, 0, 'not on the same tick: a burst of changes is one request');

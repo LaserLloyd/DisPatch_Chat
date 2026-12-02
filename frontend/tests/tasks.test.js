@@ -712,7 +712,7 @@ test('api.js carries the agent, task and approval calls with the routes the serv
 });
 
 test('main.js routes task frames, intercepts @mentions before sending, and mounts the pane', () => {
-  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=7'/);
+  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=8'/);
   assert.match(MAIN, /import \{ mountAgentsSettings \} from '\.\/agents\.js\?v=\d+'/);
   assert.match(MAIN, /data\.type\.startsWith\('task\.'\)\) \{ tasksUi\.onFrame\(data\); return; \}/);
   const send = MAIN.slice(MAIN.indexOf('function sendMessage()'));
@@ -730,7 +730,7 @@ test('index.html: the rail button, the thread-menu item, the Agents subsection, 
   assert.match(HTML, /id="thread-menu-assign" hidden/);
   assert.match(HTML, /<details class="settings-sub" id="cxn-agents" data-anchor="agents">/);
   assert.match(HTML, /id="cxn-agents-host"/);
-  assert.match(HTML, /\/static\/tasks\.css\?v=4/);
+  assert.match(HTML, /\/static\/tasks\.css\?v=5/);
 });
 
 test('sw.js precaches the new modules and stylesheet', () => {

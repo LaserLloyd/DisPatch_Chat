@@ -13,9 +13,9 @@
 // Nothing runs at import time.
 
 import { el } from './util.js?v=24';
-import { renderAccountReset } from './account-reset.js?v=8';
-import { renderProfilePicture } from './profile-picture.js?v=8';
-import { renderPeoplePerms } from './people-perms.js?v=11';
+import { renderAccountReset } from './account-reset.js?v=9';
+import { renderProfilePicture } from './profile-picture.js?v=9';
+import { renderPeoplePerms } from './people-perms.js?v=12';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),
  *  household
@@ -84,6 +84,12 @@ export const TAB_ALIASES = Object.freeze({
   connections: 'connections',
 });
 
+/** Anchors that moved inside a section: an old link (a guide, an add-on, a bookmark) still lands
+ *  on the part that holds those controls now. The routing table became "What is set up". */
+export const ANCHOR_ALIASES = Object.freeze({
+  'connections#routing': 'setup',
+});
+
 /** Ids an add-in tab may never take: the sections and every alias. */
 export const RESERVED_TAB_IDS = new Set([...SECTION_IDS, ...Object.keys(TAB_ALIASES)]);
 
@@ -101,6 +107,8 @@ export function resolveSettingsTarget(target) {
     id = h < 0 ? to : to.slice(0, h);
     if (!anchor && h >= 0) anchor = to.slice(h + 1);
   }
+  const moved = ANCHOR_ALIASES[`${id}#${anchor}`];
+  if (moved) anchor = moved;
   return { id, anchor };
 }
 
@@ -122,19 +130,22 @@ export const STATIC_ROWS = [
   { section: 'account', anchor: 'recovery', label: 'settings.recovery', terms: 'export restore backup messages' },
   { section: 'account', anchor: 'about', label: 'about.title', terms: 'version source licence' },
   { section: 'account', anchor: 'reset', label: 'reset.title', terms: 'reset default wipe delete bots chats start over' },
-  { section: 'account', anchor: 'mydata', label: 'reset.my_data', terms: 'export download chats backup' },
+  { section: 'account', anchor: 'mydata', label: 'reset.my_data', terms: 'export download chats backup restore' },
+  { section: 'account', anchor: 'archive-after', label: 'archive.older_than', terms: 'archive old chats months tidy' },
   { section: 'characters', anchor: 'mine', label: 'cpage.find_mine', terms: 'my bots characters create build ai copy personality voice' },
   { section: 'characters', anchor: 'household', label: 'cpage.find_household', terms: 'templates household share give copies who can use', perm: 'manage_characters' },
   { section: 'voice', anchor: '', label: 'settings.sec_voice', terms: 'speech microphone talk tts stt' },
   { section: 'characters', anchor: 'roster', label: 'settings.sec_characters', terms: 'bots order rename avatar photo remove add hide pictures lookups agent' },
   { section: 'characters', anchor: 'add', label: 'chars.add', terms: 'new starter pack', perm: 'manage_characters' },
   { section: 'characters', anchor: 'household', label: 'settings.tab_reactions', terms: 'reaction images moods pool', perm: 'admin' },
-  { section: 'characters', anchor: 'avatar-pools', label: 'settings.pool_section', terms: 'avatar pool faces', perm: 'admin' },
+  { section: 'characters', anchor: 'avatar-pools', label: 'settings.pool_section', terms: 'avatar pool faces picture sets', perm: 'manage_characters' },
+  { section: 'characters', anchor: 'reaction-cards', label: 'chars.pack_title', terms: 'reaction cards shared pack moods pictures', perm: 'manage_characters' },
   { section: 'connections', anchor: 'list', label: 'cxn.title', terms: 'server model provider key api', perm: 'admin' },
   { section: 'connections', anchor: 'quick-setup', label: 'integrations.qs_title', terms: 'one key provider setup', perm: 'admin' },
   { section: 'connections', anchor: 'images', label: 'integrations.img_title', terms: 'image generation pictures', perm: 'admin' },
-  { section: 'connections', anchor: 'discover', label: 'integrations.catalog_title', terms: 'works with catalogue catalog', perm: 'admin' },
-  { section: 'connections', anchor: 'routing', label: 'cxn.route_title', terms: 'one service chat pictures search voice route', perm: 'admin' },
+  { section: 'connections', anchor: 'discover', label: 'cxn.disc_title', terms: 'works with catalogue catalog', perm: 'admin' },
+  { section: 'connections', anchor: 'setup', label: 'cxn.setup_title', terms: 'what is set up working one service chat pictures search voice route default', perm: 'admin' },
+  { section: 'connections', anchor: 'search', label: 'cxn.search_title', terms: 'web search searxng brave tavily duckduckgo deepseek', perm: 'admin' },
   { section: 'connections', anchor: 'permissions', label: 'cxn.perm_title', terms: 'who can use what grid roles', perm: 'admin' },
   { section: 'connections', anchor: 'spending', label: 'cxn.spend_title', terms: 'limit budget cost money cap', perm: 'admin' },
   { section: 'connections', anchor: 'custom-key', label: 'cxn.ck_title', terms: 'api key paste add', perm: 'admin' },
@@ -157,6 +168,8 @@ export const STATIC_ROWS = [
   { section: 'help', anchor: 'anywhere', label: 'help.anywhere_title', terms: 'tailscale remote away outside internet https', perm: null },
   { section: 'system', anchor: 'health', label: 'settings.health_title', terms: 'health dashboard status checks log', perm: 'admin' },
   { section: 'system', anchor: 'backups', label: 'bkp.title', terms: 'backup snapshot restore support bundle', perm: 'admin' },
+  { section: 'system', anchor: 'storage', label: 'storage.title', terms: 'disk space clean-up cleanup size', perm: 'admin' },
+  { section: 'system', anchor: 'retention', label: 'retention.images_title', terms: 'keep pictures images delete old months retention', perm: 'admin' },
   { section: 'system', anchor: 'viewer', label: 'viewer.settings_title', terms: 'local viewer folders files', perm: 'admin' },
 ];
 

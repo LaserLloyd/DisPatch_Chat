@@ -416,7 +416,8 @@ test('main.js: the thread list pages by cursor, the messages page is 100, and th
 
 test('main.js: the Storage and image cards are mounted for Admins only; the archive control for profiles that manage their history', () => {
   assert.match(MAIN, /if \(canAdmin\(\)\) \{\s+const backups = document\.getElementById\('sys-backups'\);[\s\S]*?renderStorageCard\([\s\S]*?renderRetentionCard\(/);
-  assert.match(MAIN, /renderArchiveControl\(pane, \{[^}]*can: \(\) => sessionCan\('manage_history'\)/);
+  // The archive select is a row of Account > My data (account-reset.js asks main.js for it).
+  assert.match(MAIN, /renderArchiveControl\(el\('div'\), \{[^}]*can: \(\) => sessionCan\('manage_history'\)/);
   assert.match(MAIN, /installExpiredImages\(\{ t, el, icon: spriteIcon \}\)/);
 });
 
@@ -785,7 +786,7 @@ test('image expired: the X-Image-Expired header alone is enough, and a picture i
 test('css: rows are laid out for real (no content-visibility guesses that jump the list), spacers and cards styled', () => {
   const css = readFileSync(join(STATIC, 'profiles.css'), 'utf8');
   assert.match(css, /\.messages > \.msg \{ content-visibility: visible; \}/);
-  for (const sel of ['.win-gap', '.load-earlier', '.thread-more', '.archived-head', '.thread-unarchive', '.media-expired', '.storage-card', '.storage-area', '.storage-step.failed', '.retention-row', '.archive-after-row']) {
+  for (const sel of ['.win-gap', '.load-earlier', '.thread-more', '.archived-head', '.thread-unarchive', '.media-expired', '.storage-area', '.storage-step.failed', '.archive-after-row']) {
     assert.ok(css.includes(sel), `profiles.css styles ${sel}`);
   }
 });

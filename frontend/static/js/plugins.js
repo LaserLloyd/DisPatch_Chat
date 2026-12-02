@@ -25,10 +25,11 @@
 // isProtected, links?(), api? }), which is also how the tests drive it without
 // main.js. A missing dep degrades: no `links` = no shortcuts section.
 
-import { api as realApi } from './api.js?v=38';
+import { api as realApi } from './api.js?v=39';
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
-import { COMMANDS, commandBlock } from './voice-absent.js?v=24';
+import { section, card, row, toggle, more, pill, button } from './settings-ui.js?v=1';
+import { COMMANDS, commandBlock } from './voice-absent.js?v=25';
 import { SOURCE_URL } from './about.js?v=27';
 import { has } from './i18n.js?v=5';
 
@@ -43,55 +44,45 @@ const stateLabel = () => ({
   failed: t('plugins.state_failed'),
   disabled: t('plugins.state_disabled'),
 });
+const STATE_PILL = { ok: 'ok', incompatible: 'warn', failed: 'bad', disabled: 'idle' };
 
 function errText(e) {
   return String((e && e.message) || e || '').replace(/^\d{3}:\s*/, '');
 }
 
-function group(id, title, hint, body) {
-  return el('section', { class: 'dev-group', id, 'aria-labelledby': `${id}-h` }, [
-    el('h3', { class: 'dev-group-title', id: `${id}-h`, text: title }),
-    hint ? el('p', { class: 'dev-group-hint', text: hint }) : null,
-    body,
-  ]);
-}
+const group = (id, title, hint, body, anchor) => section({ id, anchor, title, hint }, body);
+const desc = (text, cls = '') => el('p', { class: `ui-setting__desc${cls ? ` ${cls}` : ''}`, text });
+let uid = 0;
 
-/** A row: name + one-line explanation on the start side, a switch at the end. */
-function switchRow({ name, hints = [], checked, label, onChange, dataset = {} }) {
-  const cb = el('input', { type: 'checkbox', 'aria-label': label });
-  cb.checked = !!checked;
-  cb.addEventListener('change', () => onChange(cb));
-  return el('div', { class: 'dev-row plugins-row', dataset }, [
-    el('span', { class: 'dev-row-text' }, [
-      el('strong', { text: name }),
-      ...hints.filter(Boolean),
-    ]),
-    cb,
-  ]);
+/** A row: name + explanation on the start side, a switch at the end that saves at once. */
+function switchRow({ name, hint, extra = [], badges, checked, onChange, dataset = {} }) {
+  const cb = toggle({ id: `plugins-sw-${++uid}`, checked, onChange: () => onChange(cb) });
+  const r = row({ label: name, hint, badges, control: cb });
+  r.firstChild.append(...extra);
+  r.classList.add('plugins-row');
+  Object.assign(r.dataset, dataset);
+  return r;
 }
-
-const hintLine = (text, cls = '') =>
-  el('span', { class: 'dev-row-hint' + (cls ? ` ${cls}` : ''), text });
 
 function extensionRow(ext, deps, a) {
-  const states = stateLabel();
-  const version = ext.version ? ` v${ext.version}` : '';
-  const hints = [hintLine(states[ext.state] || ext.state, `plugins-state plugins-state-${ext.state}`)];
+  const state = pill(STATE_PILL[ext.state] || 'idle', stateLabel()[ext.state] || ext.state);
+  state.classList.add('plugins-state', `plugins-state-${ext.state}`);
+  const extra = [];
   // The server's own text for a failed / incompatible add-on (already scrubbed
   // of home paths); shown verbatim and left-to-right, never parsed.
   if (ext.detail && ext.state !== 'ok') {
-    const d = hintLine(ext.detail, 'ext-detail');
+    const d = desc(ext.detail, 'ext-detail');
     d.setAttribute('dir', 'ltr');
-    hints.push(d);
+    extra.push(d);
   }
-  const pending = hintLine(t('plugins.restart_hint'), 'plugins-restart');
+  const pending = desc(t('plugins.restart_hint'), 'plugins-restart');
   pending.hidden = !ext.restart_pending;
-  hints.push(pending);
+  extra.push(pending);
   return switchRow({
-    name: `${ext.name || ext.id}${version}`,
-    hints,
+    name: `${ext.name || ext.id}${ext.version ? ` v${ext.version}` : ''}`,
+    badges: state,
+    extra,
     checked: ext.enabled,
-    label: t('plugins.switch_aria', { name: ext.name || ext.id }),
     dataset: { ext: ext.id },
     onChange: async (cb) => {
       const want = cb.checked;
@@ -116,25 +107,19 @@ function extensionRow(ext, deps, a) {
 }
 
 function voiceMissingRow(deps) {
-  const open = el('button', {
-    type: 'button', class: 'btn-secondary plugins-voice-open', text: t('plugins.voice_open'),
-  });
-  open.addEventListener('click', () => deps.openTab && deps.openTab('voice'));
-  return el('div', { class: 'dev-row dev-row-block plugins-row plugins-voice-missing' }, [
-    el('span', { class: 'dev-row-text' }, [
-      el('strong', { text: t('plugins.voice_missing_title') }),
-      hintLine(t('plugins.voice_missing_hint')),
-    ]),
-    commandBlock(COMMANDS.install),
-    el('div', { class: 'ext-actions' }, [open]),
-  ]);
+  const open = button({ text: t('plugins.voice_open'), onClick: () => deps.openTab && deps.openTab('voice') });
+  open.classList.add('plugins-voice-open');
+  const r = row({ label: t('plugins.voice_missing_title'), hint: t('plugins.voice_missing_hint'), control: open });
+  r.firstChild.append(commandBlock(COMMANDS.install));
+  r.classList.add('plugins-row', 'plugins-voice-missing');
+  return r;
 }
 
 function addonsBody(data, deps, a) {
   const rows = (data.extensions || []).map((e) => extensionRow(e, deps, a));
   if (!(data.voice && data.voice.installed)) rows.push(voiceMissingRow(deps));
-  if (!rows.length) rows.push(el('div', { class: 'dev-row' }, [hintLine(t('plugins.addons_empty'))]));
-  return el('div', { class: 'dev-group-body', id: 'plugins-addons-body' }, rows);
+  if (!rows.length) rows.push(row({ label: t('plugins.addons_empty') }));
+  return Object.assign(card(...rows), { id: 'plugins-addons-body' });
 }
 
 /** A lookup's name for people: its translated label, else its id made readable. */
@@ -145,15 +130,19 @@ export function lookupLabel(id) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
 
+const GUIDE_URL = `${SOURCE_URL}/blob/main/docs/custom-tools.md`;
+
+/** Built-in lookups: the install-wide switch, the lookups by name, where the search engine is
+ *  chosen, and how to add a source. */
 function lookupsBody(data, deps, a) {
   const live = data.livetools || { enabled: true, names: [] };
   const names = el('ul', { class: 'plugins-names', 'aria-label': t('plugins.lookups_names') },
-    (live.names || []).map((n) => el('li', { class: 'plugins-chip', title: n, text: lookupLabel(n) })));
-  const row = switchRow({
+    (live.names || []).map((n) => el('li', { class: 'ui-badge plugins-chip', title: n, text: lookupLabel(n) })));
+  const sw = switchRow({
     name: t('plugins.lookups_name'),
-    hints: [hintLine(t('plugins.lookups_hint')), hintLine(t('plugins.lookups_note'))],
+    hint: t('plugins.lookups_hint'),
+    extra: [desc(t('plugins.lookups_note'))],
     checked: live.enabled,
-    label: t('plugins.lookups_aria'),
     dataset: { livetools: '1' },
     onChange: async (cb) => {
       const want = cb.checked;
@@ -169,48 +158,23 @@ function lookupsBody(data, deps, a) {
       }
     },
   });
-  return el('div', { class: 'dev-group-body', id: 'plugins-lookups-body' }, [
-    row,
-    el('div', { class: 'dev-row dev-row-block' }, [names]),
-  ]);
-}
-
-const GUIDE_URL = `${SOURCE_URL}/blob/main/docs/custom-tools.md`;
-
-function guideAnchor() {
-  return el('a', {
-    class: 'plugins-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer',
-    text: t('plugins.guide'),
-  });
-}
-
-/** The lookups group's two pointers: where the search engine is chosen, and how to add a source. */
-function lookupsExtras(deps) {
-  const go = el('button', { type: 'button', class: 'btn-secondary plugins-search-moved', text: t('plugins.search_moved') });
-  go.addEventListener('click', () => deps.openTab && deps.openTab('connections#routing'));
-  return [
-    el('div', { class: 'dev-row dev-row-action plugins-row' }, [go]),
-    el('div', { class: 'dev-row dev-row-block plugins-row plugins-lookups-add' }, [
-      el('span', { class: 'dev-row-text' }, [
-        el('strong', { text: t('plugins.lookups_add') }),
-        hintLine(t('plugins.lookups_add_hint')),
-      ]),
-      el('div', { class: 'ext-actions' }, [guideAnchor()]),
-    ]),
-  ];
+  const go = button({ text: t('plugins.search_choose'), onClick: () => deps.openTab && deps.openTab('connections#search') });
+  go.classList.add('plugins-search-moved');
+  const add = row({ label: t('plugins.lookups_add'), hint: t('plugins.lookups_add_hint'),
+    control: el('a', { class: 'set-link plugins-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer', text: t('plugins.guide') }) });
+  add.classList.add('plugins-lookups-add');
+  return Object.assign(card(sw, el('div', { class: 'ui-setting' }, [names]),
+    row({ label: t('plugins.search_moved'), control: go }), add), { id: 'plugins-lookups-body' });
 }
 
 function shortcutsGroup(deps) {
   let node = null;
   try { node = typeof deps.links === 'function' ? deps.links() : null; } catch { node = null; }
   if (!node) return null;
-  // The editor draws its own small heading; the group header says it now.
+  // The section title names it: an older editor's own heading goes.
   const head = node.querySelector && node.querySelector(':scope > span:first-child');
   if (head && head.querySelector('strong')) head.remove();
-  const g = group('plugins-shortcuts', t('plugins.shortcuts_title'), t('plugins.shortcuts_hint'),
-    el('div', { class: 'dev-group-body' }, [node]));
-  g.dataset.anchor = 'shortcuts';
-  return g;
+  return group('plugins-shortcuts', t('plugins.shortcuts_title'), t('plugins.shortcuts_hint'), node, 'shortcuts');
 }
 
 /** True when `pane` was last built for the other side of canAdmin (or never built). */
@@ -231,7 +195,7 @@ export async function mountPluginsSettings(pane, deps) {
   // The role this pane was built for: a profile switch while it is open remounts it
   // (main.js applyAuthChrome asks pluginsPaneStale), so one role never sees another's view.
   if (pane && pane.dataset) pane.dataset.mountedAdmin = deps.canAdmin ? '1' : '0';
-  const intro = el('p', { class: 'muted modal-hint plugins-intro', text: t('plugins.intro') });
+  const intro = el('p', { class: 'set-intro plugins-intro', text: t('plugins.intro') });
   const shortcuts = shortcutsGroup(deps);
   const head = [intro, shortcuts].filter(Boolean);
   // Not an Admin (or not told): the intro and this device's shortcuts, no admin call.
@@ -239,8 +203,8 @@ export async function mountPluginsSettings(pane, deps) {
     pane.replaceChildren(...head);
     return;
   }
-  const toolsHost = el('div', { class: 'tools-pane plugins-tools-host', id: 'plugins-tools-host' });
-  pane.replaceChildren(...head, el('p', { class: 'muted modal-hint', text: t('common.loading') }));
+  const toolsHost = el('div', { class: 'plugins-tools-host', id: 'plugins-tools-host' });
+  pane.replaceChildren(...head, el('p', { class: 'set-intro', role: 'status', text: t('common.loading') }));
   let data = null;
   let loadError = null;
   try {
@@ -249,41 +213,22 @@ export async function mountPluginsSettings(pane, deps) {
     loadError = e;
   }
   if (mine !== seq) return;                         // a newer mount took over
-  const parts = [...head];
-  const toolsGroup = group('plugins-tools', t('plugins.tools_title'), t('plugins.tools_hint'), toolsHost);
-  toolsGroup.dataset.anchor = 'tools';
-  parts.push(toolsGroup);
+  const parts = [...head, group('plugins-tools', t('plugins.tools_title'), t('plugins.tools_hint'), toolsHost, 'tools')];
   if (data) {
-    const body = lookupsBody(data, deps, a);
-    body.append(...lookupsExtras(deps));
-    const g = group('plugins-lookups', t('plugins.lookups_title'), null, body);
-    g.dataset.anchor = 'lookups';
-    parts.push(g);
-    const ad = group('plugins-addons', t('plugins.addons_title'), t('plugins.addons_hint'),
-      addonsBody(data, deps, a));
-    ad.dataset.anchor = 'addons';
-    parts.push(ad);
+    parts.push(group('plugins-lookups', t('plugins.lookups_title'), null, lookupsBody(data, deps, a), 'lookups'),
+      group('plugins-addons', t('plugins.addons_title'), t('plugins.addons_hint'), addonsBody(data, deps, a), 'addons'));
   } else {
-    const retry = el('button', { type: 'button', class: 'btn-secondary', text: t('common.retry') });
-    retry.addEventListener('click', () => mountPluginsSettings(pane, deps));
     parts.push(group('plugins-addons', t('plugins.addons_title'), null,
-      el('div', { class: 'dev-group-body' }, [
-        el('div', { class: 'dev-row dev-row-action', role: 'alert' }, [
-          hintLine(t('plugins.load_failed', { error: errText(loadError) })), retry]),
-      ])));
+      card(el('div', { class: 'ui-setting', role: 'alert' }, [
+        desc(t('plugins.load_failed', { error: errText(loadError) })),
+        button({ text: t('common.retry'), onClick: () => mountPluginsSettings(pane, deps) })])), 'addons'));
   }
-  parts.push(el('details', { class: 'settings-adv', dataset: { adv: 'plugins', anchor: 'advanced' } }, [
-    el('summary', { text: t('settings.advanced') }),
+  const adv = more({ kind: 'adv', title: t('settings.advanced'), anchor: 'advanced' },
     // The built-in tools' rows are drawn under their own gear in the tools table.
-    el('div', { class: 'schema-host', dataset: { schema: 'plugins', schemaClaims: BUILTIN_TOOL_ANCHORS.join(' ') } }),
-  ]));
-  parts.push(el('details', { class: 'settings-notices', dataset: { anchor: 'notices' } }, [
-    el('summary', { text: t('settings.notices_title') }),
-    el('div', { class: 'settings-notices-body' }, [
-      el('p', { class: 'dev-group-hint', text: t('plugins.notice_host') }),
-      el('p', { class: 'dev-group-hint', text: t('plugins.notice_sites') }),
-    ]),
-  ]));
+    el('div', { class: 'schema-host', dataset: { schema: 'plugins', schemaClaims: BUILTIN_TOOL_ANCHORS.join(' ') } }));
+  adv.dataset.adv = 'plugins';
+  parts.push(adv, more({ kind: 'notes', title: t('settings.notices_title'), anchor: 'notices' },
+    el('p', { text: t('plugins.notice_host') }), el('p', { text: t('plugins.notice_sites') })));
   pane.replaceChildren(...parts);
   // The tools table renders into its own host and loads its own list.
   await deps.mountTools(toolsHost, {

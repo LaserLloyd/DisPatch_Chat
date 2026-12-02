@@ -62,7 +62,7 @@ async function j(url, opts = {}) {
     const ms = opts.timeoutMs || DEFAULT_TIMEOUT_MS;
     timer = setTimeout(() => ctl.abort(), ms);
   }
-  const { timeoutMs: _ignored, ...fetchOpts } = opts;
+  const { timeoutMs: _ignored, blob, ...fetchOpts } = opts;
   let r;
   try {
     r = await fetch(url, { ...fetchOpts, signal });
@@ -109,10 +109,12 @@ async function j(url, opts = {}) {
     if (signinRequired) err.signInRequired = true;
     throw err;
   }
-  return r.status === 204 ? null : r.json();
+  return r.status === 204 ? null : blob ? r.blob() : r.json();
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const enc = encodeURIComponent;
+const sendJ = (url, method, body) => j(url, { method, headers: JSON_HEADERS, body: JSON.stringify(body) });
 
 // EVERY value interpolated into a path below goes through encodeURIComponent,
 // with no exceptions for "ids we generate ourselves". Half of these already
@@ -400,14 +402,23 @@ export const api = {
   deleteReaction: (id) => j(`/api/reactions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   reactionSettings: (values) => j('/api/reactions/settings', { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ values }) }),
   reseedReactions: () => j('/api/reactions/reseed', { method: 'POST' }),
-  reactionPool: (values) => j('/api/reactions/pool', { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ values }) }),
-  refillReactionPool: (replace) => j(`/api/reactions/pool/refill${replace ? '?replace=true' : ''}`, { method: 'POST' }),
+  // One bot's reaction picture set: every call names the bot (`bot_id`).
+  reactionPoolStatus: (botId) => j(`/api/reactions/pool?bot_id=${enc(botId)}`),
+  reactionPool: (botId, values) => sendJ('/api/reactions/pool', 'PUT', { bot_id: botId, values }),
+  refillReactionPool: (botId, { replace, confirmPaid } = {}) => j(`/api/reactions/pool/refill?bot_id=${enc(botId)}${replace ? '&replace=true' : ''}${confirmPaid ? `&confirm_paid=${enc(confirmPaid)}` : ''}`, { method: 'POST' }),
+  reactionPrompts: (botId) => j(`/api/reactions/prompts?bot_id=${enc(botId)}`),
+  saveReactionPrompts: (botId, prompts) => sendJ('/api/reactions/prompts', 'PUT', { prompts, bot_id: botId }),
 
   // Avatar pools (one-shot face/full pairs new threads draw)
   avatarPools: () => j('/api/avatar-pool'),
-  avatarPoolRefill: (botId) => j(`/api/avatar-pool/${encodeURIComponent(botId)}/refill`, { method: 'POST' }),
-  avatarPoolPrompts: (botId) => j(`/api/avatar-pool/${encodeURIComponent(botId)}/prompts`),
-  saveAvatarPoolPrompts: (botId, prompts) => j(`/api/avatar-pool/${encodeURIComponent(botId)}/prompts`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ prompts }) }),
+  avatarPoolSettings: (botId, values) => sendJ(`/api/avatar-pool/${enc(botId)}`, 'PUT', { values }),
+  avatarPoolRefill: (botId, { confirmPaid } = {}) => j(`/api/avatar-pool/${enc(botId)}/refill${confirmPaid ? `?confirm_paid=${enc(confirmPaid)}` : ''}`, { method: 'POST' }),
+  avatarPoolPrompts: (botId) => j(`/api/avatar-pool/${enc(botId)}/prompts`),
+  saveAvatarPoolPrompts: (botId, prompts) => sendJ(`/api/avatar-pool/${enc(botId)}/prompts`, 'PUT', { prompts }),
+  // Where pool pictures come from; a preview of the unsaved form; one test picture (bytes).
+  poolSources: (botId) => j(`/api/pool-pictures/sources?bot_id=${enc(botId)}`),
+  poolPreview: (body) => sendJ('/api/pool-pictures/preview', 'POST', body),
+  poolTest: (body) => j('/api/pool-pictures/test', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body), blob: true, timeoutMs: 300000 }),
 
   // Local viewer roots (Admin only; the server 403s anyone else).
   // The viewer's own stat/ls calls do NOT come through here — viewer.js fetches

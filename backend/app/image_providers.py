@@ -52,7 +52,11 @@ chat connection to the SAME host, so a MiniMax chat key also draws pictures.
 COST
 ----
 API pictures are metered. Exactly one generation is made per accepted request;
-nothing here retries, warms up, or refills a pool.
+nothing here retries or warms up. Reaction and avatar sets may use a picture service
+(pool_pictures.py), but a service or a custom address that may bill never fills a set by
+itself: in the background it only replaces pictures that were used while it was the set's
+source, inside the daily spending limits, and filling a set needs a person to confirm that
+source, the count and the estimated cost.
 """
 
 from __future__ import annotations

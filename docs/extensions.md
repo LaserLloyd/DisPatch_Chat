@@ -721,21 +721,22 @@ the server decides either way), `threadFace(thread, bot)` (honours No-Image Mode
 `toast`, `confirm`, `prompt`, `navigate`, `activity()` (2.2.0: the person is
 using the app — re-arms the idle auto-lock the way a touch does; call it while
 your feature is in use without touches, e.g. a voice chat; it never unlocks
-anything and does nothing on a remembered device), and the slots:
+anything and does nothing on a remembered device), `ui` (the Settings builders,
+see [Settings pane kit](#settings-pane-kit)), and the slots:
 
 | Slot | What it does |
 |---|---|
 | `chatHeader.addAction(node)` | your button in the chat header, before the thread menu → `remove()` |
 | `settings.pane(id, {render, onShow, onHide, title, titleKey, glyph, public})` | `'voice'` takes over Settings → Voice (`dispose()` gives it back to the install page); any other id makes a **new Settings tab** (see [Settings panes](#settings-panes)) → `dispose()` removes it |
 | `settings.open(id)` / `settings.close()` | opens Settings on a tab / closes it (asking first when it has unsaved edits) |
-| `bots.rowExtra(fn(bot, onChange))` | a control on each bot's Bots-tab row (safe bots included since 2.3.1); `onChange({voice})` marks the field for the next Save |
+| `bots.rowExtra(fn(bot, onChange, ctx))` | a control in each bot's Details on the Characters page; `onChange({voice})` saves that field; `ctx = {surface: 'character-details'}` (see [Settings pane kit](#settings-pane-kit)) |
 | `tools.register([{id, feature, iconPaths, nameKey, ariaKey, open(id)}])` | the rail tile for a tool row your backend registered |
 | `tools.openPane({id, title, subtitle, iconPaths, render(root), onClose})` | the shell's native full-page tool pane → `close()`; `onClose()` runs whenever the shell closes it (Back, ✕, another tool, lock) |
 | `history.push(tag, onBack)` | a Back-button entry (Back calls `onBack`) → `pop()`. Entries stack: Settings opened over your overlay takes its own entry, so Back closes Settings first and your overlay only on the next Back |
 
-Render with the shell's own classes (`.dev-group`, `.dev-row`,
-`.btn-primary`, `.btn-secondary`, the tool pane's `terminal-view` chrome) so
-every palette applies; keep your stylesheet to what nothing in the shell has.
+Render with the shell's own classes (the Settings pane kit below, the tool
+pane's `terminal-view` chrome) so every palette applies; keep your stylesheet
+to what nothing in the shell has.
 
 #### Settings panes
 
@@ -777,6 +778,59 @@ install-wide on/off switch. Switching one off writes `<DATA_DIR>/extensions.yaml
 code is never imported. `GET /api/plugins` (operator) returns the same list plus
 the Tools rows, the built-in lookups switch and whether the voice add-on is
 installed.
+
+#### Settings pane kit
+
+A pane you draw is in the same document as the core's Settings, so it looks
+right when it uses the core's class names. They are a public contract: the core
+keeps them, and the extension API number does not change when the kit grows.
+
+| Part | Markup |
+|---|---|
+| Section | `section.dev-group` with `h3.dev-group-title` and an optional `p.dev-group-hint` |
+| Card of rows | `div.ui-settings` |
+| Row | `div.ui-setting` > `div.ui-setting__text` (`div.ui-setting__label` > `label`, `p.ui-setting__desc`) + `div.ui-setting__control` |
+| Card title | `h4.set-card-title` |
+| Switch | `input[type=checkbox][role=switch]` (any other checkbox is drawn as a box) |
+| Tick with a label | `label.ui-check` > `input[type=checkbox]` + `span` (+ `small.ui-check__hint`) |
+| Tick list, choices | `div.set-checks`, `div.set-choices[role=radiogroup]` |
+| Drop-downs | `details.set-more` (a few extra controls), `details.settings-sub` (a subsection), `details.settings-adv` (Advanced) |
+| Buttons | `btn-primary` (one per card), `btn-secondary`, `btn-secondary danger` (destructive, last in its row); a row of buttons is `div.set-actions` |
+| Status band | `div.set-band[data-state=ok|info|warn|bad][role=status]` > `span.set-band-text` |
+| Result line, error | `p.set-result`, `.ui-error` |
+| Badge | `span.ui-badge` (`ui-badge--warning` and the other states) |
+| Saved | add `settings-flash` to a row for a moment after a save |
+
+**`shell.ui`.** The builders that make that markup (the core's
+`js/settings-ui.js`), as one frozen object: `section`, `card`, `row`, `toggle`,
+`check`, `checks`, `choices`, `more`, `pill`, `button`, `actions`, `result`,
+`empty`, `band`. `result()` returns a node with `say(text, ok)` and `clear()`.
+
+```js
+const ui = 'ui' in shell ? shell.ui : null;   // an older core has no ui: build the same markup yourself
+if (ui) {
+  const on = ui.toggle({ id: 'echo-on', checked: true, onChange: (e) => save({ on: e.target.checked }) });
+  root.append(ui.section({ title: 'Echo' },
+    ui.card(ui.row({ id: 'echo-on', label: 'Repeat replies', hint: 'Says each reply twice.', control: on }))));
+}
+```
+
+**A bot's Details.** `shell.bots.rowExtra(fn)` calls `fn(bot, onChange, ctx)`.
+The third argument is `{ surface: 'character-details' }` on the Characters page;
+a `div.ui-setting` row returned there sits in the bot's Details card as is.
+An older core passes two arguments, so test `ctx && ctx.surface` before
+relying on it.
+
+**Two older looks inside `.ext-pane`.** A pane built before this kit keeps
+working unchanged: a bare checkbox (no role) at the end of a `dev-row` or of a
+`ui-setting__control` is drawn as a switch, and `select.lang-select` is drawn as
+the standard select. Outside `.ext-pane` neither rule applies, so new markup
+should use `role=switch` and a plain `select`.
+
+**Feature tests.** `'ui' in shell` for the builders; the third `rowExtra`
+argument as above. On a core without them, emit the same class names yourself:
+`ui-setting`, `ui-check`, `ui-badge` and `settings-sub` / `settings-adv` exist
+there too, and `set-more` falls back to a plain drop-down.
 
 **Teardown.** On lock or logout the shell calls `unmount()`, then disposes
 everything you registered (slots, listeners) whether or not you did, and

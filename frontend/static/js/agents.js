@@ -26,9 +26,10 @@
 //
 // Pure-ish: nothing runs at import time; app-shaped things arrive through `deps`.
 
-import { api as realApi, errorExtras } from './api.js?v=38';
+import { api as realApi, errorExtras } from './api.js?v=39';
 import { t } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=24';
+import { check, checks, more, actions } from './settings-ui.js?v=1';
 
 let uid = 0;
 const nid = (p) => `${p}-${++uid}`;
@@ -365,16 +366,10 @@ function field(labelText, input, hint) {
   return el('div', { class: 'sec-field people-field' }, kids);
 }
 
-function checkbox(labelText, checked, onChange, hint, disabled = false) {
-  const id = nid('ac');
-  const input = el('input', { type: 'checkbox', id });
-  input.checked = !!checked;
-  input.disabled = !!disabled;
-  input.addEventListener('change', () => onChange(input.checked));
-  return el('div', { class: 'agents-check' }, [
-    input, el('label', { for: id, text: labelText }), hint ? hintLine(hint) : null,
-  ]);
-}
+/** A tick sent with its form's Save (UI-STANDARD 3): every tick on this page is one. */
+const checkbox = (label, checked, onChange, hint, disabled = false) =>
+  Object.assign(check({ label, checked, hint: hint || undefined, disabled, onChange: (v) => onChange(v) }), { className: 'ui-check agents-check' });
+const title = (text) => el('h4', { class: 'set-card-title', text });
 
 /**
  * Mount the pane into `host`. deps: { api?, toast, confirm, isOwner }
@@ -454,8 +449,7 @@ function backendsBody(data, deps, api, guard, reload, toast) {
         BACKEND_NOTES[b.name] ? hintLine(t(BACKEND_NOTES[b.name])) : null,
         b.problem ? hintLine(b.problem.message, 'task-error') : null,
         hintLine(capLine(b.capabilities)),
-        creds ? el('details', { class: 'agents-connect', open: b.available ? null : '' }, [
-          el('summary', { text: t('agents.connect') }), creds]) : null,
+        creds ? Object.assign(more({ title: t('agents.connect'), open: !b.available }, creds), { className: 'set-more agents-connect' }) : null,
       ]),
     ]);
   });
@@ -498,7 +492,7 @@ function claudeCredentials(data, api, guard, reload, toast) {
   };
   const keyField = field(t('agents.key_label'), key, t('agents.key_hint'));
   routeSel.addEventListener('change', paintStatus);
-  const save = el('button', { type: 'button', class: 'btn-secondary', text: t('agents.save_credentials') });
+  const save = el('button', { type: 'button', class: 'btn-primary', text: t('agents.save_credentials') });
   save.addEventListener('click', () => guard(async () => {
     const body = { route: routeSel.value };
     if (routeSel.value === 'api_key' && key.value.trim()) body.api_key = key.value.trim();
@@ -514,10 +508,10 @@ function claudeCredentials(data, api, guard, reload, toast) {
     el('div', { class: 'dev-row-text' }, [
       hintLine(t('agents.claude_no_subscription')),
       field(t('agents.route_label'), routeSel, needs.length ? t('agents.route_needs_hint') : ''),
-      needsBox ? el('details', { class: 'agents-route-details' }, [el('summary', { text: t('agents.show_details') }), needsBox]) : null,
+      needsBox ? Object.assign(more({ title: t('agents.show_details') }, needsBox), { className: 'set-more agents-route-details' }) : null,
       keyField,
       status,
-      el('div', { class: 'agents-actions' }, [save, clear]),
+      actions(save, clear),
     ]));
   paintStatus();
   return box;
@@ -675,7 +669,7 @@ function editorEl(form, data, deps, api, ctl) {
     el('legend', { text: t('agents.publish_legend') }),
     checkbox(t('agents.publish_all'), f.published_all, (v) => { f.published_all = v; paintPub(); }),
   ]);
-  const pubList = el('div', { class: 'agents-publish-list' });
+  const pubList = checks([], { legend: t('agents.publish_legend') });
   const paintPub = () => {
     pubList.replaceChildren(...people.map((p) => {
       const on = f.published.includes(p.id);
@@ -710,7 +704,7 @@ function editorEl(form, data, deps, api, ctl) {
   });
 
   wrap.append(
-    el('h4', { text: t(f.id ? 'agents.edit_title' : 'agents.new_title') }),
+    title(t(f.id ? 'agents.edit_title' : 'agents.new_title')),
     field(t('agents.name'), bind(el('input', { type: 'text', maxlength: '80', required: '' }), 'name')),
     field(t('agents.description'), bind(el('input', { type: 'text', maxlength: '400' }), 'description')),
     backendField,
@@ -719,7 +713,7 @@ function editorEl(form, data, deps, api, ctl) {
     field(t('agents.instructions'), bind(el('textarea', { rows: '5', maxlength: '20000', dir: 'auto' }), 'instructions')),
     field(t('agents.tools'), tools, owner ? t('agents.tools_hint') : `${t('agents.tools_hint')} ${t('agents.owner_only_shell')}`),
     el('div', { class: 'agents-actions' }, [readOnly, sfBtn]),
-    el('h5', { text: t('agents.mcp_title') }), mcpHost, el('div', { class: 'agents-actions' }, [addMcp]),
+    title(t('agents.mcp_title')), mcpHost, el('div', { class: 'agents-actions' }, [addMcp]),
     field(t('agents.workspace'), wsSel),
     trust,
     field(t('agents.approval_mode'), modeSel, t('agents.approval_hint')),
@@ -727,11 +721,11 @@ function editorEl(form, data, deps, api, ctl) {
     field(t('agents.unattended_allow'), Object.assign(bind(el('textarea', { rows: '2', spellcheck: 'false', dir: 'ltr' }), 'unattended_allow'), { disabled: !owner }), owner ? t('agents.unattended_hint') : t('agents.owner_only_unattended')),
     bashAllow,
     checkbox(t('agents.reads_untrusted'), f.reads_untrusted_content, (v) => { f.reads_untrusted_content = v; }, t('agents.reads_untrusted_hint')),
-    el('h5', { text: t('agents.budget_title') }), hintLine(t('agents.budget_hint')), budgetRow,
+    title(t('agents.budget_title')), hintLine(t('agents.budget_hint')), budgetRow,
     pubBox,
     checkbox(t('agents.disabled'), f.disabled, (v) => { f.disabled = v; }),
     err,
-    el('div', { class: 'agents-actions' }, [cancel, save]),
+    actions(save, cancel),
   );
   return wrap;
 }
@@ -801,7 +795,7 @@ function limitsBody(data, deps, api, guard, reload, toast) {
     return row;
   });
   const limitErr = el('p', { class: 'task-error', role: 'alert', hidden: '' });
-  const save = el('button', { type: 'button', class: 'btn-secondary', text: t('agents.save_limits') });
+  const save = el('button', { type: 'button', class: 'btn-primary', text: t('agents.save_limits') });
   save.addEventListener('click', () => guard(async () => {
     const values = Object.fromEntries(Object.entries(limitInputs).map(([k, i]) => [k, i.value]));
     const changed = limitChanges(values, s);
@@ -809,27 +803,27 @@ function limitsBody(data, deps, api, guard, reload, toast) {
     if (changed.error) { limitErr.textContent = changed.error; return; }
     await api.saveAgentSettings({
       retention_days: Number(retention.value), max_concurrent: Number(maxc.value),
-      ...(s.unified_dispatch_from_env ? {} : { unified_dispatch: unified.querySelector('input').checked }),
+      ...(s.unified_dispatch_from_env ? {} : { unified_dispatch: unified.input.checked }),
       ...changed,
     });
     toast(t('agents.saved'));
     await reload();
   }));
   body.append(
-    el('h4', { text: t('agents.defaults_title') }),
+    title(t('agents.defaults_title')),
     hintLine(t('agents.defaults_hint')),
     el('div', { class: 'agents-limits-grid' }, limitRows),
-    el('h4', { text: t('agents.housekeeping_title') }),
+    title(t('agents.housekeeping_title')),
     field(t('agents.retention'), retention, t('agents.retention_hint')),
     field(t('agents.max_concurrent'), maxc),
     unified,
     limitErr,
-    el('div', { class: 'agents-actions' }, [save, purge]),
+    actions(save, purge),
   );
   const spend = data.usage.spend || [];
   if (spend.length) {
     const names = new Map([...(data.agents.agents || []).map((a) => [a.id, a.name]), ...(data.agents.profiles || []).map((p) => [p.id, p.name])]);
-    body.append(el('h4', { text: t('agents.spend_today') }), hintLine(t('agents.spend_hint')),
+    body.append(title(t('agents.spend_today')), hintLine(t('agents.spend_hint')),
       el('ul', { class: 'agents-spend' }, spend.map((r) => el('li', {
         text: t('agents.spend_row', { kind: t(r.kind === 'agent' ? 'agents.spend_agent' : 'agents.spend_profile'), name: names.get(r.subject) || r.subject, usd: r.usd.toFixed(4), tasks: r.tasks }),
       }))));
@@ -943,6 +937,6 @@ function cliBody(data, extra, guard, reload, toast) {
   });
   void guard;
   paint();
-  body.append(list, err, el('div', { class: 'agents-actions' }, [add, save]));
+  body.append(list, err, actions(save, add));
   return body;
 }

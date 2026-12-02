@@ -4,8 +4,8 @@ DisPatch on its own is a chat app with lookups, quick actions, profiles and push
 pings. Everything else is a service you connect: an AI provider for answers, an
 image provider for pictures, an agent runtime for agent bots, an add-on for voice.
 This page lists each one, what it needs, what you can use instead, and the exact
-setting. **Settings → Plugins & Apps → Discover more** shows the live status of
-every entry, and the "Set up add-ons" chat with Atlas walks through them in order
+setting. **Settings → AI & Connections → What you can connect** shows the live status of
+every entry, **What is set up** at the top of that page shows which service does each job now, and the "Set up add-ons" chat with Atlas walks through them in order
 (on an existing install, press **Show setup guide** there).
 
 Contents: [quickest start](#quickest-start-one-key) ·
@@ -19,10 +19,10 @@ Contents: [quickest start](#quickest-start-one-key) ·
 
 ## Quickest start: one key
 
-> The connection cards (status, what each service does, "Offer this service for"), the **Other keys** group
+> The service cards under **Services** (status, what each service does, "Offer this service for"), the **Other keys** group
 > (Civitai, Access for programs) and **Add a custom key** are described in [connections.md](connections.md).
 
-**Settings → AI & Connections → Set up everything with one provider.** Pick a provider,
+**Settings → AI & Connections → Use one service for everything.** Pick a provider,
 paste one key, press **Set up**. DisPatch configures every capability that
 provider offers and tests each one once:
 
@@ -81,7 +81,7 @@ back to DuckDuckGo and the result says why, so a bot keeps answering. The switch
 What you get: answers. Atlas, and any bot you add as "Direct API", streams replies
 from a model API and can use the built-in lookups.
 
-**Settings → AI & Connections → Add a connection.** Presets: MiniMax, OpenAI, xAI (Grok),
+**Settings → AI & Connections → Services → Add a service.** Presets: MiniMax, OpenAI, xAI (Grok),
 OpenRouter, DeepSeek, Groq, Mistral, Together, Anthropic, LM Studio, Ollama,
 **Local server (llama.cpp / StudioForge)**, and **Custom** for any other
 OpenAI-compatible host. Details, key storage and troubleshooting:
@@ -107,7 +107,7 @@ What you get: pictures in chat. A bot with **Pictures** switched on
 at once and the picture replaces it when it is ready. Direct-API bots are told
 about the marker automatically once an image generator is configured.
 
-**Settings → AI & Connections → Image generation.** Pick a provider, check the base URL
+**Settings → AI & Connections → Pictures.** Pick an image provider, check the base URL
 and model, paste a key or leave it empty to share the chat key for the same host,
 press **Test** (one picture, shown inline, not stored), then **Save**. The setting
 lives in `<data>/image.yaml` (mode 0600):
@@ -145,9 +145,9 @@ A self-hosted ComfyUI-style server that speaks MCP over streamable HTTP. DisPatc
 file from the server's `/files/`. Set `DISPATCH_IMAGE_SERVER_URL` to the MCP endpoint
 and restart; details in [configuration.md](configuration.md#agent-image-jobs).
 
-Reaction pools and avatar pools refill through an image command-line tool instead
-(`DISPATCH_IMAGE_CLI`, an executable taking `--count 1 --priority 3 …`), so they
-work with whatever generator that tool drives.
+Reaction pools and avatar pools can also use this server. Their other sources are an image
+command-line tool (`DISPATCH_IMAGE_CLI`, an executable taking `--count 1 --priority 3 …`), which
+works with whatever generator it drives, and a picture service (see Cost below).
 
 <a id="studioforge"></a>
 
@@ -172,8 +172,8 @@ its control panel as a tab for Admins.
 markers a direct-API bot can use (`advisor.agents`) and apps whose bot runs an agent.
 
 Put the `openclaw` command on DisPatch's PATH (or set `OPENCLAW_BIN`), or run its
-gateway and set `DISPATCH_GATEWAY_WS=1`. Then **Settings → Characters → Add → New character →
-Agent**. See [agents.md](agents.md). There is no API substitute: an agent bot
+gateway and set `DISPATCH_GATEWAY_WS=1`. Then **Settings → Characters → New bot** (on Household: **New household bot → New bot**),
+type **Agent**. See [agents.md](agents.md). There is no API substitute: an agent bot
 needs an agent runtime.
 
 <a id="dispatch-voice"></a>
@@ -190,7 +190,7 @@ uv pip install --python .venv/bin/python "dispatch-voice @ git+https://github.co
 
 Restart, then **Settings → Voice**: switch it on and press **Download** (the models
 come down from that page; no terminal). Its install-wide switch is in Settings →
-Plugins & Apps → Add-ons. See [extensions.md](extensions.md#voice).
+Tools → Add-ons. See [extensions.md](extensions.md#voice).
 
 <a id="speechforge"></a>
 
@@ -272,10 +272,11 @@ API substitute: mail needs MailForge.
 
 Web and news search, page fetch, weather, Wikipedia, exchange rates, current time
 and a calculator, keyless, for direct-API bots on any OpenAI-compatible provider.
-Web and news search use DuckDuckGo, or DeepSeek's search API once a DeepSeek key is set
-up for search (see above).
-Per bot in Settings → Characters; per profile in Settings → People (Live lookups,
-the `use_lookups` permission); install-wide in Settings → Plugins & Apps. All three must
+Web and news search use DuckDuckGo unless another engine is chosen in Settings → AI &
+Connections → Web search: DeepSeek, Brave Search, Tavily or your own SearXNG
+([web-search.md](web-search.md)).
+Per bot in Settings → Characters; per profile in Settings → People & Access (Live lookups,
+the `use_lookups` permission); install-wide in Settings → Tools → Built-in lookups. All three must
 allow a lookup for it to run.
 
 <a id="crucibleforge"></a>
@@ -302,10 +303,10 @@ What each feature needs, and what a fresh install shows without it.
 | Chat with Atlas / direct-API bots | an AI provider key or a local model server | any OpenAI-compatible host | Settings → AI & Connections | A "not connected yet" notice in the thread |
 | Lookups | internet access | — | built in, per bot | — |
 | Knowledge search | `advisor.knowledge_dir`; embeddings optional | any OpenAI-compatible `/embeddings` (`advisor.embeddings: {base_url, model, api_key_env}`) | `config.yaml`, or one-key setup with OpenAI | Keyword search (FTS5) |
-| `[[pic:…]]` pictures | an image API or MCP image server | MiniMax, OpenAI, xAI, any OpenAI images host | Settings → AI & Connections → Image generation; Pictures per bot | One "needs an image generator" line |
+| `[[pic:…]]` pictures | an image API or MCP image server | MiniMax, OpenAI, xAI, any OpenAI images host | Settings → AI & Connections → Pictures; Pictures per bot | One "needs an image generator" line |
 | Reaction images (pack) | nothing | — | Settings → Characters → Reactions | — |
-| Reaction pool refills | `DISPATCH_IMAGE_CLI` | — (pools never use a paid API) | env var, restart | "Needs an image tool" line; the pack still works |
-| Avatar pools | `DISPATCH_IMAGE_CLI` | — | env var, Pool per bot | "Needs an image tool"; Refill disabled |
+| Reaction pool refills | a picture source: `DISPATCH_IMAGE_CLI`, the image server or a picture service | a service that bills, only when named for the set; a fill needs a confirmation with count and cost | the bot's Details → Reaction pictures → Pictures come from (household default: What is set up) | "Choose where the pictures come from to fill this set."; the pack still works |
+| Avatar pools | the same picture sources | the same | the bot's Details → New picture each chat | the same line; Fill now does nothing |
 | Agent bots | OpenClaw | — | `openclaw` on PATH or `DISPATCH_GATEWAY_WS=1` | Health shows "No agent backend"; an agent turn says OpenClaw is not available |
 | Research / hand-off markers | OpenClaw agents in `advisor.agents` | — | `config.yaml` | Not offered to the model |
 | Voice chat | DisPatch Voice add-on | — | install, restart, Settings → Voice | Settings → Voice shows how to install |
@@ -317,7 +318,7 @@ What each feature needs, and what a fresh install shows without it.
 | Web Push | the https address | — | Settings → Appearance | explains it needs https |
 | File Server, Local Viewer, quick actions, profiles | nothing | — | built in | — |
 
-Known gaps (tracked for a later release): the "not available" rows in Settings → Plugins & Apps
+Known gaps (tracked for a later release): the "not available" rows in Settings → Tools
 for built-in panels do not yet say what each needs; Add bot → Agent does not yet
 warn when OpenClaw is missing; an app whose bot runs an agent is listed even with no agent runtime;
 quick actions that ask for lookups are offered to bots without them.
@@ -325,7 +326,7 @@ quick actions that ask for lookups are offered to bots without them.
 ## Adding an alternative
 
 - **Another chat or image host.** If it speaks the OpenAI API, choose **Custom**
-  in Connect an AI or in Image generation and enter its base URL. Nothing to code.
+  in Add a service or under Pictures and enter its base URL. Nothing to code.
 - **A new image wire shape.** Add a preset and a `shape` branch in
   `backend/app/image_providers.py` (`generate()`); the worker, placeholders and
   delivery are shared.
@@ -344,6 +345,11 @@ image or from a Token Plan quota; xAI lists `grok-imagine-image` at $0.02 and
 `grok-imagine-image-quality` at $0.05). DisPatch makes **one** generation per
 accepted `[[pic:…]]` request, after the existing limits: at most 2 per message,
 3 per bot per minute, and a newer request replaces a still-queued one. The Test
-button and the one-key setup make one picture each. Nothing else calls an image
-API: reaction and avatar pools refill only through `DISPATCH_IMAGE_CLI`, never an
-API provider, so no shelf can refill itself against a paid account.
+button and the one-key setup make one picture each. Reaction and avatar pools use a picture
+service only when someone names it, for the household (What is set up) or for one bot's set
+(its Details); **Automatic** never does. With a service that bills, the background refill only
+replaces pictures that were used, inside the daily limits, and filling a set needs **Fill now**
+and a confirmation that states how many pictures and the estimated cost. The bot's owner pays
+(household bots: the Owner), and that profile's picture access and daily limits apply.
+**Make one test picture** in the bot's Details makes one picture, counted against the person who
+pressed it. Civitai is never used for pools.

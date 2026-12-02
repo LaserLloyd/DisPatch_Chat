@@ -361,8 +361,8 @@ class ReactionSettingsIn(BaseModel):
     DEFAULT bot's config. Accepted in both places now; the handler 400s on a
     disagreement rather than picking a winner.
     """
-    bot_id: str | None = None
-    values: dict[str, Any] = Field(default_factory=dict)
+    bot_id: str | None = Field(default=None, max_length=80)
+    values: dict[str, Any] = Field(default_factory=dict, max_length=40)
 
     def target_bot(self) -> str:
         """The bot this write is for. Raises ValueError if the two spellings
@@ -381,6 +381,29 @@ class GenerateReactionIn(BaseModel):
     style: str | None = Field(default=None, max_length=60)
     workflow: str | None = Field(default=None, max_length=60)
     safe: bool = False
+    # Where the picture is made (pool_pictures.SOURCES); omitted = the household's choice.
+    source: str | None = Field(default=None, max_length=20)
+
+
+class PoolRefillIn(BaseModel):
+    """Optional body of the reaction and avatar pool refill routes (the query string takes the
+    same names). ``confirm_paid``: the id of the source the person confirmed (they saw which
+    source, how many pictures and what they may cost). It counts only when it equals the source
+    the set resolves to when the fill starts; the old ``true`` names no source and never does."""
+    model_config = ConfigDict(extra="forbid")
+
+    confirm_paid: str | bool | None = None
+    replace: bool | None = None
+    bot_id: str | None = Field(default=None, max_length=80)
+
+    @field_validator("confirm_paid")
+    @classmethod
+    def _confirm_is_a_source_id(cls, v):
+        if isinstance(v, bool) or v is None:
+            return ""                    # a yes/no names no source: never matches one
+        if len(v) > 20:
+            raise ValueError("confirm_paid is a source id")
+        return v.strip().lower()
 
 
 # --------------------------------------------------------------------------- #

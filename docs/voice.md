@@ -69,13 +69,14 @@ You also need `ffmpeg` (voice cloning) and, optionally, libopus on the host; Set
 
 ## The status bar
 
-At the top of Settings → Voice, a one-line bar says whether DisPatch found a voice server:
+At the top of Settings → Voice, a one-line bar says what DisPatch found while the add-on is not
+running. Once the add-on runs, the bar goes and the add-on's own page (with its own status line)
+takes its place.
 
 | Bar | Meaning |
 |---|---|
-| Voice server found: DisPatch Voice is running. | The add-on is installed and mounted; its own settings follow. |
-| No voice server found. | The add-on is not installed. The install steps are below the bar. |
-| The voice add-on is installed but not running. | It is installed but failed to start, does not match this DisPatch, or is switched off. The reason is below the bar. |
+| Voice chat is not installed. It is an add-on; how to add it is below. | The add-on is not installed. The install steps are below the bar. |
+| The voice add-on is installed but not running. The reason is below. | It is installed but failed to start, does not match this DisPatch, or is switched off. The reason is below the bar. |
 
 After installing, restart DisPatch and press **Check again** on the page; no browser reload is needed.
 
@@ -137,7 +138,7 @@ timed, and the full 1.4 GB download was not run.
 
 1. **The `VOICE=1` choice is made when the image is built.** The published image has
    no voice add-on and a read-only image cannot install one at run time. Installing
-   the add-on from Settings → Plugins & Apps (and shipping a voice image variant) is the
+   the add-on from Settings → Tools (and shipping a voice image variant) is the
    plugin work, not this one.
 2. **Cloned-voice management still waits for one restart** if the models were
    downloaded *after* DisPatch started: the `/api/voice/profiles` router is sealed
