@@ -13,8 +13,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from _sample_app import sample_app
 
-from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import accounts, agents_ws, config, main, ownership, policy, push
 from app.contracts.permissions import Role
 

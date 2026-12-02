@@ -11,10 +11,9 @@ import json
 
 import httpx
 import pytest
-
 from profiles_fixtures import add_atlas_template
 
-from app import characters, config, connections, firstrun, deepseek_tools, settings_store
+from app import characters, config, connections, deepseek_tools, firstrun, settings_store
 from app.livetools import search_providers, web_search
 
 KEY = "sk-test-deepseek-0123abcd"

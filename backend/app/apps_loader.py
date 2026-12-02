@@ -61,8 +61,8 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from . import config, localview, tools
-from .tool_window import default_window, parse_window
 from .contracts.permissions import is_valid_permission
+from .tool_window import default_window, parse_window
 
 log = logging.getLogger("local-chat.apps")
 

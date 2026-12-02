@@ -7,8 +7,8 @@ import sys
 import pytest
 import yaml
 from _extfake import ext_env, install
+from _sample_app import sample_app
 
-from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import accounts, apps_loader, config, migrate, settings_schema, settings_store, tool_manifests, tools
 from app.contracts.manifests import ToolPluginManifest
 

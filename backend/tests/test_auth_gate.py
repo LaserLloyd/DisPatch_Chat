@@ -13,9 +13,9 @@ import os
 import stat
 
 import pytest
+from _sample_app import sample_app
 from fastapi.testclient import TestClient
 
-from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import auth, avatar_snapshots, config, main, policy
 from app.database import Database
 

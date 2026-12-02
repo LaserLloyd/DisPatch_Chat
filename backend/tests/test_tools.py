@@ -20,9 +20,9 @@ import time
 from dataclasses import replace
 
 import pytest
+from _sample_app import sample_app
 from fastapi.testclient import TestClient
 
-from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import auth, config, localview, main, tools
 from app.database import Database
 

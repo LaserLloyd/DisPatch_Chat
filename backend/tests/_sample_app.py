@@ -1,7 +1,7 @@
 """A small synthetic app package for tests that need a real, mounted app with a legacy
 prefix, a hidden agent bot and a thread hook (the shape of a personal tracker app).
 
-    from _sample_app import sample_app  # noqa: F401  (pytest fixture)
+    from _sample_app import sample_app  (a pytest fixture: import it at the top, with the other imports)
 
 The fixture writes the package to a tmp dir, mounts it into ``main.app`` the way the loader
 mounts any app, and unloads it afterwards, so no other test module sees its routes.

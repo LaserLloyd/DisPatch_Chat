@@ -222,7 +222,7 @@ async def search(query: str, n: int, *, base: str, key: str, kind: str = "text")
     ``kind="news"`` limits the search to the last week (DeepSeek's ``after:`` operator)."""
     suffix = ""
     if kind == "news":
-        since = (_dt.date.today() - _dt.timedelta(days=NEWS_DAYS)).isoformat()
+        since = (_dt.datetime.now().astimezone().date() - _dt.timedelta(days=NEWS_DAYS)).isoformat()
         suffix = f"after:{since}"
     body = {"query": _clip_query(" ".join(str(query or "").split()), suffix),
             "count": max(1, min(int(n), 10)), "need_content": False}
