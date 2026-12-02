@@ -64,10 +64,9 @@ MIN_MINT_FREE_GB = 10.0
 # startup — and applying it to a live backend is a category error: a running
 # ComfyUI holds its checkpoint resident on the card it picked, so the very
 # weights that make the next render fast are counted as "not free" and the
-# refill is blocked by its own warm cache. (Seen in practice: 16 GB of
-# checkpoint weights resident on the chosen card left 4.2 GB free, the guard
-# demanded 10 GB, and six avatar rounds were refused while the image server was
-# rendering perfectly well.) What a live backend actually needs is working room for
+# refill is blocked by its own warm cache. (Applying the selection threshold
+# here refuses every round on a card whose resident checkpoint leaves less free
+# memory than the threshold, although the image server is rendering fine.) What a live backend actually needs is working room for
 # latents and the VAE decode, which is a fraction of that.
 MIN_MINT_WORKING_FREE_GB = 2.0
 # Number of consecutive refill failures before we log an ERROR (the alert).
@@ -159,11 +158,10 @@ def image_backend_state(status: dict | None = None) -> dict:
 
     This exists because "the rig is short of VRAM" and "the rig's ComfyUI is
     not running" produce the SAME refusal at the generate call, and only the
-    second one is worth skipping the whole round for. During one long ComfyUI
-    outage on the rig, DisPatch spent fourteen hourly cycles discovering that
-    one wasted ``generate_image`` call at a
-    time, and logged an alert that *guessed* between the two causes rather
-    than reading the answer that was sitting in the CLI's own status.
+    second one is worth skipping the whole round for. Without this check, a long
+    ComfyUI outage is rediscovered one wasted ``generate_image`` call per cycle,
+    with an alert that *guesses* between the two causes rather than reading
+    the answer that is already in the CLI's own status.
 
     ``running`` is only False when the host explicitly says so: a status shape
     that predates the field must not be read as an outage.

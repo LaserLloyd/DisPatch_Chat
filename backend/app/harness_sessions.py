@@ -6,7 +6,7 @@ surfaces the final answer once the process has ended. This module is the other
 half: concurrent runs, each visible while it is still working.
 
 Three facts about dsh shape the design (verified by hand against 0.1.5-rc.1 on
-this box, 2026-09-16):
+a reference install, 2026-09-16):
 
   * `--profile headless` writes its progress to a session log under
     ``$DSH_HOME/sessions/<cwd-slug>/session-<uuid>/`` and it is written

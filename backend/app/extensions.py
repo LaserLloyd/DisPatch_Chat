@@ -446,7 +446,8 @@ def mode() -> str:
 
 def scrub_detail(text: str) -> str:
     """``detail`` as an operator may see it: the home directory reads ``~``
-    (both its spellings on this box: /home → /var/home), ≤ 200 chars. The
+    (both spellings of a home directory that is a symlink, for example
+    /home → /var/home on some systems), ≤ 200 chars. The
     traceback stays in the journal."""
     s = " ".join(str(text or "").split())
     homes = {str(Path.home())}

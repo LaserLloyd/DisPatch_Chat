@@ -1194,7 +1194,7 @@ class Database:
         client is told at the same moment by a WS `error` frame. The turn cannot
         resume across a restart any more than a 'thinking' one can, so an
         `error` still on a thread at boot describes a turn that ended long ago —
-        on this box, seven of them, the oldest from 2026-07-29. It is stale
+        an install can carry several, months old. It is stale
         state, not history: the failure itself lives in the thread's messages
         and in the log.
 

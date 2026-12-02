@@ -609,7 +609,7 @@ async def send_via_gateway(
     Identical request to the one `openclaw agent --json` makes, and the reply
     payload has the identical shape — `_parse_reply` is shared, deliberately,
     so the two transports cannot drift into disagreeing about what an agent
-    said. What it skips is the Node process in between: on this box that
+    said. What it skips is the Node process in between: on a reference install that
     wrapper measured 2.3 s of boot-and-connect before the run started, on every
     turn, which is the single largest fixed cost on the reply path.
 

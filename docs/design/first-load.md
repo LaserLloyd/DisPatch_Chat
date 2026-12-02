@@ -18,12 +18,12 @@ CACHE, so the next open re-fetches the shell).
 * `tests/e2e/sw_upgrade.py`: previous release installed -> deploy -> the new main.js runs,
   the new worker takes over with only the new CACHE, a warm reopen loads no module from
   the network, offline start works.
-* The live server, read-only GETs through `dispatch-api`.
+* A running install, read-only GETs through the API.
 
 Caveat: the proxy speaks HTTP/1.1 (6 connections); a phone on the Tailscale Serve origin
 gets HTTP/2 (checked), so request COUNT costs more here than on the phone; bytes cost the
-same. The box's load average was ~17 during the last runs, so desktop times move by
-~±200 ms between runs; read the desktop rows for requests and bytes.
+same. The test host was under a load average of ~17 during the last runs, so desktop
+times move by ~±200 ms between runs; read the desktop rows for requests and bytes.
 
 ## Causes, ranked by measured cost
 
@@ -56,8 +56,8 @@ Not done: lazy `import()` of the Settings-only modules. The ones main.js alone i
 | desktop warm | 0.45 -> 0.49 s (noise) | 0.55 -> 0.63 s | 39 -> 38 | 47 -> 47 |
 | desktop after update | 0.52 -> 0.51 s | 0.64 -> 0.67 s | 142 -> 143 | 1,557 -> 288 |
 
-The harness has no reaction pool, so cause 1 is not in these rows. On the live install it
-added ~9 s to "hello" and to the first chat list on every open (and stalled every other
+The harness has no reaction pool, so cause 1 is not in these rows. In the reference measurement on
+a full install it added ~9 s to "hello" and to the first chat list on every open (and stalled every other
 device for those seconds).
 
 Request counts on cold/update include the worker's revalidating install (304s), which now

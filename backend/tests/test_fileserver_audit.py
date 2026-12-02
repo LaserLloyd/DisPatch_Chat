@@ -282,7 +282,7 @@ async def test_machine_quota_not_bypassable_by_concurrency(fs_env, monkeypatch):
 
     TestClient serialises real threads, so we drive `_stream_upload` directly
     with two fake UploadFiles that await between chunks — a faithful model of
-    the concurrency the live server sees. Pre-fix this over-committed to ~4MB;
+    the concurrency a running server sees. Pre-fix this over-committed to ~4MB;
     post-fix one upload wins and the other is rejected 429."""
     _, tmp_path = fs_env
     monkeypatch.setattr(main, "MACHINE_UPLOAD_QUOTA", 3 * 1024 * 1024)  # 3MB
@@ -524,7 +524,7 @@ def test_boot_sweep_purges_records_with_no_blob(fs_env):
 
 def test_boot_sweep_refuses_to_purge_when_the_blob_dir_is_gone(fs_env):
     """If FILES_DIR itself does not resolve (unmounted share, broken symlink —
-    it IS a symlink on this box) then EVERY blob looks absent. Deleting the
+    it is commonly a symlink) then EVERY blob looks absent. Deleting the
     whole table on a mount hiccup is the one unrecoverable outcome here, so the
     sweep must skip rather than purge."""
     make_client, tmp = fs_env

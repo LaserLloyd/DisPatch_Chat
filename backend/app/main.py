@@ -2671,7 +2671,7 @@ _AUTOPILOT_NIGHT_HOURS = range(7)          # box-local; "never at night"
 # 2026-09-07. Two lessons, in order.
 #
 # The list used to be six words of INCIDENT PROSE and matched none of the alert
-# vocabulary this box emits, so six of nine reaction fires that day decorated
+# vocabulary the system emits, so most reaction fires decorated
 # failure notices, each spending a one-shot pool image to celebrate bad news.
 #
 # The first fix was to widen the vocabulary and scan the whole message. Measured
@@ -6802,7 +6802,7 @@ async def _sweep_orphan_blobs() -> None:
     # It used to only WARN, which is why they accumulated for two months.
     #
     # Guard first: if FILES_DIR itself does not resolve (unmounted share, broken
-    # symlink — it IS a symlink on this box) then EVERY blob looks absent and a
+    # symlink — it is commonly a symlink) then EVERY blob looks absent and a
     # blind purge would delete the whole table. That case skips entirely.
     try:
         dir_ok = FILES_DIR.is_dir()

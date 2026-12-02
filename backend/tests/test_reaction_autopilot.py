@@ -289,7 +289,7 @@ async def test_autopilot_exhausting_every_mood_ticks_the_health_counter(rx_env,
 
 # --------------------------------------------------------------------------- #
 # 2026-09-07: the guard was six words of incident PROSE and matched none of the
-# alert vocabulary this box actually emits. Six of nine reaction fires that day
+# alert vocabulary the system actually emits. Most reaction fires that day
 # decorated failure notices, each spending a one-shot pool image to celebrate
 # bad news. These tests pin BOTH halves of the cure: the widened vocabulary,
 # and the route gate that catches a neutrally-worded machine post the words

@@ -566,7 +566,7 @@ async def test_a_gap_does_not_delay_the_reply_that_revealed_it():
     `messageSeq` counts every transcript row, but the gateway only emits
     `session.message` for rows its display projection keeps — and a toolResult
     is folded into the assistant message that called the tool, so it is counted
-    and never sent. Measured on this box: every gap in a day was a jump of
+    and never sent. Measured on a reference install: every gap in a day was a jump of
     exactly 2 across a tool call, on a session that had lost nothing. Repairing
     inline put a `chat.history` round trip in front of the reply, once per tool
     call, for nothing.
@@ -665,7 +665,7 @@ async def test_flush_gaps_is_safe_with_nothing_queued():
 async def test_a_delivery_the_funnel_deduped_is_not_counted_as_delivered():
     """Counters must report landings, not offers.
 
-    `delivered_backfill: 27` on the live install meant 27 OFFERS, nearly all of
+    `delivered_backfill: 27` meant 27 OFFERS, nearly all of
     which the funnel discarded as messages the thread already had — and it read
     as 27 replies a repair had rescued. A counter that reports work it did not
     do is the same defect as a repair that reports success by silence.

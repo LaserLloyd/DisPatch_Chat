@@ -39,7 +39,7 @@ accounts, ahead of a public open-source release. Written against the code as of
 > | Per-user data export / delete, OIDC | **not built** | Planned (M3). |
 
 > **Historical note (2026-08-26).** The local ComfyUI feature was removed from
-> DisPatch entirely: this box (AMD/ROCm) cannot run ComfyUI, and the image server on
+> DisPatch entirely: an AMD/ROCm host cannot run ComfyUI, and the image server on
 > the remote rig is now the only image path. Every mention below of a ComfyUI
 > service panel, its systemd control, `_require_comfy`, `_broadcast_comfy_state`
 > or the `/api/comfy/*` routes describes code that no longer exists. The
@@ -960,7 +960,7 @@ Adding a user segment (`agent:<bot>:<user>:<thread>`) would break, all at once:
   thread id** (`tag = s["session_key"].split(":", 2)[2]`);
 - `find_or_create_daily_thread`'s deterministic `daily-<bot>-<date>` id;
 - `openclaw_transcript` / `openclaw_import_session` / `recover_transcript`;
-- and above all **every existing session on the live install** — the family's
+- and above all **every existing session on a running install** — the family's
   history would be orphaned from its transcripts, which is precisely the
   outcome this migration exists to avoid.
 
@@ -1203,7 +1203,7 @@ contact.
 ### Total and sequencing
 
 ~22 engineering days, ~2500–3000 net backend lines plus frontend. Steps 0–2 can
-ship to the live install and run for a week doing nothing but recording
+ship to a running install and run for a week doing nothing but recording
 ownership — that is the cheapest possible way to de-risk the migration, and this
 is the recommended path.
 

@@ -2,7 +2,7 @@
 
 DisPatch used to ask an agent a question by spawning `openclaw agent --json` —
 a Node process that boots, reads the config, opens its OWN socket to the very
-gateway DisPatch is already connected to, and asks. Measured on this box with
+gateway DisPatch is already connected to, and asks. Measured on a reference install with
 a live trace, that wrapper cost **2.3 s before the run started**, on every
 turn, with an idle socket to the same gateway two feet away.
 

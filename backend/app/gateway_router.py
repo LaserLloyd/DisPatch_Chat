@@ -69,8 +69,8 @@ BACKFILL_MAX_MESSAGES = 2000
 # MOST GAPS ARE NOT LOSS. `messageSeq` counts every transcript row, but the
 # gateway only emits `session.message` for rows its display projection keeps —
 # and a toolResult row is folded into the assistant message that called the
-# tool, so it is counted and never emitted. Measured on this box: every one of
-# the 32 "gaps" in a day was a jump of exactly 2 across a tool call, on a
+# tool, so it is counted and never emitted. Measured on a reference install: every one of
+# the "gaps" seen in a day was a jump of exactly 2 across a tool call, on a
 # session that had lost nothing. Chasing each one inline cost a `chat.history`
 # round trip ON THE PATH THE REPLY TRAVELS, and a tool-heavy turn produces one
 # per tool call.

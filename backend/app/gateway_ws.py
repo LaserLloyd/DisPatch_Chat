@@ -567,7 +567,7 @@ class GatewayClient:
 
         This is the same request the `openclaw agent` CLI makes — the CLI is a
         Node process that boots, reads the config, opens its own socket to this
-        very gateway and sends exactly this frame. Measured on this box, that
+        very gateway and sends exactly this frame. Measured on a reference install, that
         wrapper costs 2.3 s before the run even starts, on every single turn,
         while a socket to the gateway is already open and idle two feet away.
 

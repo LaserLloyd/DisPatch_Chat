@@ -376,11 +376,11 @@ def test_unload_enabled_reads_the_knob(monkeypatch, value, expected):
 # --------------------------------------------------------------------------- #
 # Backend-down vs VRAM-short
 #
-# During one long ComfyUI outage on the rig, DisPatch spent fourteen hourly
-# cycles finding that out one wasted `generate_image`
+# During a long ComfyUI outage, DisPatch used to spend every hourly
+# cycle finding that out one wasted `generate_image`
 # call at a time, recorded every one of them as a generic "refused", and
-# alerted with a text that GUESSED between "VRAM contention or rig down". Six
-# more refusals the same day were the opposite error: the guard demanded the
+# alerted with a text that GUESSED between "VRAM contention or rig down". The
+# opposite error also occurred: the guard demanded the
 # VRAM ComfyUI wants when SELECTING a card, from a ComfyUI that had already
 # selected one and was holding its warm weights on it.
 # --------------------------------------------------------------------------- #

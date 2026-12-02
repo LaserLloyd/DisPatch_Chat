@@ -283,7 +283,7 @@ def _ensure_migration() -> None:
 
     Each artefact is renamed only when its per-bot counterpart is ABSENT, so an
     install that is already migrated is untouched — including the case that
-    bit the live install: a stale generic ``reaction-prompts.yaml`` left behind
+    bit a real install: a stale generic ``reaction-prompts.yaml`` left behind
     beside real per-bot banks. Renaming that over a bot's bank would replace a
     curated prompt set with a default one, so the rule is strictly
     "only when there is nothing to lose". Nothing ever READS the old names, so

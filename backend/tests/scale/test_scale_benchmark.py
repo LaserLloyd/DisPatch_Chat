@@ -35,8 +35,8 @@ import scale_data
 
 pytestmark = pytest.mark.scale
 
-# Budgets in milliseconds (p95), measured on this box: CHUWI AuBox Ai365 (Ryzen AI 9 365,
-# 30 GB, NVMe, btrfs). Raise one only with evidence (a report showing why).
+# Budgets in milliseconds (p95), measured on a reference mini-PC (8+ core x86 CPU,
+# 30 GB RAM, NVMe, btrfs). Raise one only with evidence (a report showing why).
 BUDGET_MS = {
     "hello (first page)": 150,
     "thread list page": 50,
