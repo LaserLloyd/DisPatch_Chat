@@ -74,6 +74,9 @@ ALLOWED: dict[tuple[str, str, str], str] = {
     ("backend/app/characters.py", "usable_bots", "load_bots"): _FILTER,
     ("backend/app/characters.py", "create", "load_bots"): "id collision check while creating a character",
     ("backend/app/characters_api.py", "broadcast_roster", "load_bots"): _SCOPER,
+    ("backend/app/setup_overview_api.py", "_embeddings", "load_bots"):
+        "the setup overview (manage_connections, Admin only, no machine key): knowledge search in use "
+        "yes/no and the id of a connection it uses; no bot id, name, prompt or model is returned",
     ("backend/app/connections.py", "_users", "load_bots"): _ADMIN_CFG,
     ("backend/app/connections.py", "delete", "load_bots"): _ADMIN_CFG,     # household names for the 409
     ("backend/app/ext_profile_hooks.py", "bots_visible", "load_bots"): _FILTER,
