@@ -22,7 +22,7 @@
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/readme/people-profiles.png" alt="DisPatch Settings, People &amp; Access: profiles with their roles"><br><sub><b>People &amp; Access.</b> Profiles, roles and permissions in one place.</sub></td>
-    <td width="50%"><img src="docs/screenshots/readme/tasks.png" alt="DisPatch Tasks page with state, agent, person and date filters and the Assign task button"><br><sub><b>Tasks.</b> Hand work to an agent and follow it here (empty on a fresh install).</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/tasks.png" alt="DisPatch Tasks page with state, agent, person and date filters and the Schedules and Assign task buttons"><br><sub><b>Tasks.</b> Hand work to an agent and follow it here (empty on a fresh install).</sub></td>
   </tr>
 </table>
 
@@ -540,14 +540,14 @@ Full reference: [docs/accounts.md](docs/accounts.md).
 
 ### The rest of the app
 
-A demo install with three fictional assistants — the same app on a desktop and
-on a phone, in a few of the thirteen themes.
+A demo install with Atlas and two invented bots, Nova and Scout: the same app on a
+desktop and on a phone, in a few of the thirteen themes.
 
 <table>
   <tr>
     <td width="50%">
       <img src="docs/screenshots/desktop-glacier.png"
-           alt="DisPatch Chat on a desktop browser in the default Glacier theme: a rail with the Atlas picture and two letter-block bot avatars on the left, the planner bot's thread list, and an open thread where it answers with a week of dinners as a bulleted list and a shopping list." />
+           alt="DisPatch Chat on a desktop browser in the default Glacier theme: a rail with Atlas (its shipped avatar) and two letter-block bot avatars on the left, the planner bot's thread list, and an open thread where it answers with a week of dinners as a bulleted list and a shopping list." />
     </td>
     <td width="50%">
       <img src="docs/screenshots/desktop-midnight-gold.png"
@@ -555,8 +555,8 @@ on a phone, in a few of the thirteen themes.
     </td>
   </tr>
   <tr>
-    <td align="center"><em>Glacier (default) — markdown lists</em></td>
-    <td align="center"><em>Midnight Gold — the same chat in warm gold on black</em></td>
+    <td align="center"><em>Glacier (default): markdown lists</em></td>
+    <td align="center"><em>Midnight Gold: the same chat in warm gold on black</em></td>
   </tr>
   <tr>
     <td width="50%">
@@ -569,7 +569,7 @@ on a phone, in a few of the thirteen themes.
     </td>
   </tr>
   <tr>
-    <td align="center"><em>Checklist tables — ticks sync to every device</em></td>
+    <td align="center"><em>Checklist tables: ticks sync to every device</em></td>
     <td align="center"><em>Settings → Appearance: thirteen themes, live previews</em></td>
   </tr>
 </table>
@@ -582,7 +582,7 @@ on a phone, in a few of the thirteen themes.
     </td>
     <td width="33%">
       <img src="docs/screenshots/mobile-thread.png"
-           alt="DisPatch Chat at phone width showing an open conversation: a numbered list and a shopping list rendered as markdown, a Copy button and a menu under each message, and the composer pinned above the tab bar." />
+           alt="DisPatch Chat at phone width showing an open conversation: a bulleted plan for the week and a shopping list rendered as markdown, a Copy button and a ⋯ menu under each message, and the composer pinned above the tab bar." />
     </td>
     <td width="33%">
       <img src="docs/screenshots/bot-manager.png"
@@ -590,8 +590,8 @@ on a phone, in a few of the thirteen themes.
     </td>
   </tr>
   <tr>
-    <td align="center"><em>Phone — thread list</em></td>
-    <td align="center"><em>Phone — conversation</em></td>
+    <td align="center"><em>Phone: thread list</em></td>
+    <td align="center"><em>Phone: conversation</em></td>
     <td align="center"><em>Settings → Characters: your bots</em></td>
   </tr>
 </table>

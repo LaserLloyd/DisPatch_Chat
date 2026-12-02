@@ -87,3 +87,15 @@ guide/profile-picture.png
 # than loopback, no real name in frame. The other pictures are unchanged.
 # ai-models.png and guide/ai-models.png re-shot again 2026-12-03 (same data and framing) after the
 # Automatic chooser label became "Automatic (free only)"; opened both, nothing cut off or private.
+
+# Re-shot 2026-12-03 because the 4.0 captures carried a drawn character portrait in the rail
+# that is not a shipped asset: every avatar in frame must be a letter block or a file shipped
+# in backend/app/default_avatars/ or backend/app/starter_packs/pictures/. Fresh scratch
+# install, invented data only (Alex/Sam/Mia, Nova/Scout letter blocks, the shipped Atlas
+# avatar, the DisPatch mark, demo-model, the dinner plan, the weekend chores checklist and the
+# birthday card and beach chats seeded through the API), opened one by one: desktop-glacier,
+# desktop-midnight-gold, desktop-checklist, mobile-chats, mobile-thread, readme/tasks,
+# guide/phone-bots, guide/phone-chats, guide/composer-menu. No address, path or real name.
+# voice-screen and guide/voice-screen re-shot the same day with the voice add-on loaded and its
+# own test speech double (no models, no outside call): Atlas with its shipped avatar, the
+# invented Lisbon line, opened one by one.

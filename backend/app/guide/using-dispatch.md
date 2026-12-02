@@ -10,7 +10,7 @@ A chat's menu (Thread actions) renames, pins or archives it. Archived chats are 
 
 Bots that belong to you, starting with your own Atlas, are listed first under **Mine**; when the household has bots for you too, they follow under **Household**.
 
-![Mine and Household on a phone](/static/guide/phone-bots.png)
+![The Bots tab on a phone: Atlas, Nova and Scout](/static/guide/phone-bots.png)
 
 To make a bot of your own, press **Make a bot** (the **+** in the list): fill in a name, a picture and a personality by hand, or describe the bot you want and let the AI draft it. When you choose a picture, drag the square over the face: that square becomes the bot's avatar. To start from a household bot, choose **Make my own copy**, in a chat with it (the chat's menu): the copy takes its name, picture, personality and voice, never anyone's chats. Your own bots are changed, put in order or deleted in Settings under **Characters**, on the **Mine** tab.
 
