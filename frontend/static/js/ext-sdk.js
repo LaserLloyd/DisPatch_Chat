@@ -63,7 +63,7 @@
 import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from './util.js?v=24';
 import { t, tHtml, has, applyDom, list, n, lang } from './i18n.js?v=5';
 import { api, DecoyError } from './app-sdk.js?v=9';
-import { APP_VERSION } from './about.js?v=27';
+import { APP_VERSION } from './about.js?v=28';
 import * as settingsUi from './settings-ui.js?v=1';
 
 /** The Settings builders an add-on draws its pane with (UI-STANDARD.md): one frozen object. */

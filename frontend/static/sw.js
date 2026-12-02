@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v237';  // v237: Settings follow one standard - one row, switch, checkbox and title look on every page (new settings.css and js/settings-ui.js join SHELL), What is set up shows each job and its service, reaction and avatar pictures from any picture service with a named confirmation before a set bills (new js/pool-setup.js joins SHELL), web search providers, Tailscale first in Help; dead CSS and legacy looks removed; every module whose content changed since v236 moved its own ?v= and every importer's (main.js?v=199->200, api.js?v=38->39, app.css?v=133->134 and 42 more), index.html, locales.
+const CACHE = 'local-chat-v238';  // v238: 4.4.0 - APP_VERSION 4.4.0: about.js?v=27->28 and its importers ext-sdk.js?v=29->30, voice-absent.js?v=25->26, plugins.js?v=32->33, tools.js?v=32->33, main.js?v=200->201, index.html.
+// v237: Settings follow one standard - one row, switch, checkbox and title look on every page (new settings.css and js/settings-ui.js join SHELL), What is set up shows each job and its service, reaction and avatar pictures from any picture service with a named confirmation before a set bills (new js/pool-setup.js joins SHELL), web search providers, Tailscale first in Help; dead CSS and legacy looks removed; every module whose content changed since v236 moved its own ?v= and every importer's (main.js?v=199->200, api.js?v=38->39, app.css?v=133->134 and 42 more), index.html, locales.
 // v236: app-neutral wording - the shell no longer names a specific app (util.js?v=23->24, api.js?v=37->38, main.js?v=198->199 comments, index.html comment) and every importer's ?v= moved with them (50 modules, app-sdk.js?v=8->9 and Image Studio studio.js?v=33->34, studio.css?v=19->20).
 // v235: settings overhaul - Connections cards, overview and Access for programs (new js/cxn-overview.js, js/machine-access.js join SHELL), People list first, Tools and Help tabs, Characters Clone/Move and Who gets which; settings-nav.js?v=17->18, connections.js?v=8->9, wizard.js?v=9->10, integrations.js?v=11->12, llm.js?v=21->22, settings_schema.js?v=11->12, people.js?v=19->20, people-perms.js?v=9->10, bot-kits.js?v=10->11, characters-page.js?v=11->12, plugins.js?v=29->30, tools.js?v=29->30, pins.js?v=30->31, railmenu.js?v=5->6, account-reset.js?v=6->7, backup.js?v=6->7, main.js?v=197->198, app.css?v=132->133, w5.css?v=4->5, profiles.css?v=12->13, index.html, locales.
 // v234: Image Studio shows the image server's options (status, pinned buttons, full list), the workflow default and per-workflow ratios, and negative prompt, steps and CFG (studio.js?v=32->33, studio.css?v=17->19, studio-logic.js?v=16->17). v233: Settings -> AI & Connections gains a DeepSeek box - one key for chat (Atlas on deepseek-v4-flash), the web and news search lookups, or both; Test checks the key and the balance (integrations.js?v=10->11 and importers llm.js?v=20->21, plugins.js?v=28->29, main.js?v=196->197, index.html, locales integrations.ds_*). v232: the weekly System thread (the machine's one thread of the week) sorts LAST in the chat list, its row shows a fixed 'System notices' line instead of the last watch line, and its unread no longer lights the character's dot (main.js?v=195->196, index.html, locales threads.system_preview). v231: the Sign out button matches its neighbours on the phone and the rail's larger items on desktop (app.css?v=131->132, index.html). v230: the rail's Sign out / Lock button is the last item, a subdued red from the theme's danger tokens at 1.5x size (app.css?v=130->131, index.html). v229: first-load round (docs/design/first-load.md) - the worker registers after boot instead of during parsing, precaches each versioned file at the exact ?v= URL the page used (generated VERSIONS table, frontend/scripts/startup-graph.mjs), every entry revalidated with no-cache (a 304 when the page just fetched it) instead of cache: 'reload' on bare paths (a second full download), answers a file at the version it precached from its own cache with no network, and never writes another version under that path; the reaction pack is no longer fetched at every start (main.js?v=194->195, reactions.js?v=32->33), index.html (deferred registration, CSP hash).
@@ -470,7 +471,7 @@ const VERSIONS = {
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
-  '/static/js/about.js': '27',
+  '/static/js/about.js': '28',
   '/static/js/account-reset.js': '9',
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '8',
@@ -491,7 +492,7 @@ const VERSIONS = {
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '14',
-  '/static/js/ext-sdk.js': '29',
+  '/static/js/ext-sdk.js': '30',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
   '/static/js/host-notice.js': '8',
@@ -503,7 +504,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '200',
+  '/static/js/main.js': '201',
   '/static/js/markdown.js': '38',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -517,7 +518,7 @@ const VERSIONS = {
   '/static/js/people-perms.js': '12',
   '/static/js/people.js': '22',
   '/static/js/pins.js': '33',
-  '/static/js/plugins.js': '32',
+  '/static/js/plugins.js': '33',
   '/static/js/pool-setup.js': '1',
   '/static/js/privacy.js': '25',
   '/static/js/profile-picture.js': '9',
@@ -538,10 +539,10 @@ const VERSIONS = {
   '/static/js/theme.js': '26',
   '/static/js/thread-pager.js': '3',
   '/static/js/thread-sections.js': '3',
-  '/static/js/tools.js': '32',
+  '/static/js/tools.js': '33',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '13',
-  '/static/js/voice-absent.js': '25',
+  '/static/js/voice-absent.js': '26',
   '/static/js/voice-heard.js': '1',
   '/static/js/w5-api.js': '6',
   '/static/js/wizard.js': '12',

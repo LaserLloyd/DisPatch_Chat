@@ -52,7 +52,7 @@ DisPatch data?" (default No). A silent uninstall keeps it unless run with `/DELE
 
    ```powershell
    cd packaging\windows
-   & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=4.3.0 dispatch.iss
+   & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=4.4.0 dispatch.iss
    ```
 
 Silent install for testing: `DisPatch-Setup-<v>.exe /VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /LOG=install.log`

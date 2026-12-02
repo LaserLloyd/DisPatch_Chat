@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=29';
+} from './ext-sdk.js?v=30';
 import { renderVoiceHeard } from './voice-heard.js?v=1';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -61,8 +61,8 @@ import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=3';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { installExpiredImages } from './media-expired.js?v=1';
 import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=7';
-import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=25';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=32';
+import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=26';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=33';
 import { addBotRow } from './bots-edit.js?v=10';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
@@ -94,7 +94,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=32';
+} from './tools.js?v=33';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=9';
@@ -107,7 +107,7 @@ import {
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
 import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=13';
-import { aboutRow } from './about.js?v=27';
+import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
 import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusableEmptyThread, readLastCharacter, rememberCharacter } from './newchat.js?v=4';

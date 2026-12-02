@@ -4,7 +4,7 @@
 
 **Your own AI, in a chat app the whole family can use.**
 
-**Current release: 4.3.0** (November 2026) · [what changed](CHANGELOG.md#430---2026-11-01)
+**Current release: 4.4.0** (December 2026) · [what changed](CHANGELOG.md#440---2026-12-03)
 
 [![CI](https://github.com/LaserLloyd/DisPatch_Chat/actions/workflows/ci.yml/badge.svg)](https://github.com/LaserLloyd/DisPatch_Chat/actions/workflows/ci.yml)
 
@@ -595,6 +595,30 @@ desktop and on a phone, in a few of the thirteen themes.
     <td align="center"><em>Settings → Characters: your bots</em></td>
   </tr>
 </table>
+
+## What's new in 4.4
+
+Settings rebuilt to one standard, pictures from the service you choose, and the Job Board
+moved out of DisPatch. The full list, with the upgrade notes, is in the
+[changelog](CHANGELOG.md#440---2026-12-03).
+
+- **Settings follow one standard:** the same rows, switches and cards on every page, at
+  every width. Add-on panes can use the same builders (`shell.ui`, [docs/extensions.md](docs/extensions.md)).
+- **What is set up:** AI & Connections opens with each job (chat, pictures, reaction and
+  avatar pictures, web search, voice and more), the service doing it and where to change it.
+- **Web search providers:** DuckDuckGo with no key by default, or DeepSeek, Brave Search,
+  Tavily or your own SearXNG server ([docs/web-search.md](docs/web-search.md)).
+- **Reaction and avatar pictures from any picture service,** per household or per bot; a
+  service that may bill asks first. Picture spending has no limits until you set some.
+- **Tools and Help tabs** in Settings; Help puts Tailscale first for reaching DisPatch from
+  anywhere ([docs/remote-access.md](docs/remote-access.md)).
+- **Characters:** Move or Clone a bot to the household, and a Who gets which grid.
+- **Image Studio** speaks the image server's web API (render settings, server options with
+  per-profile pins), keeps your form per profile, and adds Civitai.
+- **Tool windows:** apps and tools float, dock beside the chat or fill the screen, and shrink
+  to pills. **Lock and resume:** a lock keeps the session for 12 hours.
+- **For app authors:** `ctx.on_startup` and `ctx.add_maintenance_step` ([docs/apps.md](docs/apps.md)).
+  The Job Board is no longer shipped with DisPatch.
 
 ## What's new in 4.3
 

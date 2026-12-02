@@ -29,8 +29,8 @@ import { api as realApi } from './api.js?v=39';
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { section, card, row, toggle, more, pill, button } from './settings-ui.js?v=1';
-import { COMMANDS, commandBlock } from './voice-absent.js?v=25';
-import { SOURCE_URL } from './about.js?v=27';
+import { COMMANDS, commandBlock } from './voice-absent.js?v=26';
+import { SOURCE_URL } from './about.js?v=28';
 import { has } from './i18n.js?v=5';
 
 let seq = 0;          // a newer mount supersedes a slower, older one

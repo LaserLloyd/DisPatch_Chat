@@ -1,7 +1,7 @@
 ; DisPatch Chat: per-user Windows installer (Inno Setup 6.3 or newer).
 ;
 ; Build (from this folder, on Windows):
-;     iscc /DAppVersion=4.3.0 dispatch.iss
+;     iscc /DAppVersion=4.4.0 dispatch.iss
 ; It needs build\uv.exe (a uv release for x86_64-pc-windows-msvc); README.md says
 ; where to get it. .github/workflows/windows-installer.yml does all of this on
 ; windows-latest.

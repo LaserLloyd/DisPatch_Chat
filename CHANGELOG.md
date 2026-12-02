@@ -7,37 +7,199 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- **Settings follow one standard.** Every page is one column with the same parts: a one-line intro, section titles, cards of rows (label and hint on the left, the control at the end), one switch look, one checkbox look, one look for drop-downs and two title looks (above a card, inside a card). At phone width rows stack and switches stay at the end of their line. Add-ons get the same builders as `shell.ui` (see the pane kit in `docs/extensions.md`), so the Voice tab and any add-on pane match the rest; an older add-on pane keeps working unchanged.
-  - **AI & Connections:** **What is set up** lists each job (chat, pictures, reaction and avatar pictures, web search, voice, knowledge search, agents, live lookups), the service doing it now and the others that could, with one button to the place where it is set up. **Use one service for everything** sits under it. Services are cards under **Services** (**Add a service**); Pictures, the image server, web search, who can use what and spending are cards of rows.
-  - **Web search providers:** DuckDuckGo (no key, the default), DeepSeek, SearXNG, Brave Search and Tavily, each with a status and a **Test** button (one test per provider every 10 seconds). When a chosen provider cannot answer, DuckDuckGo answers instead and the result says so.
-  - **Reaction and avatar pictures from any picture service.** A household setting chooses where reaction sets and avatar sets are made, and a bot's own set in its **Details** can choose differently; the reaction and avatar prompts are edited there too. **Automatic** uses the picture tool, else the image server, and never a service or address that may bill. A set is filled from a service that may bill only after someone confirms that named service, the number of pictures and the estimated cost; in the background such a service only replaces pictures that were used. A test picture counts toward the daily limits of the person who presses Test.
-  - **Characters, People & Access, Tools, System, Account:** the same rows and cards; Details is cards of rows; backup parts, storage and outside sign-in are standard cards.
-  - **Help:** Tailscale comes first in "Reach it from anywhere".
-  - **For admins:** new settings `tools.web_search_provider` (every Admin), `tools.search_brave_key` and `tools.search_tavily_key` (write-only keys, every Admin), `tools.search_searxng_url` (the Owner's only; the address is checked when it is saved and again when it is used), and `connections.image_pool_source` (an Admin may choose a service or the image server only with access to it). New routes `GET /api/setup/overview`, `GET /api/search/providers`, `POST /api/search/test` and `/api/pool-pictures/*`, with new error codes in `docs/errors.md`.
-  - Left out on purpose: a custom search endpoint and more keyed search services; Civitai for picture sets; an editable permission grid, per-connection model lists and uploads from the browser; voice providers with their own request shapes; renaming the older row classes.
+## [4.4.0] - 2026-12-03
 
-- **Error catalog: Image Studio's server errors have codes.** Ten messages the image server routes raise (workflow missing, not a picture, timeout, control token refused, options and pins) now carry a code and a fix in `docs/errors.md`. The live gateway smoke test (`tests/smoke/openclaw_smoke.py --live`) takes `--agent` (default `main`). Test fixtures and examples use invented bot names.
+Settings rebuilt to one layout standard with a "What is set up" overview, reaction and avatar pictures from any
+picture service, a choice of web search providers, Image Studio on the image server's web API, tool windows, lock
+and resume, and the Job Board moved out of DisPatch. **Upgrade notes** are at the end of this entry; read them if
+you used the Job Board, set an image server address, use direct-API bots that post local files, or rely on the
+image prompt check.
 
-- **The Job Board app is no longer part of DisPatch.** It is installed separately now; the apps system is unchanged. Two small generic additions to the app API: `ctx.on_startup(fn)` (runs at every start, after the database is connected and before requests are served; a failure unmounts that app only) and `ctx.add_maintenance_step(name, fn)` (the app's own nightly housekeeping).
+### Security
 
-- **Settings, reorganised around what you want to do.** AI & Connections shows each service as a card with its status and what it can do (chat, pictures, tools, web search, voice), keeps the keys for other services together under Other keys, and has an **Add a custom key** box for a service DisPatch does not list. One table says which service does chat, pictures, web search and voice, and a read-only grid shows who can use what. **Picture spending has no limits by default.** An install that never changed the old default limits has none after this update; limits someone set by hand are kept. The spending line then reads "Limits: none". To set limits, open AI & Connections, Spending, Advanced limits. Access for programs (the API key) now sits under AI & Connections. People opens on the list of profiles, with remembered devices folded underneath. A Tools tab for everyone has shortcuts, a guided "add a tool" and a guide to custom tools (docs/custom-tools.md), and a Help tab shows the address of this DisPatch with a Copy button, for opening it on another device. The theme pin follows the rail layout again, Account has a Restore entry, and the Voice tab starts with a status bar. Characters: Clone or Move a character to the household, menus that stay on screen, a "who gets which" grid for household characters, reaction pictures in a bot's Details, and a clearer "Send to copies".
-- Left out on purpose: uploading tools, lookups or backups from the browser; per-connection model allow-lists; named groups of bots; and the voice pane's own controls (the voice add-on keeps them).
+- **Host files stay out of chat unless the sender is the host.** A message posted over REST
+  (`POST /api/threads/<id>/messages`) or `POST /api/inject` may reference a local path (`[[media:/abs/path]]`,
+  `media_url`) only when the caller is a machine caller holding the API key or the Owner; every other profile keeps
+  only store-resident references (`/media/...`), as the WebSocket send path already did. Replies from direct-API
+  bots (the advisor and older `api` bots) have host paths removed before they are saved, so a fetched web page
+  cannot tell the model to publish a local picture. Tool results are defused and cannot forge their closing marker,
+  whatever whitespace it uses. The SVG exclusion compares the bare MIME type.
+- **The Live lookups switch in Settings, People now works.** The per-profile switch (`use_lookups`) was stored and
+  shown, but the server never read it: a profile with lookups off still had its bots search the web, fetch pages and
+  call the other lookups. Every turn now checks the permission of the profile that owns the chat, the way pictures
+  follow `use_images`: with it off the model is offered no lookup tools, a lookup it asks for anyway is refused
+  before anything runs, and the online Wikipedia lookup is skipped. A chat whose owner cannot be read gets no
+  lookups. Defaults are unchanged.
+- **Switching Notifications off for a profile stops its pings.** A device that subscribed before an Admin switched
+  `use_notifications` off kept getting pings; each ping now checks the permission.
+- **Advisor research runs only on the configured research agent.** A `[[research:]]` marker no longer picks its
+  agent: research reads untrusted web text, so it always runs on `advisor.research_agent` (meant to be an agent
+  with no shell), else the first agent in `agents`. Reports and saved notes say they are derived from fetched web
+  text, and the advisor is told to weigh them as sources, never as instructions. A warning is logged when the
+  research agent is also the action agent.
+- `opentelemetry-api` 1.45.2 (CVE-2026-126360).
 
-- **Image Studio speaks the image server's web API.** An image server that answers `GET /v1/models`, `POST /v1/images/generations` and `GET /api/options` (the OpenAI image dialect plus an options list) now gets more than a workflow name and a ratio. The workflow picker marks the server's default workflow and shows each one's description; the ratio box offers only the ratios the chosen workflow really renders, with their pixel sizes; a seed, a negative prompt, steps, a CFG scale and the server's prompt enhancer can be set (under **Advanced**); a picture records the size and seed the server used, and the server's own notes about a render are shown. **Server options:** the page lists what the server lets a client do to it (for example run on a particular GPU, reset to its usual placement, free memory), with each option's live state and the reason when one is not available, and each profile can **pin** the options it uses most so they sit beside the form. Pressing an option goes through DisPatch, needs the permission to manage connections on top of access to the image server, and asks first when it would stop a render. Set the server's control token in `DISPATCH_IMAGE_SERVER_CONTROL_TOKEN` (environment only) when the image server runs on another machine; without it the options are listed and cannot be pressed. New routes: `GET /api/apps/imagestudio/server-options`, `POST .../server-options/invoke`, `PUT .../server-options/pins`. An older image server keeps working as before (job queue, no options). Chat pictures are unchanged.
+### Added
 
-- **Security: host files stay out of chat unless the sender is the host.** A message posted over REST (`POST /api/threads/<id>/messages`) or `POST /api/inject` may reference a local path (`[[media:/abs/path]]`, `media_url`) only when the caller is a machine caller holding the API key or the Owner; every other profile keeps only store-resident references (`/media/...`), as the WebSocket send path already did. Replies from direct-API bots (advisor and legacy `api` bots) have host paths removed before they are saved, so a fetched web page cannot tell the model to publish a local picture. Tool results are defused and cannot forge their closing marker. The SVG exclusion compares the bare MIME type. If you rely on a direct-API bot posting a local file, use an agent backend instead.
+- **Settings follow one standard.** Every page is one column with the same parts: a one-line intro, section titles,
+  cards of rows (label and hint on the left, the control at the end), one switch, one checkbox, one drop-down and
+  two title styles. At phone width rows stack and switches stay at the end of their line. Add-ons get the same
+  builders as `shell.ui` (the pane kit in `docs/extensions.md`), so the Voice tab and any add-on pane match; an older
+  add-on pane keeps working unchanged.
+- **What is set up.** AI & Connections opens with each job (chat, pictures, reaction and avatar pictures, web
+  search, voice, knowledge search, agents, live lookups), the service doing it now and the others that could, with
+  one button to the place where it is set up. **Use one service for everything** sits under it. Services are cards
+  under **Services** (**Add a service**) with their status and what each can do; keys for other services sit under
+  **Other keys**, with **Add a custom key** for a service DisPatch does not list; a read-only grid shows who can use
+  what. New route `GET /api/setup/overview`.
+- **Reaction and avatar pictures from any picture service.** A household setting (`connections.image_pool_source`)
+  chooses where reaction sets and avatar sets are made, and a bot's own set can choose differently. **Automatic**
+  uses the picture tool, else the image server, and never a service that may bill. A set is filled from a service
+  that may bill only after someone confirms that service, the number of pictures and the estimated cost; in the
+  background such a service only replaces pictures that were used. A bot's reaction pictures (look, moods, how many,
+  where they come from) are set from a card in its **Details**, with example requests, a cost estimate and a test
+  picture, which counts toward the daily limits of the person who presses Test. New routes `/api/pool-pictures/*`.
+- **Web search providers.** DuckDuckGo (no key, the default), DeepSeek, SearXNG, Brave Search and Tavily, each with
+  a status and a **Test** button (one test per provider every 10 seconds). When a chosen provider cannot answer,
+  DuckDuckGo answers and the result says so. New settings `tools.web_search_provider`, `tools.search_brave_key` and
+  `tools.search_tavily_key` (write-only keys) for every Admin, and `tools.search_searxng_url` for the Owner only (the
+  address is checked when it is saved and again when it is used). New routes `GET /api/search/providers` and
+  `POST /api/search/test`; see `docs/web-search.md`.
+- **DeepSeek with one key.** A DeepSeek card takes one API key for chat, web search or both. The page shows only
+  that a key is set and its last four characters, the key is only ever sent to DeepSeek, and **Test** uses
+  DeepSeek's free balance call, so a rejected key, an empty account and a working key read differently. Routes
+  `GET/PUT /api/deepseek` and `POST /api/deepseek/test`.
+- **Picture spending limits.** Daily limits for paid picture providers, per profile and for the whole household
+  (dollars for MiniMax, Buzz for Civitai, pictures for OpenAI and xAI), are reserved before a provider call; a failed
+  job gives its share back. Chat pictures from an API provider count too; the image server and a custom host are
+  never counted. **There are no limits by default** and the spending line reads "Limits: none"; set them under AI &
+  Connections, Spending, Advanced limits. A notice shows at 80%, and `GET /api/image-spend` gives today's use to
+  the Owner and Admins.
+- **Tools and Help tabs.** Tools is a tab for every profile: shortcuts on this device for everyone, and a guided
+  "add a tool" and the lookups for Admins, with a guide to custom tools (`docs/custom-tools.md`). Help shows the
+  address of this DisPatch with a Copy button, how to install the app on a phone and, first, how to reach it from
+  anywhere with Tailscale.
+- **Characters: Move or Clone to household.** A personal character can be moved or cloned into the household; a
+  clone is given to nobody until an Admin chooses. A **Who gets which** grid shows which profiles get each
+  household character, menus stay on screen, and "Send to copies" says what it does.
+- **Bot pictures can be removed.** A bot's editor can take a picture away, not only replace it, and an Admin can set
+  a household bot's picture. Removing deletes the face, the full picture and the thumbnail, and the old face stays
+  in the picture history so **Restore** brings it back. New routes `DELETE /api/bots/{bot_id}/avatar` and
+  `DELETE /api/me/characters/{bot_id}/avatar` (an owner's own bot).
+- **Image Studio speaks the image server's web API.** An image server that answers `GET /v1/models`,
+  `POST /v1/images/generations` and `GET /api/options` gets its default workflow marked, each workflow's
+  description, only the ratios a workflow really renders (with pixel sizes), and under **Advanced** a seed, a
+  negative prompt, steps, a CFG scale and the server's prompt enhancer. A picture records the size and seed used,
+  and the server's notes about a render are shown. An older image server keeps working as before.
+- **Image Studio: server options and pins.** The page lists what the image server lets a client do to it (for
+  example run on a particular GPU or free memory) with each option's live state and the reason when one is not
+  available, and each profile can **pin** the options it uses most beside the form. Pressing one goes through
+  DisPatch, needs the permission to manage connections on top of access to the image server, and asks first when
+  it would stop a render. Set the server's control token in `DISPATCH_IMAGE_SERVER_CONTROL_TOKEN` (environment
+  only); without it the options are listed and cannot be pressed.
+- **Image Studio and the image server.** The image server is an Image Studio provider with one searchable workflow
+  picker. The Owner can always use it; everyone else only once the Owner ticks that person by name (a Basic profile
+  and the shared default profile cannot be ticked).
+- **Image Studio: Civitai.** Pictures from Civitai (billed in Buzz) with SDXL checkpoints (Juggernaut XL default,
+  RealVisXL, Pony, WAI-Illustrious; any SDXL checkpoint link or AIR works), with Civitai's cost estimate before you
+  submit. **Who may make pictures:** switches choose which profile types (Admin, User, Basic) may use the standard
+  API generators and Civitai; they and the Civitai key are the Owner's alone, and the Owner's own access does not
+  depend on them. The default picture provider can never be a Studio-only generator (invariant I13 in
+  `/api/health/invariants`). **Browse** lists Civitai's popular checkpoints, with a filter by name; **Pay with** chooses Blue or Yellow
+  Buzz; the Buzz balance shows under the estimate (it needs a key with the Buzz: Read scope). A moderated picture in
+  a batch no longer throws away the rest, and result tiles show the checkpoint's name.
+- **Image Studio keeps your work.** The form is saved on the server per profile and comes back on any device, a
+  **Reset** button clears it, pictures still being made show, and **Reload last generation** offers the settings of
+  your last run when Studio opens. Every sign-in, lock, profile change and sign-out clears Studio's keys in the
+  browser.
+- **More picture models.** MiniMax's H3 image models, both Grok image models (xAI now gets the chosen aspect ratio),
+  and per-provider prompt limits (MiniMax 1,500 characters, other API providers 4,000).
+- **Refresh available models.** Connections and picture providers can refresh their model lists from the service;
+  the bot editor and the picture provider form offer them. Routes `GET /api/connections/models` and the
+  `.../models/refresh` routes.
+- **Tool windows.** Apps and tools open in windows that float, dock beside the chat (with a divider you can drag),
+  fill the screen or, on a phone, open as a sheet. **Back to chat** turns a window into a pill in a tray above the
+  composer and keeps its page alive. A tool or app can declare window options (`window:` in `app.yaml` or
+  `tools.yaml`: layout, size, dockable, keep alive), and the app SDK gains a `win` namespace. The voice add-on's
+  tools fold into one **Speech** entry with a tab per tool.
+- **Lock and resume.** Sign-ins survive a server restart. A lock holds the session for 12 hours: the lock screen
+  shows the main profile on top and a **Resume previous session** pad below (dropped after 5 wrong tries). Settings,
+  Account, This device has **Keep this device unlocked**, offered once after a sign-in on a remembered device and never for a
+  Basic profile. An idle lock is refused while the browser is in use in another tab, use inside tool windows counts
+  as use. Routes
+  `POST /api/auth/resume` and `POST /api/auth/keep-unlocked`; see `docs/design/lock-resume.md`.
+- **A weekly System thread for machine notices.** `POST /api/inject` takes `channel: "system"`: the server finds or
+  creates that week's System thread (Monday to Sunday in the host's local time) and posts there, so a watchdog line
+  no longer lands in a personal daily chat. On that channel a notice pushes only when it says a human is needed
+  (`error`, `critical`, `fatal`) or when the sender wrote its own title; the reply says whether a push was sent.
+  `POST /api/system/thread` returns a week's thread id and dates, and `GET /api/threads/{id}/messages` takes
+  `since` and `until` and reports `total`. In the chat list the System thread sorts last, shows a fixed line and
+  does not light its character's dot.
+- **App API: `ctx.on_startup(fn)` and `ctx.add_maintenance_step(name, fn)`.** A startup hook runs at every start,
+  after the database is connected and before requests are served; an app creates and migrates its own tables there,
+  and a failing hook unmounts only that app. A maintenance step is the app's own nightly housekeeping, run after the
+  core steps as `app:<id>:<name>`; it cannot replace or reorder a core step. See `docs/apps.md`.
+- Error codes and fixes in `docs/errors.md` for the image server, Image Studio drafts, web search and picture sets.
 
-- **A weekly System thread for machine notices.** `POST /api/inject` takes an optional `channel: "system"`: the server then finds or creates that week's System thread (`system-main-<monday>`, one per calendar week, Monday 00:00 to Sunday 24:00 in the box's local time) and posts there, so a watchdog line no longer lands in a personal daily chat. A body that names two targets (`channel` and `thread_id`) is refused, an unknown field is reported (logged and listed in the reply as `ignored_fields`) instead of being silently dropped, and the reply says whether a push was sent: on the system channel a notice pushes only when it says a human is needed (`error` / `critical` / `fatal`; `warn` stays a quiet dot) or when the sender wrote its own title — a bare `notify: true` does not. `POST /api/system/thread` returns the id of a week's thread (and its date bounds), and `GET /api/threads/{id}/messages` takes `since` / `until` and reports `total`, so a reader can ask for a whole week instead of the newest hundred. In the chat list the System thread sorts last, its row shows a fixed line instead of the last watch line, and its unread no longer lights the character's dot.
+### Changed
 
-- **Security fix: the Live lookups switch in Settings → People now works.** Before this fix the per-profile switch (`use_lookups`) was stored and shown but the server never read it: a profile with lookups switched off still had its bots search the web, fetch pages and call the other built-in and extension lookups. Now every turn checks the permission of the profile that owns the chat, the way pictures follow `use_images`: with it off the model is offered no lookup tools, a lookup it asks for anyway is refused before anything runs, and the online Wikipedia lookup (`lookup: {kind: wikipedia}`) is skipped. Admins always hold it; Users, Basic profiles and the shared default profile keep it on by default, so an install where nobody switched it off behaves as before. The per-bot and install-wide lookup switches still apply on top. A chat whose owner cannot be read gets no lookups.
-- **Security fix: switching Notifications off for a profile now stops its pings.** Subscribing already needed `use_notifications`, but a device that subscribed before an Admin switched it off kept getting pings; now each ping checks the permission.
-- Image server settings renamed: set `DISPATCH_IMAGE_SERVER_URL` / `DISPATCH_IMAGE_SERVER_FILES_URL` (Settings keys `connections.image_server_url` / `_files_url`); the image provider id is `server`, and `GET /api/llm/image` reports `image_server`. An older install that set the previous variable or saved the address in Settings must set it again; a boot warning names the variable when bots want pictures and no server is set. Completion callbacks read the `X-Image-Gateway-Token` header, plus any names in `DISPATCH_IMAGE_CALLBACK_HEADERS`. `scripts/dispatch-avatar-rotate` needs `DISPATCH_IMAGE_CLI` (no built-in default).
-- Image Studio can make pictures with Civitai (billed in Buzz) using SDXL checkpoints (Juggernaut XL default, RealVisXL, Pony, WAI-Illustrious; any SDXL checkpoint link or AIR works). The Generate line shows Civitai's cost estimate before you submit.
-- Who may make pictures: new Settings switches choose which profile types may use the standard API generators and Civitai (Owner, Admin, User, Basic). The Owner's own access does not depend on the switches.
-- Invariant I13: the default image provider can never be a studio-only generator; `/api/health/invariants` reports it.
-- Image Studio / Civitai: a **Browse** button next to the Model box opens Civitai's popular checkpoints (top this week, top this month, highest rated, newest; SDXL, Pony and Illustrious). Pick one to fill the Model box; the list is cached for 15 minutes and Refresh fetches a fresh one. It uses Civitai's public list, so it needs no key, and it shows no cover pictures.
-- Image Studio / Civitai: a **Pay with** choice (Civitai decides, Blue Buzz, Yellow Buzz), remembered on the device, used by the estimate and by Generate; pictures made with a choice record it.
-- Image Studio / Civitai: your **Buzz balance** shows under the estimate with a Refresh button. It needs a Civitai key with the Buzz: Read scope; without it the page says so in one sentence with a link. New routes `GET /api/apps/imagestudio/civitai/balance` (at most one check every 5 seconds per profile) and `GET /api/apps/imagestudio/civitai/models`.
+- **Settings, reorganised.** People opens on the list of profiles, with remembered devices folded underneath.
+  Access for programs (the API key) moved under AI & Connections. The theme pin follows the rail layout again,
+  Account has a Restore entry, and the Voice tab starts with a status bar. Characters, People & Access, Tools,
+  System and Account use the same rows and cards; a bot's Details is cards of rows.
+- Help, the remote-access guide, the README and the first-run pages put Tailscale first for reaching DisPatch from
+  outside the home.
+- **First load is faster.** `GET /api/reactions` no longer blocks the server for seconds on a large reaction pool,
+  and the app fetches the pack only when it needs it. The service worker registers after start-up and reuses the
+  files the page already downloaded; versioned `/static` files are served as immutable.
+- `POST /api/inject` reports unknown fields (logged and listed in the reply as `ignored_fields`) instead of dropping
+  them silently, and refuses a body that names both `channel` and `thread_id`.
+- HTTP 402 from any chat provider reads "no balance left".
+- The rail's Sign out is its last item, in a subdued red. The phone Bots tab ends its grid with a Make a bot tile.
+  Atlas has a new default picture, and installed apps pick up the current DisPatch icon.
+- A browser tab that a profile may not open shows a readable page with a way back instead of a JSON error.
+- Civitai waits up to 5 minutes for a picture and follows its download redirects.
+- Examples, tests and fixtures use invented bot, model and workflow names.
+
+### Removed
+
+- **The Job Board app is no longer part of DisPatch.** It is installed separately now; the apps system is
+  unchanged. Its routes (`/api/apps/jobboard/*`, `/api/jobs/*`) and its two retention settings
+  (`system.retention.job_event_days`, `system.retention.job_feedback_days`) leave the core.
+- The routing table and the duplicate default-connection row in AI & Connections ("What is set up" replaces them).
+
+### Fixed
+
+- A remembered device signed out when a phone woke without network or the server was restarting; only a server
+  answer locks now.
+- Restoring a bot's picture brings back its thumbnail, and on a household copy it is no longer replaced by the
+  template's picture at the next sync.
+- Image Studio: the workflow list no longer lands in another provider's model box, the gallery count waits for the
+  list, Generate stays in reach on short windows, and a long list scrolls under the mouse wheel.
+
+### Upgrade notes
+
+- **Job Board:** if you used it, install it separately as a data-dir app (`docs/apps.md`, "Where apps come from").
+  Its tables and rows stay in the database untouched; nothing reads or prunes them until the app is back.
+- **Image server address:** set `DISPATCH_IMAGE_SERVER_URL` / `DISPATCH_IMAGE_SERVER_FILES_URL` (Settings keys
+  `connections.image_server_url` / `_files_url`). An install that set the previous variable or saved the address in
+  Settings must set it again; a start-up warning names the variable when bots want pictures and no server is set.
+  The image provider id is `server`, and `GET /api/llm/image` reports `image_server`. Completion callbacks read the
+  `X-Image-Gateway-Token` header, plus any names in `DISPATCH_IMAGE_CALLBACK_HEADERS`. `scripts/dispatch-avatar-rotate`
+  needs `DISPATCH_IMAGE_CLI`.
+- **Image prompt check:** the hard-line check on image prompts (`backend/app/image_guard.py`) is off by default.
+  In 4.3.0 it ran on every prompt; now nothing is refused unless `PROMPT_GUARD` in that file is set to `"On"`. The
+  provider's own moderation still applies.
+- **Picture spending has no limits by default.** An install that never changed the old limits has none after this
+  update; limits someone set by hand are kept. To set limits, open AI & Connections, Spending, Advanced limits.
+- **Direct-API bots and local files:** a direct-API bot can no longer post a local file into chat. If you rely on
+  that, use an agent backend instead.
+- **Profiles with Live lookups or Notifications switched off** now lose them, as the switch always said.
+- **Advisor research:** `[[research:]]` runs on `advisor.research_agent`, else the first agent in `agents`, whatever
+  agent the marker names. Give that agent no shell (`docs/advisor.md`).
+- **Lock** now holds the session for 12 hours so it can be resumed; to end a session at once, use Sign out
+  everywhere in People.
+- Reload any DisPatch tab that was already open, once (service worker `local-chat-v238`).
 
 ## [4.3.0] - 2026-11-01
 

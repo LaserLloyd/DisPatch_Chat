@@ -51,7 +51,7 @@
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
 import { api } from './api.js?v=39';
-import { SOURCE_URL } from './about.js?v=27';
+import { SOURCE_URL } from './about.js?v=28';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
 import { card, row as setRow, toggle, check, actions, button } from './settings-ui.js?v=1';
