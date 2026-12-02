@@ -8,7 +8,7 @@ import json
 import httpx
 import pytest
 
-from app.livetools import currency, weather, web_search, wikipedia
+from app.livetools import currency, search_providers, weather, wikipedia
 from app.livetools.registry import ToolRegistry
 
 GEO_LISBON = {
@@ -248,7 +248,9 @@ async def test_news_search_formats_date_and_source(monkeypatch):
                 }
             ]
 
-    monkeypatch.setattr(web_search, "_ddgs_factory", lambda timeout=10: Client())
+    # The ddgs client seam lives in search_providers since the provider registry; DuckDuckGo
+    # is the default provider, and web_search._format still prints each news row's date and source.
+    monkeypatch.setattr(search_providers, "_ddgs_factory", lambda timeout=10: Client())
     registry = ToolRegistry({"web_search_min_interval_s": 0})
     r = await registry.call(
         "news_search",
