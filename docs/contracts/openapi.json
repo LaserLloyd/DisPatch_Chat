@@ -4030,6 +4030,23 @@
         "title": "SecretIn",
         "type": "object"
       },
+      "ShareIn": {
+        "additionalProperties": false,
+        "description": "``move`` (default): the template goes to the caller and the original becomes its linked\ncopy. ``clone``: the template goes to nobody and the original is left as it was.",
+        "properties": {
+          "mode": {
+            "default": "move",
+            "enum": [
+              "move",
+              "clone"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "ShareIn",
+        "type": "object"
+      },
       "StarterPackInstallIn": {
         "additionalProperties": false,
         "properties": {
@@ -15650,7 +15667,7 @@
     },
     "/api/me/characters/{bot_id}/share": {
       "post": {
-        "description": "An Admin shares one of its own direct bots with the household: a new template, and the\noriginal becomes the caller's linked copy of it.",
+        "description": "An Admin puts one of its own direct bots into the household as a new template. ``move``\n(default, also for an empty body): the original becomes the caller's linked copy. ``clone``:\nthe template is given to nobody and the original is left as it was.",
         "operationId": "share_character_api_me_characters__bot_id__share_post",
         "parameters": [
           {
@@ -15663,6 +15680,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShareIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

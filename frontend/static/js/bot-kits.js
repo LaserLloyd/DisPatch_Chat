@@ -7,13 +7,17 @@
 //   DELETE /api/characters/{id}/kit        stop managing (not for Atlas: 409 kit_shipped)
 //   POST   /api/characters/{id}/kit/push   sync every copy now -> {..., posted}
 //
+// "Send to copies" (4.4) explains the two ways a chat reaches copies: a save sends new and changed
+// chats at once (the "send the new version" choice rides on every chat save as `resend`), and
+// Send now (confirmed, with the copy count) fills in whatever a copy is missing.
+//
 // The copy count is a number; nothing here names or reads anyone else's bots or chats.
 // Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=23';
 import { profileReq } from './bot-editor.js?v=6';
-import { askDialog } from './people-perms.js?v=9';
+import { askDialog } from './people-perms.js?v=10';
 
 const base = (id) => `/api/characters/${encodeURIComponent(id)}/kit`;
 
@@ -45,7 +49,7 @@ export const audienceLabel = (a) => (a === 'admins' ? t('kits.aud_admins') : t('
 
 // ------------------------------------------------------------------ DOM
 
-function chatForm(chat, { onSave, onCancel }) {
+function chatForm(chat, { onSave, onCancel, resend = () => true }) {
   const uid = Math.random().toString(36).slice(2, 8);
   const title = el('input', { type: 'text', class: 'ui-input', id: `kit-title-${uid}`, maxlength: '80', value: chat ? chat.title : '' });
   const body = el('textarea', { class: 'ui-input kit-body', id: `kit-body-${uid}`, rows: '6', maxlength: '20000', dir: 'auto' });
@@ -54,8 +58,6 @@ function chatForm(chat, { onSave, onCancel }) {
     el('option', { value: 'everyone', text: t('kits.aud_everyone') }),
     el('option', { value: 'admins', text: t('kits.aud_admins') })]);
   aud.value = chat && chat.audience === 'admins' ? 'admins' : 'everyone';
-  const resend = el('input', { type: 'checkbox', class: 'ui-checkbox', id: `kit-resend-${uid}` });
-  resend.checked = true;
   const err = el('p', { class: 'lock-error', role: 'alert', hidden: '' });
   const save = el('button', { type: 'button', class: 'btn-primary', text: t('kits.chat_save') });
   const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel') });
@@ -64,7 +66,7 @@ function chatForm(chat, { onSave, onCancel }) {
     save.disabled = true;
     try {
       await onSave({ id: chat ? chat.id : undefined, title: title.value.trim(), body: body.value,
-        audience: aud.value, resend: chat ? resend.checked : true });
+        audience: aud.value, resend: !!resend() });
     } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; } finally { save.disabled = false; }
   });
   cancel.addEventListener('click', onCancel);
@@ -74,11 +76,6 @@ function chatForm(chat, { onSave, onCancel }) {
       el('span', { class: 'people-field-hint', text: t('kits.chat_body_hint') })]),
     el('div', { class: 'sec-field people-field' }, [el('label', { for: aud.id, text: t('kits.chat_audience') }), aud]),
   ];
-  if (chat) {
-    kids.push(el('div', { class: 'dev-row' }, [
-      el('label', { class: 'dev-row-text', for: resend.id }, [el('strong', { text: t('kits.resend') }),
-        el('span', { class: 'dev-row-hint', text: t('kits.resend_hint') })]), resend]));
-  }
   kids.push(err, el('div', { class: 'cxn-actions' }, [save, cancel]));
   return el('div', { class: 'kit-form dev-group-body', role: 'group', 'aria-label': chat ? t('kits.chat_edit') : t('kits.chat_add') }, kids);
 }
@@ -91,6 +88,7 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
   const say = (m, bad) => ctx.toast && ctx.toast(m, bad);
   const ask = ctx.ask || ((o) => askDialog(o));
   let kit = null;
+  let sendVersions = true;             // "send the new version to everyone": kept across repaints
 
   async function load() {
     try { kit = await calls.get(bot.id); } catch (e) { box.replaceChildren(el('p', { class: 'muted', text: (e && e.message) || String(e) })); return; }
@@ -145,12 +143,7 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
     });
     const list = el('ul', { class: 'mb-list kit-chats', 'aria-label': t('kits.chats') }, rows);
     const add = el('button', { type: 'button', class: 'btn-secondary', text: t('kits.chat_add'), onclick: () => paint('new') });
-    const push = el('button', { type: 'button', class: 'btn-primary', text: t('kits.push') });
-    push.addEventListener('click', async () => {
-      push.disabled = true;
-      try { kit = await calls.push(bot.id); say(t('kits.pushed', { count: kit.posted || 0 })); paint(); } catch (e) { say((e && e.message) || String(e), true); } finally { push.disabled = false; }
-    });
-    const tail = [push, add];
+    const tail = [add];
     if (!kit.shipped && !ctx.chatsOnly) {
       tail.push(el('button', { type: 'button', class: 'btn-secondary', text: t('kits.stop'), onclick: async () => {
         const ok = await ask({ title: t('kits.stop'), body: t('kits.stop_confirm'), okText: t('kits.stop') });
@@ -168,9 +161,11 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
         el('p', { class: 'muted kit-copies', text: t('kits.copies', { count: kit.copies || 0 }) }),
         el('h5', { class: 'kit-sub', text: t('kits.chats') }),
         rows.length ? list : el('p', { class: 'muted', text: t('kits.no_chats') })];
+    kids.push(sendBlock());
     if (stage) {
       const editing = stage === 'new' ? null : stage;
       kids.push(chatForm(editing, {
+        resend: () => sendVersions,
         onSave: async (c) => {
           const others = kit.chats.filter((x) => !x.builtin);
           const chats = editing ? others.map((x) => (x.id === editing.id ? c : x)) : [...others, c];
@@ -182,6 +177,28 @@ export async function kitSection(bot, ctx = {}, calls = kitCalls) {
       kids.push(el('div', { class: 'cxn-actions kit-actions' }, tail));
     }
     box.replaceChildren(...kids);
+  }
+
+  /** "Send to copies": how chats reach copies, the resend choice for every chat save, and Send now. */
+  function sendBlock() {
+    const id = `kit-send-${bot.id}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const cb = el('input', { type: 'checkbox', class: 'ui-checkbox', id });
+    cb.checked = sendVersions;
+    cb.addEventListener('change', () => { sendVersions = cb.checked; });
+    const now = el('button', { type: 'button', class: 'btn-secondary kit-send-now', text: t('kits.send_now') });
+    now.addEventListener('click', async () => {
+      const count = Number(kit.copies) || 0;
+      const ok = await ask({ title: t('kits.send_title'), body: t('kits.send_confirm', { count }), okText: t('kits.send_now') });
+      if (!ok || (typeof ok === 'string' && ok !== 'ok')) return;
+      now.disabled = true;
+      try { kit = await calls.push(bot.id); say(t('kits.pushed', { count: kit.posted || 0 })); paint(); } catch (e) { say((e && e.message) || String(e), true); } finally { now.disabled = false; }
+    });
+    return el('div', { class: 'kit-send', role: 'group', 'aria-labelledby': `${id}-h` }, [
+      el('h5', { class: 'kit-sub', id: `${id}-h`, text: t('kits.send_title') }),
+      el('p', { class: 'people-field-hint', text: t('kits.send_how') }),
+      el('div', { class: 'dev-row' }, [
+        el('label', { class: 'dev-row-text', for: id }, [el('strong', { text: t('kits.send_versions') })]), cb]),
+      el('div', { class: 'cxn-actions' }, [now])]);
   }
 
   box.append(el('p', { class: 'muted', text: t('chars.loading') }));

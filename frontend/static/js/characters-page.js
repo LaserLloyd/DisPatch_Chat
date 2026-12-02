@@ -14,17 +14,21 @@
 //   PATCH  /api/characters/{id}                         unified edit (Hide, Pictures, Lookups ...)
 //   GET    /api/characters/{id}/give-to/preview, PUT .../give-to   (give-to.js)
 //   POST   /api/characters/{id}/stop-sharing/preview, POST .../stop-sharing
-//   POST   /api/me/characters/{id}/share | /reset | /clone ; DELETE /api/me/characters/{id}
+//   POST   /api/me/characters/{id}/share {mode: move|clone} | /reset | /clone ; DELETE /api/me/characters/{id}
 //
 // main.js calls initCharactersPage() once at boot and mountCharactersPage() when the section
 // opens; refreshCharactersPage() follows every server `bots` change.
+//
+// Optional shell deps (absent = the feature is simply not drawn): `mountReactions(host)`,
+// `unmountReactions()` and `canManageReactions` (a boolean or a function) put the shared
+// reaction-picture manager inside a reaction-enabled bot's Details.
 
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=23';
 import { nimEnabled } from './nim.js?v=8';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
-import { askDialog, errorText } from './people-perms.js?v=9';
-import { kitSection } from './bot-kits.js?v=10';
+import { askDialog, errorText } from './people-perms.js?v=10';
+import { kitSection } from './bot-kits.js?v=11';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
@@ -107,7 +111,9 @@ export function rowMenu(row, ctx = {}) {
   if (a.reset) out.push({ id: 'reset', key: 'cpage.menu_reset' });
   if (a.make_copy) out.push({ id: 'make_copy', key: 'cpage.menu_get_copy' });
   if (ctx.getCopy && !a.make_copy) out.push({ id: 'get_copy', key: 'cpage.menu_get_copy' });
-  if (a.share) out.push({ id: 'share', key: 'cpage.menu_share' });
+  // Share is two choices (4.4): Move (the bot becomes the household's, you keep a linked copy) and
+  // Clone (a household copy given to nobody yet; your own bot stays as it is).
+  if (a.share) out.push({ id: 'move', key: 'cpage.menu_move' }, { id: 'clone', key: 'cpage.menu_clone' });
   if (a.stop_sharing) out.push({ id: 'stop_sharing', key: 'cpage.menu_stop_sharing' });
   // A template's Delete and Stop sharing are one action (Stop sharing, with its confirm token):
   // one item. An agent bot gets Delete only when the server says so (the Owner's deliberate delete).
@@ -124,6 +130,30 @@ export function needsOwnCopy(row, me) {
   if ((row.copies || []).some((c) => c.profile_id === id && c.state === 'has')) return false;
   return !entitled(row, id);
 }
+
+/** Should a ☰ menu open upward? `menuRect` / `areaRect` are DOMRect-like ({top, bottom}); the
+ *  area is the scrolling pane (or the viewport). Up only when it does not fit below and there
+ *  is more room above the button than below it. */
+export function menuOpensUp(menuRect, areaRect, btnRect = null) {
+  if (!menuRect || !areaRect) return false;
+  if (!(menuRect.bottom > areaRect.bottom - 8)) return false;
+  if (!btnRect) return true;
+  return (btnRect.top - areaRect.top) > (areaRect.bottom - btnRect.bottom);
+}
+
+/** The household "Who gets which" grid: the template rows (no Get-my-copy rows) and, per row,
+ *  which column is ticked. `everyone` is its own column. */
+export function giveGrid(rows, profiles) {
+  const cols = (profiles || []).map((p) => ({ id: p.id, name: p.name }));
+  return (rows || []).filter((r) => isTemplateRow(r) && !isGetCopyRow(r)).map((r) => ({
+    row: r,
+    everyone: r.give_to === 'everyone',
+    cells: cols.map((c) => ({ id: c.id, name: c.name, on: entitled(r, c.id) })),
+    editable: !!((r.actions || {}).edit),
+  }));
+}
+
+export const HH_VIEWS = Object.freeze(['bots', 'grid']);
 
 export const FILTER_CHIPS = Object.freeze(['all', 'agent', 'direct', 'hidden']);
 const FILTER_LABEL = { all: 'cpage.filter_all', agent: 'cpage.filter_agent', direct: 'cpage.filter_direct', hidden: 'cpage.filter_hidden' };
@@ -274,6 +304,8 @@ const enc = encodeURIComponent;
 let lastTab = '';
 const remember = (v) => { lastTab = v; };
 const recall = () => lastTab;
+// Household's view (Bots | Who gets which), kept the same way and for the same reason.
+let lastHhView = 'bots';
 
 // ------------------------------------------------------------------ DOM bits
 
@@ -326,6 +358,15 @@ function popMenu(btn, items) {
   }
   btn.after(menu);
   btn.setAttribute('aria-expanded', 'true');
+  // Near the bottom of the pane (the last rows of a long list) the menu would open out of view:
+  // flip it above the button, then make sure it is on screen.
+  try {
+    const area = btn.closest('.settings-pane');
+    const areaRect = area ? area.getBoundingClientRect()
+      : { top: 0, bottom: (globalThis.innerHeight || document.documentElement.clientHeight || 0) };
+    if (menuOpensUp(menu.getBoundingClientRect(), areaRect, btn.getBoundingClientRect())) menu.classList.add('cp-menu--up');
+    if (menu.scrollIntoView) menu.scrollIntoView({ block: 'nearest' });
+  } catch { /* no layout (tests, old browsers): the menu opens downward as before */ }
   const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeMenu(); };
   const onKey = (e) => {
     const els = [...menu.querySelectorAll('button')];
@@ -357,6 +398,8 @@ export function mountCharactersPage(host, opts = {}) {
   let tab = opts.anchor === 'household' || opts.anchor === 'mine' ? opts.anchor : (recall() || 'mine');
   let chip = 'all';
   let query = '';
+  let hhView = HH_VIEWS.includes(lastHhView) ? lastHhView : 'bots';
+  let rxOpen = null;                   // the one open "Reaction pictures" drawer
   const open = new Set();
   const panels = new Map();            // `${tab}:${id}` -> Details node, kept across repaints
   const panelSig = new Map();          // `${tab}:${id}` -> the row (as JSON) the panel was built from
@@ -378,6 +421,8 @@ export function mountCharactersPage(host, opts = {}) {
   const filters = el('div', { class: 'cp-filters ui-segmented', role: 'group', 'aria-label': t('cpage.filter_aria') });
   const search = el('input', { type: 'search', class: 'ui-input cp-search', placeholder: t('cpage.search'), 'aria-label': t('cpage.search_aria'), autocomplete: 'off' });
   const list = el('ul', { class: 'cp-list', 'aria-live': 'polite' });
+  const hhSwitch = el('div', { class: 'ui-segmented cp-hh-view', role: 'group', 'aria-label': t('cpage.hh_view_aria'), hidden: 'hidden' });
+  const grid = el('div', { class: 'cp-grid-wrap', hidden: 'hidden' });
   const empty = el('p', { class: 'muted cp-empty', hidden: 'hidden' });
   const addSlot = el('div', { class: 'cp-add-slot' });
   // 4.4: the starter packs as cards on Household (also in the Add menu), for manage_characters.
@@ -385,7 +430,7 @@ export function mountCharactersPage(host, opts = {}) {
   let packs = null;                    // GET /api/starter-packs rows; null = not fetched yet
   let packsStale = true;
   let packsLoading = false;
-  const main = el('div', { class: 'cp-main-view' }, [lead, basicNote, toolbar, addSlot, packsBox, el('div', { class: 'cp-find' }, [filters, search]), reorderHint, banner, empty, list, live]);
+  const main = el('div', { class: 'cp-main-view' }, [lead, basicNote, toolbar, addSlot, packsBox, el('div', { class: 'cp-find' }, [filters, search]), hhSwitch, reorderHint, banner, empty, list, grid, live]);
   const stage = el('div', { class: 'cp-stage', hidden: 'hidden' });
   const page = el('section', { class: 'cp-page dev-group', 'aria-labelledby': 'cp-h' }, [
     el('h3', { class: 'dev-group-title', id: 'cp-h', text: t('settings.sec_characters') }), tabs, main, stage]);
@@ -427,7 +472,47 @@ export function mountCharactersPage(host, opts = {}) {
   }
   const reload = () => load();
   const reloadSoon = (o = {}) => { if (o && o.extras) dropPanels = true; clearTimeout(timer); timer = setTimeout(load, 150); };
-  mounted = { reload, reloadSoon, destroy: () => { mounted = null; clearTimeout(timer); closeMenu(); } };
+  mounted = { reload, reloadSoon, destroy: () => { mounted = null; clearTimeout(timer); closeMenu(); closeRx(); } };
+
+  // -------------------------------------------------------------- reaction pictures (Details)
+  const canRx = () => {
+    const c = d.canManageReactions;
+    try { return typeof c === 'function' ? !!c() : !!c; } catch { return false; }
+  };
+  const hasRxDeps = () => typeof d.mountReactions === 'function' && typeof d.unmountReactions === 'function';
+  /** Close the open drawer and let go of the manager (drawer closed, panel gone, page left). */
+  function closeRx() {
+    if (!rxOpen) return;
+    const det = rxOpen;
+    rxOpen = null;
+    det.open = false;
+    try { d.unmountReactions(); } catch { /* ignore */ }
+    const h = det.querySelector('.cp-rx-host');
+    if (h) h.replaceChildren();
+  }
+  function rxDrawer() {
+    const host = el('div', { class: 'cp-rx-host' });
+    const det = el('details', { class: 'cp-reactions' }, [
+      el('summary', { text: t('cpage.rx_title') }),
+      el('p', { class: 'people-field-hint', text: t('cpage.rx_hint') }), host]);
+    det.addEventListener('toggle', () => {
+      if (det.open) {
+        if (rxOpen === det) return;
+        if (rxOpen) {                  // only one open: the other one closes quietly
+          const old = rxOpen;
+          rxOpen = null;
+          old.open = false;
+          const oh = old.querySelector('.cp-rx-host');
+          if (oh) oh.replaceChildren();
+        }
+        rxOpen = det;
+        try { d.mountReactions(host); } catch { /* the manager shows its own error */ }
+      } else if (rxOpen === det) {
+        closeRx();
+      }
+    });
+    return det;
+  }
 
   function paintTabs() {
     const vis = visibleTabs(data);
@@ -536,6 +621,11 @@ export function mountCharactersPage(host, opts = {}) {
   function paintList() {
     const all = rowsOf(tab);
     const shown = filterRows(all, { chip, query });
+    const gridOn = tab === 'household' && hhView === 'grid';
+    paintHhSwitch();
+    list.hidden = gridOn;
+    grid.hidden = !gridOn;
+    if (gridOn) paintGrid(shown); else grid.replaceChildren();
     // A repaint (a refetch after Move up / down, a `bots` frame) keeps the keyboard user's place:
     // the same control on the same row gets focus back.
     const act = document.activeElement;
@@ -550,6 +640,49 @@ export function mountCharactersPage(host, opts = {}) {
     reorderHint.hidden = !(tab === 'mine' && !reorderOn() && reorderIds(all).length > 1);
     empty.hidden = shown.length > 0 || !loaded;
     empty.textContent = all.length ? t('cpage.none_match') : t(tab === 'mine' ? 'cpage.none_mine' : 'cpage.none_household');
+    // Its Details panel left the page (another tab, a dropped panel). Checked after the open
+    // panels are put back, which happens a tick after the repaint.
+    if (rxOpen) setTimeout(() => { if (rxOpen && !rxOpen.isConnected) closeRx(); }, 0);
+  }
+
+  // -------------------------------------------------------------- Household: Bots | Who gets which
+  function paintHhSwitch() {
+    const on = tab === 'household' && !!(data.me || {}).can_manage_household;
+    hhSwitch.hidden = !on;
+    if (!on) { hhSwitch.replaceChildren(); return; }
+    hhSwitch.replaceChildren(...HH_VIEWS.map((v) => {
+      const b = el('button', { type: 'button', class: 'cp-chip', 'aria-pressed': String(hhView === v), dataset: { view: v },
+        text: t(v === 'grid' ? 'cpage.hh_grid' : 'cpage.hh_bots') });
+      b.addEventListener('click', () => { if (hhView === v) return; hhView = v; lastHhView = v; paintList(); });
+      return b;
+    }));
+  }
+
+  /** A table: templates (rows) x profiles (columns, plus Everyone). A tick changes nothing by
+   *  itself: it runs the same preview -> confirm -> PUT as the chips in Details. */
+  function paintGrid(rows) {
+    const g = giveGrid(rows, profiles());
+    if (!g.length) { grid.replaceChildren(); return; }
+    const head = el('tr', {}, [
+      el('th', { scope: 'col', class: 'cp-grid-bot', text: t('cpage.grid_bot') }),
+      el('th', { scope: 'col', title: t('cpage.who_everyone_chip'), text: t('cpage.grid_everyone') }),
+      ...profiles().map((p) => el('th', { scope: 'col' }, [el('span', { class: 'cp-grid-face' }, [profileFace(p)]), el('span', { text: p.name })]))]);
+    const box = (row, label, on, enabled, next, who) => {
+      const cb = el('input', { type: 'checkbox', class: 'ui-checkbox', 'aria-label': `${row.name}: ${label}`, dataset: { who },
+        ...(enabled ? {} : { disabled: 'disabled' }) });
+      cb.checked = !!on;
+      cb.addEventListener('change', () => { cb.checked = !!on; applyGiveTo(row, next(!on)); });
+      return el('td', {}, [cb]);
+    };
+    const body = g.map((gr) => el('tr', { dataset: { bot: gr.row.id } }, [
+      el('th', { scope: 'row', class: 'cp-grid-bot' }, [el('span', { class: 'cp-grid-botcell' }, [pictureNode(gr.row, 'cp-grid-avatar'), el('span', { text: gr.row.name })])]),
+      box(gr.row, t('cpage.grid_everyone'), gr.everyone, gr.editable, (v) => toggleEveryone(gr.row, v, profiles()), 'everyone'),
+      ...gr.cells.map((c) => box(gr.row, c.name, c.on, gr.editable, (v) => toggleProfile(gr.row, c.id, v, profiles()), c.id))]));
+    grid.replaceChildren(
+      el('p', { class: 'muted cp-grid-hint', text: t('cpage.grid_hint') }),
+      el('div', { class: 'cp-grid-scroll' }, [
+        el('table', { class: 'cp-grid' }, [el('caption', { class: 'sr-only', text: t('cpage.hh_grid') }),
+          el('thead', {}, [head]), el('tbody', {}, body)])]));
   }
 
   function paint() {
@@ -665,11 +798,19 @@ export function mountCharactersPage(host, opts = {}) {
     } catch (e) { say(errorText(e), true); }
   }
 
-  async function doShare(row) {
-    if (!(await confirmBox({ title: t('cpage.share_title', { name: row.name }), body: t('cpage.share_body', { name: row.name }), okText: t('cpage.menu_share') }))) return;
+  /** Move (`mode` 'move': the server's default, the old Share) or Clone ('clone': a household
+   *  copy given to nobody; the original stays as it is) one of your own bots to the household. */
+  async function doShare(row, mode = 'move') {
+    const m = mode === 'clone' ? 'clone' : 'move';
+    const name = { name: row.name };
+    const box = m === 'clone'
+      ? { title: t('cpage.clone_title', name), body: t('cpage.clone_body', name), okText: t('cpage.menu_clone') }
+      : { title: t('cpage.move_title', name), body: t('cpage.move_body', name), okText: t('cpage.menu_move') };
+    if (!(await confirmBox(box))) return;
     try {
-      await call('POST', `/api/me/characters/${enc(row.id)}/share`);
-      say(t('cpage.shared', { name: row.name }));
+      await call('POST', `/api/me/characters/${enc(row.id)}/share`, { json: { mode: m } });
+      say(t(m === 'clone' ? 'cpage.cloned' : 'cpage.moved_household', { name: row.name }));
+      if (m === 'move') panels.delete(`${tab}:${row.id}`);   // the row is a copy now
       await load();
     } catch (e) { say(e.code === 'not_shareable' ? t('cpage.not_shareable') : errorText(e), true); }
   }
@@ -704,7 +845,8 @@ export function mountCharactersPage(host, opts = {}) {
       const li = [...list.children].find((x) => x.dataset.bot === row.id);
       if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
     },
-    reset: doReset, delete: doDelete, make_copy: doMakeCopy, share: doShare, stop_sharing: doStopSharing,
+    reset: doReset, delete: doDelete, make_copy: doMakeCopy, stop_sharing: doStopSharing,
+    move: (row) => doShare(row, 'move'), clone: (row) => doShare(row, 'clone'),
     // An Admin not on a household bot's list: put yourself on it (the usual preview + confirm).
     get_copy: (row) => applyGiveTo(row, toggleProfile(row, (data.me || {}).id, true, profiles())),
     move_up: (row) => moveBy(row, -1), move_down: (row) => moveBy(row, 1), park: togglePark, unpark: togglePark,
@@ -823,6 +965,8 @@ export function mountCharactersPage(host, opts = {}) {
     if (a.reactions) {
       const sReact = sw('reactions', t('cpage.switch_reactions'), t('cpage.switch_reactions_hint'), b.reactions);
       f.reactions = sReact.cb; abilities.push(sReact.row);
+      // The shared reaction-picture set, edited here (one set for every bot; an Admin's job).
+      if (hasRxDeps() && canRx()) abilities.push(rxDrawer());
     }
     if (a.avatar_pool) {
       const sPool = sw('avatar_pool', t('cpage.switch_pool'), t('cpage.switch_pool_hint'), b.avatar_pool);
@@ -858,6 +1002,11 @@ export function mountCharactersPage(host, opts = {}) {
       who.push(el('p', { class: 'muted', text: n ? t('cpage.who_copy_custom', { fields: row.overridden.join(', ') }) : t('cpage.who_copy_clean') }));
     } else {
       who.push(el('p', { class: 'muted', text: t(isAgentish(row) ? 'cpage.who_agent' : shared() ? 'cpage.who_own_shared' : 'cpage.who_own') }));
+      if (a.share) {
+        who.push(el('div', { class: 'cxn-actions cp-share-actions' }, [
+          el('button', { type: 'button', class: 'btn-secondary', dataset: { share: 'clone' }, text: t('cpage.menu_clone'), onclick: () => doShare(row, 'clone') }),
+          el('button', { type: 'button', class: 'btn-secondary', dataset: { share: 'move' }, text: t('cpage.menu_move'), onclick: () => doShare(row, 'move') })]));
+      }
     }
 
     const kids = [group('identity', t('cpage.group_identity'), identity), group('brain', t('cpage.group_answers'), brain),
@@ -966,6 +1115,7 @@ export function mountCharactersPage(host, opts = {}) {
       if (now) open.add(key); else open.delete(key);
       detailsBtn.setAttribute('aria-expanded', String(now));
       details.hidden = !now;
+      if (!now && rxOpen && details.contains(rxOpen)) closeRx();
       detailsBtn.replaceChildren(spriteIcon(now ? 'chevron-up' : 'chevron-down', 16), el('span', { class: 'cp-btn-text', text: t('chars.details') }));
       if (now && !details.firstChild) details.replaceChildren(await detailsNode(row));
     };
@@ -1024,6 +1174,6 @@ export function mountCharactersPage(host, opts = {}) {
   }
 
   load();
-  const destroy = () => { mounted = null; clearTimeout(timer); closeMenu(); };
+  const destroy = () => { mounted = null; clearTimeout(timer); closeMenu(); closeRx(); };
   return { reload, destroy };
 }

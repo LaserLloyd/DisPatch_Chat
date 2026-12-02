@@ -55,6 +55,12 @@ test('default: Tasks, File Server and theme in the popup; the profile switch, lo
   for (const id of M.RAIL_ITEMS) assert.ok(HTML.includes(`id="${id}"`), `${id} is a real rail button`);
 });
 
+test('themeOnRail reads the theme button zone of a layout', async () => {
+  const M = await R();
+  assert.equal(M.themeOnRail(M.defaultLayout()), false);
+  assert.equal(M.themeOnRail(M.moveItem(M.defaultLayout(), 'theme-toggle', 'rail', 'profile-chip')), true);
+});
+
 test('moving in, out and along both lists; normalize repairs junk and keeps new ids', async () => {
   const M = await R();
   let l = M.defaultLayout();
@@ -174,7 +180,7 @@ test('"Arrange the bar" moves without dragging, and Reset restores the default',
 
 test('wiring: main.js applies the layout with the pins, the popup has the section, the key is wiped by privacy mode', () => {
   const main = read('js/main.js');
-  assert.match(main, /from '\.\/railmenu\.js\?v=5'/);
+  assert.match(main, /from '\.\/railmenu\.js\?v=6'/);
   assert.match(main, /renderLinkRail\(document\.getElementById\('gear-row'\), \{ openViewer \}\);\n  applyRailLayout\(\);/);
   assert.match(main, /applyLayout\(activeLayout\(\)/);
   assert.match(HTML, /<div class="tools-more" id="tools-more" role="none"><\/div>/);

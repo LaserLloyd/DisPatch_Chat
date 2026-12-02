@@ -201,3 +201,20 @@ test('every new string exists in every locale', () => {
     }
   }
 });
+
+test('the backup list has a Refresh button that reads the list again, and the file hint under it', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const B = await fresh();
+  const host = win.document.getElementById('h');
+  let reads = 0;
+  const api = fakeApi(SCHED, { api: { backups: async () => { reads += 1; return { backups: [], schedule: SCHED }; } } });
+  B.mountBackups(host, { api, role: 'admin', isProtected: true });
+  await settle();
+  const before = reads;
+  const btn = host.querySelector('.bkp-refresh');
+  assert.equal(btn.textContent, EN.bkp.refresh);
+  btn.click();
+  await settle();
+  assert.ok(reads > before, 'Refresh reads the list again');
+  assert.equal(host.querySelector('.bkp-file-hint').textContent, EN.bkp.file_hint);
+});

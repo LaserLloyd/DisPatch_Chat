@@ -5253,16 +5253,17 @@ body.tools-sheet-open::after {
 .tools-cell-on { white-space: nowrap; }
 .tools-cell-on > * { vertical-align: middle; }
 .cxn-bar .bkp-check { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-#qs-box { margin: 16px 18px 0; }
-#qs-box > summary { list-style: none; cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box;
+/* Quick setup and the DeepSeek box: the same disclosure card. */
+:is(#qs-box, #ds-box) { margin: 16px 18px 0; }
+:is(#qs-box, #ds-box) > summary { list-style: none; cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box;
   display: flex; align-items: center; gap: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--bg-tertiary); font-size: 14px; font-weight: 600; color: var(--text-primary); }
-#qs-box > summary::-webkit-details-marker { display: none; }
-#qs-box > summary::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
+:is(#qs-box, #ds-box) > summary::-webkit-details-marker { display: none; }
+:is(#qs-box, #ds-box) > summary::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
   -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat; transition: transform .15s ease; }
-#qs-box[open] > summary::before { transform: rotate(90deg); }
-[dir="rtl"] #qs-box:not([open]) > summary::before { transform: scaleX(-1); }
-@media (max-width: 899px) { #qs-box { margin-inline: 12px; } }
+:is(#qs-box, #ds-box)[open] > summary::before { transform: rotate(90deg); }
+[dir="rtl"] :is(#qs-box, #ds-box):not([open]) > summary::before { transform: scaleX(-1); }
+@media (max-width: 899px) { :is(#qs-box, #ds-box) { margin-inline: 12px; } }
 /* ---- Reactions manager (3.2): a grid of the pack, one edit sheet ---- */
 .rx-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; margin-bottom: 0; min-height: 32px; }
 .rx-fold > summary::-webkit-details-marker { display: none; }
@@ -5423,3 +5424,83 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .keep-unlocked-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 10px; }
 .keep-unlocked-confirm[hidden] { display: none; }
 .keep-unlocked-secret { min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-secondary); color: var(--text-primary); }
+
+/* ===== Settings overhaul: notices drop-down, voice status line, Help page ===== */
+.settings-notices { margin: 16px 18px 0; color: var(--text-secondary); font-size: 13px; }
+.settings-notices:last-child { margin-bottom: 18px; }
+.settings-notices > summary {
+  display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer;
+  padding: 10px 12px; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  background: none; color: var(--text-secondary); font-size: 13px; font-weight: 600;
+}
+.settings-notices > summary::-webkit-details-marker { display: none; }
+.settings-notices > summary::before {
+  content: ""; flex: none; width: 16px; height: 16px; background: var(--text-secondary);
+  -webkit-mask: var(--ico-chevron-right) center / contain no-repeat; mask: var(--ico-chevron-right) center / contain no-repeat;
+  transition: transform .15s ease;
+}
+[dir="rtl"] .settings-notices > summary::before { transform: scaleX(-1); }
+.settings-notices[open] > summary::before { transform: rotate(90deg); }
+.settings-notices > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.settings-notices[open] > summary { margin-bottom: 4px; }
+.settings-notices > .host-notice, .settings-notices-body > .host-notice { margin-inline: 0; }
+
+.voice-status {
+  margin: 16px 18px 0; padding: 10px 12px; border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-primary); font-size: 13.5px;
+}
+.voice-status[hidden] { display: none; }
+.voice-status[data-state="ok"] { border-color: var(--accent); }
+.voice-status[data-state="missing"] { border-color: var(--border-strong); border-style: dashed; color: var(--text-secondary); }
+.voice-status[data-state="broken"] { border-color: var(--danger); }
+
+.help-group .help-line { margin: 8px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.help-group .help-note { margin: 8px 0; font-size: 12.5px; line-height: 1.5; }
+.help-address {
+  display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--radius-sm);
+  background: var(--bg-tertiary); border: 1px solid var(--border-light); overflow-wrap: anywhere;
+}
+.help-copy { margin-inline-start: 8px; min-height: 36px; }
+.help-steps { margin: 8px 0; padding-inline-start: 22px; line-height: 1.5; }
+.help-steps li { margin: 6px 0; overflow-wrap: anywhere; }
+.help-code {
+  margin: 6px 0; padding: 8px 10px; overflow-x: auto; border-radius: var(--radius-md);
+  background: var(--bg-tertiary); border: 1px solid var(--border-light); font-size: 13px;
+}
+.help-more { color: var(--accent); }
+
+/* ===== Tools: guided "Add a tool" ===== */
+.tools-add-lead { margin: 0 0 8px; font-weight: 600; }
+.tools-choices {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.tools-choice {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: start;
+  padding: 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  background: var(--bg-tertiary); color: var(--text-primary); font: inherit; cursor: pointer;
+}
+.tools-choice:hover:not([disabled]) { border-color: var(--accent); }
+.tools-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tools-choice[disabled] { opacity: 0.6; cursor: not-allowed; }
+.tools-choice-title { font-size: 14px; }
+.tools-choice-hint { font-size: 12.5px; color: var(--text-secondary); }
+.tools-add-area { margin-top: 12px; }
+.tools-add-actions .tools-guide-link, .plugins-guide-link { margin-inline-end: auto; align-self: center; color: var(--accent); }
+.plugins-lookups-add .ext-actions { margin-top: 6px; }
+@media (max-width: 480px) {
+  .tools-choices { grid-template-columns: 1fr; }
+}
+
+/* ===== Settings fixes: Tools shortcuts box, image-server access list, permissions legend ===== */
+#plugins-shortcuts .bm-links { padding: 12px 14px; }
+#plugins-shortcuts .bm-links-list { margin: 0 0 10px; }
+#plugins-shortcuts .bm-links-list:empty { display: none; }
+#plugins-shortcuts .bm-links-addrow { margin-top: 0; }
+.img-access-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.cxn-perm-legend { margin: 8px 2px 10px; }
+.cxn-ck-note { margin: 0 0 8px; }
+.ds-toggle { display: flex; align-items: flex-start; gap: 8px; }
+.ds-toggle > input { flex: none; margin-top: 2px; }
+#cxn-routing .llm-quick-host { padding: 0; }
+#cxn-routing #qs-box { margin-inline: 0; }

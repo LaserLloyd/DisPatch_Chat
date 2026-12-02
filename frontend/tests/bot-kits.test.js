@@ -68,7 +68,7 @@ test('the panel: start managing, toggle auto-clone, add a chat, push; built-in c
   btn('Save chat').click();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(sent[2][2].chats, [{ title: 'Welcome', body: 'Hello **all**', audience: 'admins' }]);
-  btn('Send to copies now').click();
+  btn('Send now').click();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(sent[3], ['push', 'otter']);
   assert.ok(toasts.some((m) => /3/.test(m)));
@@ -91,8 +91,63 @@ test('chatsOnly (a 4.2 template\'s Details): chats and Push only, no auto-clone 
     const texts = [...box.querySelectorAll('button')].map((b) => b.textContent);
     assert.ok(!box.querySelector('input[role="switch"]'), `managed=${managed}: no switch`);
     assert.ok(!texts.includes('Stop managing copies') && !texts.includes('Manage copies of this bot'), texts.join('|'));
-    assert.ok(texts.includes('Send to copies now') && texts.includes('Add a chat'), texts.join('|'));
+    assert.ok(texts.includes('Send now') && texts.includes('Add a chat'), texts.join('|'));
     assert.ok(!/New profiles get a copy|Copies: \d|Make this bot a template/.test(box.textContent), box.textContent);
     assert.match(box.textContent, /Rules/);
   }
+});
+
+test('Send to copies: directions, one resend choice for every chat save, Send now asks with the copy count', { skip: dom.skip }, async () => {
+  await useDom();
+  const { kitSection } = await import('../static/js/bot-kits.js?v=3');
+  const sent = [];
+  const asks = [];
+  let answer = 'ok';
+  let kit = { managed: true, copyable: true, shipped: false, auto_clone: false, copies: 3,
+    chats: [{ id: 'c0000abcd', title: 'Rules', body: 'Be kind', audience: 'everyone', rev: 1 }] };
+  const calls = {
+    get: async () => kit,
+    save: async (id, body) => { sent.push(['save', body]); kit = { ...kit, chats: body.chats.map((c) => ({ rev: 1, ...c })) }; return kit; },
+    push: async (id) => { sent.push(['push', id]); return { ...kit, posted: 2 }; },
+    remove: async () => kit,
+  };
+  const box = await kitSection({ id: 'otter', name: 'Otter' }, { toast() {}, ask: async (o) => { asks.push(o); return answer; }, chatsOnly: true }, calls);
+  document.body.append(box);
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const btn = (text) => [...box.querySelectorAll('button')].find((b) => b.textContent === text);
+  const block = box.querySelector('.kit-send');
+  assert.ok(block, 'the Send to copies block');
+  assert.equal(block.querySelector('h5').textContent, EN.kits.send_title);
+  assert.match(block.textContent, /each copy gets only what it has not had, never twice/);
+  const cb = block.querySelector('input[type="checkbox"]');
+  assert.equal(cb.checked, true, 'send the new version: on by default');
+  assert.equal(block.querySelector(`label[for="${cb.id}"]`).textContent, EN.kits.send_versions);
+  // the per-form checkbox is gone; the block's choice rides on the save
+  cb.checked = false; cb.dispatchEvent(new window.Event('change'));
+  btn('Edit').click();
+  assert.equal(box.querySelectorAll('.kit-form input[type="checkbox"]').length, 0, 'no per-chat resend box');
+  box.querySelector('.kit-form textarea').value = 'Be very kind';
+  btn('Save chat').click();
+  await tick();
+  assert.deepEqual(sent[0][1].chats, [{ id: 'c0000abcd', title: 'Rules', body: 'Be very kind', audience: 'everyone', resend: false }]);
+  assert.equal(box.querySelector('.kit-send input[type="checkbox"]').checked, false, 'the choice survives the repaint');
+  // on again: no resend:false on the next save (the server default is to send the new version)
+  const cb2 = box.querySelector('.kit-send input[type="checkbox"]');
+  cb2.checked = true; cb2.dispatchEvent(new window.Event('change'));
+  btn('Edit').click();
+  box.querySelector('.kit-form textarea').value = 'Be kinder';
+  btn('Save chat').click();
+  await tick();
+  assert.ok(!('resend' in sent[1][1].chats[0]));
+  // Send now: a confirm with the count; cancel sends nothing, OK pushes
+  answer = null;
+  btn('Send now').click();
+  await tick();
+  assert.equal(asks.at(-1).body, 'Send missing chats to 3 copies?');
+  assert.equal(sent.filter((x) => x[0] === 'push').length, 0, 'cancel sends nothing');
+  answer = 'ok';
+  btn('Send now').click();
+  await tick();
+  assert.deepEqual(sent.at(-1), ['push', 'otter']);
+  assert.ok(!Object.keys(EN.kits).some((k) => ['resend', 'resend_hint', 'push'].includes(k)), 'old keys deleted');
 });

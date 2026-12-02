@@ -86,7 +86,9 @@ test('rowMenu: server actions only; an agent bot gets Delete only when the serve
   assert.deepEqual(ids(K.rowMenu(tpl)), ['edit', 'stop_sharing'], 'a template\'s Delete and Stop sharing are one item (L12)');
   const copy = row({ kind: 'copy', actions: { ...ACTIONS, reset: true } });
   assert.deepEqual(ids(K.rowMenu(copy)), ['edit', 'reset', 'delete']);
-  assert.deepEqual(ids(K.rowMenu(row({ actions: { ...ACTIONS, share: true } }))), ['edit', 'share', 'delete']);
+  assert.deepEqual(ids(K.rowMenu(row({ actions: { ...ACTIONS, share: true } }))), ['edit', 'move', 'clone', 'delete']);
+  assert.deepEqual(K.rowMenu(row({ actions: { ...ACTIONS, share: true } })).filter((m) => ['move', 'clone'].includes(m.id)).map((m) => m.key),
+    ['cpage.menu_move', 'cpage.menu_clone']);
   assert.deepEqual(ids(K.rowMenu(row({ kind: 'template', actions: { edit: false, make_copy: true } }))), ['edit', 'make_copy']);
   assert.equal(K.rowMenu(row({ actions: { edit: false } }))[0].key, 'cpage.menu_details');
   const agent = row({ kind: 'agent', backend_kind: 'agent', actions: { ...ACTIONS, delete: true } });
@@ -214,14 +216,14 @@ const manage = (over = {}) => ({
   ...over,
 });
 
-async function mount(data, extra = {}) {
+async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
   const toasts = [];
   const asks = [];
-  mod.mountCharactersPage(host, { deps: { toast: (m, bad) => toasts.push([m, !!bad]) }, ask: async (d) => { asks.push(d); return asks.answer || 'ok'; } });
+  mod.mountCharactersPage(host, { deps: { toast: (m, bad) => toasts.push([m, !!bad]), ...deps }, ask: async (d) => { asks.push(d); return asks.answer || 'ok'; } });
   await settle();
   return { win, host, toasts, asks, mod };
 }
@@ -395,11 +397,11 @@ test('Stop sharing: preview, dialog with the count, then POST with the token', {
   assert.deepEqual(call('POST /api/characters/atlas/stop-sharing').body, { token: 'X1' });
 });
 
-test('Share to household (own bot) and Reset (copy) call their contract routes', { skip: dom.skip }, async () => {
+test('Move / Clone to household (own bot) and Reset (copy) call their contract routes', { skip: dom.skip }, async () => {
   const data = manage();
   data.mine[1].actions.share = true;
   data.mine.push(row({ id: 'cp', name: 'Copy', kind: 'copy', template: { id: 'atlas', name: 'Atlas' }, actions: { ...ACTIONS, reset: true } }));
-  const { host } = await mount(data, {
+  const { host, asks, toasts } = await mount(data, {
     'POST /api/me/characters/poet/share': () => [200, { template: row({ id: 'poet-t', kind: 'template' }) }],
     'POST /api/me/characters/cp/reset': () => [200, { id: 'cp', posted: 0 }],
   });
@@ -408,8 +410,22 @@ test('Share to household (own bot) and Reset (copy) call their contract routes',
     [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => b.textContent === label).click();
     await settle();
   };
-  await menu('poet', 'Share with household');
-  assert.ok(call('POST /api/me/characters/poet/share'));
+  const shares = () => calls.filter((c) => c.key === 'POST /api/me/characters/poet/share');
+  await menu('poet', 'Move to household');
+  assert.deepEqual(shares().map((c) => c.body), [{ mode: 'move' }]);
+  assert.equal(asks.at(-1).title, 'Move Poet to the household?');
+  assert.match(asks.at(-1).body, /your own copy, which follows the household one/);
+  assert.ok(toasts.some(([m]) => m === 'Poet is now a household bot.'));
+  await menu('poet', 'Clone to household');
+  assert.deepEqual(shares().map((c) => c.body), [{ mode: 'move' }, { mode: 'clone' }]);
+  assert.equal(asks.at(-1).title, 'Clone Poet to the household?');
+  assert.match(asks.at(-1).body, /stays exactly as it is, and nobody gets the household one until you choose who/);
+  assert.ok(toasts.some(([m]) => m === 'A household copy of Poet is ready. Choose who gets it.'));
+  // a cancelled confirm sends nothing
+  asks.answer = 'cancel';
+  await menu('poet', 'Clone to household');
+  assert.equal(shares().length, 2);
+  asks.answer = 'ok';
   await menu('cp', 'Reset to household version');
   assert.ok(call('POST /api/me/characters/cp/reset'));
 });
@@ -720,7 +736,8 @@ test('H2 / M7 / L13: Settings CSS: no CSS columns on the pane, the search surviv
 
 test('M3: What\'s new 4.2 uses the labels the UI really has', () => {
   const md = readFileSync(join(HERE, '..', '..', 'backend', 'app', 'guide', 'whats-new-4.2.0.md'), 'utf8');
-  for (const label of [EN.cpage.menu_reset, EN.cpage.menu_get_copy, EN.cpage.menu_share, EN.settings.group_bots, EN.cpage.menu_stop_sharing, EN.cpage.group_who, EN.mybots.new, EN.mybots.ai_build, EN.chars.details, EN.cpage.tab_mine, EN.cpage.tab_household, EN.settings.maximize]) {
+  // (4.4 split Share into Move / Clone; the 4.2 notes describe 4.2 and keep its word.)
+  for (const label of [EN.cpage.menu_reset, EN.cpage.menu_get_copy, EN.settings.group_bots, EN.cpage.menu_stop_sharing, EN.cpage.group_who, EN.mybots.new, EN.mybots.ai_build, EN.chars.details, EN.cpage.tab_mine, EN.cpage.tab_household, EN.settings.maximize]) {
     assert.ok(md.includes(label), `mentions "${label}"`);
   }
   assert.doesNotMatch(md, /detach|Give to|Reset to default/i);
@@ -819,4 +836,172 @@ test('bot editor: the model box suggests the chosen connection\'s models and fol
   sel.value = 'c3';
   sel.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(list.querySelectorAll('option').length, 0, 'a connection with no list offers nothing, free text still works');
+});
+
+// ------------------------------------------------------------------ 4.4 settings overhaul (P4)
+
+test('Details of my own bot (Admin): "Only you can chat" plus Clone and Move buttons', { skip: dom.skip }, async () => {
+  const data = manage();
+  data.mine[1].actions.share = true;
+  const { host } = await mount(data, {
+    'GET /api/me/characters/poet': () => [200, { name: 'Poet', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' } }],
+    'GET /api/connections': () => [200, { connections: [{ id: 'c1', name: 'Rig' }] }],
+    'POST /api/me/characters/poet/share': () => [200, { template: row({ id: 'poet-t', kind: 'template', give_to: [] }) }],
+  });
+  rowEl(host, 'poet').querySelector('.cp-details-btn').click();
+  await settle();
+  const who = rowEl(host, 'poet').querySelector('[data-group="who"]');
+  assert.match(who.textContent, /Only you can chat with this bot\./);
+  const btns = [...who.querySelectorAll('[data-share]')];
+  assert.deepEqual(btns.map((b) => [b.dataset.share, b.textContent]), [['clone', 'Clone to household'], ['move', 'Move to household']]);
+  btns[0].click();
+  await settle();
+  assert.deepEqual(call('POST /api/me/characters/poet/share').body, { mode: 'clone' });
+  // a bot that may not be shared (no actions.share) has no such buttons
+  rowEl(host, 'bits').querySelector('.cp-details-btn')?.click();
+  await settle();
+  assert.equal(rowEl(host, 'bits').querySelectorAll('[data-share]').length, 0);
+});
+
+test('menuOpensUp: up only when the menu would leave the pane and there is more room above', () => {
+  const area = { top: 0, bottom: 600 };
+  assert.equal(K.menuOpensUp({ top: 100, bottom: 300 }, area, { top: 60, bottom: 96 }), false);
+  assert.equal(K.menuOpensUp({ top: 560, bottom: 760 }, area, { top: 520, bottom: 556 }), true);
+  assert.equal(K.menuOpensUp({ top: 160, bottom: 595 }, area, { top: 120, bottom: 156 }), false, 'no room above either: stay down');
+  assert.equal(K.menuOpensUp(null, area), false);
+});
+
+test('the ☰ menu flips up near the bottom of the pane and is scrolled into view', { skip: dom.skip }, async () => {
+  const { win, host } = await mount(manage());
+  const pane = host.closest('.settings-pane');
+  assert.ok(pane, 'the page sits in a settings pane');
+  const rect = (top, bottom) => () => ({ top, bottom, left: 0, right: 300, width: 300, height: bottom - top, x: 0, y: top });
+  pane.getBoundingClientRect = rect(0, 600);
+  const btn = rowEl(host, 'poet').querySelector('.cp-menu-btn');
+  btn.getBoundingClientRect = rect(560, 596);
+  const proto = win.HTMLElement.prototype;
+  const orig = proto.getBoundingClientRect;
+  let scrolled = 0;
+  const origScroll = proto.scrollIntoView;
+  proto.scrollIntoView = function () { if (this.classList.contains('cp-menu')) scrolled += 1; };
+  proto.getBoundingClientRect = function () { return this.classList.contains('cp-menu') ? rect(596, 800)() : orig.call(this); };
+  try {
+    btn.click();
+    const menu = host.querySelector('.cp-menu');
+    assert.ok(menu.classList.contains('cp-menu--up'), 'opens upward');
+    assert.equal(scrolled, 1);
+    btn.click();                                       // closes
+    btn.getBoundingClientRect = rect(40, 76);
+    proto.getBoundingClientRect = function () { return this.classList.contains('cp-menu') ? rect(76, 280)() : orig.call(this); };
+    btn.click();
+    assert.ok(!host.querySelector('.cp-menu').classList.contains('cp-menu--up'), 'room below: opens downward');
+  } finally { proto.getBoundingClientRect = orig; proto.scrollIntoView = origScroll; }
+  assert.match(read('profiles.css'), /\.cp-menu--up \{ top: auto; bottom: 100%; \}/);
+});
+
+const rxData = () => {
+  const data = manage();
+  data.mine[1].actions.reactions = true;
+  data.mine.push(row({ id: 'sage', name: 'Sage', actions: { ...ACTIONS, reactions: true } }));
+  return data;
+};
+const rxRoutes = {
+  'GET /api/me/characters/poet': () => [200, { name: 'Poet', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' } }],
+  'GET /api/me/characters/sage': () => [200, { name: 'Sage', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' } }],
+  'GET /api/connections': () => [200, { connections: [{ id: 'c1', name: 'Rig' }] }],
+};
+
+test('Reaction pictures: a drawer in Details mounts the shared manager; only one is open at a time', { skip: dom.skip }, async () => {
+  const log = [];
+  const deps = { canManageReactions: () => true,
+    mountReactions: (h) => { log.push(['mount', h.closest('.cp-row').dataset.bot]); h.replaceChildren(document.createTextNode('MANAGER')); },
+    unmountReactions: () => log.push(['unmount']) };
+  const { win, host, mod } = await mount(rxData(), rxRoutes, deps);
+  const openRow = async (id) => { rowEl(host, id).querySelector('.cp-details-btn').click(); await settle(); };
+  await openRow('poet'); await openRow('sage');
+  const drawer = (id) => rowEl(host, id).querySelector('details.cp-reactions');
+  assert.ok(drawer('poet') && drawer('sage'));
+  assert.equal(drawer('poet').querySelector('summary').textContent, 'Reaction pictures');
+  assert.match(drawer('poet').textContent, /Every bot with reactions on shares this set\./);
+  assert.deepEqual(log, [], 'nothing mounts until the drawer opens');
+  const flip = (det, on) => { det.open = on; det.dispatchEvent(new win.Event('toggle')); };
+  flip(drawer('poet'), true);
+  assert.deepEqual(log, [['mount', 'poet']]);
+  assert.match(drawer('poet').textContent, /MANAGER/);
+  flip(drawer('sage'), true);                          // opening another closes the first
+  assert.deepEqual(log, [['mount', 'poet'], ['mount', 'sage']]);
+  assert.equal(drawer('poet').open, false);
+  assert.doesNotMatch(drawer('poet').textContent, /MANAGER/);
+  flip(drawer('poet'), false);                         // the late toggle of the closed one is ignored
+  assert.equal(log.length, 2);
+  rowEl(host, 'sage').querySelector('.cp-details-btn').click();   // closing the bot drawer lets go
+  await settle();
+  assert.deepEqual(log.at(-1), ['unmount']);
+  flip(drawer('poet'), true);
+  mod.unmountCharactersPage();                         // leaving the page lets go too
+  assert.deepEqual(log.slice(-2), [['mount', 'poet'], ['unmount']]);
+});
+
+test('Reaction pictures: no drawer without the deps or without the permission, and no crash', { skip: dom.skip }, async () => {
+  for (const deps of [{}, { mountReactions() {}, unmountReactions() {}, canManageReactions: false }, { canManageReactions: true }]) {
+    const { host } = await mount(rxData(), rxRoutes, deps);
+    rowEl(host, 'poet').querySelector('.cp-details-btn').click();
+    await settle();
+    assert.ok(rowEl(host, 'poet').querySelector('[data-feature="reactions"]'), 'the switch is still there');
+    assert.equal(host.querySelectorAll('details.cp-reactions').length, 0, JSON.stringify(Object.keys(deps)));
+  }
+});
+
+test('Household: Bots | Who gets which; a tick runs the give-to preview and confirm, then reloads', { skip: dom.skip }, async () => {
+  const q = (g) => `GET /api/characters/atlas/give-to/preview?give_to=${encodeURIComponent(JSON.stringify(g))}`;
+  const data = manage();
+  data.household.push(row({ id: 'tmplb', name: 'Plum', kind: 'template', give_to: 'everyone', actions: { ...ACTIONS, stop_sharing: true } }));
+  const { host, asks, mod } = await mount(data, {
+    [q(['p1', 'p2'])]: () => [200, { add: ['p2'], remove: [], detach: [], token: 'G1' }],
+    'PUT /api/characters/atlas/give-to': () => [200, { id: 'atlas', give_to: ['p1', 'p2'] }],
+  });
+  host.querySelector('[data-tab="household"]').click();
+  await settle();
+  const views = [...host.querySelectorAll('.cp-hh-view [data-view]')];
+  assert.deepEqual(views.map((b) => [b.dataset.view, b.textContent, b.getAttribute('aria-pressed')]), [['bots', 'Bots', 'true'], ['grid', 'Who gets which', 'false']]);
+  views[1].click();
+  await settle();
+  const table = host.querySelector('.cp-grid-wrap table.cp-grid');
+  assert.ok(table && !host.querySelector('.cp-grid-wrap').hidden && host.querySelector('.cp-list').hidden);
+  assert.ok(host.querySelector('.cp-grid-wrap').querySelector('.cp-grid-scroll'), 'scrolls sideways on a phone');
+  assert.match(host.querySelector('.cp-grid-hint').textContent, /You see who is affected before anything changes\./);
+  assert.deepEqual([...table.querySelectorAll('thead th')].map((th) => th.lastElementChild ? th.lastElementChild.textContent : th.textContent), ['Bot', 'Everyone', 'Max', 'Sam']);
+  assert.match(table.querySelector('thead th:nth-child(2)').title, /includes profiles made later/);
+  const cell = (bot, who) => table.querySelector(`tr[data-bot="${bot}"] input[data-who="${who}"]`);
+  assert.deepEqual(['everyone', 'p1', 'p2'].map((w) => cell('atlas', w).checked), [false, true, false]);
+  assert.deepEqual(['everyone', 'p1', 'p2'].map((w) => cell('tmplb', w).checked), [true, true, true]);
+  assert.equal(cell('atlas', 'p2').getAttribute('aria-label'), 'Atlas: Sam');
+  const before = calls.filter((c) => c.key === 'GET /api/characters/manage').length;
+  cell('atlas', 'p2').click();
+  await settle();
+  assert.equal(asks.length, 1, 'the preview dialog is shown first');
+  assert.match(asks[0].notes[0], /Gets a copy: Sam/);
+  assert.deepEqual(call('PUT /api/characters/atlas/give-to').body, { give_to: ['p1', 'p2'], token: 'G1' });
+  assert.ok(calls.filter((c) => c.key === 'GET /api/characters/manage').length > before, 'reloaded');
+  // cancel: nothing is PUT and the box shows the old state
+  asks.answer = 'cancel';
+  routes[q(['p1'])] = () => [200, { add: [], remove: [], detach: ['p2'], token: 'G2' }];
+  const puts = calls.filter((c) => c.key.startsWith('PUT ')).length;
+  host.querySelector('.cp-grid tr[data-bot="atlas"] input[data-who="p2"]').click();
+  await settle();
+  assert.equal(calls.filter((c) => c.key.startsWith('PUT ')).length, puts);
+  // the choice is kept when Settings opens Characters again
+  mod.unmountCharactersPage();
+  mod.mountCharactersPage(host, { anchor: 'household', deps: { toast() {} }, ask: async () => 'ok' });
+  await settle();
+  assert.equal(host.querySelector('.cp-hh-view [data-view="grid"]').getAttribute('aria-pressed'), 'true');
+  assert.ok(host.querySelector('.cp-grid'));
+});
+
+test('Who gets which: a Mine tab and a non-manager never see the switch', { skip: dom.skip }, async () => {
+  const { host } = await mount(manage());
+  assert.ok(host.querySelector('.cp-hh-view').hidden, 'Mine: hidden');
+  const user = await mount(manage({ me: { id: 'p1', role: 'user', can_manage_household: false, can_create: true } }));
+  assert.ok(user.host.querySelector('.cp-hh-view').hidden);
+  assert.equal(user.host.querySelectorAll('.cp-grid').length, 0);
 });

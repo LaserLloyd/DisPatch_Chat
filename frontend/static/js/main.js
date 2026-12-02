@@ -27,7 +27,7 @@ import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from '
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
-} from './llm.js?v=21';
+} from './llm.js?v=22';
 import { initPrivacy, privacyRow, allowsPersistentSession, wipeStudioKeys } from './privacy.js?v=24';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
@@ -36,7 +36,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=7';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=8';
-import { renderPinnedRail, pinToggle, isPinned } from './pins.js?v=30';
+import { renderPinnedRail, pinToggle } from './pins.js?v=31';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -55,13 +55,13 @@ import { createChatDrop } from './chatdrop.js?v=4';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
-} from './thread-pager.js?v=2';
+} from './thread-pager.js?v=3';
 import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=2';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=2';
 import { installExpiredImages } from './media-expired.js?v=1';
-import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=5';
+import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=6';
 import { renderVoiceAbsent, voiceState } from './voice-absent.js?v=23';
-import { mountPluginsSettings } from './plugins.js?v=29';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=30';
 import { addBotRow } from './bots-edit.js?v=8';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
@@ -71,12 +71,12 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=17';
+} from './settings-nav.js?v=18';
 import { mountSettingsResize } from './settings-resize.js?v=2';
-import { mountConnections } from './connections.js?v=8';
-import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=11';
-import { mountBackups } from './backup.js?v=6';
-import { maybeStartWizard } from './wizard.js?v=9';
+import { mountConnections } from './connections.js?v=9';
+import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=12';
+import { mountBackups } from './backup.js?v=7';
+import { maybeStartWizard } from './wizard.js?v=10';
 // thread-sections.js owns the Today / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
 // to render headers (suppressed on mobile, suppressed while search is open)
@@ -93,7 +93,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=29';
+} from './tools.js?v=30';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=8';
@@ -114,19 +114,19 @@ import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroup
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
 } from './signin.js?v=9';
-import { mountPeopleSettings } from './people.js?v=19';
+import { mountPeopleSettings } from './people.js?v=20';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=6';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { initMyBots, copyMenuItem } from './my-bots.js?v=11';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=11';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=12';
 import { packDialog } from './pack-dialog.js?v=1';
 import { initBotEditor } from './bot-editor.js?v=6';
-import { initAccountReset } from './account-reset.js?v=6';
+import { initAccountReset } from './account-reset.js?v=7';
 import { initProfilePicture } from './profile-picture.js?v=7';
-import { initPeoplePerms } from './people-perms.js?v=9';
+import { initPeoplePerms } from './people-perms.js?v=10';
 import { mountAgentsSettings } from './agents.js?v=6';
 import { pushRow } from './push.js?v=4';
 import { imageJobMessageEl } from './imagejobs.js?v=8';
@@ -4650,9 +4650,9 @@ function mountLanguagePicker(section = null) {
       if (avPin) avRow.append(avPin);
     }
 
-    // Menu bar shortcuts: the 🎨 rail button (a row whose ONLY control is its
-    // pin — it ships pinned, pins.js `pinnedByDefault`, so the pin IS the
-    // setting) and the custom link buttons.
+    // Menu bar shortcut: the 🎨 rail button (a row whose ONLY control is its
+    // pin: pinned = on the bar, not pinned = in Tools & more). The website
+    // shortcuts (custom link buttons) are in Tools.
     document.getElementById('theme-pin-row')?.remove();
     document.getElementById('links-row')?.remove();
     const tRow = el('div', { class: 'bm-avatar-style dev-row', id: 'theme-pin-row' }, [
@@ -4661,12 +4661,9 @@ function mountLanguagePicker(section = null) {
         el('span', { class: 'dev-row-hint', text: t('settings.theme_button_desc') }),
       ]),
     ]);
-    const tPin = pinToggle('theme', { t, onChange: renderPins });
+    const tPin = pinToggle('theme', { t, onChange: () => { renderPins(); applyRailLayout(); } });
     if (tPin) tRow.append(tPin);
-    const lr = linksSection(t, { onChange: renderPins });
-    lr.classList.add('dev-row', 'dev-row-block');
-    tidyRowText(lr);
-    if (barBody) barBody.append(tRow, lr);
+    if (barBody) barBody.append(tRow);
     const barGroup = document.getElementById('dev-group-bar');
     if (barGroup) barGroup.hidden = false;
   }
@@ -5150,6 +5147,9 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
     case 'connections':
       await mountConnectionsSection(pane);
       break;
+    case 'help':
+      paintHelpPane();
+      break;
     case 'people':
       await mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
@@ -5164,15 +5164,18 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
     case 'plugins':
       // plugins.js builds the groups; the tools table inside it is tools.js's.
       await mountPluginsSettings(pane, {
+        canAdmin: canAdmin(), isProtected: !!state.auth.protected,
+        links: () => linksSection(t, { onChange: renderPins }),
+        openTab: (tab) => setSettingsTab(tab),
         mountTools: (host, o) => mountToolsSettings(host, o),
         toolSettingsFeatures: ['harness', 'studioforge', 'mail', 'practice'],
         toolSettings: (feature, host) => mountSchemaRows(host, {
           section: 'plugins', anchor: `tool:${feature}`, role: state.role, protected: !!state.auth.protected, toast,
         }),
-        toast, openTab: (tab) => setSettingsTab(tab),
+        toast,
         onGuide: () => resync(),
       });
-      mountSchemaHosts(pane);
+      if (canAdmin()) mountSchemaHosts(pane);
       break;
     case 'system':
       mountLanguagePicker('system');   // the local viewer row lives under System -> Advanced
@@ -5185,7 +5188,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
     }
   }
   // 4.0: what the profile modules add to this section (settings-nav.js SECTION_HOOKS).
-  runSectionHooks(id, pane, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role });
+  runSectionHooks(id, pane, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, admin: canAdmin(), openTab: (tab) => setSettingsTab(tab) });
   wireAdvancedDisclosures(pane);
   if (anchor) revealer.reveal(ticket, pane, anchor, id);
 }
@@ -5401,24 +5404,18 @@ function mountCharactersSection(pane, anchor = '') {
   // 4.2: the rows are js/characters-page.js's (Mine | Household tabs). Reactions, avatar pools and
   // the schema rows below are the household manager's.
   mountCharactersPage(document.getElementById('chars-page-host'), { anchor, deps: { openTab: (tab) => setSettingsTab(tab), botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar,
-    isShared: () => !!(state.auth && state.auth.profile && state.auth.profile.shared) } });
+    isShared: () => !!(state.auth && state.auth.profile && state.auth.profile.shared),
+    // The reaction images live in a character's Details (characters-page.js); the manager is still reactions.js's.
+    mountReactions: (h) => mountReactionManager(h), unmountReactions: () => unmountReactionManager(),
+    canManageReactions: canAdmin() } });
   const manager = canAdmin();
-  for (const sel of ['#chars-reactions', '.settings-adv[data-adv="characters"]']) {
+  for (const sel of ['.settings-adv[data-adv="characters"]']) {
     const n = pane.querySelector(sel);
     if (n) n.hidden = !manager;
   }
   const pools = pane.querySelector('#chars-pools');
   if (pools && !manager) pools.hidden = true;     // an Admin's: refreshAvatarPoolPanel decides
   if (!manager) return;
-  const rx = document.getElementById('chars-reactions');
-  if (rx && !rx._wired) {
-    rx._wired = true;
-    rx.addEventListener('toggle', () => {
-      if (rx.open && settingsOpen('characters')) mountReactionManager(document.getElementById('chars-reactions-host'));
-      else unmountReactionManager();
-    });
-  }
-  if (rx && rx.open) mountReactionManager(document.getElementById('chars-reactions-host'));
   mountSchemaHosts(pane);
 }
 
@@ -5655,10 +5652,23 @@ async function mountConnectionsSection(pane) {
       toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
       botName: (id) => botNameOf(id, names),
       onChanged: () => {},
+      pane, isProtected: !!state.auth.protected, mountSchema: (el) => mountSchemaHosts(el),
     });
     count = (ctl && typeof ctl.count === 'function') ? ctl.count() : 0;
   }
   await activateLlmPanel({ ...llmCtx(), quickOpen: count === 0 });
+  // The overview rows (Discover, Routing, Permissions, Spending, Notices) are cxn-overview.js's.
+  // A dynamic import, guarded: a missing module or export must never break the page.
+  try {
+    const ov = await import('./cxn-overview.js?v=1');
+    if (ov && typeof ov.mountCxnOverview === 'function') {
+      await ov.mountCxnOverview(pane, {
+        toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
+        isProtected: !!state.auth.protected, voiceState: () => currentVoiceState(),
+        mountSchema: (el) => mountSchemaHosts(el),
+      });
+    }
+  } catch (e) { console.warn('settings: connections overview failed', e); }
   const agents = document.getElementById('cxn-agents');
   if (agents && !agents._wired) {
     agents._wired = true;
@@ -8458,11 +8468,7 @@ function applyAuthChrome() {
   // "Model & thinking" reads the bot's model list, which only a character manager may.
   const modelItem = document.getElementById('thread-menu-model');
   if (modelItem) modelItem.hidden = !sessionCan('manage_characters');
-  // 🎨 is a pin like any other, just one that ships pinned and keeps its own
-  // markup (pins.js `kind: 'rail'`). Unpinning it in Settings → Device hides
-  // the button; the Theme tab itself is untouched, so nothing becomes
-  // unreachable — it is a rail shortcut, not the only door.
-  dom['theme-toggle'].classList.toggle('hidden', !isPinned('theme'));
+  // 🎨 is never hidden: its pin (pins.js `kind: 'rail'`) moves it between the bar and Tools & more.
   // The admin Settings tabs — characters, connections, people, plugins, system — are for
   // Admins only (the server 403s them for anyone else). A profile change can land while
   // Settings is open, and "hidden" has to mean not-in-the-tab-order too. Hence: hide, then
@@ -8471,8 +8477,9 @@ function applyAuthChrome() {
     const b = document.getElementById(`stab-${tab}`);
     if (b) b.classList.toggle('hidden', !canAdmin() || (OWNER_TABS.includes(tab) && !isHostRole()));
   }
-  // The Household heading goes with its sections.
-  document.getElementById('snav-h-household')?.toggleAttribute('hidden', !canAdmin());
+  // The Household heading carries Tools for everyone: an Admin sees the household's sections
+  // under it, anyone else sees it as "Tools" (their one tab here), so no tab sits without a heading.
+  paintHouseholdHeading();
   syncVoiceTab();
   syncMyBotsTab();
   syncNewChatTab();
@@ -8484,6 +8491,11 @@ function applyAuthChrome() {
     }
   } else if (settingsOpen() && OWNER_TABS.includes(settingsTab) && !isHostRole()) {
     setSettingsTab(homeSettingsTab());
+  }
+  // Tools is everyone's tab, built differently for an Admin (tools table, lookups, add-ons) and
+  // anyone else (this device's shortcuts). A profile change while it is open rebuilds it.
+  if (settingsOpen('plugins') && pluginsPaneStale(settingsPane('plugins'), canAdmin())) {
+    setSettingsTab('plugins');
   }
   // Pinned settings live on the same rail: rebuilt whenever a different profile takes over.
   renderPins();
@@ -8629,11 +8641,79 @@ function showVoiceTab() {
 function renderVoicePane() {
   const host = paneHost('voice');
   if (host) host.showAbsent();
+  paintVoiceStatus();
+}
+
+function paintHouseholdHeading() {
+  const hh = document.getElementById('snav-h-household');
+  if (!hh) return;
+  hh.hidden = false;
+  hh.textContent = t(canAdmin() ? 'settings.group_household' : 'settings.group_tools');
+  // The Tools line under it: apps, links and lookups for an Admin; anyone else has shortcuts only.
+  const sum = document.getElementById('ssum-plugins');
+  if (sum) {
+    const key = canAdmin() ? 'settings.sum_plugins' : 'plugins.shortcuts_title';
+    sum.setAttribute('data-i18n', key);   // a language switch repaints the same line
+    sum.textContent = t(key);
+  }
+}
+
+/** Help: the address this page is open at, with a Copy button; the "this computer's own address"
+ *  note shows only on localhost, 127.x and ::1. */
+function paintHelpPane() {
+  const addr = document.getElementById('help-address');
+  if (!addr) return;
+  addr.textContent = location.origin;
+  const host = location.hostname || '';
+  const local = host === 'localhost' || host.startsWith('127.') || host === '::1' || host === '[::1]';
+  const note = document.querySelector('#spane-help [data-i18n="help.address_local"]');
+  if (note) note.hidden = !local;
+  const btn = document.getElementById('help-address-copy');
+  if (btn && !btn._wired) {
+    btn._wired = true;
+    btn.addEventListener('click', async () => {
+      const text = location.origin;
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { /* no clipboard: select it instead */ }
+      if (!ok) {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(addr);
+          const sel = window.getSelection();
+          sel.removeAllRanges(); sel.addRange(range);
+        } catch { /* nothing to select */ }
+        return;
+      }
+      toast(t('help.copied'));
+    });
+  }
+}
+
+/** The voice add-on's state for the status bar and the connections overview. */
+function currentVoiceState() {
+  const snap = extLoader.snapshot();
+  const cl = snap.client.get('voice');
+  const info = voiceState(snap.list, snap.mode,
+    cl && (cl.state === 'failed' || cl.state === 'incompatible') ? cl : null);
+  const row = Array.isArray(snap.list) ? snap.list.find((e) => e && e.id === 'voice') : null;
+  return { state: info.state, name: (row && (row.name || row.title)) || 'DisPatch Voice', version: (row && row.version) || '' };
+}
+
+/** "Voice server found / not found" above the install steps. */
+function paintVoiceStatus() {
+  const bar = document.getElementById('voice-status');
+  if (!bar) return;
+  const v = currentVoiceState();
+  bar.dataset.state = v.state;
+  bar.textContent = v.state === 'ok' ? t('voicebar.found', { name: v.name })
+    : v.state === 'absent' ? t('voicebar.missing') : t('voicebar.broken');
+  bar.hidden = false;
 }
 
 function paintVoiceAbsent() {
   const root = dom['ext-pane-voice'];
   if (!root) return;
+  paintVoiceStatus();
   const snap = extLoader.snapshot();
   const cl = snap.client.get('voice');
   const info = voiceState(snap.list, snap.mode,
@@ -8942,12 +9022,8 @@ installShell({
 // path that changes a pinned setting, pins one, or crosses the lock boundary
 // repaints the same way.
 function renderPins() {
-  // 🎨 is drawn by the markup, not by renderPinnedRail, so its pin has to be
-  // applied here too — otherwise unpinning it in Settings leaves the button on
-  // the rail until the next tier change repaints the chrome.
-  if (dom['theme-toggle']) {
-    dom['theme-toggle'].classList.toggle('hidden', !isPinned('theme'));
-  }
+  // 🎨 is drawn by the markup, not by renderPinnedRail; its pin is the rail
+  // layout, which applyRailLayout() (end of this function) applies.
   renderPinnedRail(document.getElementById('gear-row'), {
     // A device nobody signed in on (the shared landing included) may not turn No-Image Mode
     // off from the rail either: the same ratchet as the Settings row.
@@ -11112,9 +11188,10 @@ function wireCmdk() {
  */
 function reRenderForLocale() {
   applySearchShortcutTitle();
+  paintHouseholdHeading();
   paintProfileChrome();
   // Sections built by modules from server data rebuild in the new language.
-  for (const id of ['people', 'connections', 'plugins', 'system']) {
+  for (const id of ['people', 'connections', 'plugins', 'system', 'help']) {
     if (settingsOpen(id)) { setSettingsTab(id); break; }
   }
   applyRailLabels();

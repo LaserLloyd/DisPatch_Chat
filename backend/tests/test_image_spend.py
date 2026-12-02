@@ -156,8 +156,16 @@ def test_notice_at_eighty_percent_and_usage_view(spend):
     assert other["notice"] == ""
 
 
-def test_defaults_are_generous_for_normal_use(spend):
-    # 100 H3 pictures a day by one profile, 1000 image-01 pictures: all inside the shipped caps
-    assert 100 * 0.02 <= image_spend.cap("profile", "usd")
-    assert 1000 * 0.0035 <= image_spend.cap("profile", "usd")
-    assert image_spend.cap("install", "usd") >= image_spend.cap("profile", "usd")
+def test_no_limit_by_default_and_a_set_limit_is_still_enforced(spend):
+    # a fresh install limits nothing: every shipped default is 0 (= no limit)
+    assert all(v == 0 for v in image_spend.DEFAULTS.values())
+    for kind in ("profile", "install"):
+        for unit in ("usd", "buzz", "pictures:openai"):
+            assert image_spend.cap(kind, unit) == 0
+    cost = image_spend.cost_of("minimax", "MiniMax-H3-Image-Highspeed", 50)      # $2.00
+    for _ in range(20):
+        assert image_spend.reserve("p", cost)
+    # an Owner who sets a limit gets it enforced
+    caps(profile_usd_per_day=5.0)
+    with pytest.raises(image_spend.SpendRefused):
+        image_spend.reserve("p", cost)

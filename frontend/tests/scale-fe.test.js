@@ -705,6 +705,17 @@ test('archive control: not drawn for a profile that cannot manage its history; a
   assert.equal(pager.archiveValue('36'), 36);
 });
 
+test('archive control: drawn before the closed "Good to know" notice, which stays last', { skip: dom.skip }, async () => {
+  const { el } = makeDom();
+  const host = document.getElementById('host');
+  const notices = el('details', { class: 'settings-notices' });
+  host.append(el('section', { class: 'dev-group' }), notices);
+  pager.renderArchiveControl(host, { api: apiStub().api, t, el, toast: () => {}, can: () => true });
+  await tick();
+  assert.equal(host.lastElementChild, notices);
+  assert.equal(notices.previousElementSibling.dataset.anchor, 'archive-after');
+});
+
 // ------------------------------------------------------------------ image expired
 
 test('image expired: a 410 swaps the failing picture for the labelled placeholder', { skip: dom.skip }, async () => {

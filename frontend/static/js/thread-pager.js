@@ -603,7 +603,9 @@ export function renderArchiveControl(host, deps) {
     el('p', { class: 'dev-group-hint', text: t('archive.hint') }),
     status,
   ]);
-  host.append(group);
+  // Before the closed "Good to know" notice, which stays the last thing on the page.
+  const notices = host.querySelector(':scope > details.settings-notices');
+  if (notices) notices.before(group); else host.append(group);
   paint(0);
   Promise.resolve(api.myArchive()).then((r) => {
     current = archiveValue(r && r.months);

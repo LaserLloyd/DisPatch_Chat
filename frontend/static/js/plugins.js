@@ -1,31 +1,35 @@
-// Settings -> Plugins & Apps (admin-only): one place that answers "what is
-// installed and what is on". Contract: docs/design/platform-2-3.md section 3.
+// Settings -> Tools: one place that answers "what is installed and what is on".
+// Contract: docs/design/platform-2-3.md section 3, reshaped by the settings overhaul.
 //
-// Four groups, in the Settings modal's own group/row style (.dev-group /
-// .dev-row, so every palette applies and this file carries no colour), in
-// the order an Admin uses them (3.2):
+// Everyone sees the intro and "Shortcuts on this device" (the caller's own
+// links editor, `deps.links()`); nothing else is drawn and no admin API is
+// called for a profile that is not an Admin (`deps.canAdmin`). An Admin also
+// gets, in the Settings modal's own group/row style (.dev-group / .dev-row, so
+// every palette applies and this file carries no colour):
 //
+//   Your tools       the tools table plus the guided "Add a tool" flow. js/tools.js
+//                    owns both; this module only gives them a host element.
+//   Lookups          the install-wide switch for app/livetools (PUT
+//                    /api/plugins/livetools), the lookups by name, a pointer to
+//                    where the search engine is chosen, and how to add a source.
 //   Add-ons          one row per extension the host knows (GET /api/plugins):
 //                    name, version, state and an install-wide switch bound to
 //                    PUT /api/plugins/extensions/{id} (takes effect after a
 //                    restart). When the voice add-on is not installed, a row
 //                    says so and shows the install command (voice-absent.js).
-//   Apps & tools     the tools table. js/tools.js owns it (a row saves when it
-//                    changes; a tool's own settings open under its ⚙ button);
-//                    this module only gives it a host element.
-//   Built-in lookups the install-wide switch for app/livetools
-//                    (PUT /api/plugins/livetools) and the lookups by name.
-//   Discover more    the companion catalog (js/integrations.js), closed, last.
+//   Advanced         the built-in tools' own settings rows.
+//   Good to know     a closed note about where apps and page folders run.
 //
 // Pure-ish: nothing runs at import time. Everything app-shaped arrives through
-// `deps` ({ mountTools(host), toast(msg, isErr), openTab(id), api? }), which
-// is also how the tests drive it without main.js.
+// `deps` ({ mountTools(host, opts), toast(msg, isErr), openTab(id), canAdmin,
+// isProtected, links?(), api? }), which is also how the tests drive it without
+// main.js. A missing dep degrades: no `links` = no shortcuts section.
 
 import { api as realApi } from './api.js?v=37';
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=23';
 import { COMMANDS, commandBlock } from './voice-absent.js?v=23';
-import { catalogGroup } from './integrations.js?v=11';
+import { SOURCE_URL } from './about.js?v=27';
 import { has } from './i18n.js?v=5';
 
 let seq = 0;          // a newer mount supersedes a slower, older one
@@ -171,17 +175,72 @@ function lookupsBody(data, deps, a) {
   ]);
 }
 
+const GUIDE_URL = `${SOURCE_URL}/blob/main/docs/custom-tools.md`;
+
+function guideAnchor() {
+  return el('a', {
+    class: 'plugins-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer',
+    text: t('plugins.guide'),
+  });
+}
+
+/** The lookups group's two pointers: where the search engine is chosen, and how to add a source. */
+function lookupsExtras(deps) {
+  const go = el('button', { type: 'button', class: 'btn-secondary plugins-search-moved', text: t('plugins.search_moved') });
+  go.addEventListener('click', () => deps.openTab && deps.openTab('connections#routing'));
+  return [
+    el('div', { class: 'dev-row dev-row-action plugins-row' }, [go]),
+    el('div', { class: 'dev-row dev-row-block plugins-row plugins-lookups-add' }, [
+      el('span', { class: 'dev-row-text' }, [
+        el('strong', { text: t('plugins.lookups_add') }),
+        hintLine(t('plugins.lookups_add_hint')),
+      ]),
+      el('div', { class: 'ext-actions' }, [guideAnchor()]),
+    ]),
+  ];
+}
+
+function shortcutsGroup(deps) {
+  let node = null;
+  try { node = typeof deps.links === 'function' ? deps.links() : null; } catch { node = null; }
+  if (!node) return null;
+  // The editor draws its own small heading; the group header says it now.
+  const head = node.querySelector && node.querySelector(':scope > span:first-child');
+  if (head && head.querySelector('strong')) head.remove();
+  const g = group('plugins-shortcuts', t('plugins.shortcuts_title'), t('plugins.shortcuts_hint'),
+    el('div', { class: 'dev-group-body' }, [node]));
+  g.dataset.anchor = 'shortcuts';
+  return g;
+}
+
+/** True when `pane` was last built for the other side of canAdmin (or never built). */
+export function pluginsPaneStale(pane, canAdmin) {
+  if (!pane || !pane.dataset) return false;
+  return pane.dataset.mountedAdmin !== (canAdmin ? '1' : '0');
+}
+
 /**
- * Settings -> Plugins came on screen: (re)build the pane from a fresh read.
+ * Settings -> Tools came on screen: (re)build the pane.
  *   pane   #spane-plugins
- *   deps   { mountTools(hostEl) -> Promise, toast(msg, isErr), openTab(id), api? }
+ *   deps   { mountTools(hostEl, opts) -> Promise, toast(msg, isErr), openTab(id), canAdmin,
+ *            isProtected, links?() -> Element, api? }
  */
 export async function mountPluginsSettings(pane, deps) {
   const a = deps.api || realApi;
   const mine = ++seq;
+  // The role this pane was built for: a profile switch while it is open remounts it
+  // (main.js applyAuthChrome asks pluginsPaneStale), so one role never sees another's view.
+  if (pane && pane.dataset) pane.dataset.mountedAdmin = deps.canAdmin ? '1' : '0';
+  const intro = el('p', { class: 'muted modal-hint plugins-intro', text: t('plugins.intro') });
+  const shortcuts = shortcutsGroup(deps);
+  const head = [intro, shortcuts].filter(Boolean);
+  // Not an Admin (or not told): the intro and this device's shortcuts, no admin call.
+  if (!deps.canAdmin) {
+    pane.replaceChildren(...head);
+    return;
+  }
   const toolsHost = el('div', { class: 'tools-pane plugins-tools-host', id: 'plugins-tools-host' });
-  const hint = el('p', { class: 'muted modal-hint', text: t('plugins.hint') });
-  pane.replaceChildren(hint, el('p', { class: 'muted modal-hint', text: t('common.loading') }));
+  pane.replaceChildren(...head, el('p', { class: 'muted modal-hint', text: t('common.loading') }));
   let data = null;
   let loadError = null;
   try {
@@ -190,10 +249,20 @@ export async function mountPluginsSettings(pane, deps) {
     loadError = e;
   }
   if (mine !== seq) return;                         // a newer mount took over
-  const parts = [hint];
+  const parts = [...head];
+  const toolsGroup = group('plugins-tools', t('plugins.tools_title'), t('plugins.tools_hint'), toolsHost);
+  toolsGroup.dataset.anchor = 'tools';
+  parts.push(toolsGroup);
   if (data) {
-    parts.push(group('plugins-addons', t('plugins.addons_title'), t('plugins.addons_hint'),
-      addonsBody(data, deps, a)));
+    const body = lookupsBody(data, deps, a);
+    body.append(...lookupsExtras(deps));
+    const g = group('plugins-lookups', t('plugins.lookups_title'), null, body);
+    g.dataset.anchor = 'lookups';
+    parts.push(g);
+    const ad = group('plugins-addons', t('plugins.addons_title'), t('plugins.addons_hint'),
+      addonsBody(data, deps, a));
+    ad.dataset.anchor = 'addons';
+    parts.push(ad);
   } else {
     const retry = el('button', { type: 'button', class: 'btn-secondary', text: t('common.retry') });
     retry.addEventListener('click', () => mountPluginsSettings(pane, deps));
@@ -203,32 +272,21 @@ export async function mountPluginsSettings(pane, deps) {
           hintLine(t('plugins.load_failed', { error: errText(loadError) })), retry]),
       ])));
   }
-  parts.push(group('plugins-tools', t('plugins.tools_title'), t('plugins.tools_hint'), toolsHost));
-  if (data) {
-    parts.push(group('plugins-lookups', t('plugins.lookups_title'), null, lookupsBody(data, deps, a)));
-  }
-  // "Works with DisPatch": every companion and its status. A map, not a control,
-  // so it is last and closed (it used to fill the first screen). Loads its own data.
-  const discover = el('details', { class: 'settings-sub plugins-discover', dataset: { anchor: 'discover' } }, [
-    el('summary', {}, [el('span', { text: t('plugins.discover_title') }),
-      el('span', { class: 'settings-sub-hint', text: t('plugins.discover_hint') })]),
-  ]);
-  let catalog = null;
-  discover.addEventListener('toggle', () => {
-    if (!discover.open || catalog) return;
-    catalog = catalogGroup({ toast: deps.toast, onGuide: deps.onGuide, loadCatalog: a.pluginsCatalog });
-    discover.append(catalog);
-  });
-  parts.push(discover, el('details', { class: 'settings-adv', dataset: { adv: 'plugins', anchor: 'advanced' } }, [
+  parts.push(el('details', { class: 'settings-adv', dataset: { adv: 'plugins', anchor: 'advanced' } }, [
     el('summary', { text: t('settings.advanced') }),
-    // The built-in tools' rows are drawn under their own ⚙ in the tools table.
+    // The built-in tools' rows are drawn under their own gear in the tools table.
     el('div', { class: 'schema-host', dataset: { schema: 'plugins', schemaClaims: BUILTIN_TOOL_ANCHORS.join(' ') } }),
   ]));
-  for (const [node, anchor] of [[parts.find((p) => p && p.id === 'plugins-addons'), 'addons'],
-    [parts.find((p) => p && p.id === 'plugins-tools'), 'tools'], [parts.find((p) => p && p.id === 'plugins-lookups'), 'lookups']]) {
-    if (node) node.dataset.anchor = anchor;
-  }
+  parts.push(el('details', { class: 'settings-notices', dataset: { anchor: 'notices' } }, [
+    el('summary', { text: t('settings.notices_title') }),
+    el('div', { class: 'settings-notices-body' }, [
+      el('p', { class: 'dev-group-hint', text: t('plugins.notice_host') }),
+      el('p', { class: 'dev-group-hint', text: t('plugins.notice_sites') }),
+    ]),
+  ]));
   pane.replaceChildren(...parts);
   // The tools table renders into its own host and loads its own list.
-  await deps.mountTools(toolsHost, { toolSettings: deps.toolSettings, features: deps.toolSettingsFeatures || [] });
+  await deps.mountTools(toolsHost, {
+    toolSettings: deps.toolSettings, features: deps.toolSettingsFeatures || [], isProtected: !!deps.isProtected,
+  });
 }

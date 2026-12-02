@@ -582,14 +582,14 @@ export function initPeoplePerms(deps = {}) {
 }
 
 /**
- * The People pane was built: add the Default profile group ABOVE the list (4.3 Fable: a
- * first-timer never scrolled past the list to find it), and keep it in step
+ * The People pane was built: add the Default profile group BELOW the list and editor (it used to sit above; a
+ * list comes first now), and keep it in step
  * with it (people.js fires `people:changed` on the pane, with the fresh rows, after every
  * reload). The lock group asks people.js to reload with `people:refresh`.
  */
 export async function renderPeoplePerms(pane, deps = {}) {
   if (!pane) return;
-  const anchor = pane.querySelector('.people-list-host');
+  const anchor = pane.querySelector('.people-editor-host') || pane.querySelector('.people-list-host');
   if (!anchor) return;                         // the pane is the error / loading state
   const d = { ...shared, ...deps };
   const a = d.api || realApi;
@@ -600,7 +600,7 @@ export async function renderPeoplePerms(pane, deps = {}) {
   let host = pane.querySelector('.people-lock-host');
   if (!host) {
     host = el('div', { class: 'people-lock-host' });
-    anchor.before(host);
+    anchor.after(host);
   }
   if (!pane._peLockWired) {
     pane._peLockWired = true;

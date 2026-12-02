@@ -58,6 +58,14 @@ and leaves the files in `<data>/restore-staging/`. The restore is **applied at t
 is opened, because the database is in use while the server runs. Before applying, the current state is copied to
 `backups/pre-restore-<time>/`. `DELETE /api/backups/pending` cancels a staged restore.
 
+**In the app.** An Admin finds Restore in two places: Settings → Account → My data → Restore (a button that opens
+System → Backups), and System → Backups itself, where each backup in the list has its own Restore. Anyone else is
+told to ask an Admin.
+
+**A backup file from another computer.** Put the `.dpbk` file in the `backups/archives` folder inside DisPatch's
+data folder, then press **Refresh** under the backup list. It appears in the list like any other backup, and you
+restore it the same way (you need its passphrase if it is encrypted).
+
 Offline, with DisPatch stopped:
 
 ```

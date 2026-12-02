@@ -1,5 +1,5 @@
 """The Characters page's service layer (4.2, PLAN-v2 section 4): one row serializer, the manage
-list, the unified PATCH, "Who can use it" preview and set, Stop sharing and Share.
+list, the unified PATCH, "Who can use it" preview and set, Stop sharing and Share (Move or Clone).
 
 Routes live in ``characters_api.py`` (and the owner-side Share in the same file); everything that
 decides lives here, so the routes stay thin and the old routes can call the same code.
@@ -477,10 +477,22 @@ def stop_sharing(principal, bot_id: str, token: str | None) -> dict[str, Any]:
     return {"mine": manage_row(mine, principal) if mine is not None else None}
 
 
-def share(principal, bot_id: str) -> dict[str, Any]:
-    """An Admin shares one of its own direct bots: a new template (``give_to`` = the sharer) with
-    the bot's whole setup, and the original becomes the sharer's linked copy (same id, same chats,
-    its own picture). Agent bots, copies and other people's bots are refused."""
+SHARE_MODES = ("move", "clone")
+
+
+def share(principal, bot_id: str, *, mode: str = "move") -> dict[str, Any]:
+    """An Admin puts one of its own direct bots into the household as a new template with the
+    bot's whole setup. Agent bots, copies and other people's bots are refused, in both modes.
+
+    ``mode="move"`` (the default, the pre-4.4 "Share"): the template is given to the caller
+    (``give_to`` = [me]) and the original becomes the caller's linked copy (same id, same chats,
+    its own picture).
+
+    ``mode="clone"``: the template is given to nobody (``give_to`` = []), so no profile gains a bot
+    until an Admin ticks who gets it, and the original is left exactly as it was (a plain own bot,
+    not linked)."""
+    if mode not in SHARE_MODES:
+        raise ManageError("bad_mode", "Unknown share mode", 422)
     if not can_manage_household(principal):
         raise ManageError("permission_denied", "Only an Admin can share a bot with the household.", 403)
     me = _me(principal)
@@ -492,19 +504,23 @@ def share(principal, bot_id: str) -> dict[str, Any]:
     if kind_of(src) != "own" or characters.backend_kind(src) != "direct":
         raise ManageError("not_shareable", "Only a bot of your own that runs on a direct "
                                            "connection can be shared.", 422)
+    clone = mode == "clone"
     with profiles_service.LOCK, config._ROSTER_LOCK:
         taken = {b.id for b in config.load_bots()}
         tid = config.derive_bot_id(src.name, taken)
         face = profiles_service._copy_avatar_files(src, tid)
         tpl = replace(src, id=tid, scope="household", owner_profile="", template="", overrides=None,
-                      resolved_view=None, give_to=[me], avatar=face, cloned_from="", pack="",
-                      hidden=False, reactions=False, reaction_autopilot=False, avatar_pool=False)
+                      resolved_view=None, give_to=[] if clone else [me], avatar=face,
+                      cloned_from="", pack="", hidden=False, reactions=False,
+                      reaction_autopilot=False, avatar_pool=False)
         config.upsert_bot(tpl)
-        ov = {"picture": True} if src.avatar else {}
-        config.update_bot(src.id, lambda b: replace(
-            b, template=tid, overrides=ov, cloned_from=tid, resolved_view=None))
-    kits.request_sync()
-    return {"template": manage_row(config.get_bot(tid), principal)}
+        if not clone:
+            ov = {"picture": True} if src.avatar else {}
+            config.update_bot(src.id, lambda b: replace(
+                b, template=tid, overrides=ov, cloned_from=tid, resolved_view=None))
+    if not clone:
+        kits.request_sync()
+    return {"template": manage_row(config.get_bot(tid), principal), "mode": mode}
 
 
 __all__ = ["can_fire_reactions", "give_to_preview", "kind_of", "manage_list", "manage_row", "patch",

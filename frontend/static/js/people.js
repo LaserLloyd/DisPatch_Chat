@@ -13,8 +13,7 @@
 //   Devices       the remembered devices and Forget (a device is not bound to a profile).
 //   Activity      per-profile counts for the last 7 days (never message content) and the
 //                 admin audit log.
-//   Machine access (Admins) the API key, rotated on demand and shown once, and the on-box
-//                 trust switch.
+// Machine access (the API key) lives on the Connections page (machine-access.js).
 //
 // The server enforces everything here (type changes, the wipe, the protected Admin, the
 // lock-target fence). This module only decides what to OFFER. Chats are private to their
@@ -36,7 +35,7 @@ import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } 
 import {
   askDialog, countsTally, permTables, permissionsPanel, householdPanel, giveToPanel, backendsPanel,
   profileCalls, errorText,
-} from './people-perms.js?v=9';
+} from './people-perms.js?v=10';
 
 let seq = 0;          // a newer mount supersedes a slower, older one
 let uid = 0;
@@ -684,96 +683,6 @@ function activityGroup(ctx) {
     ]));
 }
 
-// ---- Machine access (Admins) ---------------------------------------------------------
-
-async function machineGroup(ctx) {
-  let info;
-  try { info = await ctx.api.apiTokenInfo(); } catch { return null; }
-  const status = hintLine(info.has_token ? t('people.machine_has_key') : t('people.machine_no_key'), 'people-machine-status');
-  // 4.3 Fable: replacing the key and the trust switch are the Owner's (a second Admin reads them).
-  const meRow = ctx.data.people.find((x) => x.id === ctx.data.me);
-  const owner = !ctx.data.me || !!(meRow && meRow.protected);
-  const ownerOnly = owner ? null : hintLine(t('agents.only_owner'), 'people-owner-only');
-  const shown = el('div', { class: 'people-key', hidden: '' });
-  const rotate = el('button', { type: 'button', class: 'btn-secondary', text: t(info.has_token ? 'people.machine_rotate' : 'people.machine_create') });
-  rotate.addEventListener('click', async () => {
-    if (info.has_token && !await ctx.confirm(t('people.machine_rotate_confirm'), { danger: true })) return;
-    rotate.disabled = true;
-    try {
-      const r = await ctx.api.rotateApiToken();
-      info.has_token = true;
-      status.textContent = t('people.machine_has_key');
-      rotate.textContent = t('people.machine_rotate');
-      if (r && r.api_token) showKey(shown, r.api_token, ctx);
-    } catch (e) { ctx.toast(errText(e), true); } finally { rotate.disabled = !owner; }
-  });
-
-  const trust = el('input', { type: 'checkbox', 'aria-label': t('people.machine_trust_aria') });
-  trust.checked = !!info.machine_loopback_trust;
-  if (!owner) {
-    rotate.disabled = true;
-    trust.disabled = true;
-    rotate.title = t('agents.only_owner');
-    trust.title = t('agents.only_owner');
-  }
-  trust.addEventListener('change', async () => {
-    const want = trust.checked;
-    trust.disabled = true;
-    try {
-      await ctx.api.setMachineAccess({ machineLoopbackTrust: want });
-      ctx.toast(t(want ? 'people.machine_trust_on' : 'people.machine_trust_off'));
-    } catch (e) {
-      trust.checked = !want;
-      ctx.toast(errText(e), true);
-    } finally { trust.disabled = !owner; }
-  });
-
-  const scopes = (info.machine_scopes || []).length
-    ? hintLine(t('people.machine_scopes', { scopes: info.machine_scopes.join(', ') }))
-    : null;
-
-  return group('people-machine', t('people.machine_title'), t('people.machine_intro'),
-    el('div', { class: 'dev-group-body', id: 'people-machine-body' }, [
-      el('div', { class: 'dev-row dev-row-block' }, [
-        el('span', { class: 'dev-row-text' }, [el('strong', { text: t('people.machine_key') }), status, scopes, ownerOnly]),
-        rotate,
-      ]),
-      el('div', { class: 'dev-row dev-row-block' }, [shown]),
-      el('div', { class: 'dev-row plugins-row' }, [
-        el('span', { class: 'dev-row-text' }, [
-          el('strong', { text: t('people.machine_trust') }),
-          hintLine(t('people.machine_trust_hint')),
-        ]),
-        trust,
-      ]),
-    ]));
-}
-
-/** The new key, once, with a Copy button. It is never stored by the page. */
-function showKey(host, key, ctx) {
-  const input = el('input', { type: 'text', readonly: '', value: key, class: 'people-key-input', dir: 'ltr',
-    'aria-label': t('people.machine_key_label'), autocomplete: 'off', spellcheck: 'false' });
-  const copy = el('button', { type: 'button', class: 'btn-primary', text: t('people.machine_copy') });
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(key);
-      ctx.toast(t('people.machine_copied'));
-    } catch {
-      input.focus(); input.select();
-      ctx.toast(t('people.machine_copy_manual'));
-    }
-  });
-  const done = el('button', { type: 'button', class: 'btn-secondary', text: t('people.machine_hide') });
-  done.addEventListener('click', () => { host.replaceChildren(); host.hidden = true; });
-  host.replaceChildren(
-    el('p', { class: 'people-key-warn', role: 'status', text: t('people.machine_once') }),
-    input,
-    el('div', { class: 'bm-actions' }, [copy, done]),
-  );
-  host.hidden = false;
-  input.focus(); input.select();
-}
-
 // ---- Mount ------------------------------------------------------------------------
 
 /**
@@ -820,9 +729,11 @@ export async function mountPeopleSettings(pane, deps) {
 
   const listHost = el('div', { class: 'people-list-host' });
   const editorHost = el('div', { class: 'people-editor-host' });
-  const deviceHost = el('div', { class: 'people-device-host' });
+  const deviceSummary = el('summary', {});
+  const deviceBody = el('div', { class: 'people-device-body' });
+  const deviceHost = el('details', { class: 'settings-sub people-device-host', dataset: { anchor: 'device' } },
+    [deviceSummary, deviceBody]);
   const activityHost = el('div', { class: 'people-activity-host' });
-  const machineHost = el('div', { class: 'people-machine-host' });
 
   const renderList = () => {
     const g = group('people-people', t('people.title'), t('people.page_intro'), listBody(ctx));
@@ -836,7 +747,11 @@ export async function mountPeopleSettings(pane, deps) {
       g.append(el('div', { class: 'people-add-row' }, [add]));
     }
   };
-  const renderDevices = () => deviceHost.replaceChildren(deviceGroup(ctx));
+  const renderDevices = () => {
+    const count = ((ctx.devices && ctx.devices.devices) || []).length;
+    deviceSummary.replaceChildren(el('span', { text: t('people.devices_sub', { count }) }));
+    deviceBody.replaceChildren(deviceGroup(ctx));
+  };
   const renderActivity = () => activityHost.replaceChildren(activityGroup(ctx));
 
   ctx.openEditor = (person) => {
@@ -890,8 +805,6 @@ export async function mountPeopleSettings(pane, deps) {
   // disclosure.
   const extra = (deps.extraGroups && deps.extraGroups()) || {};
   listHost.dataset.anchor = 'people';
-  deviceHost.dataset.anchor = 'device';
-  machineHost.dataset.anchor = 'machine';
   let activityPart = activityHost;
   if (deps.collapseActivity) {
     activityPart = el('details', { class: 'settings-sub people-activity-sub', dataset: { anchor: 'activity' } }, [
@@ -902,13 +815,7 @@ export async function mountPeopleSettings(pane, deps) {
   } else {
     activityHost.dataset.anchor = 'activity';
   }
-  const parts = [intro, listHost, editorHost, deviceHost, ...(extra.afterDevices || [])];
-  if (isAdminActor(role)) {
-    const g = await machineGroup(ctx);
-    if (mine !== seq) return;
-    if (g) machineHost.replaceChildren(g);
-    parts.push(machineHost);
-  }
+  const parts = [intro, listHost, editorHost, ...(extra.afterDevices || []), deviceHost];
   parts.push(activityPart, ...(extra.end || []));
   pane.replaceChildren(...parts);
 }

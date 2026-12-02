@@ -277,12 +277,12 @@
     "dev_display": "语言与显示",
     "dev_pictures": "图片与隐私",
     "dev_bar": "菜单栏快捷方式",
-    "dev_bar_hint": "固定的设置会在菜单栏上有自己的按钮，一点即达。使用每一行的“固定”按钮。",
+    "dev_bar_hint": "固定的设置会在菜单栏上有自己的按钮。网站快捷方式在“工具”里。",
     "language_desc": "应用的菜单、按钮和消息所用的语言。",
     "recovery_desc": "将所有消息导出为文件，或恢复未保存的消息。",
     "recovery_open": "打开",
     "theme_button": "主题按钮",
-    "theme_button_desc": "直接从菜单栏打开主题选择器。",
+    "theme_button_desc": "已固定：显示在菜单栏。未固定：放在“工具及更多”里。",
     "back": "所有分区",
     "search_placeholder": "搜索设置",
     "search_results": "匹配的设置",
@@ -297,7 +297,7 @@
     "sec_characters": "角色",
     "sec_connections": "AI 与连接",
     "sec_people": "人员与访问",
-    "sec_plugins": "插件与应用",
+    "sec_plugins": "工具",
     "sec_system": "系统",
     "sum_voice": "语音聊天和声音",
     "sum_characters": {
@@ -305,7 +305,7 @@
     },
     "sum_connections": "模型、图片生成和智能体",
     "sum_people": "个人资料、权限和登录",
-    "sum_plugins": "附加组件、工具和查询",
+    "sum_plugins": "应用、链接和查询",
     "sum_system": "健康状况、备份和网络",
     "advanced": "高级",
     "appearance_hint": "DisPatch 在此设备上的外观。这里的所有更改立即生效。",
@@ -321,7 +321,13 @@
     "health_close": "关闭仪表板",
     "network_title": "网络",
     "link_unknown": "该设置页面不存在，因此已从设置的开头打开。",
-    "owner_only_badge": "仅限 Owner"
+    "owner_only_badge": "仅限 Owner",
+    "group_help": "帮助",
+    "sec_help": "帮助",
+    "sum_help": "连接、手机应用、远程访问",
+    "notices_title": "须知",
+    "pool_hint": "为头像会变化的机器人提前生成的图片。它们使用 AI 与连接 → 图片中设置的图片生成器。",
+    "group_tools": "工具"
   },
   "files": {
     "title": "文件服务器",
@@ -597,7 +603,6 @@
     "default_changed": "管理员更改了共享个人资料。请重新登录。"
   },
   "plugins": {
-    "hint": "所有扩展 DisPatch 的东西：附加组件、应用和工具，以及内置查询。",
     "addons_title": "附加组件",
     "addons_hint": "已安装的软件包。开关在 DisPatch 重启后生效。",
     "addons_empty": "没有安装任何附加组件。",
@@ -612,7 +617,7 @@
     "voice_missing_title": "语音聊天附加组件：未安装",
     "voice_missing_hint": "用声音和你的机器人交谈。安装软件包，然后重启 DisPatch。",
     "voice_open": "查看步骤",
-    "tools_title": "应用和工具",
+    "tools_title": "你的工具",
     "tools_hint": "侧栏上的页面和应用。更改立即生效；⚙ 可打开工具自己的设置。",
     "lookups_title": "内置查询",
     "lookups_name": "实时查询",
@@ -622,8 +627,6 @@
     "lookups_aria": "为所有机器人开启或关闭内置查询",
     "lookups_on": "内置查询已开启。",
     "lookups_off": "所有机器人的内置查询已关闭。",
-    "discover_title": "发现更多",
-    "discover_hint": "DisPatch 可以配合使用的其他项目，以及每个项目在这里是否已设置",
     "lookup_web_search": "网页搜索",
     "lookup_news_search": "新闻搜索",
     "lookup_fetch_url": "读取网页",
@@ -631,7 +634,26 @@
     "lookup_wikipedia": "维基百科",
     "lookup_exchange_rate": "汇率",
     "lookup_current_datetime": "日期和时间",
-    "lookup_calculator": "计算器"
+    "lookup_calculator": "计算器",
+    "intro": "工具是在 DisPatch 内打开的应用和页面。工具打开期间,DisPatch 会将其置于你的登录保护之后,并检查谁可以使用。工具运行在 DisPatch 电脑上,或者是另一个网站。",
+    "add_choose": "你想添加什么?",
+    "add_site": "网站,所有人可用",
+    "add_site_hint": "在 DisPatch 内打开,供每个可使用工具的资料使用。",
+    "add_shortcut": "此设备上的快捷方式",
+    "add_shortcut_hint": "仅出现在此设备菜单栏上的按钮。",
+    "add_folder": "DisPatch 电脑上的页面文件夹",
+    "add_folder_hint": "该电脑上已有的网页文件夹。",
+    "add_folder_owner": "只有所有者可以添加。",
+    "add_app": "DisPatch 应用",
+    "add_app_hint": "应用是安装在 DisPatch 电脑上的 Python 包。指南介绍如何构建并安装。",
+    "guide": "如何构建工具",
+    "shortcuts_title": "此设备上的快捷方式",
+    "shortcuts_hint": "此设备菜单栏上的网站按钮。使用此设备的人都能看到。",
+    "search_moved": "网页搜索引擎在“AI 与连接”中选择。",
+    "lookups_add": "添加查询来源",
+    "lookups_add_hint": "新的查询来自安装在 DisPatch 电脑上的附加包。",
+    "notice_host": "应用和页面文件夹在 DisPatch 电脑上运行,拥有该电脑的访问权限。",
+    "notice_sites": "网站工具是别人的页面;它如何处理你的输入由该网站决定。"
   },
   "bots_edit": {
     "lookups_title": "允许这个机器人使用实时查询（网页、天气、时间等）",
@@ -1132,7 +1154,6 @@
     "enabled_aria": "在侧栏显示 {name}",
     "remove": "移除 {name}",
     "add": "添加工具",
-    "add_kind": "类型",
     "add_confirm": "添加",
     "field_id": "简称（id）",
     "field_title": "标题",
@@ -1255,7 +1276,7 @@
     "needs_remember_off": "需要保持登录的设备。请让管理员开启“记住已登录的设备”（设置 → 人员与访问），然后勾选“让此设备保持登录”重新登录。"
   },
   "integrations": {
-    "qs_title": "用一个服务设置好一切",
+    "qs_title": "快速设置",
     "qs_hint": "一个密钥就能设置好该服务提供的一切：与 Atlas 聊天、图片，以及（如有提供）知识搜索。每一项都会测试。",
     "qs_key_placeholder": "粘贴该服务的 API 密钥",
     "qs_go": "开始设置",
@@ -1335,7 +1356,7 @@
     "img_models_docs_nodate": "模型来自服务商文档。",
     "img_models_never": "尚未",
     "spend_title": "今日图片支出",
-    "spend_hint": "计入上方的每日上限,按个人资料和全家分别计算。午夜重新计算。",
+    "spend_hint": "今天的用量,按个人资料和全家分别计算。如果在“高级限额”中设置了每日上限,会计入这些上限。午夜重新计算。",
     "spend_everyone": "所有人",
     "spend_none": "今天还没有支出。",
     "spend_unlimited": "无上限",
@@ -1894,7 +1915,10 @@
     "tally_files": "文件服务器文件",
     "disclosure_activity": "管理员可以看到此个人资料中活动的摘要（只看数量，不看内容）。聊天仅属于此个人资料：其他个人资料（包括管理员）无法在应用中打开它们。",
     "lock_lead": "未登录的设备会打开：{name}",
-    "lock_lead_list": "未登录的设备会显示登录界面。"
+    "lock_lead_list": "未登录的设备会显示登录界面。",
+    "devices_sub": {
+      "other": "已记住的设备 ({count})"
+    }
   },
   "schema": {
     "reset": "恢复默认",
@@ -2013,7 +2037,48 @@
     "models_list": "模型：{count} 个 · {when} 更新 · 来自服务商的列表",
     "models_docs": "模型：{count} 个 · {when} 更新 · 来自文档",
     "models_never": "模型：{count} 个 · 尚未刷新",
-    "models_error": "无法刷新：{error}"
+    "models_error": "无法刷新：{error}",
+    "disc_title": "可以连接什么",
+    "disc_hint": "AI 服务、你自己电脑上的模型服务器、图片生成器和配套程序",
+    "route_title": "用一个服务完成全部设置",
+    "route_hint": "一个密钥可以设置全部功能,也可以为每项任务选择不同的服务。只会列出你有密钥的服务。",
+    "perm_title": "谁可以使用什么",
+    "spend_title": "支出",
+    "spend_adv": "高级限额",
+    "ck_title": "添加自定义密钥",
+    "ck_hint": "粘贴密钥,看看它能开启什么",
+    "add_hint": "MiniMax、Grok 或其他服务",
+    "status_connected": "已连接",
+    "status_unchecked": "尚未检查",
+    "status_problem": "需要处理",
+    "chip_chat": "聊天",
+    "chip_images": "图片",
+    "chip_tools": "工具",
+    "chip_web_search": "网页搜索",
+    "chip_voice": "语音",
+    "chip_other": "其他",
+    "card_adv": "高级",
+    "allow_all": "允许此服务提供的全部功能",
+    "allow_some": "将此服务用于:",
+    "allow_keep_one": "请至少保留一项勾选。如果不再使用此服务,请删除它。",
+    "allow_models_note": "此服务列出的每个模型都可以为机器人选择。",
+    "metric_checked": "检查于 {when}",
+    "metric_models": {
+      "other": "{count} 个模型"
+    },
+    "other_title": "其他密钥",
+    "civitai_what": "在 Image Studio 中使用 Civitai 生成图片,费用以 Buzz 从你的 Civitai 账户扣除。",
+    "machine_what": "DisPatch 为调用它的脚本和其他程序(不是人)生成的密钥,例如智能家居任务发布一条消息。持有此密钥的人将获得此处列出的访问权限。它不是任何 AI 服务的密钥。",
+    "ck_template": "密钥类型",
+    "ck_paste": "粘贴密钥",
+    "ck_enables": "这将开启:",
+    "ck_can_use": "可用于:",
+    "ck_ds_note": "保存密钥本身不会开启任何功能。要把 DeepSeek 用于聊天或网页搜索,请在“用一个服务完成全部设置”下的表格中选择它。",
+    "ck_address": "地址(用于未列出的服务)",
+    "ck_save": "保存密钥",
+    "ck_saved": "密钥已保存。{name} 已可使用。",
+    "ck_none": "列出的每个服务都已有密钥。",
+    "ck_other": "其他服务"
   },
   "chars": {
     "details": "详情",
@@ -2037,7 +2102,6 @@
     "add_pack": "添加 {name} 角色包",
     "add_pack_installed": "{name} 角色包（已添加）",
     "feat_pictures_hint": "让这个机器人在回复中发送图片。需要先设置图片生成（AI 与连接）。",
-    "reactions_hint": "机器人用来表达心情的图片",
     "pools_status": {
       "other": "{count} 个图片集"
     },
@@ -2173,7 +2237,9 @@
     "reveal_none": "这些备份使用你自己选择的密码短语，因此没有可显示的生成密钥。",
     "re_enter_staged": "重启后请重新输入这些密钥（备份中不包含它们）：{names}",
     "re_enter_after": "上次恢复未能找回这些密钥。请重新输入：{names}",
-    "reveal_owner_only": "只有 Owner 可以显示恢复密钥。"
+    "reveal_owner_only": "只有 Owner 可以显示恢复密钥。",
+    "refresh": "刷新",
+    "file_hint": "来自另一台电脑的备份文件？请把 .dpbk 文件放进 DisPatch 数据文件夹里的 backups/archives 文件夹，然后点击刷新。"
   },
   "host_notice": {
     "title": "保存在 DisPatch 电脑上",
@@ -2257,7 +2323,11 @@
     "export": "下载我的对话",
     "export_hint": "你的对话和机器人的设置，保存为可留存的文件。",
     "voices_kept_name": "{name} 的克隆语音会保留。",
-    "cannot_undo": "此操作无法撤销。"
+    "cannot_undo": "此操作无法撤销。",
+    "restore_title": "恢复",
+    "restore_admin": "从备份恢复整个家庭的数据。它会在 DisPatch 重启时生效，并且会先复制当前数据。",
+    "restore_open": "打开备份",
+    "restore_user": "要从备份找回聊天记录，请联系管理员。"
   },
   "mybots": {
     "new": "新机器人",
@@ -2492,15 +2562,19 @@
     "chat_save": "保存对话",
     "chat_saved": "已保存。副本现在会收到它。",
     "chat_needs": "对话需要标题和正文。",
-    "resend": "重新发送新版本",
-    "resend_hint": "已经有这个对话的人会收到修改后的版本,作为一个新对话。",
-    "push": "立即发送到副本",
     "pushed": "完成。新对话:{count}。",
     "saved": "已保存。",
     "stop": "停止更新副本",
     "stop_confirm": "副本保留现有内容,但不再跟随这个机器人,也不会收到新对话。",
     "stopped": "副本不再跟随此机器人。",
-    "chats_what": "你在这里添加的聊天会送到每个副本，包括之后创建的副本。"
+    "chats_what": "你在这里添加的聊天会送到每个副本，包括之后创建的副本。",
+    "send_title": "发送到副本",
+    "send_how": "新的和修改过的聊天会在保存时发送到每个副本。如果某人的副本缺少聊天,请使用“立即发送”:每个副本只会收到它还没有的内容,绝不重复。",
+    "send_versions": "保存修改过的聊天时,把新版本发送给所有人",
+    "send_now": "立即发送",
+    "send_confirm": {
+      "other": "将缺少的聊天发送到 {count} 个副本?"
+    }
   },
   "cpage": {
     "sum": "你的机器人和家庭的机器人",
@@ -2548,7 +2622,6 @@
     "menu_details": "详情",
     "menu_reset": "恢复为家庭版本",
     "menu_get_copy": "获取我的副本",
-    "menu_share": "分享给家庭",
     "menu_stop_sharing": "停止分享",
     "menu_delete": "删除",
     "menu_aria": "{name} 的更多操作",
@@ -2599,9 +2672,6 @@
     "agent_protected": "智能体机器人无法删除。",
     "copy_done": "你现在拥有 {name} 的专属副本。",
     "delete_copy_confirm": "要删除你的 {name} 副本及其所有聊天吗？此操作无法撤销。如果家庭仍在共享它，之后可以用“获取我的副本”重新获取。",
-    "share_title": "要将 {name} 分享给家庭吗？",
-    "share_body": "{name} 将成为家庭机器人，你可以分配给其他个人资料。你会保留自己的机器人及其对话，它跟随共享的那个。",
-    "shared": "{name} 现在是家庭机器人。请在“家庭”标签页中选择谁可以使用它。",
     "not_shareable": "只有通过连接与 AI 服务对话的机器人才能共享。",
     "stop_title": "要停止分享 {name} 吗？",
     "stop_body": "共享的机器人将被移除。每份副本都会作为其所有者自己的机器人保留，包括对话。",
@@ -2661,7 +2731,23 @@
     "tab_household_hint": "你分给别人的机器人",
     "tab_count": {
       "other": "{count} 个机器人"
-    }
+    },
+    "menu_move": "移到家庭",
+    "menu_clone": "复制到家庭",
+    "move_title": "将 {name} 移到家庭?",
+    "move_body": "{name} 会成为可以分配给其他人的家庭机器人。你通过自己的副本继续和它聊天,副本会跟随家庭版本。",
+    "clone_title": "将 {name} 复制到家庭?",
+    "clone_body": "{name} 的一个副本会成为家庭机器人。你自己的 {name} 保持原样,在你选择给谁之前,没有人会得到家庭版本。",
+    "moved_household": "{name} 现在是家庭机器人。",
+    "cloned": "{name} 的家庭副本已就绪。请选择给谁。",
+    "rx_title": "反应图片",
+    "rx_hint": "机器人可以用来表达感受的图片。所有开启反应的机器人共用这一套。",
+    "hh_bots": "机器人",
+    "hh_grid": "谁得到哪个",
+    "grid_hint": "勾选方框即可把机器人分配给某人。在任何更改之前,你会先看到受影响的人。",
+    "hh_view_aria": "家庭视图",
+    "grid_bot": "机器人",
+    "grid_everyone": "所有人"
   },
   "oidc": {
     "title": "外部登录",
@@ -2814,5 +2900,56 @@
     "keep_confirm": "确认",
     "offer_body": "今后在此设备上无需 PIN 直接打开你的资料吗？在你锁定之前它都保持解锁。可以在设置的“此设备”中关闭。",
     "offer_yes": "保持解锁"
+  },
+  "help": {
+    "address_title": "在另一台设备上打开 DisPatch",
+    "address_now": "你当前使用的地址:",
+    "copy": "复制",
+    "copied": "地址已复制",
+    "address_local": "这是这台电脑自己的地址。同一 Wi-Fi 下的手机需要使用电脑的网络地址,例如 http://192.0.2.20:8765。管理员可在 系统 → 网络 中找到。",
+    "install_title": "安装到手机",
+    "install_ios": "iPhone 或 iPad:在 Safari 中打开该地址,点按分享,然后选择添加到主屏幕。",
+    "install_android": "Android:在 Chrome 中打开该地址,打开菜单,然后选择安装应用。",
+    "install_desktop": "电脑:在 Chrome 或 Edge 中,使用地址栏末尾的安装按钮。",
+    "install_https": "手机只能从 https:// 地址安装完整应用;使用 http:// 只会得到一个快捷方式。下面的示例可以让你用上 https。",
+    "anywhere_title": "随时随地访问(示例:Tailscale)",
+    "anywhere_intro": "Tailscale 把你自己的设备连成一个私有网络。一种设置方法:",
+    "anywhere_1": "在运行 DisPatch 的电脑和你的手机上安装 Tailscale,并在两台设备上登录同一个账户。",
+    "anywhere_2": "在运行 DisPatch 的电脑上执行:",
+    "anywhere_3": "在手机上打开它输出的 https 地址,形如 https://computer-name.example.ts.net。",
+    "anywhere_more": "其他方式:你自己的域名、小型中继服务器,或仅限家庭网络"
+  },
+  "voicebar": {
+    "found": "已找到语音服务器：{name} 正在运行。",
+    "missing": "未找到语音服务器。语音聊天是一个附加组件；添加方法见下方。",
+    "broken": "语音附加组件已安装，但没有运行。原因见下方。"
+  },
+  "cxnx": {
+    "disc_intro": "DisPatch 会连接你有密钥的 AI 服务（如 OpenAI、Anthropic、DeepSeek、xAI Grok、MiniMax）、你自己电脑上的模型服务器（LM Studio、Ollama 以及任何兼容 OpenAI 的服务）、图片生成服务，以及下方列出的配套程序。在“连接”中添加服务后，每项服务能做什么会显示在这里。",
+    "route_chat": "聊天",
+    "route_images": "图片",
+    "route_search": "网页搜索",
+    "route_voice": "语音",
+    "route_none": "未设置",
+    "route_change": "更改",
+    "route_saved": "已保存。",
+    "route_search_ddg": "DuckDuckGo（无需密钥）",
+    "route_search_ds": "DeepSeek（你的密钥）",
+    "route_voice_ok": "语音附加组件运行中",
+    "route_voice_off": "语音附加组件未安装",
+    "perm_hint": "每种个人资料能做什么。管理员可以在“人员与权限”中为某个人开启已关闭的项目。",
+    "perm_what": "项目",
+    "perm_on": "开",
+    "perm_grantable": "关，可按人开启",
+    "perm_never": "从不",
+    "perm_owner": "所有者",
+    "perm_people": "为某个人更改",
+    "spend_none": "限额：无",
+    "spend_line": "限额：每天 {limits}",
+    "spend_person": "每人 {amount}",
+    "spend_all": "所有人合计 {amount}",
+    "notice_keys": "密钥保存在 DisPatch 所在的电脑上，保存后不会再次显示。",
+    "notice_billing": "付费服务向密钥所属的账户收费。DisPatch 只限制图片支出；聊天费用由各服务自行计费。",
+    "notice_privacy": "发送给在线 AI 服务的消息会离开这台电脑，并遵循该服务自己的隐私规则。"
   }
 }

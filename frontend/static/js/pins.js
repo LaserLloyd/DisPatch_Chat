@@ -15,6 +15,7 @@
 import { railIcon, RAIL_ICONS } from './util.js?v=23';
 import { nimEnabled, setNim, canDisableNim, minimalAvatarsEnabled, setMinimalAvatars } from './nim.js?v=8';
 import { privacyEnabled, setPrivacy } from './privacy.js?v=24';
+import { loadLayout, saveLayout, moveItem, themeOnRail } from './railmenu.js?v=6';
 
 const KEY = 'dispatch-pinned-settings';
 // Defaults are stored as OPT-OUTS, not by seeding KEY. A device that already
@@ -66,18 +67,17 @@ export const PINNABLE = [
     // same rule syncMinimalAvatarRow enforces on the Settings checkbox.
     blocked: () => (nimEnabled() ? 'nim.controls_avatars' : null),
   },
-  // The theme button is the one pin that ships ON. It is also the one whose
-  // button this module does not draw: 🎨 is markup in index.html (its own rail
-  // slot, its own click into Settings → Theme), so the pin only decides
-  // whether that button is shown — `kind: 'rail'`, skipped by visiblePins.
-  // Unpinning it is a device preference like any other; nothing else changes.
+  // The theme button is a pin whose button this module does not draw: 🎨 is
+  // markup in index.html (its own click into Settings → Theme). Its pin is the
+  // rail layout (railmenu.js): pinned = the button sits on the bar, not pinned
+  // = it sits in Tools & more. It is never hidden. `kind: 'rail'`, skipped by
+  // visiblePins.
   {
     id: 'theme',
     kind: 'rail',
     icon: null,
     titleKey: 'nav.theme',
     titleEn: 'Theme',
-    pinnedByDefault: true,
     enabled: () => false,      // not a switch: there is no on/off state to show
     toggle: () => {},
     blocked: () => null,
@@ -114,6 +114,7 @@ function unpinnedDefaults() {
 
 export function isPinned(id) {
   const entry = pinnableById(id);
+  if (id === 'theme') return themeOnRail();
   if (entry && entry.pinnedByDefault) return !unpinnedDefaults().includes(id);
   return pinnedIds().includes(id);
 }
@@ -126,6 +127,11 @@ export function isPinned(id) {
 export function setPinned(id, on) {
   const entry = pinnableById(id);
   if (!entry) return pinnedIds();
+  if (id === 'theme') {
+    // The pin is the rail layout: on = the bar (before the profile chip), off = Tools & more.
+    saveLayout(moveItem(loadLayout(), 'theme-toggle', on ? 'rail' : 'menu', on ? 'profile-chip' : null));
+    return pinnedIds();
+  }
   if (entry.pinnedByDefault) {
     const next = unpinnedDefaults().filter((x) => x !== id);
     if (!on) next.push(id);

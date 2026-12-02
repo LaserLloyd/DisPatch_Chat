@@ -59,11 +59,12 @@ BUZZ_FALLBACK = 60
 #: Providers counted in pictures (billed per image, no price known here).
 COUNTED_PROVIDERS = ("openai", "xai")
 
-#: key -> (default, label) ; every key is ``connections.image_spend.<name>``; 0 = no limit.
+#: key -> default ; every key is ``connections.image_spend.<name>``; 0 = no limit. Nothing is
+#: limited until an Owner / Admin sets a limit (Settings -> AI & Connections -> Spending).
 DEFAULTS = {
-    "profile_usd_per_day": 5.0, "install_usd_per_day": 10.0,
-    "profile_buzz_per_day": 5000, "install_buzz_per_day": 10000,
-    "profile_pictures_per_day": 150, "install_pictures_per_day": 300,
+    "profile_usd_per_day": 0.0, "install_usd_per_day": 0.0,
+    "profile_buzz_per_day": 0, "install_buzz_per_day": 0,
+    "profile_pictures_per_day": 0, "install_pictures_per_day": 0,
 }
 
 

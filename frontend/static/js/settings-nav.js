@@ -13,9 +13,9 @@
 // Nothing runs at import time.
 
 import { el } from './util.js?v=23';
-import { renderAccountReset } from './account-reset.js?v=6';
+import { renderAccountReset } from './account-reset.js?v=7';
 import { renderProfilePicture } from './profile-picture.js?v=7';
-import { renderPeoplePerms } from './people-perms.js?v=9';
+import { renderPeoplePerms } from './people-perms.js?v=10';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),
  *  household
@@ -28,8 +28,9 @@ export const SECTIONS = [
   { id: 'characters', group: 'bots', icon: 'bots', label: 'settings.sec_characters', perm: 'use_chat' },
   { id: 'connections', group: 'household', icon: 'plug', label: 'settings.sec_connections', perm: 'admin' },
   { id: 'people', group: 'household', icon: 'users', label: 'settings.sec_people', perm: 'admin' },
-  { id: 'plugins', group: 'household', icon: 'tools', label: 'settings.sec_plugins', perm: 'admin' },
+  { id: 'plugins', group: 'household', icon: 'tools', label: 'settings.sec_plugins', perm: null },
   { id: 'system', group: 'household', icon: 'pulse', label: 'settings.sec_system', perm: 'admin' },
+  { id: 'help', group: 'help', icon: 'help', label: 'settings.sec_help', perm: null },
 ];
 
 export const SECTION_IDS = SECTIONS.map((s) => s.id);
@@ -68,7 +69,8 @@ export function runSectionHooks(id, pane, deps = {}) {
 export const TAB_ALIASES = Object.freeze({
   bots: 'characters',
   mybots: 'characters#mine',      // 4.2: My bots became the Mine tab of Characters
-  reactions: 'characters#reactions',
+  tools: 'plugins',
+  reactions: 'characters#household',
   theme: 'appearance',
   device: 'appearance',
   security: 'account#signin',
@@ -111,7 +113,7 @@ export const STATIC_ROWS = [
   { section: 'appearance', anchor: 'theme', label: 'settings.theme_title', terms: 'palette colour color dark light skin look' },
   { section: 'appearance', anchor: 'language', label: 'settings.language', terms: 'locale translate' },
   { section: 'appearance', anchor: 'avatar-style', label: 'settings.avatar_style', terms: 'minimal pictures names sidebar' },
-  { section: 'appearance', anchor: 'menu-bar', label: 'settings.dev_bar', terms: 'pin shortcut link button rail' },
+  { section: 'appearance', anchor: 'menu-bar', label: 'settings.dev_bar', terms: 'pin shortcut button rail' },
   { section: 'account', anchor: 'notice', label: 'host_notice.title', terms: 'privacy private stored host encrypted who can read' },
   { section: 'account', anchor: 'signin', label: 'acct.signin_title', terms: 'pin password change remove sign in' },
   { section: 'account', anchor: 'signin', label: 'settings.lock_now', terms: 'lock sign out' },
@@ -126,22 +128,33 @@ export const STATIC_ROWS = [
   { section: 'voice', anchor: '', label: 'settings.sec_voice', terms: 'speech microphone talk tts stt' },
   { section: 'characters', anchor: 'roster', label: 'settings.sec_characters', terms: 'bots order rename avatar photo remove add hide pictures lookups agent' },
   { section: 'characters', anchor: 'add', label: 'chars.add', terms: 'new starter pack', perm: 'manage_characters' },
-  { section: 'characters', anchor: 'reactions', label: 'settings.tab_reactions', terms: 'reaction images moods pool', perm: 'admin' },
+  { section: 'characters', anchor: 'household', label: 'settings.tab_reactions', terms: 'reaction images moods pool', perm: 'admin' },
   { section: 'characters', anchor: 'avatar-pools', label: 'settings.pool_section', terms: 'avatar pool faces', perm: 'admin' },
   { section: 'connections', anchor: 'list', label: 'cxn.title', terms: 'server model provider key api', perm: 'admin' },
   { section: 'connections', anchor: 'quick-setup', label: 'integrations.qs_title', terms: 'one key provider setup', perm: 'admin' },
   { section: 'connections', anchor: 'images', label: 'integrations.img_title', terms: 'image generation pictures', perm: 'admin' },
+  { section: 'connections', anchor: 'discover', label: 'integrations.catalog_title', terms: 'works with catalogue catalog', perm: 'admin' },
+  { section: 'connections', anchor: 'routing', label: 'cxn.route_title', terms: 'one service chat pictures search voice route', perm: 'admin' },
+  { section: 'connections', anchor: 'permissions', label: 'cxn.perm_title', terms: 'who can use what grid roles', perm: 'admin' },
+  { section: 'connections', anchor: 'spending', label: 'cxn.spend_title', terms: 'limit budget cost money cap', perm: 'admin' },
+  { section: 'connections', anchor: 'custom-key', label: 'cxn.ck_title', terms: 'api key paste add', perm: 'admin' },
+  { section: 'connections', anchor: 'machine', label: 'people.machine_title', terms: 'api key token machine trust programs', perm: 'admin' },
+  { section: 'connections', anchor: 'keys', label: 'cxn.other_title', terms: 'keys secrets api', perm: 'admin' },
   { section: 'connections', anchor: 'agents', label: 'agents.tab', terms: 'agent backend claude openclaw secrets', perm: 'admin' },
   { section: 'people', anchor: 'people', label: 'people.title', terms: 'profiles add person user basic admin permissions household bots backends reset', perm: 'admin' },
   { section: 'people', anchor: 'device', label: 'people.devices_title', terms: 'remembered devices forget signed in', perm: 'admin' },
   { section: 'people', anchor: 'signin-rules', label: 'people.rules_title', terms: 'auto-lock timeout remember session', perm: 'admin' },
   { section: 'people', anchor: 'lock-target', label: 'lock.target_title', terms: 'locked lock screen default profile shared profile list', perm: 'admin' },
-  { section: 'people', anchor: 'machine', label: 'people.machine_title', terms: 'api key token machine trust', perm: 'admin' },
   { section: 'people', anchor: 'activity', label: 'people.activity_title', terms: 'audit log activity', perm: 'admin' },
+  // Every profile's: a User or Basic keeps this device's website shortcuts here too.
+  { section: 'plugins', anchor: 'shortcuts', label: 'plugins.shortcuts_title', terms: 'link links shortcut shortcuts website menu bar', perm: null },
+  { section: 'plugins', anchor: 'add', label: 'settings.sec_plugins', terms: 'add tool app link folder', perm: 'admin' },
   { section: 'plugins', anchor: 'addons', label: 'plugins.addons_title', terms: 'extension add-on voice', perm: 'admin' },
   { section: 'plugins', anchor: 'tools', label: 'plugins.tools_title', terms: 'apps tools panes', perm: 'admin' },
   { section: 'plugins', anchor: 'lookups', label: 'plugins.lookups_title', terms: 'web search weather wikipedia', perm: 'admin' },
-  { section: 'plugins', anchor: 'discover', label: 'integrations.catalog_title', terms: 'works with catalogue catalog', perm: 'admin' },
+  { section: 'help', anchor: 'address', label: 'help.address_title', terms: 'address url phone other device lan network', perm: null },
+  { section: 'help', anchor: 'install', label: 'help.install_title', terms: 'install app phone iphone android home screen pwa', perm: null },
+  { section: 'help', anchor: 'anywhere', label: 'help.anywhere_title', terms: 'tailscale remote away outside internet https', perm: null },
   { section: 'system', anchor: 'health', label: 'settings.health_title', terms: 'health dashboard status checks log', perm: 'admin' },
   { section: 'system', anchor: 'backups', label: 'bkp.title', terms: 'backup snapshot restore support bundle', perm: 'admin' },
   { section: 'system', anchor: 'viewer', label: 'viewer.settings_title', terms: 'local viewer folders files', perm: 'admin' },

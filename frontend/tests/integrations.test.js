@@ -55,7 +55,7 @@ test('AI & Connections has hosts for the one-key box and image generation', () =
   assert.match(LLM, /mountImageSection\(\$\('llm-image-host'\)/);
   assert.match(ai, /id="llm-deepseek-host"/);
   assert.match(LLM, /mountDeepSeekSection\(\$\('llm-deepseek-host'\)/);
-  assert.match(PLUGINS, /catalogGroup\(/);
+  assert.doesNotMatch(PLUGINS, /catalogGroup/);   // Discover moved to AI & Connections
 });
 
 test('every integrations.* key the module uses exists in en.json', () => {

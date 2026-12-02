@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v234';  // v234: Image Studio shows the image server's options (status, pinned buttons, full list), the workflow default and per-workflow ratios, and negative prompt, steps and CFG (studio.js?v=32->33, studio.css?v=17->19, studio-logic.js?v=16->17). v233: Settings -> AI & Connections gains a DeepSeek box - one key for chat (Atlas on deepseek-v4-flash), the web and news search lookups, or both; Test checks the key and the balance (integrations.js?v=10->11 and importers llm.js?v=20->21, plugins.js?v=28->29, main.js?v=196->197, index.html, locales integrations.ds_*). v232: the weekly System thread (the machine's one thread of the week) sorts LAST in the chat list, its row shows a fixed 'System notices' line instead of the last watch line, and its unread no longer lights the character's dot (main.js?v=195->196, index.html, locales threads.system_preview). v231: the Sign out button matches its neighbours on the phone and the rail's larger items on desktop (app.css?v=131->132, index.html). v230: the rail's Sign out / Lock button is the last item, a subdued red from the theme's danger tokens at 1.5x size (app.css?v=130->131, index.html). v229: first-load round (docs/design/first-load.md) - the worker registers after boot instead of during parsing, precaches each versioned file at the exact ?v= URL the page used (generated VERSIONS table, frontend/scripts/startup-graph.mjs), every entry revalidated with no-cache (a 304 when the page just fetched it) instead of cache: 'reload' on bare paths (a second full download), answers a file at the version it precached from its own cache with no network, and never writes another version under that path; the reaction pack is no longer fetched at every start (main.js?v=194->195, reactions.js?v=32->33), index.html (deferred registration, CSP hash).
+const CACHE = 'local-chat-v235';  // v235: settings overhaul - Connections cards, overview and Access for programs (new js/cxn-overview.js, js/machine-access.js join SHELL), People list first, Tools and Help tabs, Characters Clone/Move and Who gets which; settings-nav.js?v=17->18, connections.js?v=8->9, wizard.js?v=9->10, integrations.js?v=11->12, llm.js?v=21->22, settings_schema.js?v=11->12, people.js?v=19->20, people-perms.js?v=9->10, bot-kits.js?v=10->11, characters-page.js?v=11->12, plugins.js?v=29->30, tools.js?v=29->30, pins.js?v=30->31, railmenu.js?v=5->6, account-reset.js?v=6->7, backup.js?v=6->7, main.js?v=197->198, app.css?v=132->133, w5.css?v=4->5, profiles.css?v=12->13, index.html, locales.
+// v234: Image Studio shows the image server's options (status, pinned buttons, full list), the workflow default and per-workflow ratios, and negative prompt, steps and CFG (studio.js?v=32->33, studio.css?v=17->19, studio-logic.js?v=16->17). v233: Settings -> AI & Connections gains a DeepSeek box - one key for chat (Atlas on deepseek-v4-flash), the web and news search lookups, or both; Test checks the key and the balance (integrations.js?v=10->11 and importers llm.js?v=20->21, plugins.js?v=28->29, main.js?v=196->197, index.html, locales integrations.ds_*). v232: the weekly System thread (the machine's one thread of the week) sorts LAST in the chat list, its row shows a fixed 'System notices' line instead of the last watch line, and its unread no longer lights the character's dot (main.js?v=195->196, index.html, locales threads.system_preview). v231: the Sign out button matches its neighbours on the phone and the rail's larger items on desktop (app.css?v=131->132, index.html). v230: the rail's Sign out / Lock button is the last item, a subdued red from the theme's danger tokens at 1.5x size (app.css?v=130->131, index.html). v229: first-load round (docs/design/first-load.md) - the worker registers after boot instead of during parsing, precaches each versioned file at the exact ?v= URL the page used (generated VERSIONS table, frontend/scripts/startup-graph.mjs), every entry revalidated with no-cache (a 304 when the page just fetched it) instead of cache: 'reload' on bare paths (a second full download), answers a file at the version it precached from its own cache with no network, and never writes another version under that path; the reaction pack is no longer fetched at every start (main.js?v=194->195, reactions.js?v=32->33), index.html (deferred registration, CSP hash).
 // v228: lock and resume (docs/design/lock-resume.md) - a lock HOLDS the session and a browser that holds one gets the split lock screen (main profile on top, an anonymous Resume previous session pad below; new js/lock-split.js joins SHELL), Settings -> This device gains Keep this device unlocked (+ a one-time offer after a sign-in), a phone waking offline keeps its cover and retries instead of signing out, use inside a tool window (app frames, static tools' dispatch:activity, focus into a url frame) re-arms the idle lock (tools.js?v=28->29, privacy.js?v=23->24 wipes the offer flag and its importer pins.js?v=29->30, their importer main.js?v=193->194), app.css?v=129->130, index.html, locales lockr.* + lock.remember.
 // v227: Image Studio keeps its form on the server per profile (no draft stays in the browser after a switch, lock or sign-out) and paid picture providers have a daily spend cap with an 80% notice and today's use in Settings (studio.js?v=31->32, studio-logic.js?v=15->16, privacy.js?v=22->23 and importer pins.js?v=28->29, integrations.js?v=9->10 and importers llm.js?v=19->20, plugins.js?v=27->28, main.js?v=192->193, index.html, locales spend.*, integrations.spend_*). v226: tool windows fix round - the built-in panes (Harness, StudioForge, Mail, Clients) and every add-on pane live in tool windows too (one per add-on, its tools as tabs); pills keep first-open order, scroll sideways on a phone and close only by an upward drag or the X; a phone sheet sits on a solid tray strip with the tab bar hidden; floats, full windows and sheets stop above the tray wherever it is; a dock without room for the thread list gets a Show chat list button; a phone chat header gets a Tools button; finished-while-minimised tints the pill and survives a reload; unloaded pills say Asleep and typed text is spared (5 live pages on a desktop); a requested size wins up to a margin; below 1600 px a tool that named no layout docks (appwin-state.js?v=1->2 and its importer appwin.js?v=1->2 and its importer tools.js?v=27->28 and its importer main.js?v=191->192, app.css?v=128->129, index.html, locales win.asleep*).
 // v225: tool windows - every app / static / url tool opens in a window that floats, docks left or right beside the chat (draggable divider), fills the screen or (phone) is a sheet; Back to chat turns it into a pill in a tray above the composer and keeps its page alive (new js/appwin.js + js/appwin-state.js join SHELL, js/toolsplit.js leaves it; tools.js?v=26->27, app-sdk.js?v=7->8 (the win SDK) and importers ext-sdk.js?v=26->27, main.js, Image Studio studio.js?v=30->31, Job Board board.js / thread.js; privacy.js?v=21->22 (dispatch-appwin: keys wiped) and importers pins.js?v=27->28, main.js?v=190->191, app.css?v=127->128, index.html, locales win.*).
@@ -433,6 +434,8 @@ const SHELL = [
   '/static/js/thread-pager.js', '/static/js/storage-card.js', '/static/js/media-expired.js',
   // 4.3: the outside sign-in (OIDC) card for the Owner and the People/Account link buttons.
   '/static/js/oidc-settings.js',
+  // 4.4 settings: the Connections overview (cxn-overview.js) and Access for programs (machine-access.js), both lazy.
+  '/static/js/cxn-overview.js', '/static/js/machine-access.js',
   // Install metadata + icons. These were missing, so a cold offline start had
   // the shell but no manifest and no icon — the PWA that is the whole reason
   // this worker exists degraded to an unnamed, iconless page.
@@ -457,12 +460,12 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '132',
+  '/static/app.css': '133',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '6',
   '/static/favicon.svg': '3',
   '/static/js/about.js': '27',
-  '/static/js/account-reset.js': '6',
+  '/static/js/account-reset.js': '7',
   '/static/js/advisor.js': '5',
   '/static/js/agents.js': '6',
   '/static/js/api.js': '37',
@@ -470,16 +473,17 @@ const VERSIONS = {
   '/static/js/approval_card.js': '4',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '2',
-  '/static/js/backup.js': '6',
+  '/static/js/backup.js': '7',
   '/static/js/bot-editor.js': '6',
   '/static/js/bot-ids.js': '1',
-  '/static/js/bot-kits.js': '10',
+  '/static/js/bot-kits.js': '11',
   '/static/js/bots-edit.js': '8',
-  '/static/js/characters-page.js': '11',
+  '/static/js/characters-page.js': '12',
   '/static/js/chatdrop.js': '4',
   '/static/js/checklist.js': '16',
   '/static/js/clients.js': '16',
-  '/static/js/connections.js': '8',
+  '/static/js/connections.js': '9',
+  '/static/js/cxn-overview.js': '1',
   '/static/js/dashboard.js': '13',
   '/static/js/ext-sdk.js': '27',
   '/static/js/extensions.js': '5',
@@ -487,12 +491,13 @@ const VERSIONS = {
   '/static/js/host-notice.js': '7',
   '/static/js/i18n.js': '5',
   '/static/js/imagejobs.js': '8',
-  '/static/js/integrations.js': '11',
+  '/static/js/integrations.js': '12',
   '/static/js/lightbox-nav.js': '6',
   '/static/js/links.js': '10',
-  '/static/js/llm.js': '21',
+  '/static/js/llm.js': '22',
   '/static/js/lock-split.js': '1',
-  '/static/js/main.js': '197',
+  '/static/js/machine-access.js': '1',
+  '/static/js/main.js': '198',
   '/static/js/markdown.js': '37',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -503,40 +508,40 @@ const VERSIONS = {
   '/static/js/notice.js': '5',
   '/static/js/oidc-settings.js': '2',
   '/static/js/pack-dialog.js': '1',
-  '/static/js/people-perms.js': '9',
-  '/static/js/people.js': '19',
-  '/static/js/pins.js': '30',
-  '/static/js/plugins.js': '29',
+  '/static/js/people-perms.js': '10',
+  '/static/js/people.js': '20',
+  '/static/js/pins.js': '31',
+  '/static/js/plugins.js': '30',
   '/static/js/privacy.js': '24',
   '/static/js/profile-picture.js': '7',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '4',
   '/static/js/quick-actions.js': '7',
-  '/static/js/railmenu.js': '5',
+  '/static/js/railmenu.js': '6',
   '/static/js/reactions.js': '33',
-  '/static/js/settings-nav.js': '17',
+  '/static/js/settings-nav.js': '18',
   '/static/js/settings-resize.js': '2',
-  '/static/js/settings_schema.js': '11',
+  '/static/js/settings_schema.js': '12',
   '/static/js/signin.js': '9',
   '/static/js/storage-card.js': '2',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '4',
   '/static/js/tasks.js': '6',
   '/static/js/theme.js': '24',
-  '/static/js/thread-pager.js': '2',
+  '/static/js/thread-pager.js': '3',
   '/static/js/thread-sections.js': '3',
-  '/static/js/tools.js': '29',
+  '/static/js/tools.js': '30',
   '/static/js/util.js': '23',
   '/static/js/viewer.js': '11',
   '/static/js/voice-absent.js': '23',
   '/static/js/voice-heard.js': '1',
   '/static/js/w5-api.js': '4',
-  '/static/js/wizard.js': '9',
+  '/static/js/wizard.js': '10',
   '/static/js/ws.js': '10',
-  '/static/profiles.css': '12',
+  '/static/profiles.css': '13',
   '/static/tasks.css': '4',
   '/static/theme.css': '8',
-  '/static/w5.css': '4',
+  '/static/w5.css': '5',
 };
 // startup-versions:end
 

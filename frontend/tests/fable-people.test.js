@@ -148,24 +148,6 @@ test('Edit profile: Save saves a typed password for an Admin', { skip: dom.skip 
 
 // ---- 2 -------------------------------------------------------------------------------------
 
-test('Access for programs: a second Admin sees the key and the trust switch switched off, with the reason', { skip: dom.skip }, async () => {
-  const { pane } = await mount({ people: PEOPLE('a2') });
-  const g = pane.querySelector('#people-machine');
-  assert.ok(g);
-  const rotate = g.querySelector('.dev-row button');
-  assert.equal(rotate.disabled, true);
-  assert.equal(g.querySelector('input[type="checkbox"]').disabled, true);
-  assert.match(g.textContent, new RegExp(EN.agents.only_owner.replace(/[()]/g, '\\$&')));
-});
-
-test('Access for programs: the Owner still has both', { skip: dom.skip }, async () => {
-  const { pane } = await mount();
-  const g = pane.querySelector('#people-machine');
-  assert.equal(g.querySelector('.dev-row button').disabled, false);
-  assert.equal(g.querySelector('input[type="checkbox"]').disabled, false);
-  assert.equal(g.querySelector('.people-owner-only'), null);
-});
-
 // ---- 9 -------------------------------------------------------------------------------------
 
 test('People list: Owner, Admins, Users, Basic; the shared default profile last in its group', { skip: dom.skip }, async () => {
@@ -185,12 +167,12 @@ test('People list: a second Admin is told why the Owner row has no Edit', { skip
 
 // ---- 10 ------------------------------------------------------------------------------------
 
-test('Default profile: above the list, with a lead line; one profile is named, not a one-item list', { skip: dom.skip }, async () => {
+test('Default profile: below the list and editor, with a lead line; one profile is named, not a one-item list', { skip: dom.skip }, async () => {
   const { pane } = await mount();
   const kids = [...pane.children];
   const lock = kids.findIndex((n) => n.classList.contains('people-lock-host'));
   const list = kids.findIndex((n) => n.classList.contains('people-list-host'));
-  assert.ok(lock >= 0 && lock < list, 'the group comes before the person list');
+  assert.ok(lock >= 0 && list >= 0 && lock > list, 'the group comes after the person list');
   const g = pane.querySelector('#people-lock');
   assert.equal(g.querySelector('.pe-lock-lead').textContent, EN.people.lock_lead.replace('{name}', 'DisPatch'));
   assert.equal(g.querySelector('select').hidden, true, 'one candidate: no dropdown');

@@ -123,6 +123,34 @@ unavailable. Use a hostname.
 
 ---
 
+## Tailscale
+
+**Use when:** you want to reach DisPatch from your own phone or laptop without opening a port to the internet
+and without owning a domain. This is one example of a private network; any similar tool works the same way.
+Settings → Help shows the same steps.
+
+1. Install Tailscale on the computer that runs DisPatch and on your phone, and sign in to the same account on both.
+2. On the DisPatch computer, run:
+
+   ```
+   tailscale serve --bg 8765
+   ```
+
+   `8765` is DisPatch's port. Tailscale puts an https address in front of it and keeps the port closed to the internet.
+3. On your phone, open the https address it prints. It looks like `https://computer-name.example.ts.net`.
+
+Only devices signed in to your Tailscale account can open that address. Because the address is https, phones can
+install DisPatch as a full app and passkeys work (see Rung 3 for why that matters).
+
+Things to know:
+
+- DisPatch sees every request arriving from `tailscale serve` as coming from the same local address. Keep sign-in on
+  (do not set `anonymous_access` to anything but `none`), exactly as for any reverse proxy.
+- If you also put DisPatch behind a proxy of your own, the proxy rules in [security.md](security.md) apply.
+- Tailscale Funnel makes the address public. Do not use it unless you mean to; Rung 1 is the better way to do that.
+
+---
+
 ## The local viewer follows you
 
 Whichever rung you land on, the **local viewer** works from it: a phone on

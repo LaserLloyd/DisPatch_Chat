@@ -400,6 +400,49 @@ test('serializeTools sends only schema fields; builtins only id/kind/enabled', {
   assert.equal('builtin_feature' in bench, false);
 });
 
+test('Settings → Tools: the guided add offers four choices; the folder one is for the Owner only', { skip: dom.skip }, async () => {
+  const win = setup();
+  const mod = await freshTools();
+  wire(mod);
+  const doc = win.document;
+  const en = JSON.parse(readFileSync(join(STATIC, 'locales', 'en.json'), 'utf8'));
+  routes['GET /static/locales/en.json'] = () => [200, en];
+  const i18n = await import('../static/js/i18n.js?v=5');
+  await i18n.init('en');
+  const pane = doc.createElement('div');
+  doc.getElementById('spane-plugins').append(pane);
+  await mod.mountToolsSettings(pane, { isProtected: false });
+  assert.equal(pane.querySelector('.tools-add-area').dataset.anchor, 'add');
+  pane.querySelector('#tools-add').click();
+  const cards = [...pane.querySelectorAll('.tools-choice')];
+  assert.deepEqual(cards.map((c) => c.dataset.choice), ['url', 'shortcut', 'static', 'app']);
+  const folder = cards.find((c) => c.dataset.choice === 'static');
+  assert.equal(folder.disabled, true);
+  assert.match(folder.textContent, /Only the Owner can add one\./);
+  assert.ok(!cards.some((c) => c.dataset.choice !== 'static' && c.disabled));
+  // The app card explains and links to the guide; no form.
+  cards.find((c) => c.dataset.choice === 'app').click();
+  assert.equal(pane.querySelector('.tools-add-form'), null);
+  const a = pane.querySelector('#tools-add-app a');
+  assert.match(a.href, /\/blob\/main\/docs\/custom-tools\.md$/);
+  // The shortcut card closes the flow and focuses the shortcuts editor when there is one.
+  pane.querySelector('#tools-add-app .btn-secondary').click();
+  const host = doc.createElement('div'); host.id = 'plugins-shortcuts';
+  const inp = doc.createElement('input'); inp.className = 'bm-links-in-label'; host.append(inp);
+  doc.getElementById('spane-plugins').append(host);
+  pane.querySelector('.tools-choice[data-choice="shortcut"]').click();
+  assert.equal(pane.querySelector('#tools-add-choose'), null);
+  assert.ok(pane.querySelector('#tools-add'));
+  // The Owner gets the folder form.
+  await mod.mountToolsSettings(pane, { isProtected: true });
+  pane.querySelector('#tools-add').click();
+  const f2 = pane.querySelector('.tools-choice[data-choice="static"]');
+  assert.equal(f2.disabled, false);
+  f2.click();
+  assert.ok(pane.querySelector('#tools-add-root') && !pane.querySelector('#tools-add-root').closest('label').classList.contains('hidden'));
+  assert.ok(pane.querySelector('#tools-add-url').closest('label').classList.contains('hidden'));
+});
+
 test('Settings → Tools: table, add, toggle, PUT, inline 422', { skip: dom.skip }, async () => {
   const win = setup();
   const mod = await freshTools();
@@ -426,8 +469,8 @@ test('Settings → Tools: table, add, toggle, PUT, inline 422', { skip: dom.skip
 
   // Add a url tool.
   pane.querySelector('#tools-add').click();
-  pane.querySelector('#tools-add-kind').value = 'url';
-  pane.querySelector('#tools-add-kind').dispatchEvent(new win.Event('change'));
+  pane.querySelector('.tools-choice[data-choice="url"]').click();
+  assert.equal(pane.querySelector('#tools-add-kind'), null, 'the kind is chosen on the cards, not in the form');
   pane.querySelector('#tools-add-id').value = 'Bad Id';
   pane.querySelector('#tools-add-title').value = 'Grafana';
   pane.querySelector('.tools-add-form').dispatchEvent(new win.Event('submit', { cancelable: true }));

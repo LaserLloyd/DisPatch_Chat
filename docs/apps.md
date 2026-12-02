@@ -12,6 +12,9 @@ Apps are the opposite of [tools](configuration.md#tools-data_dirtoolsyaml) (`kin
 origin with the operator's session**. That is why only trusted code is ever
 loaded as an app (see [Where apps come from](#where-apps-come-from)).
 
+For the choice between a shortcut, a website, a page folder and an app, and what
+DisPatch guarantees for each, start with [custom-tools.md](custom-tools.md).
+
 The Job Board (`apps/jobboard/`) is the first app and the reference example.
 The design contract is `docs/design/2026-09-25-apps.md`.
 
@@ -28,7 +31,7 @@ earlier) and the link closer's reports; `GET /vocab`, `/candidate`,
 the owner has not acted on leaves "To review" after 7 days unless it has a later
 `apply_by`; expiry is lazy (never written) and never counts as a "no".
 
-Apps are listed in **Settings → Plugins & Apps**, under "Apps & tools", together with
+Apps are listed in **Settings → Tools**, under "Your tools", together with
 your other tools, and each has the same on/off switch as in `tools.yaml`.
 
 ## Package layout
@@ -57,7 +60,7 @@ apps/<id>/                      # repo-shipped apps live here (deployed with Dis
 - **Data-dir apps** — a package in `<DATA_DIR>/apps/<id>/` is loaded **only**
   when `tools.yaml` has `{id: <id>, kind: app, trusted: true}`. Loading one
   runs its Python in the server, so that grant lives in the operator's own file:
-  `PUT /api/tools` (the Apps & tools table in Settings → Plugins & Apps) can switch an app on and off but
+  `PUT /api/tools` (the tools table in Settings → Tools) can switch an app on and off but
   can never introduce or change `trusted`. A data-dir package can never shadow
   a repo app of the same id.
 

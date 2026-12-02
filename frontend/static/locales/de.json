@@ -279,12 +279,12 @@
     "dev_display": "Sprache & Anzeige",
     "dev_pictures": "Bilder & Privatsphäre",
     "dev_bar": "Kurzbefehle in der Menüleiste",
-    "dev_bar_hint": "Eine angeheftete Einstellung bekommt eine eigene Schaltfläche in der Menüleiste, nur einen Tipp entfernt. Nutze dazu „Anheften“ in der jeweiligen Zeile.",
+    "dev_bar_hint": "Eine angeheftete Einstellung bekommt eine eigene Schaltfläche in der Menüleiste. Website-Verknüpfungen findest du unter Tools.",
     "language_desc": "Menüs, Schaltflächen und Meldungen der App.",
     "recovery_desc": "Alle Nachrichten in eine Datei exportieren oder nicht gespeicherte Nachrichten wiederherstellen.",
     "recovery_open": "Öffnen",
     "theme_button": "Design-Schaltfläche",
-    "theme_button_desc": "Öffnet die Design-Auswahl direkt aus der Menüleiste.",
+    "theme_button_desc": "Angeheftet: in der Menüleiste. Nicht angeheftet: unter Tools & mehr.",
     "back": "Alle Bereiche",
     "search_placeholder": "Einstellungen durchsuchen",
     "search_results": "Passende Einstellungen",
@@ -299,7 +299,7 @@
     "sec_characters": "Figuren",
     "sec_connections": "KI & Verbindungen",
     "sec_people": "Personen & Zugriff",
-    "sec_plugins": "Plugins & Apps",
+    "sec_plugins": "Werkzeuge",
     "sec_system": "System",
     "sum_voice": "Sprachchat und Stimmen",
     "sum_characters": {
@@ -308,7 +308,7 @@
     },
     "sum_connections": "Modelle, Bildgenerierung und Agenten",
     "sum_people": "Profile, Berechtigungen und Anmeldung",
-    "sum_plugins": "Add-ons, Werkzeuge und Abfragen",
+    "sum_plugins": "Apps, Links und Abfragen",
     "sum_system": "Zustand, Backups und Netzwerk",
     "advanced": "Erweitert",
     "appearance_hint": "Wie DisPatch auf diesem Gerät aussieht. Alles hier gilt sofort.",
@@ -324,7 +324,13 @@
     "health_close": "Dashboard schließen",
     "network_title": "Netzwerk",
     "link_unknown": "Diese Einstellungsseite gibt es nicht, daher wurden die Einstellungen am Anfang geöffnet.",
-    "owner_only_badge": "Nur Owner"
+    "owner_only_badge": "Nur Owner",
+    "group_help": "Hilfe",
+    "sec_help": "Hilfe",
+    "sum_help": "Verbinden, Handy-App, Zugriff von unterwegs",
+    "notices_title": "Gut zu wissen",
+    "pool_hint": "Vorab erzeugte Bilder für Bots, deren Avatar wechselt. Sie nutzen den Bildgenerator, der unter KI & Verbindungen → Bilder eingestellt ist.",
+    "group_tools": "Tools"
   },
   "files": {
     "title": "Dateiserver",
@@ -604,7 +610,6 @@
     "default_changed": "Ein Admin hat das gemeinsame Profil geändert. Melde dich erneut an."
   },
   "plugins": {
-    "hint": "Alles, was DisPatch erweitert: Add-on-Pakete, Apps und Werkzeuge sowie die eingebauten Abfragen.",
     "addons_title": "Add-ons",
     "addons_hint": "Installierte Pakete. Ein Schalter wirkt nach einem Neustart von DisPatch.",
     "addons_empty": "Keine Add-ons installiert.",
@@ -619,7 +624,7 @@
     "voice_missing_title": "Sprachchat-Add-on: nicht installiert",
     "voice_missing_hint": "Sprich laut mit deinen Bots. Installiere das Paket und starte DisPatch neu.",
     "voice_open": "Schritte anzeigen",
-    "tools_title": "Apps & Werkzeuge",
+    "tools_title": "Deine Tools",
     "tools_hint": "Seiten und Apps in der Leiste. Änderungen gelten sofort; ⚙ öffnet die eigenen Einstellungen eines Tools.",
     "lookups_title": "Eingebaute Abfragen",
     "lookups_name": "Live-Abfragen",
@@ -629,8 +634,6 @@
     "lookups_aria": "Eingebaute Abfragen für alle Bots ein- oder ausschalten",
     "lookups_on": "Eingebaute Abfragen sind an.",
     "lookups_off": "Eingebaute Abfragen sind für alle Bots aus.",
-    "discover_title": "Mehr entdecken",
-    "discover_hint": "Andere Projekte, mit denen DisPatch arbeiten kann, und ob sie hier eingerichtet sind",
     "lookup_web_search": "Websuche",
     "lookup_news_search": "Nachrichtensuche",
     "lookup_fetch_url": "Webseite lesen",
@@ -638,7 +641,26 @@
     "lookup_wikipedia": "Wikipedia",
     "lookup_exchange_rate": "Wechselkurse",
     "lookup_current_datetime": "Datum und Uhrzeit",
-    "lookup_calculator": "Taschenrechner"
+    "lookup_calculator": "Taschenrechner",
+    "intro": "Tools sind Apps und Seiten, die du in DisPatch öffnest. Solange eines offen ist, hält DisPatch es hinter deiner Anmeldung und prüft, wer es nutzen darf. Ein Tool läuft auf dem DisPatch-Computer oder ist eine andere Website.",
+    "add_choose": "Was möchtest du hinzufügen?",
+    "add_site": "Eine Website für alle",
+    "add_site_hint": "Öffnet sich in DisPatch für jedes Profil, das Tools nutzen darf.",
+    "add_shortcut": "Eine Verknüpfung auf diesem Gerät",
+    "add_shortcut_hint": "Eine Schaltfläche nur in der Menüleiste dieses Geräts.",
+    "add_folder": "Ein Seitenordner auf dem DisPatch-Computer",
+    "add_folder_hint": "Ein Ordner mit Webseiten, der bereits auf diesem Computer liegt.",
+    "add_folder_owner": "Nur der Owner kann einen hinzufügen.",
+    "add_app": "Eine DisPatch-App",
+    "add_app_hint": "Apps sind Python-Pakete, die auf dem DisPatch-Computer installiert werden. Die Anleitung zeigt, wie man eine baut und installiert.",
+    "guide": "So baust du ein Tool",
+    "shortcuts_title": "Verknüpfungen auf diesem Gerät",
+    "shortcuts_hint": "Website-Schaltflächen in der Menüleiste dieses Geräts. Alle, die dieses Gerät nutzen, sehen sie.",
+    "search_moved": "Die Websuche wird unter KI & Verbindungen gewählt.",
+    "lookups_add": "Eine Abfragequelle hinzufügen",
+    "lookups_add_hint": "Neue Abfragen kommen aus Add-on-Paketen, die auf dem DisPatch-Computer installiert sind.",
+    "notice_host": "Apps und Seitenordner laufen auf dem DisPatch-Computer mit dessen Zugriffsrechten.",
+    "notice_sites": "Ein Website-Tool ist die Seite von jemand anderem; was sie mit deinen Eingaben macht, entscheidet diese Website."
   },
   "bots_edit": {
     "lookups_title": "Diesem Bot Live-Abfragen erlauben (Web, Wetter, Uhrzeit und mehr)",
@@ -1158,7 +1180,6 @@
     "enabled_aria": "{name} in der Leiste zeigen",
     "remove": "{name} entfernen",
     "add": "Werkzeug hinzufügen",
-    "add_kind": "Art",
     "add_confirm": "Hinzufügen",
     "field_id": "Kurzname (ID)",
     "field_title": "Titel",
@@ -1281,7 +1302,7 @@
     "needs_remember_off": "Braucht ein Gerät, das angemeldet bleibt. Bitte einen Admin, „Angemeldete Geräte merken“ einzuschalten (Einstellungen → Personen & Zugriff), und melde dich dann mit angehaktem „Dieses Gerät angemeldet lassen“ erneut an."
   },
   "integrations": {
-    "qs_title": "Alles mit einem Dienst einrichten",
+    "qs_title": "Schnelleinrichtung",
     "qs_hint": "Ein Schlüssel richtet alles ein, was dieser Dienst bietet: Chat mit Atlas, Bilder und, wo vorhanden, Wissenssuche. Alles wird getestet.",
     "qs_key_placeholder": "API-Schlüssel des Dienstes einfügen",
     "qs_go": "Einrichten",
@@ -1362,7 +1383,7 @@
     "img_models_docs_nodate": "Modelle aus der Dokumentation des Anbieters.",
     "img_models_never": "noch nie",
     "spend_title": "Bildausgaben heute",
-    "spend_hint": "Wird auf die Tageslimits oben angerechnet, je Profil und für alle. Es beginnt um Mitternacht neu.",
+    "spend_hint": "Der heutige Verbrauch, je Profil und für alle. Sind unter Erweiterte Limits Tageslimits gesetzt, wird er darauf angerechnet. Es beginnt um Mitternacht neu.",
     "spend_everyone": "Alle",
     "spend_none": "Heute noch nichts ausgegeben.",
     "spend_unlimited": "kein Limit",
@@ -1921,7 +1942,11 @@
     "tally_files": "Dateiserver-Dateien",
     "disclosure_activity": "Ein Admin sieht eine Übersicht darüber, was in diesem Profil passiert (wie viel, nicht was). Chats gehören nur diesem Profil: Andere Profile, auch Admins, können sie in der App nicht öffnen.",
     "lock_lead": "Geräte, die nicht angemeldet sind, öffnen: {name}",
-    "lock_lead_list": "Geräte, die nicht angemeldet sind, zeigen den Anmeldebildschirm."
+    "lock_lead_list": "Geräte, die nicht angemeldet sind, zeigen den Anmeldebildschirm.",
+    "devices_sub": {
+      "one": "Gemerkte Geräte ({count})",
+      "other": "Gemerkte Geräte ({count})"
+    }
   },
   "schema": {
     "reset": "Auf Standard zurücksetzen",
@@ -2042,7 +2067,49 @@
     "models_list": "Modelle: {count} · aktualisiert {when} · aus der Liste des Anbieters",
     "models_docs": "Modelle: {count} · aktualisiert {when} · aus der Dokumentation",
     "models_never": "Modelle: {count} · noch nicht aktualisiert",
-    "models_error": "Aktualisieren nicht möglich: {error}"
+    "models_error": "Aktualisieren nicht möglich: {error}",
+    "disc_title": "Was du verbinden kannst",
+    "disc_hint": "KI-Dienste, Modellserver auf deinen eigenen Computern, Bildgeneratoren und Begleitprogramme",
+    "route_title": "Alles mit einem Dienst einrichten",
+    "route_hint": "Ein Schlüssel kann alles einrichten, oder du wählst für jede Aufgabe einen anderen Dienst. Angeboten werden nur Dienste, für die du einen Schlüssel hast.",
+    "perm_title": "Wer was nutzen darf",
+    "spend_title": "Ausgaben",
+    "spend_adv": "Erweiterte Limits",
+    "ck_title": "Eigenen Schlüssel hinzufügen",
+    "ck_hint": "Schlüssel einfügen und sehen, was er freischaltet",
+    "add_hint": "MiniMax, Grok oder andere",
+    "status_connected": "Verbunden",
+    "status_unchecked": "Noch nicht geprüft",
+    "status_problem": "Braucht Aufmerksamkeit",
+    "chip_chat": "Chat",
+    "chip_images": "Bilder",
+    "chip_tools": "Tools",
+    "chip_web_search": "Websuche",
+    "chip_voice": "Sprache",
+    "chip_other": "Weiteres",
+    "card_adv": "Erweitert",
+    "allow_all": "Alles erlauben, was dieser Dienst bietet",
+    "allow_some": "Diesen Dienst anbieten für:",
+    "allow_keep_one": "Lass mindestens eines angehakt. Um diesen Dienst nicht mehr zu nutzen, lösche ihn.",
+    "allow_models_note": "Jedes Modell, das dieser Dienst auflistet, kann für einen Bot gewählt werden.",
+    "metric_checked": "geprüft {when}",
+    "metric_models": {
+      "one": "{count} Modell",
+      "other": "{count} Modelle"
+    },
+    "other_title": "Weitere Schlüssel",
+    "civitai_what": "Bilder von Civitai im Image Studio, abgerechnet in Buzz über dein Civitai-Konto.",
+    "machine_what": "Ein Schlüssel, den DisPatch für Skripte und andere Programme (keine Personen) erstellt, die DisPatch aufrufen, etwa ein Hausautomations-Job, der eine Nachricht postet. Wer ihn hat, bekommt den hier aufgeführten Zugriff. Er ist kein Schlüssel für einen KI-Dienst.",
+    "ck_template": "Art des Schlüssels",
+    "ck_paste": "Schlüssel einfügen",
+    "ck_enables": "Damit wird eingeschaltet:",
+    "ck_can_use": "Nutzbar für:",
+    "ck_ds_note": "Das Speichern des Schlüssels schaltet nichts ein. Um DeepSeek für Chat oder Websuche zu nutzen, wähle es in der Tabelle unter Alles mit einem Dienst einrichten.",
+    "ck_address": "Adresse (für einen Dienst, der nicht aufgeführt ist)",
+    "ck_save": "Schlüssel speichern",
+    "ck_saved": "Schlüssel gespeichert. {name} ist bereit.",
+    "ck_none": "Jeder aufgeführte Dienst hat bereits einen Schlüssel.",
+    "ck_other": "Anderer Dienst"
   },
   "chars": {
     "details": "Details",
@@ -2067,7 +2134,6 @@
     "add_pack": "Paket {name} hinzufügen",
     "add_pack_installed": "Paket {name} (hinzugefügt)",
     "feat_pictures_hint": "Erlaubt diesem Bot, Bilder in seinen Antworten zu senden. Dafür muss die Bilderstellung eingerichtet sein (KI & Verbindungen).",
-    "reactions_hint": "Bilder, mit denen ein Bot zeigt, wie er sich fühlt",
     "pools_status": {
       "one": "{count} Bilderset",
       "other": "{count} Bildersets"
@@ -2204,7 +2270,9 @@
     "reveal_none": "Diese Backups nutzen eine selbst gewählte Passphrase, daher gibt es keinen erzeugten Schlüssel zum Anzeigen.",
     "re_enter_staged": "Gib diese Schlüssel nach dem Neustart erneut ein (das Backup enthält sie nicht): {names}",
     "re_enter_after": "Die letzte Wiederherstellung konnte diese Schlüssel nicht zurückholen. Gib sie erneut ein: {names}",
-    "reveal_owner_only": "Nur der Owner kann den Wiederherstellungsschlüssel anzeigen."
+    "reveal_owner_only": "Nur der Owner kann den Wiederherstellungsschlüssel anzeigen.",
+    "refresh": "Aktualisieren",
+    "file_hint": "Backup-Datei von einem anderen Computer? Lege die .dpbk-Datei in den Ordner backups/archives im Datenordner von DisPatch und drücke dann Aktualisieren."
   },
   "host_notice": {
     "title": "Auf dem DisPatch-Rechner gespeichert",
@@ -2288,7 +2356,11 @@
     "export": "Meine Chats herunterladen",
     "export_hint": "Deine Chats und die Einstellungen deiner Bots als Datei zum Aufbewahren.",
     "voices_kept_name": "Die geklonten Stimmen von {name} bleiben erhalten.",
-    "cannot_undo": "Das lässt sich nicht rückgängig machen."
+    "cannot_undo": "Das lässt sich nicht rückgängig machen.",
+    "restore_title": "Wiederherstellen",
+    "restore_admin": "Den ganzen Haushalt aus einem Backup zurückholen. Es wird beim Neustart von DisPatch angewendet, vorher werden die aktuellen Daten kopiert.",
+    "restore_open": "Backups öffnen",
+    "restore_user": "Um Chats aus einem Backup zurückzuholen, frage einen Admin."
   },
   "mybots": {
     "new": "Neuer Bot",
@@ -2526,15 +2598,20 @@
     "chat_save": "Chat speichern",
     "chat_saved": "Chat gespeichert. Die Kopien bekommen ihn jetzt.",
     "chat_needs": "Ein Chat braucht einen Titel und etwas Text.",
-    "resend": "Neue Fassung erneut senden",
-    "resend_hint": "Wer diesen Chat schon hat, bekommt die geänderte Fassung als neuen Chat.",
-    "push": "Jetzt an Kopien senden",
     "pushed": "Fertig. Neue Chats: {count}.",
     "saved": "Gespeichert.",
     "stop": "Kopien nicht mehr aktualisieren",
     "stop_confirm": "Kopien behalten ihren jetzigen Stand, folgen diesem Bot aber nicht mehr und bekommen keine neuen Chats.",
     "stopped": "Kopien folgen diesem Bot nicht mehr.",
-    "chats_what": "Chats, die du hier hinzufügst, kommen in jeder Kopie an, auch in später erstellten."
+    "chats_what": "Chats, die du hier hinzufügst, kommen in jeder Kopie an, auch in später erstellten.",
+    "send_title": "An Kopien senden",
+    "send_how": "Neue und geänderte Chats erreichen beim Speichern jede Kopie. Nutze Jetzt senden, wenn einer Kopie ein Chat fehlt: Jede Kopie bekommt nur, was sie noch nicht hatte, nie doppelt.",
+    "send_versions": "Wenn ich einen geänderten Chat speichere, die neue Version an alle senden",
+    "send_now": "Jetzt senden",
+    "send_confirm": {
+      "one": "Fehlende Chats an {count} Kopie senden?",
+      "other": "Fehlende Chats an {count} Kopien senden?"
+    }
   },
   "cpage": {
     "sum": "Deine Bots und die des Haushalts",
@@ -2583,7 +2660,6 @@
     "menu_details": "Details",
     "menu_reset": "Auf Haushaltsversion zurücksetzen",
     "menu_get_copy": "Meine Kopie holen",
-    "menu_share": "Für Haushalt freigeben",
     "menu_stop_sharing": "Freigabe beenden",
     "menu_delete": "Löschen",
     "menu_aria": "Weitere Aktionen für {name}",
@@ -2636,9 +2712,6 @@
     "agent_protected": "Agenten-Bots können nicht gelöscht werden.",
     "copy_done": "Du hast jetzt deine eigene Kopie von {name}.",
     "delete_copy_confirm": "Deine Kopie von {name} und alle ihre Chats löschen? Das kann nicht rückgängig gemacht werden. Wird sie im Haushalt noch geteilt, kannst du später mit „Meine Kopie holen“ eine neue holen.",
-    "share_title": "{name} für den Haushalt freigeben?",
-    "share_body": "{name} wird zu einem Haushalts-Bot, den du anderen Profilen geben kannst. Du behältst deinen eigenen Bot und seine Chats, und er folgt dem geteilten.",
-    "shared": "{name} ist jetzt ein Haushalts-Bot. Wähle im Reiter Haushalt, wer ihn bekommt.",
     "not_shareable": "Nur ein Bot, der über eine Verbindung mit einem KI-Dienst spricht, kann geteilt werden.",
     "stop_title": "Freigabe von {name} beenden?",
     "stop_body": "Der geteilte Bot verschwindet. Jede Kopie bleibt bei ihrem Besitzer als eigener Bot, samt Chats.",
@@ -2699,7 +2772,23 @@
     "tab_count": {
       "one": "{count} Bot",
       "other": "{count} Bots"
-    }
+    },
+    "menu_move": "In den Haushalt verschieben",
+    "menu_clone": "In den Haushalt klonen",
+    "move_title": "{name} in den Haushalt verschieben?",
+    "move_body": "{name} wird ein Haushalts-Bot, den du anderen geben kannst. Du chattest weiter über deine eigene Kopie, die dem Haushalts-Bot folgt.",
+    "clone_title": "{name} in den Haushalt klonen?",
+    "clone_body": "Eine Kopie von {name} wird ein Haushalts-Bot. Dein eigener {name} bleibt genau so, wie er ist, und niemand bekommt den Haushalts-Bot, bis du auswählst, wer.",
+    "moved_household": "{name} ist jetzt ein Haushalts-Bot.",
+    "cloned": "Eine Haushaltskopie von {name} ist bereit. Wähle aus, wer sie bekommt.",
+    "rx_title": "Reaktionsbilder",
+    "rx_hint": "Bilder, mit denen ein Bot zeigt, wie er sich fühlt. Alle Bots mit eingeschalteten Reaktionen teilen diesen Satz.",
+    "hh_bots": "Bots",
+    "hh_grid": "Wer bekommt welchen",
+    "grid_hint": "Setze ein Häkchen, um einer Person einen Bot zu geben. Du siehst, wer betroffen ist, bevor sich etwas ändert.",
+    "hh_view_aria": "Haushaltsansicht",
+    "grid_bot": "Bot",
+    "grid_everyone": "Alle"
   },
   "oidc": {
     "title": "Externe Anmeldung",
@@ -2856,5 +2945,56 @@
     "keep_confirm": "Bestätigen",
     "offer_body": "Auf diesem Gerät ab jetzt direkt dein Profil öffnen, ohne PIN? Es bleibt entsperrt, bis du es sperrst. Du kannst das in den Einstellungen unter „Dieses Gerät“ abschalten.",
     "offer_yes": "Entsperrt lassen"
+  },
+  "help": {
+    "address_title": "DisPatch auf einem anderen Gerät öffnen",
+    "address_now": "Die Adresse, die du gerade verwendest:",
+    "copy": "Kopieren",
+    "copied": "Adresse kopiert",
+    "address_local": "Das ist die eigene Adresse dieses Computers. Ein Handy im selben WLAN braucht stattdessen die Netzwerkadresse des Computers, zum Beispiel http://192.0.2.20:8765. Admins finden sie unter System → Netzwerk.",
+    "install_title": "Auf dem Handy installieren",
+    "install_ios": "iPhone oder iPad: Adresse in Safari öffnen, auf Teilen tippen, dann auf Zum Home-Bildschirm.",
+    "install_android": "Android: Adresse in Chrome öffnen, das Menü öffnen, dann App installieren wählen.",
+    "install_desktop": "Computer: In Chrome oder Edge die Installieren-Schaltfläche am Ende der Adressleiste verwenden.",
+    "install_https": "Handys installieren eine vollständige App nur von einer https://-Adresse; bei http:// bekommst du eine Verknüpfung. Das Beispiel unten liefert dir https.",
+    "anywhere_title": "Von überall erreichen (Beispiel: Tailscale)",
+    "anywhere_intro": "Tailscale verbindet deine eigenen Geräte zu einem privaten Netzwerk. So geht es:",
+    "anywhere_1": "Installiere Tailscale auf dem DisPatch-Computer und auf deinem Handy und melde dich auf beiden mit demselben Konto an.",
+    "anywhere_2": "Führe auf dem DisPatch-Computer aus:",
+    "anywhere_3": "Öffne auf dem Handy die ausgegebene https-Adresse. Sie sieht so aus: https://computer-name.example.ts.net.",
+    "anywhere_more": "Weitere Wege: eigene Domain, ein kleiner Relay-Server oder nur im Heimnetz"
+  },
+  "voicebar": {
+    "found": "Sprachserver gefunden: {name} läuft.",
+    "missing": "Kein Sprachserver gefunden. Sprachchat ist ein Add-on; unten steht, wie man es hinzufügt.",
+    "broken": "Das Sprach-Add-on ist installiert, läuft aber nicht. Den Grund siehst du unten."
+  },
+  "cxnx": {
+    "disc_intro": "DisPatch spricht mit KI-Diensten, für die du einen Schlüssel hast (zum Beispiel OpenAI, Anthropic, DeepSeek, xAI Grok, MiniMax), mit Modellservern auf deinen eigenen Computern (LM Studio, Ollama, alles OpenAI-Kompatible), Bildgeneratoren und den unten aufgeführten Begleitprogrammen. Füge einen Dienst unter Verbindungen hinzu; jeder zeigt hier, was er kann.",
+    "route_chat": "Chat",
+    "route_images": "Bilder",
+    "route_search": "Websuche",
+    "route_voice": "Sprache",
+    "route_none": "Nicht festgelegt",
+    "route_change": "Ändern",
+    "route_saved": "Gespeichert.",
+    "route_search_ddg": "DuckDuckGo (ohne Schlüssel)",
+    "route_search_ds": "DeepSeek (dein Schlüssel)",
+    "route_voice_ok": "Sprach-Add-on läuft",
+    "route_voice_off": "Sprach-Add-on nicht installiert",
+    "perm_hint": "Was jede Art von Profil darf. Ein Admin kann eine ausgeschaltete Funktion unter Personen & Zugriff für einzelne Personen einschalten.",
+    "perm_what": "Was",
+    "perm_on": "An",
+    "perm_grantable": "Aus, pro Person einschaltbar",
+    "perm_never": "Nie",
+    "perm_owner": "Besitzer",
+    "perm_people": "Für eine Person ändern",
+    "spend_none": "Limits: keine",
+    "spend_line": "Limits: {limits} pro Tag",
+    "spend_person": "{amount} pro Person",
+    "spend_all": "{amount} für alle",
+    "notice_keys": "Schlüssel bleiben auf dem DisPatch-Computer und werden nach dem Speichern nie wieder angezeigt.",
+    "notice_billing": "Kostenpflichtige Dienste stellen dem Konto in Rechnung, zu dem der Schlüssel gehört. DisPatch begrenzt nur die Ausgaben für Bilder; die Chat-Nutzung rechnet jeder Dienst selbst ab.",
+    "notice_privacy": "Nachrichten an einen Online-KI-Dienst verlassen diesen Computer und unterliegen den Datenschutzregeln dieses Dienstes."
   }
 }

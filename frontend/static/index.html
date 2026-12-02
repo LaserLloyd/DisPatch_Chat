@@ -160,11 +160,11 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=8" />
-  <link rel="stylesheet" href="/static/app.css?v=132" />
+  <link rel="stylesheet" href="/static/app.css?v=133" />
   <link rel="stylesheet" href="/static/dashboard.css?v=6" />
   <link rel="stylesheet" href="/static/tasks.css?v=4" />
-  <link rel="stylesheet" href="/static/w5.css?v=4" />
-  <link rel="stylesheet" href="/static/profiles.css?v=12" />
+  <link rel="stylesheet" href="/static/w5.css?v=5" />
+  <link rel="stylesheet" href="/static/profiles.css?v=13" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
        ties; theme.css holds only what the theme folder does not own. No
@@ -744,13 +744,15 @@
             <h3 role="presentation" class="snav-heading hidden" id="snav-h-bots" data-i18n="settings.group_bots">Bots &amp; characters</h3>
             <!-- Characters (4.2): Mine | Household tabs; shown to whoever holds create_characters or manage_characters (main.js). -->
             <button class="settings-tab hidden" id="stab-characters" role="tab" data-tab="characters" aria-selected="false" aria-controls="spane-characters" tabindex="-1"><span class="stab-glyph" data-icon="bots" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_characters">Characters</span><span class="stab-summary" id="ssum-characters" data-i18n="cpage.sum">Your bots and the household's</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
-            <h3 role="presentation" class="snav-heading admin-only" id="snav-h-household" data-i18n="settings.group_household">Household</h3>
+            <h3 role="presentation" class="snav-heading" id="snav-h-household">Household</h3>
             <button class="settings-tab admin-only" id="stab-connections" role="tab" data-tab="connections" aria-selected="false" aria-controls="spane-connections" tabindex="-1"><span class="stab-glyph" data-icon="plug" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_connections">AI &amp; Connections</span><span class="stab-summary" id="ssum-connections" data-i18n="settings.sum_connections">Models, image generation and agents</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <button class="settings-tab admin-only" id="stab-people" role="tab" data-tab="people" aria-selected="false" aria-controls="spane-people" tabindex="-1"><span class="stab-glyph" data-icon="users" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_people">People &amp; Access</span><span class="stab-summary" id="ssum-people" data-i18n="settings.sum_people">Profiles, sign-in rules and limits</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
-            <button class="settings-tab admin-only" id="stab-plugins" role="tab" data-tab="plugins" aria-selected="false" aria-controls="spane-plugins" tabindex="-1"><span class="stab-glyph" data-icon="tools" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_plugins">Plugins &amp; Apps</span><span class="stab-summary" id="ssum-plugins" data-i18n="settings.sum_plugins">Add-ons, tools and lookups</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
+            <button class="settings-tab" id="stab-plugins" role="tab" data-tab="plugins" aria-selected="false" aria-controls="spane-plugins" tabindex="-1"><span class="stab-glyph" data-icon="tools" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_plugins">Tools</span><span class="stab-summary" id="ssum-plugins" data-i18n="settings.sum_plugins">Apps, links and lookups</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <button class="settings-tab admin-only" id="stab-system" role="tab" data-tab="system" aria-selected="false" aria-controls="spane-system" tabindex="-1"><span class="stab-glyph" data-icon="pulse" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_system">System</span><span class="stab-summary" id="ssum-system" data-i18n="settings.sum_system">Health, backups and network</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
             <h3 role="presentation" class="snav-heading" id="snav-h-addons" data-i18n="settings.group_addons" hidden>Add-ons</h3>
             <span id="snav-addons-end" hidden></span>
+            <h3 role="presentation" class="snav-heading" id="snav-h-help" data-i18n="settings.group_help">Help</h3>
+            <button class="settings-tab" id="stab-help" role="tab" data-tab="help" aria-selected="false" aria-controls="spane-help" tabindex="-1"><span class="stab-glyph" data-icon="help" aria-hidden="true"></span><span class="stab-text"><span class="stab-label" data-i18n="settings.sec_help">Help</span><span class="stab-summary" id="ssum-help" data-i18n="settings.sum_help">Connecting, phone app, remote access</span></span><span class="stab-chevron" aria-hidden="true"></span></button>
           </div>
         </nav>
 
@@ -861,15 +863,6 @@
           <h3 class="dev-group-title" id="dev-h-pictures" data-i18n="settings.dev_pictures">Pictures &amp; privacy</h3>
           <div class="dev-group-body" id="dev-body-pictures"></div>
         </section>
-        <!-- "Stored on the host computer" (js/host-notice.js): the ONE permanent home of
-             the notice, with this device's privacy controls; a device also sees a short
-             version once, on its first page load. -->
-        <aside class="host-notice" role="note" id="sec-host-notice" data-anchor="notice">
-          <strong class="host-notice-title" data-i18n="host_notice.title">Saved on the DisPatch computer</strong>
-          <p class="host-notice-body" data-i18n="host_notice.files_body">Files and pictures you upload or make here (in chats, the File Server, Image Studio and Settings) are saved on the computer that runs DisPatch, not on your device. Other profiles can't open them, except on the shared DisPatch profile. Anyone with access to that computer or its backups can.</p>
-          <p class="host-notice-body" data-i18n="host_notice.chats_body">Every chat is saved on the computer that runs DisPatch, not on this device, and is not end-to-end encrypted. A chat belongs to the profile it was had in: other profiles, Admins included, can't open it. The shared DisPatch profile is the exception: everyone who uses it sees its bots and chats. Agent bots run on that computer and can read anything on it, and so can anyone with access to that computer, its files or its backups.</p>
-          <p class="host-notice-body host-notice-disclosure" id="host-notice-disclosure" hidden></p>
-        </aside>
         <!-- Recovery stays its own modal: an export/restore flow is a full screen. -->
         <section class="dev-group" data-anchor="recovery" aria-labelledby="dev-h-backup">
           <h3 class="dev-group-title" id="dev-h-backup" data-i18n="acct.device_title">This device</h3>
@@ -884,6 +877,18 @@
           <h3 class="dev-group-title" id="dev-h-about" data-i18n="about.title">About</h3>
           <div class="dev-group-body" id="dev-body-about"></div>
         </section>
+        <details class="settings-notices" data-anchor="notices">
+          <summary data-i18n="host_notice.title">Saved on the DisPatch computer</summary>
+          <!-- "Stored on the host computer" (js/host-notice.js): the ONE permanent home of
+               the notice, with this device's privacy controls; a device also sees a short
+               version once, on its first page load. -->
+          <aside class="host-notice" role="note" id="sec-host-notice" data-anchor="notice">
+            <strong class="host-notice-title" data-i18n="host_notice.title">Saved on the DisPatch computer</strong>
+            <p class="host-notice-body" data-i18n="host_notice.files_body">Files and pictures you upload or make here (in chats, the File Server, Image Studio and Settings) are saved on the computer that runs DisPatch, not on your device. Other profiles can't open them, except on the shared DisPatch profile. Anyone with access to that computer or its backups can.</p>
+            <p class="host-notice-body" data-i18n="host_notice.chats_body">Every chat is saved on the computer that runs DisPatch, not on this device, and is not end-to-end encrypted. A chat belongs to the profile it was had in: other profiles, Admins included, can't open it. The shared DisPatch profile is the exception: everyone who uses it sees its bots and chats. Agent bots run on that computer and can read anything on it, and so can anyone with access to that computer, its files or its backups.</p>
+            <p class="host-notice-body host-notice-disclosure" id="host-notice-disclosure" hidden></p>
+          </aside>
+        </details>
       </section>
 
       <!-- ===== You: Characters (4.2: Mine | Household tabs; main.js mounts js/characters-page.js) ===== -->
@@ -898,13 +903,9 @@
           <div class="chars-add-host" id="chars-add-host"></div>
         </div>
         <div class="cp-host" id="chars-page-host" data-anchor="roster"></div>
-        <details class="settings-sub" id="chars-reactions" data-anchor="reactions">
-          <summary><span data-i18n="settings.tab_reactions">Reactions</span><span class="settings-sub-hint" data-i18n="chars.reactions_hint">Pictures a character can show to say how it feels</span></summary>
-          <div class="settings-sub-body" id="chars-reactions-host"></div>
-        </details>
         <!-- Avatar pools: status + prompt banks for pool-enabled characters (main.js). -->
         <details class="settings-sub" id="chars-pools" data-anchor="avatar-pools" hidden>
-          <summary><span data-i18n="settings.pool_section">Avatar pools</span><span class="settings-sub-hint" id="chars-pools-status"></span></summary>
+          <summary><span data-i18n="settings.pool_section">Picture sets</span><span class="settings-sub-hint" data-i18n="settings.pool_hint">Pictures made ahead of time for bots whose avatar changes. They use the picture maker set in AI &amp; Connections → Images.</span><span class="settings-sub-hint" id="chars-pools-status"></span></summary>
           <div id="avatar-pool-panel" class="ap-panel"></div>
         </details>
         <details class="settings-adv" data-adv="characters" data-anchor="advanced">
@@ -918,27 +919,57 @@
            #ext-pane-voice once mounted (js/ext-sdk.js settings.pane); until then
            js/voice-absent.js explains what it is and how to add it. ===== -->
       <section class="settings-pane hidden" id="spane-voice" role="tabpanel" aria-labelledby="stab-voice" tabindex="0">
+        <p class="voice-status" id="voice-status" role="status" hidden></p>
         <div class="ext-pane" id="ext-pane-voice"></div>
       </section>
 
       <!-- ===== Household: AI & Connections ===== -->
       <section class="settings-pane hidden" id="spane-connections" role="tabpanel" aria-labelledby="stab-connections" tabindex="0">
+        <details class="settings-sub" id="cxn-discover" data-anchor="discover">
+          <summary><span data-i18n="cxn.disc_title">What you can connect</span><span class="settings-sub-hint" data-i18n="cxn.disc_hint">AI services, model servers on your own computers, picture makers and companion programs</span></summary>
+          <div class="settings-sub-body" id="cxn-discover-host"></div>
+        </details>
         <div class="cxn-host" id="cxn-host" data-anchor="list"></div>
         <div class="schema-host dev-group" data-schema="connections#list"></div>
-        <!-- Quick setup (js/integrations.js): the empty state when there are no
-             connections yet, a closed disclosure once there are. -->
-        <div id="llm-quick-host" class="llm-quick-host" data-anchor="quick-setup"></div>
+        <section class="dev-group" id="cxn-routing" data-anchor="routing" aria-labelledby="cxn-h-routing">
+          <h3 class="dev-group-title" id="cxn-h-routing" data-i18n="cxn.route_title">Set up everything with one service</h3>
+          <p class="dev-group-hint" data-i18n="cxn.route_hint">One key can set everything up, or pick a different service for each job. Only services you have a key for are offered.</p>
+          <!-- Quick setup (js/integrations.js): the empty state when there are no
+               connections yet, a closed disclosure once there are. -->
+          <div id="llm-quick-host" class="llm-quick-host" data-anchor="quick-setup"></div>
+          <div id="cxn-routing-host"></div>
+        </section>
         <!-- DeepSeek (js/integrations.js): one key for chat, web search, or both. -->
         <div id="llm-deepseek-host" class="llm-deepseek-host" data-anchor="deepseek"></div>
         <div id="llm-image-host" class="llm-image-host" data-anchor="images"></div>
         <div class="schema-host dev-group" data-schema="connections#images"></div>
+        <section class="dev-group" id="cxn-perms" data-anchor="permissions" aria-labelledby="cxn-h-perms">
+          <h3 class="dev-group-title" id="cxn-h-perms" data-i18n="cxn.perm_title">Who can use what</h3>
+          <div id="cxn-perms-host"></div>
+        </section>
+        <section class="dev-group" id="cxn-spending" data-anchor="spending" aria-labelledby="cxn-h-spending">
+          <h3 class="dev-group-title" id="cxn-h-spending" data-i18n="cxn.spend_title">Spending</h3>
+          <div id="cxn-spend-host"></div>
+          <details class="settings-adv" data-adv="spending">
+            <summary data-i18n="cxn.spend_adv">Advanced limits</summary>
+            <div class="schema-host dev-group" data-schema="connections#spending"></div>
+          </details>
+        </section>
         <details class="settings-sub" id="cxn-agents" data-anchor="agents">
           <summary><span data-i18n="agents.tab">Agents</span><span class="settings-sub-hint" data-i18n="cxn.agents_hint">Agent programs, their limits and secrets</span></summary>
           <div class="settings-sub-body" id="cxn-agents-host"></div>
         </details>
+        <details class="settings-sub" id="cxn-custom-key" data-anchor="custom-key">
+          <summary><span data-i18n="cxn.ck_title">Add a custom key</span><span class="settings-sub-hint" data-i18n="cxn.ck_hint">Paste a key and see what it turns on</span></summary>
+          <div class="settings-sub-body" id="cxn-custom-key-host"></div>
+        </details>
         <details class="settings-adv" data-adv="connections" data-anchor="advanced">
           <summary data-i18n="settings.advanced">Advanced</summary>
           <div class="schema-host" data-schema="connections"></div>
+        </details>
+        <details class="settings-notices" data-anchor="notices">
+          <summary data-i18n="settings.notices_title">Good to know</summary>
+          <div class="settings-notices-body" id="cxn-notices-host"></div>
         </details>
       </section>
 
@@ -974,6 +1005,33 @@
             <div class="dev-group-body" id="dev-body-files"></div>
           </section>
         </details>
+      </section>
+
+      <!-- ===== Help: addresses, installing the app, reaching it from anywhere (main.js paintHelpPane fills the address) ===== -->
+      <section class="settings-pane hidden" id="spane-help" role="tabpanel" aria-labelledby="stab-help" tabindex="0">
+        <section class="dev-group help-group" data-anchor="address" aria-labelledby="help-h-address">
+          <h3 class="dev-group-title" id="help-h-address" data-i18n="help.address_title">Open DisPatch on another device</h3>
+          <p class="help-line"><span data-i18n="help.address_now">The address you are using now:</span> <code class="help-address" id="help-address"></code>
+            <button type="button" class="btn-secondary help-copy" id="help-address-copy" data-i18n="help.copy">Copy</button></p>
+          <p class="muted help-note" data-i18n="help.address_local">That is this computer's own address. A phone on the same Wi-Fi needs the computer's network address instead, for example http://192.0.2.20:8765. An Admin finds it under System → Network.</p>
+        </section>
+        <section class="dev-group help-group" data-anchor="install" aria-labelledby="help-h-install">
+          <h3 class="dev-group-title" id="help-h-install" data-i18n="help.install_title">Install it on your phone</h3>
+          <p class="help-line" data-i18n="help.install_ios">iPhone or iPad: open the address in Safari, tap Share, then Add to Home Screen.</p>
+          <p class="help-line" data-i18n="help.install_android">Android: open the address in Chrome, open the menu, then Install app.</p>
+          <p class="help-line" data-i18n="help.install_desktop">Computer: in Chrome or Edge, use the install button at the end of the address bar.</p>
+          <p class="muted help-note" data-i18n="help.install_https">Phones install a full app only from an https:// address; on http:// you get a shortcut. The example below gives you https.</p>
+        </section>
+        <section class="dev-group help-group" data-anchor="anywhere" aria-labelledby="help-h-anywhere">
+          <h3 class="dev-group-title" id="help-h-anywhere" data-i18n="help.anywhere_title">Reach it from anywhere (example: Tailscale)</h3>
+          <p class="help-line" data-i18n="help.anywhere_intro">Tailscale links your own devices into a private network. One way to set it up:</p>
+          <ol class="help-steps">
+            <li data-i18n="help.anywhere_1">Install Tailscale on the DisPatch computer and on your phone, and sign in to the same account on both.</li>
+            <li><span data-i18n="help.anywhere_2">On the DisPatch computer, run:</span><pre class="help-code"><code>tailscale serve --bg 8765</code></pre></li>
+            <li data-i18n="help.anywhere_3">On your phone, open the https address it prints. It looks like https://computer-name.example.ts.net.</li>
+          </ol>
+          <p class="help-line"><a class="help-more" id="help-more" href="https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/remote-access.md#tailscale" target="_blank" rel="noopener" data-i18n="help.anywhere_more">Other ways: your own domain, a small relay server, or home network only</a></p>
+        </section>
       </section>
 
         </div>
@@ -1298,6 +1356,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=197"></script>
+  <script type="module" src="/static/js/main.js?v=198"></script>
 </body>
 </html>

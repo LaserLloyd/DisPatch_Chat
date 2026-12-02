@@ -24,16 +24,16 @@ const dom = { skip: domSkip(jsdom ? false : 'jsdom is not installed') };
 
 // ---------------------------------------------------------------- section order (3.2)
 
-const SECTION_ORDER = ['appearance', 'account', 'voice', 'characters', 'connections', 'people', 'plugins', 'system'];
+const SECTION_ORDER = ['appearance', 'account', 'voice', 'characters', 'connections', 'people', 'plugins', 'system', 'help'];
 // The panes are not a visible order; they stay in the order they were written.
-const PANE_ORDER = ['appearance', 'account', 'characters', 'voice', 'connections', 'people', 'plugins', 'system'];
+const PANE_ORDER = ['appearance', 'account', 'characters', 'voice', 'connections', 'people', 'plugins', 'system', 'help'];
 
-test('the nav reads Appearance, Account, Voice, Characters, then AI & Connections, People & Access, Plugins & Apps, System', () => {
+test('the nav reads Appearance, Account, Voice, Characters, then AI & Connections, People & Access, Tools, System, Help', () => {
   const tabs = [...HTML.matchAll(/<button class="settings-tab[^"]*" id="stab-([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, SECTION_ORDER);
 });
 
-test('the panes are the same eight sections', () => {
+test('the panes are the same nine sections', () => {
   const panes = [...HTML.matchAll(/<section class="settings-pane[^"]*" id="spane-([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(panes, PANE_ORDER);
 });
@@ -49,11 +49,11 @@ test('settings-nav.js lists the sections in the same order and the household one
   const N = await import('../static/js/settings-nav.js');
   assert.deepEqual(N.SECTION_IDS, SECTION_ORDER);
   assert.deepEqual(N.SECTIONS.filter((x) => x.perm === 'admin').map((x) => x.id),
-    ['connections', 'people', 'plugins', 'system']);
+    ['connections', 'people', 'system']);
   assert.match(MAIN, /const ADMIN_TABS = SECTIONS\.filter\(\(s\) => s\.perm === 'admin'\)/);
   // The same sections are admin-only in the markup; Voice has its own rule (voiceTabAllowed).
   const adminInMarkup = [...HTML.matchAll(/class="settings-tab admin-only[^"]*" id="stab-([a-z]+)"/g)].map((x) => x[1]).sort();
-  assert.deepEqual(adminInMarkup, ['connections', 'people', 'plugins', 'system']);
+  assert.deepEqual(adminInMarkup, ['connections', 'people', 'system']);
   assert.match(HTML, /class="settings-tab hidden" id="stab-voice"/);
 });
 
@@ -119,11 +119,19 @@ async function setup(over = {}) {
   const i18n = await import('../static/js/i18n.js?v=5');
   await i18n.init('en');
   const mod = await import(`../static/js/plugins.js?t=${Math.random()}`);
-  const rec = { toasts: [], tools: [], tabs: [] };
+  const rec = { toasts: [], tools: [], toolOpts: [], tabs: [] };
   const deps = {
-    mountTools: async (host) => { rec.tools.push(host); host.append(win.document.createTextNode('TOOLS-TABLE')); },
+    mountTools: async (host, o) => { rec.tools.push(host); rec.toolOpts.push(o); host.append(win.document.createTextNode('TOOLS-TABLE')); },
     toast: (m, err) => rec.toasts.push([m, !!err]),
     openTab: (id) => rec.tabs.push(id),
+    canAdmin: true,
+    isProtected: true,
+    links: () => {
+      const wrap = win.document.createElement('div');
+      wrap.className = 'bm-links';
+      wrap.innerHTML = '<span><strong>Custom link buttons</strong> - hint</span><input class="bm-links-in-label">';
+      return wrap;
+    },
   };
   const pane = win.document.getElementById('spane-plugins');
   return { win, mod, rec, deps, pane };
@@ -131,28 +139,94 @@ async function setup(over = {}) {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-test('Plugins & Apps: Add-ons, Apps & tools, Built-in lookups, then Discover more (closed, last)', { skip: dom.skip }, async () => {
+test('Tools: intro, Shortcuts, Your tools, Built-in lookups, Add-ons, Advanced, Good to know', { skip: dom.skip }, async () => {
   const { mod, pane, deps, rec } = await setup();
   await mod.mountPluginsSettings(pane, deps);
   const titles = [...pane.querySelectorAll('.dev-group-title')].map((h) => h.textContent);
-  assert.deepEqual(titles, ['Add-ons', 'Apps & tools', 'Built-in lookups']);
-  // The catalog is a closed disclosure after the controls, loaded only when opened.
-  const discover = pane.querySelector('details.plugins-discover');
-  assert.ok(discover && !discover.open);
-  assert.equal(discover.querySelector('#plugins-catalog'), null, 'nothing fetched while closed');
-  const order = [...pane.children].map((n) => n.id || n.className);
-  assert.ok(order.indexOf('plugins-lookups') < order.findIndex((c) => /plugins-discover/.test(c)));
-  discover.open = true;
-  discover.dispatchEvent(new globalThis.window.Event('toggle'));
-  assert.ok(discover.querySelector('#plugins-catalog'), 'opening it loads the catalog');
+  assert.deepEqual(titles, ['Shortcuts on this device', 'Your tools', 'Built-in lookups', 'Add-ons']);
+  assert.match(pane.querySelector('.plugins-intro').textContent, /^Tools are apps and pages you open inside DisPatch/);
+  const order = [...pane.children].map((n) => n.id || n.dataset.anchor || n.className);
+  assert.deepEqual(order.map((o) => String(o).split(' ')[0]), [
+    'muted', 'plugins-shortcuts', 'plugins-tools', 'plugins-lookups', 'plugins-addons', 'advanced', 'notices']);
+  // The editor's own heading is dropped: the group header says it.
+  assert.equal(pane.querySelector('#plugins-shortcuts .bm-links strong'), null);
+  assert.ok(pane.querySelector('#plugins-shortcuts .bm-links-in-label'));
+  // The notices sit in a closed disclosure.
+  const n = pane.querySelector('details.settings-notices');
+  assert.ok(n && !n.open);
+  assert.match(n.textContent, /run on the DisPatch computer with its access/);
+  assert.match(n.textContent, /someone else's page/);
+  // No Discover section any more, and no catalog fetch.
+  assert.equal(pane.querySelector('.plugins-discover'), null);
+  assert.ok(!calls.some((c) => /catalog/.test(c.key)));
   // Each group carries the anchor the Settings search jumps to.
-  assert.deepEqual(['plugins-addons', 'plugins-tools', 'plugins-lookups'].map((id) => pane.querySelector(`#${id}`).dataset.anchor),
-    ['addons', 'tools', 'lookups']);
-  // The Tools table got its own host inside the second group.
+  assert.deepEqual(['plugins-shortcuts', 'plugins-addons', 'plugins-tools', 'plugins-lookups'].map((id) => pane.querySelector(`#${id}`).dataset.anchor),
+    ['shortcuts', 'addons', 'tools', 'lookups']);
+  // The Tools table got its own host, and isProtected travels to it.
   assert.equal(rec.tools.length, 1);
   assert.equal(rec.tools[0].id, 'plugins-tools-host');
   assert.ok(pane.querySelector('#plugins-tools .tools-pane').contains(rec.tools[0]));
   assert.match(rec.tools[0].textContent, /TOOLS-TABLE/);
+  assert.equal(rec.toolOpts[0].isProtected, true);
+});
+
+test('Tools: lookups point to AI & Connections and to the guide', { skip: dom.skip }, async () => {
+  const { mod, pane, deps, rec } = await setup();
+  await mod.mountPluginsSettings(pane, deps);
+  pane.querySelector('.plugins-search-moved').click();
+  assert.deepEqual(rec.tabs, ['connections#routing']);
+  const add = pane.querySelector('.plugins-lookups-add');
+  assert.match(add.textContent, /Add a lookup source/);
+  const a = add.querySelector('a');
+  assert.match(a.href, /\/blob\/main\/docs\/custom-tools\.md$/);
+  assert.equal(a.rel, 'noopener noreferrer');
+});
+
+test('Tools: a profile that is not an Admin sees the intro and shortcuts only, and no API call is made', { skip: dom.skip }, async () => {
+  const { mod, pane, deps, rec } = await setup();
+  calls.length = 0;
+  await mod.mountPluginsSettings(pane, { ...deps, canAdmin: false });
+  assert.ok(pane.querySelector('.plugins-intro'));
+  assert.ok(pane.querySelector('#plugins-shortcuts'));
+  assert.equal(pane.querySelector('#plugins-tools'), null);
+  assert.equal(rec.tools.length, 0);
+  assert.deepEqual(calls, []);
+  // A missing canAdmin is treated the same way (fail closed).
+  const d2 = { ...deps }; delete d2.canAdmin;
+  await mod.mountPluginsSettings(pane, d2);
+  assert.equal(pane.querySelector('#plugins-tools'), null);
+  assert.deepEqual(calls, []);
+});
+
+test('Tools: a profile switch while the pane is open rebuilds it for the new role', { skip: dom.skip }, async () => {
+  const { mod, pane, deps } = await setup();
+  assert.equal(mod.pluginsPaneStale(pane, true), true, 'never built: stale');
+  await mod.mountPluginsSettings(pane, deps);
+  assert.ok(pane.querySelector('#plugins-tools'));
+  assert.equal(mod.pluginsPaneStale(pane, true), false);
+  assert.equal(mod.pluginsPaneStale(pane, false), true, 'an Admin\'s view is stale for a User');
+  await mod.mountPluginsSettings(pane, { ...deps, canAdmin: false });
+  assert.equal(pane.querySelector('#plugins-tools'), null, 'the tools table is gone for the User');
+  assert.equal(mod.pluginsPaneStale(pane, false), false);
+  assert.equal(mod.pluginsPaneStale(pane, true), true);
+  // main.js asks after every profile change and remounts Tools when it is open.
+  const fn = MAIN.slice(MAIN.indexOf('function applyAuthChrome()'), MAIN.indexOf('// ===================== Extensions'));
+  assert.match(fn, /if \(settingsOpen\('plugins'\) && pluginsPaneStale\(settingsPane\('plugins'\), canAdmin\(\)\)\) \{\s*setSettingsTab\('plugins'\);/);
+});
+
+test('the Tools line in the nav says Shortcuts for anyone who is not an Admin', () => {
+  const fn = MAIN.slice(MAIN.indexOf('function paintHouseholdHeading()'), MAIN.indexOf('function paintHelpPane()'));
+  assert.match(fn, /getElementById\('ssum-plugins'\)/);
+  assert.match(fn, /canAdmin\(\) \? 'settings\.sum_plugins' : 'plugins\.shortcuts_title'/);
+  assert.match(fn, /setAttribute\('data-i18n', key\)/);
+});
+
+test('Tools: no links dep means no shortcuts section, and nothing breaks', { skip: dom.skip }, async () => {
+  const { mod, pane, deps } = await setup();
+  const d2 = { ...deps }; delete d2.links;
+  await mod.mountPluginsSettings(pane, d2);
+  assert.equal(pane.querySelector('#plugins-shortcuts'), null);
+  assert.ok(pane.querySelector('#plugins-tools'));
 });
 
 test('Add-ons: one row per extension with name, version, state and an install-wide switch', { skip: dom.skip }, async () => {

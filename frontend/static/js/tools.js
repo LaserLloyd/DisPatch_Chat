@@ -51,6 +51,7 @@
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
 import { api } from './api.js?v=37';
+import { SOURCE_URL } from './about.js?v=27';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=23';
 import {
@@ -219,6 +220,7 @@ let prev = null;         // {botId, threadId} a BUILT-IN pane hands back on clos
 let draft = null;        // working copy while Settings → Tools is open
 let draftDirty = false;
 let addOpen = false;
+let addStep = 'choose';   // 'choose' | 'url' | 'static' | 'app'
 let settingsHost = null;
 let settingsOpts = null;     // { toolSettings(feature, host) }: a built-in tool's own settings
 const openGears = new Set(); // built-in features whose gear settings row is open
@@ -2069,12 +2071,65 @@ function toolRow(tool, idx) {
   return row;
 }
 
-function addForm() {
-  const form = el('form', { class: 'tools-add-form', novalidate: 'novalidate' });
-  const kind = el('select', { class: 'tools-input', id: 'tools-add-kind', 'aria-label': t('tools.add_kind') }, [
-    el('option', { value: 'static', text: t('tools.kind_static') }),
-    el('option', { value: 'url', text: t('tools.kind_url') }),
+/** Where the guide for building a tool lives (docs/custom-tools.md in the source tree). */
+export const GUIDE_URL = `${SOURCE_URL}/blob/main/docs/custom-tools.md`;
+
+function guideLink() {
+  return el('a', {
+    class: 'tools-guide-link', href: GUIDE_URL, target: '_blank', rel: 'noopener noreferrer',
+    text: t('plugins.guide'),
+  });
+}
+
+const closeAdd = () => { addOpen = false; addStep = 'choose'; renderSettings(); };
+
+/** Step 1 of "Add a tool": four cards, one per kind of thing you can add. */
+function addChoices() {
+  const owner = !!(settingsOpts && settingsOpts.isProtected);
+  const card = (key, title, hint, onclick, disabled = false) => el('button', {
+    type: 'button', class: 'tools-choice', dataset: { choice: key }, onclick,
+    ...(disabled ? { disabled: '', 'aria-disabled': 'true' } : {}),
+  }, [
+    el('strong', { class: 'tools-choice-title', text: title }),
+    el('span', { class: 'tools-choice-hint', text: hint }),
   ]);
+  const go = (step) => () => { addStep = step; renderSettings(); const f = $('tools-add-id'); if (f) f.focus(); };
+  return el('div', { class: 'tools-add-choose', id: 'tools-add-choose' }, [
+    el('p', { class: 'tools-add-lead', text: t('plugins.add_choose') }),
+    el('div', { class: 'tools-choices' }, [
+      card('url', t('plugins.add_site'), t('plugins.add_site_hint'), go('url')),
+      card('shortcut', t('plugins.add_shortcut'), t('plugins.add_shortcut_hint'), () => {
+        addOpen = false; addStep = 'choose'; renderSettings();
+        const host = document.getElementById('plugins-shortcuts');
+        if (host && host.scrollIntoView) { try { host.scrollIntoView({ block: 'start' }); } catch { /* ignore */ } }
+        const f = host && host.querySelector('.bm-links-in-label');
+        if (f) f.focus();
+      }),
+      card('static', t('plugins.add_folder'),
+        owner ? t('plugins.add_folder_hint') : t('plugins.add_folder_owner'), go('static'), !owner),
+      card('app', t('plugins.add_app'), t('plugins.add_app_hint'), go('app')),
+    ]),
+    el('div', { class: 'tools-add-actions' }, [
+      guideLink(),
+      el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel'), onclick: closeAdd }),
+    ]),
+  ]);
+}
+
+function addForm() {
+  if (addStep === 'choose') return addChoices();
+  if (addStep === 'app') {
+    return el('div', { class: 'tools-add-app', id: 'tools-add-app' }, [
+      el('p', { class: 'muted', text: t('plugins.add_app_hint') }),
+      el('div', { class: 'tools-add-actions' }, [
+        guideLink(),
+        el('button', { type: 'button', class: 'btn-secondary', text: t('common.back'),
+          onclick: () => { addStep = 'choose'; renderSettings(); } }),
+      ]),
+    ]);
+  }
+  const form = el('form', { class: 'tools-add-form', novalidate: 'novalidate' });
+  const kind = { value: addStep === 'static' ? 'static' : 'url' };
   const field = (key, id, attrs = {}) => {
     const input = el('input', { type: 'text', class: 'tools-input', id, autocomplete: 'off', spellcheck: 'false', ...attrs });
     return [el('label', { class: 'sec-field tools-field', for: id }, [el('span', { text: t(key) }), input]), input];
@@ -2091,13 +2146,13 @@ function addForm() {
     fEntry.classList.toggle('hidden', isUrl);
     fUrl.classList.toggle('hidden', !isUrl);
   };
-  kind.addEventListener('change', syncKind);
   syncKind();
-  const kindField = el('label', { class: 'sec-field tools-field', for: 'tools-add-kind' }, [el('span', { text: t('tools.add_kind') }), kind]);
-  form.append(kindField, fId, fTitle, fIcon, fRoot, fEntry, fUrl);
+  form.append(fId, fTitle, fIcon, fRoot, fEntry, fUrl);
   const actions = el('div', { class: 'tools-add-actions' }, [
     el('button', { type: 'submit', class: 'btn-primary', text: t('tools.add_confirm') }),
-    el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel'), onclick: () => { addOpen = false; renderSettings(); } }),
+    el('button', { type: 'button', class: 'btn-secondary', text: t('common.back'),
+      onclick: () => { addStep = 'choose'; renderSettings(); } }),
+    el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel'), onclick: closeAdd }),
   ]);
   form.append(actions);
   form.addEventListener('submit', (e) => {
@@ -2122,6 +2177,7 @@ function addForm() {
     draft.push(tool);
     draftDirty = true;
     addOpen = false;
+    addStep = 'choose';
     settingsError('');
     renderSettings();
     saveSoon();
@@ -2174,13 +2230,19 @@ function renderSettings() {
     host.append(el('div', { class: 'tools-table-wrap' }, [table]));
     host.append(el('p', { class: 'muted tools-loc-hint', text: t('tools.location_hint') }));
   }
-  if (addOpen) host.append(addForm());
+  const addArea = el('div', { class: 'tools-add-area', dataset: { anchor: 'add' } });
+  if (addOpen) addArea.append(addForm());
   else {
-    host.append(el('button', {
+    addArea.append(el('button', {
       type: 'button', class: 'btn-secondary tools-add-btn', id: 'tools-add',
-      onclick: () => { addOpen = true; renderSettings(); const f = $('tools-add-id'); if (f) f.focus(); },
+      onclick: () => {
+        addOpen = true; addStep = 'choose'; renderSettings();
+        const c = document.querySelector('#tools-add-choose .tools-choice:not([disabled])');
+        if (c) c.focus();
+      },
     }, [spriteIcon('plus', 14), ` ${t('tools.add')}`]));
   }
+  host.append(addArea);
 }
 
 /** Settings → Tools was activated. Loads a fresh list into a draft. */
@@ -2190,6 +2252,7 @@ export async function mountToolsSettings(pane, opts = {}) {
   draft = null;
   draftDirty = false;
   addOpen = false;
+  addStep = 'choose';
   renderSettings();
   try {
     const r = await api.tools();

@@ -52,7 +52,10 @@ async function setup() {
   const mod = await import(`../static/js/reactions.js?t=${Math.random()}`);
   const toasts = [];
   mod.initReactions({ toast: (m) => toasts.push(m), onChanged() {}, confirm: async () => true });
-  const host = win.document.getElementById('chars-reactions-host');
+  // The Settings markup no longer carries a reactions pane (the bot drawer mounts the manager now);
+  // the manager only needs a host element.
+  let host = win.document.getElementById('chars-reactions-host');
+  if (!host) { host = win.document.createElement('div'); host.id = 'chars-reactions-host'; win.document.body.appendChild(host); }
   await mod.mountManager(host);
   return { win, mod, host, calls, toasts };
 }
@@ -100,4 +103,32 @@ test('behaviour applies on change (no Save button)', { skip: dom.skip }, async (
   const put = calls.find((c) => c.key === 'PUT /api/reactions/settings');
   assert.equal(put.body.values.queue_max, 5);
   assert.equal([...fold.querySelectorAll('button')].some((b) => b.textContent === 'Save behaviour'), false);
+});
+
+test('the bot drawer: the manager mounts in a Details drawer host, moves to another, and lets go', { skip: dom.skip }, async () => {
+  const { win, mod, host } = await setup();
+  // setup() mounted into a bare host; the Characters page hands over a host inside a drawer.
+  const drawer = (id) => {
+    const det = win.document.createElement('details');
+    det.className = 'cp-reactions'; det.open = true;
+    const h = win.document.createElement('div'); h.className = 'cp-rx-host'; h.id = id;
+    det.append(h); win.document.body.append(det);
+    return h;
+  };
+  const a = drawer('rx-a');
+  const b = drawer('rx-b');
+  mod.closeManager();
+  assert.equal(host.childElementCount, 0, 'closing lets go of the old host');
+  await mod.mountManager(a);
+  assert.deepEqual([...a.querySelectorAll('.rx-tile')].map((t) => t.dataset.reaction), ['wow', 'nope']);
+  assert.equal(mod.managerOpen(), true);
+  // only one drawer at a time: the page closes the first, then mounts the second
+  mod.closeManager();
+  assert.equal(a.childElementCount, 0);
+  await mod.mountManager(b);
+  assert.equal(b.querySelectorAll('.rx-tile').length, 2);
+  assert.equal(a.childElementCount, 0, 'the first drawer stays empty');
+  mod.closeManager();
+  assert.equal(b.childElementCount, 0);
+  assert.equal(mod.managerOpen(), false);
 });

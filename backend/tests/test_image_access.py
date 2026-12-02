@@ -86,7 +86,10 @@ def test_schema_rows():
     for k in [*KEYS, "connections.image_civitai_key"]:
         d = settings_schema.get_def(k)
         assert d is not None and d.owner_only is True, k
-        assert d.ui_section == "connections#images", k
+        # The Civitai key sits with the other keys on AI & Connections; who may make pictures
+        # stays with Images.
+        want = "connections#keys" if k == "connections.image_civitai_key" else "connections#images"
+        assert d.ui_section == want, k
     for k in KEYS:
         assert settings_schema.get_def(k).type == "boolean"
     key = settings_schema.get_def("connections.image_civitai_key")

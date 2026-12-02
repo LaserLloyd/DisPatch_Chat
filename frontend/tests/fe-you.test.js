@@ -378,6 +378,32 @@ test('Reset: a Basic profile is told it goes back to the Admin\'s bots; the defa
   assert.ok(host.querySelector('#ar-export').getAttribute('href') === '/api/me/export');
 });
 
+test('My data: an Admin gets Restore (opens System -> Backups); everyone else is told to ask an Admin', { skip: dom.skip }, async () => {
+  const { reset, win, shell } = await setup({});
+  const opened = [];
+  const admin = win.document.createElement('div');
+  reset.renderAccountReset(admin, { ...shell, admin: true, openTab: (t) => opened.push(t) });
+  admin.querySelector('#ar-restore').click();
+  assert.deepEqual(opened, ['system#backups']);
+  assert.equal(admin.querySelector('#ar-restore-user'), null);
+  const user = win.document.createElement('div');
+  reset.renderAccountReset(user, { ...shell, admin: false, openTab: (t) => opened.push(t) });
+  assert.equal(user.querySelector('#ar-restore'), null);
+  assert.equal(user.querySelector('#ar-restore-user').textContent, EN.reset.restore_user);
+});
+
+test('My data and Reset sit before the closed "Good to know" notice, which stays last', { skip: dom.skip }, async () => {
+  const { reset, win, shell } = await setup({});
+  const host = win.document.createElement('div');
+  const notices = win.document.createElement('details');
+  notices.className = 'settings-notices';
+  host.append(win.document.createElement('section'), notices);
+  reset.renderAccountReset(host, shell);
+  reset.renderAccountReset(host, shell);   // a remount keeps the order
+  assert.equal(host.lastElementChild, notices);
+  assert.deepEqual([...host.children].map((n) => n.dataset.anchor || n.className), ['', 'mydata', 'reset', 'settings-notices']);
+});
+
 test('Reset: Cancel and Esc close the panel without a POST', { skip: dom.skip }, async () => {
   const { reset, win, shell } = await setup({ 'GET /api/me/reset/preview': () => [200, PREVIEW(1)] });
   const host = win.document.createElement('div');

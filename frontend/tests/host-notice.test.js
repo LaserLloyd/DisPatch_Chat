@@ -269,6 +269,8 @@ test('Settings -> Account holds the full notice (files and chats), with its keys
   for (const k of ['title', 'files_body', 'chats_body']) assert.match(pane, new RegExp(`data-i18n="host_notice\\.${k}"`));
   assert.match(pane, /<aside class="host-notice" role="note" id="sec-host-notice" data-anchor="notice">/);
   assert.ok(pane.indexOf('id="dev-group-pictures"') < pane.indexOf('id="sec-host-notice"'));
+  // 5.0: it lives in a closing drop-down at the end of the pane, whose summary keeps the title readable while closed.
+  assert.match(pane, /<details class="settings-notices" data-anchor="notices">\s*<summary data-i18n="host_notice\.title">[^<]*<\/summary>[\s\S]*id="sec-host-notice"[\s\S]*<\/details>/);
   assert.equal(EN.host_notice.card_more, 'The details are in Settings → Account.');
 });
 

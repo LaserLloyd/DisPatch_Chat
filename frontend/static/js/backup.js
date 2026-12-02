@@ -135,6 +135,9 @@ export function mountBackups(host, deps = {}) {
   const revealNote = el('p', { class: 'muted bkp-reveal-note', hidden: '', text: t('bkp.reveal_owner_only') });
   revealBtn.addEventListener('click', () => openReveal());
 
+  const refreshBtn = el('button', { type: 'button', class: 'btn-secondary bkp-refresh', text: t('bkp.refresh') });
+  refreshBtn.addEventListener('click', () => refresh());
+
   async function refresh() {
     let d;
     try { d = await api.backups(); } catch (e) { list.textContent = errorText(e); return; }
@@ -337,7 +340,9 @@ export function mountBackups(host, deps = {}) {
         pass,
         el('label', { class: 'bkp-check', for: 'bkp-media' }, [media, ' ', t('bkp.include_media')]),
         now, revealBtn,
-      ]), revealNote, revealHost, msg, keyBox, list),
+      ]), revealNote, revealHost, msg, keyBox, list,
+      el('div', { class: 'bkp-form' }, [refreshBtn]),
+      el('p', { class: 'muted bkp-file-hint', text: t('bkp.file_hint') })),
     section(t('bkp.bundle_title'), t('bkp.bundle_hint'),
       el('div', { class: 'bkp-form' }, [el('label', { class: 'bkp-check', for: 'bkp-prompts' }, [prompts, ' ', t('bkp.include_prompts')]), bundle])),
     section(t('bkp.profile_title'), t('bkp.profile_hint'), el('div', { class: 'bkp-form' }, [who, exportBtn, eraseBtn])),

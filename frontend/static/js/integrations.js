@@ -167,7 +167,7 @@ export async function mountDeepSeekSection(host, deps = {}) {
     placeholder: t('integrations.ds_key_placeholder'),
   });
   const box = (id, label) => {
-    const input = el('input', { type: 'checkbox', id });
+    const input = el('input', { type: 'checkbox', class: 'ui-checkbox', id });
     return [input, el('label', { class: 'ds-toggle', for: id }, [input, el('span', { text: ` ${label}` })])];
   };
   const [chat, chatRow] = box('ds-chat', t('integrations.ds_chat', { model: state.chat_model || 'deepseek-v4-flash' }));
@@ -298,7 +298,6 @@ export async function mountImageSection(host, deps = {}) {
   // The Owner's list of the people who may use the image server (drawn only for
   // the Owner; the route itself refuses everybody else).
   const serverAccess = el('div', { class: 'sec-field img-server-access', id: 'img-server-access', hidden: '' });
-  const spendUsage = el('div', { class: 'sec-field img-spend', id: 'img-spend', hidden: '' });
   const apiFields = el('div', { class: 'img-api-fields', id: 'img-api-fields' }, [
     field(t('llm.base_url'), base),
     field(t('llm.model'), model, el('span', {}, [modelNote, refreshModels])),
@@ -422,12 +421,10 @@ export async function mountImageSection(host, deps = {}) {
     field(t('integrations.img_provider'), sel, status),
     apiFields,
     serverAccess,
-    spendUsage,
     el('div', { class: 'llm-test-row' }, [test, save, result]),
     preview,
   ]));
   mountServerAccess(serverAccess);
-  mountSpendUsage(spendUsage);
 }
 
 // --------------------------------------------------------------------------- //
@@ -461,7 +458,8 @@ export function spendRows(doc) {
   return rows;
 }
 
-async function mountSpendUsage(host) {
+/** Today's use against the daily limits. Moved to the Spending section (js/cxn-overview.js). */
+export async function mountSpendUsage(host) {
   if (!host) return;
   let doc;
   try { doc = await json('/api/image-spend'); } catch { return; }     // a page that may not see it draws nothing
@@ -492,12 +490,12 @@ async function mountServerAccess(host) {
   const rows = (r && r.profiles) || [];
   if (!rows.length) return;
   const boxes = new Map();
-  const list = el('ul', { class: 'sec-list', id: 'img-server-access-list' });
+  const list = el('ul', { class: 'img-access-list', id: 'img-server-access-list' });
   for (const p of rows) {
     const id = `img-server-access-${p.id}`;
-    const input = el('input', { type: 'checkbox', id, checked: p.checked ? '' : null });
+    const input = el('input', { type: 'checkbox', class: 'ui-checkbox', id, checked: p.checked ? '' : null });
     boxes.set(p.id, input);
-    list.append(el('li', {}, [input, el('label', { for: id, text: p.name })]));
+    list.append(el('li', {}, [el('label', { class: 'bkp-check', for: id }, [input, ' ', p.name])]));
   }
   const save = el('button', { type: 'button', class: 'btn-secondary', id: 'img-server-access-save',
     text: t('integrations.img_server_access_save') });

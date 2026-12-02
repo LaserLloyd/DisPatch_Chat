@@ -67,6 +67,18 @@ uv pip install --python .venv/bin/python "dispatch-voice @ git+https://github.co
 You also need `ffmpeg` (voice cloning) and, optionally, libopus on the host; Settings
 → Voice names what is missing, with the install command for your system.
 
+## The status bar
+
+At the top of Settings → Voice, a one-line bar says whether DisPatch found a voice server:
+
+| Bar | Meaning |
+|---|---|
+| Voice server found: DisPatch Voice is running. | The add-on is installed and mounted; its own settings follow. |
+| No voice server found. | The add-on is not installed. The install steps are below the bar. |
+| The voice add-on is installed but not running. | It is installed but failed to start, does not match this DisPatch, or is switched off. The reason is below the bar. |
+
+After installing, restart DisPatch and press **Check again** on the page; no browser reload is needed.
+
 ## Who can use it
 
 | Who | What |

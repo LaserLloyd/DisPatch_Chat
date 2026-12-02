@@ -277,12 +277,12 @@
     "dev_display": "言語と表示",
     "dev_pictures": "画像とプライバシー",
     "dev_bar": "メニューバーのショートカット",
-    "dev_bar_hint": "ピン留めした設定はメニューバーに専用ボタンができ、ワンタップで切り替えられます。各行の「ピン留め」ボタンを使ってください。",
+    "dev_bar_hint": "ピン留めした設定は、メニューバーに専用ボタンが付きます。ウェブサイトのショートカットは「ツール」にあります。",
     "language_desc": "アプリのメニュー、ボタン、メッセージの言語です。",
     "recovery_desc": "すべてのメッセージをファイルに書き出すか、保存されなかったメッセージを復元します。",
     "recovery_open": "開く",
     "theme_button": "テーマボタン",
-    "theme_button_desc": "メニューバーから直接テーマ選択を開きます。",
+    "theme_button_desc": "ピン留め：メニューバーに表示。ピン留めなし：「ツールほか」に表示。",
     "back": "すべてのセクション",
     "search_placeholder": "設定を検索",
     "search_results": "一致する設定",
@@ -297,7 +297,7 @@
     "sec_characters": "キャラクター",
     "sec_connections": "AI と接続",
     "sec_people": "ユーザーとアクセス",
-    "sec_plugins": "プラグインとアプリ",
+    "sec_plugins": "ツール",
     "sec_system": "システム",
     "sum_voice": "音声チャットと声",
     "sum_characters": {
@@ -305,7 +305,7 @@
     },
     "sum_connections": "モデル、画像生成、エージェント",
     "sum_people": "プロファイル、権限、サインイン",
-    "sum_plugins": "アドオン、ツール、検索機能",
+    "sum_plugins": "アプリ、リンク、検索機能",
     "sum_system": "ヘルス、バックアップ、ネットワーク",
     "advanced": "詳細設定",
     "appearance_hint": "この端末での DisPatch の見た目です。ここでの変更はすぐに反映されます。",
@@ -321,7 +321,13 @@
     "health_close": "ダッシュボードを閉じる",
     "network_title": "ネットワーク",
     "link_unknown": "その設定ページは存在しないため、設定の最初のページを開きました。",
-    "owner_only_badge": "Owner のみ"
+    "owner_only_badge": "Owner のみ",
+    "group_help": "ヘルプ",
+    "sec_help": "ヘルプ",
+    "sum_help": "接続、スマホアプリ、外出先から使う",
+    "notices_title": "知っておくこと",
+    "pool_hint": "アバターが変わるボットのために、あらかじめ作っておく画像です。AI と接続 → 画像で設定した画像生成を使います。",
+    "group_tools": "ツール"
   },
   "files": {
     "title": "ファイルサーバー",
@@ -597,7 +603,6 @@
     "default_changed": "管理者が共有プロファイルを変更しました。もう一度サインインしてください。"
   },
   "plugins": {
-    "hint": "DisPatch を拡張するものすべて。アドオン、アプリとツール、組み込みの検索機能。",
     "addons_title": "アドオン",
     "addons_hint": "インストール済みのパッケージです。スイッチは DisPatch の再起動後に反映されます。",
     "addons_empty": "インストール済みのアドオンはありません。",
@@ -612,7 +617,7 @@
     "voice_missing_title": "音声チャットのアドオン: 未インストール",
     "voice_missing_hint": "ボットと声で話せます。パッケージをインストールして DisPatch を再起動してください。",
     "voice_open": "手順を表示",
-    "tools_title": "アプリとツール",
+    "tools_title": "あなたのツール",
     "tools_hint": "バーにあるページとアプリです。変更はすぐに反映されます。⚙ でツールごとの設定を開きます。",
     "lookups_title": "組み込みの検索機能",
     "lookups_name": "ライブ検索",
@@ -622,8 +627,6 @@
     "lookups_aria": "すべてのボットの組み込み検索機能をオン/オフ",
     "lookups_on": "組み込みの検索機能をオンにしました。",
     "lookups_off": "すべてのボットで組み込みの検索機能をオフにしました。",
-    "discover_title": "ほかにも探す",
-    "discover_hint": "DisPatch と一緒に使えるほかのプロジェクトと、それぞれがここで設定済みかどうか",
     "lookup_web_search": "Web 検索",
     "lookup_news_search": "ニュース検索",
     "lookup_fetch_url": "Web ページを読む",
@@ -631,7 +634,26 @@
     "lookup_wikipedia": "Wikipedia",
     "lookup_exchange_rate": "為替レート",
     "lookup_current_datetime": "日付と時刻",
-    "lookup_calculator": "電卓"
+    "lookup_calculator": "電卓",
+    "intro": "ツールは、DisPatch の中で開くアプリやページです。開いている間、DisPatch はサインインの内側に保ち、使える人を確認します。ツールは DisPatch のコンピューターで動くか、別のウェブサイトです。",
+    "add_choose": "何を追加しますか?",
+    "add_site": "ウェブサイト(全員向け)",
+    "add_site_hint": "ツールを使えるすべてのプロフィールに、DisPatch の中で開きます。",
+    "add_shortcut": "この端末のショートカット",
+    "add_shortcut_hint": "この端末のメニューバーだけのボタンです。",
+    "add_folder": "DisPatch のコンピューター上のページフォルダー",
+    "add_folder_hint": "そのコンピューターにすでにあるウェブページのフォルダーです。",
+    "add_folder_owner": "追加できるのはオーナーだけです。",
+    "add_app": "DisPatch アプリ",
+    "add_app_hint": "アプリは DisPatch のコンピューターにインストールする Python パッケージです。作り方とインストール方法はガイドにあります。",
+    "guide": "ツールの作り方",
+    "shortcuts_title": "この端末のショートカット",
+    "shortcuts_hint": "この端末のメニューバーに並ぶウェブサイトのボタンです。この端末を使う人全員に表示されます。",
+    "search_moved": "ウェブ検索エンジンは「AI と接続」で選びます。",
+    "lookups_add": "検索ソースを追加",
+    "lookups_add_hint": "新しい検索機能は、DisPatch のコンピューターにインストールしたアドオンパッケージから提供されます。",
+    "notice_host": "アプリとページフォルダーは、DisPatch のコンピューター上でそのアクセス権で動きます。",
+    "notice_sites": "ウェブサイトのツールは他者のページです。入力内容の扱いはそのサイト次第です。"
   },
   "bots_edit": {
     "lookups_title": "このボットにライブ検索（Web、天気、時刻など）を許可する",
@@ -1132,7 +1154,6 @@
     "enabled_aria": "{name} をバーに表示",
     "remove": "{name} を削除",
     "add": "ツールを追加",
-    "add_kind": "種類",
     "add_confirm": "追加",
     "field_id": "短い名前（ID）",
     "field_title": "タイトル",
@@ -1255,7 +1276,7 @@
     "needs_remember_off": "サインインしたままの端末が必要です。管理者に「サインインした端末を記憶する」をオンにしてもらい（設定 → ユーザーとアクセス）、「この端末のサインインを保持する」にチェックを入れて、もう一度サインインしてください。"
   },
   "integrations": {
-    "qs_title": "1 つのサービスですべて設定",
+    "qs_title": "クイック設定",
     "qs_hint": "1 つのキーで、そのサービスが提供するものをすべて設定します。Atlas とのチャット、画像、対応していれば知識検索も。それぞれテストします。",
     "qs_key_placeholder": "サービスの API キーを貼り付け",
     "qs_go": "設定する",
@@ -1335,7 +1356,7 @@
     "img_models_docs_nodate": "プロバイダのドキュメントにあるモデルです。",
     "img_models_never": "未確認",
     "spend_title": "今日の画像の支出",
-    "spend_hint": "上の1日の上限に、プロフィールごと・全員分で数えます。午前0時にリセットされます。",
+    "spend_hint": "今日の使用量です(プロフィールごと・全員分)。「詳細な上限」で1日の上限を設定している場合は、その上限に数えます。午前0時にリセットされます。",
     "spend_everyone": "全員",
     "spend_none": "今日はまだ使っていません。",
     "spend_unlimited": "上限なし",
@@ -1894,7 +1915,10 @@
     "tally_files": "ファイルサーバーのファイル",
     "disclosure_activity": "管理者は、このプロフィールで何が起きているかの概要（量のみ、内容は見えません）を確認できます。チャットはこのプロフィール専用で、管理者を含む他のプロフィールはアプリ内で開けません。",
     "lock_lead": "サインインしていない端末で開くプロファイル: {name}",
-    "lock_lead_list": "サインインしていない端末にはサインイン画面が表示されます。"
+    "lock_lead_list": "サインインしていない端末にはサインイン画面が表示されます。",
+    "devices_sub": {
+      "other": "記憶された端末 ({count})"
+    }
   },
   "schema": {
     "reset": "既定に戻す",
@@ -2013,7 +2037,48 @@
     "models_list": "モデル: {count} 件 · {when} 更新 · プロバイダーの一覧より",
     "models_docs": "モデル: {count} 件 · {when} 更新 · ドキュメントより",
     "models_never": "モデル: {count} 件 · まだ更新していません",
-    "models_error": "更新できませんでした: {error}"
+    "models_error": "更新できませんでした: {error}",
+    "disc_title": "接続できるもの",
+    "disc_hint": "AI サービス、自分のコンピューター上のモデルサーバー、画像生成、補助プログラム",
+    "route_title": "1 つのサービスですべて設定",
+    "route_hint": "1 つのキーですべてを設定することも、用途ごとに別のサービスを選ぶこともできます。キーを持っているサービスだけが表示されます。",
+    "perm_title": "誰が何を使えるか",
+    "spend_title": "利用額",
+    "spend_adv": "詳細な上限",
+    "ck_title": "独自のキーを追加",
+    "ck_hint": "キーを貼り付けて、何が使えるようになるか確認します",
+    "add_hint": "MiniMax、Grok など",
+    "status_connected": "接続済み",
+    "status_unchecked": "未確認",
+    "status_problem": "要確認",
+    "chip_chat": "チャット",
+    "chip_images": "画像",
+    "chip_tools": "ツール",
+    "chip_web_search": "ウェブ検索",
+    "chip_voice": "音声",
+    "chip_other": "その他",
+    "card_adv": "詳細設定",
+    "allow_all": "このサービスが提供するものをすべて許可",
+    "allow_some": "このサービスを使う用途:",
+    "allow_keep_one": "少なくとも 1 つはチェックしたままにしてください。このサービスを使わない場合は削除してください。",
+    "allow_models_note": "このサービスが一覧に出すモデルは、どれでもボットに選べます。",
+    "metric_checked": "確認: {when}",
+    "metric_models": {
+      "other": "{count} 個のモデル"
+    },
+    "other_title": "その他のキー",
+    "civitai_what": "Image Studio で Civitai の画像を作れます。料金は Civitai アカウントの Buzz で支払われます。",
+    "machine_what": "スクリプトなど、DisPatch を呼び出すプログラム(人ではありません)のために DisPatch が作るキーです。たとえば、ホームオートメーションのジョブがメッセージを投稿する場合に使います。このキーを持つ者は、ここに書かれたアクセスを得ます。AI サービスのキーではありません。",
+    "ck_template": "キーの種類",
+    "ck_paste": "キーを貼り付け",
+    "ck_enables": "有効になるもの:",
+    "ck_can_use": "使える用途:",
+    "ck_ds_note": "キーを保存しても、それだけでは何もオンになりません。チャットやウェブ検索に DeepSeek を使うには、「1 つのサービスですべて設定」の表で選んでください。",
+    "ck_address": "アドレス(一覧にないサービスの場合)",
+    "ck_save": "キーを保存",
+    "ck_saved": "キーを保存しました。{name} を使えます。",
+    "ck_none": "一覧のサービスにはすべてキーが設定済みです。",
+    "ck_other": "その他のサービス"
   },
   "chars": {
     "details": "詳細",
@@ -2037,7 +2102,6 @@
     "add_pack": "{name} パックを追加",
     "add_pack_installed": "{name} パック（追加済み）",
     "feat_pictures_hint": "このボットが返信で画像を送れるようにします。画像作成の設定が必要です（AI と接続）。",
-    "reactions_hint": "ボットが気持ちを伝えるために見せる画像",
     "pools_status": {
       "other": "画像セット {count} 件"
     },
@@ -2173,7 +2237,9 @@
     "reveal_none": "これらのバックアップはあなたが選んだパスフレーズを使っているため、表示する自動生成キーはありません。",
     "re_enter_staged": "再起動後に次のキーをもう一度入力してください(バックアップには含まれていません): {names}",
     "re_enter_after": "前回の復元では次のキーを戻せませんでした。もう一度入力してください: {names}",
-    "reveal_owner_only": "復旧キーを表示できるのは Owner だけです。"
+    "reveal_owner_only": "復旧キーを表示できるのは Owner だけです。",
+    "refresh": "更新",
+    "file_hint": "別のコンピューターのバックアップファイルですか？ .dpbk ファイルを DisPatch のデータフォルダ内の backups/archives フォルダに置いて、「更新」を押してください。"
   },
   "host_notice": {
     "title": "DisPatch のコンピューターに保存されます",
@@ -2257,7 +2323,11 @@
     "export": "自分のチャットをダウンロード",
     "export_hint": "チャットとボットの設定を、保存できるファイルで取得します。",
     "voices_kept_name": "{name} のクローン音声は残ります。",
-    "cannot_undo": "元に戻せません。"
+    "cannot_undo": "元に戻せません。",
+    "restore_title": "復元",
+    "restore_admin": "バックアップから世帯全体を元に戻します。DisPatch の再起動時に適用され、その前に現在のデータがコピーされます。",
+    "restore_open": "バックアップを開く",
+    "restore_user": "バックアップからチャットを戻すには、管理者に依頼してください。"
   },
   "mybots": {
     "new": "新しいボット",
@@ -2492,15 +2562,19 @@
     "chat_save": "チャットを保存",
     "chat_saved": "保存しました。コピーに届きます。",
     "chat_needs": "チャットにはタイトルと本文が必要です。",
-    "resend": "新しい版をもう一度送る",
-    "resend_hint": "このチャットを持っている人にも、変更した版が新しいチャットとして届きます。",
-    "push": "今すぐコピーに送る",
     "pushed": "完了しました。新しいチャット: {count}",
     "saved": "保存しました。",
     "stop": "コピーの更新を停止",
     "stop_confirm": "コピーは今の状態を保ちますが、このボットに追従せず、新しいチャットも届きません。",
     "stopped": "コピーはこのボットに従わなくなりました。",
-    "chats_what": "ここに追加したチャットは、あとから作られるコピーを含め、すべてのコピーに届きます。"
+    "chats_what": "ここに追加したチャットは、あとから作られるコピーを含め、すべてのコピーに届きます。",
+    "send_title": "コピーに送る",
+    "send_how": "新しいチャットや変更したチャットは、保存するとすべてのコピーに届きます。誰かのコピーにチャットが欠けているときは「今すぐ送る」を使ってください。各コピーにはまだ届いていないものだけが送られ、二重に届くことはありません。",
+    "send_versions": "変更したチャットを保存したら、新しい版を全員に送る",
+    "send_now": "今すぐ送る",
+    "send_confirm": {
+      "other": "足りないチャットを {count} 件のコピーに送りますか?"
+    }
   },
   "cpage": {
     "sum": "あなたのボットと家族のボット",
@@ -2548,7 +2622,6 @@
     "menu_details": "詳細",
     "menu_reset": "家族のバージョンに戻す",
     "menu_get_copy": "自分のコピーを作る",
-    "menu_share": "家族に共有",
     "menu_stop_sharing": "共有を停止",
     "menu_delete": "削除",
     "menu_aria": "{name}のその他の操作",
@@ -2599,9 +2672,6 @@
     "agent_protected": "エージェントのボットは削除できません。",
     "copy_done": "{name}の自分専用コピーができました。",
     "delete_copy_confirm": "{name}の自分のコピーとそのチャットをすべて削除しますか？ 元に戻せません。家族で共有が続いていれば、あとで「自分のコピーを作る」で新しく取得できます。",
-    "share_title": "{name}を家族に共有しますか？",
-    "share_body": "{name}は家族用のボットになり、ほかのプロファイルに渡せるようになります。あなたは自分のボットとそのチャットを保持でき、共有版に従います。",
-    "shared": "{name}は家族用のボットになりました。「家族」タブで誰に渡すかを選んでください。",
     "not_shareable": "共有できるのは、接続を通して AI サービスと話すボットだけです。",
     "stop_title": "{name}の共有を停止しますか？",
     "stop_body": "共有ボットはなくなります。各コピーは、チャットを含めて所有者の自分のボットとして残ります。",
@@ -2661,7 +2731,23 @@
     "tab_household_hint": "ほかの人に渡すボット",
     "tab_count": {
       "other": "ボット {count} 体"
-    }
+    },
+    "menu_move": "家庭用に移動",
+    "menu_clone": "家庭用に複製",
+    "move_title": "{name} を家庭用に移動しますか?",
+    "move_body": "{name} は他の人に渡せる家庭用ボットになります。あなたは家庭用ボットに追従する自分のコピーで引き続きチャットできます。",
+    "clone_title": "{name} を家庭用に複製しますか?",
+    "clone_body": "{name} のコピーが家庭用ボットになります。あなたの {name} はそのまま変わらず、誰に渡すかを選ぶまで家庭用ボットは誰にも渡りません。",
+    "moved_household": "{name} は家庭用ボットになりました。",
+    "cloned": "{name} の家庭用コピーができました。誰に渡すかを選んでください。",
+    "rx_title": "リアクション画像",
+    "rx_hint": "ボットが気持ちを伝えるために表示できる画像です。リアクションがオンのボットはすべてこのセットを共有します。",
+    "hh_bots": "ボット",
+    "hh_grid": "誰にどれを",
+    "grid_hint": "チェックを入れるとその人にボットを渡します。変更の前に、誰に影響するかが表示されます。",
+    "hh_view_aria": "家庭の表示",
+    "grid_bot": "ボット",
+    "grid_everyone": "全員"
   },
   "oidc": {
     "title": "外部サインイン",
@@ -2814,5 +2900,56 @@
     "keep_confirm": "確認",
     "offer_body": "今後この端末では、PINなしで自分のプロフィールをすぐに開きますか？自分でロックするまでロックされません。設定の「この端末」でいつでもオフにできます。",
     "offer_yes": "ロックしない"
+  },
+  "help": {
+    "address_title": "別のデバイスで DisPatch を開く",
+    "address_now": "現在使っているアドレス:",
+    "copy": "コピー",
+    "copied": "アドレスをコピーしました",
+    "address_local": "これはこのコンピューター自身のアドレスです。同じ Wi-Fi のスマホからは、代わりにコンピューターのネットワークアドレス(例: http://192.0.2.20:8765)が必要です。管理者は システム → ネットワーク で確認できます。",
+    "install_title": "スマホにインストールする",
+    "install_ios": "iPhone / iPad: Safari でアドレスを開き、共有をタップして「ホーム画面に追加」を選びます。",
+    "install_android": "Android: Chrome でアドレスを開き、メニューから「アプリをインストール」を選びます。",
+    "install_desktop": "パソコン: Chrome または Edge で、アドレスバーの右端にあるインストールボタンを使います。",
+    "install_https": "スマホで完全なアプリとしてインストールできるのは https:// のアドレスだけです。http:// ではショートカットになります。下の例なら https が使えます。",
+    "anywhere_title": "どこからでも使う(例: Tailscale)",
+    "anywhere_intro": "Tailscale は自分のデバイス同士をつなぐ専用ネットワークを作ります。設定の一例:",
+    "anywhere_1": "DisPatch のコンピューターとスマホの両方に Tailscale をインストールし、同じアカウントでサインインします。",
+    "anywhere_2": "DisPatch のコンピューターで次を実行します:",
+    "anywhere_3": "スマホで、表示された https のアドレスを開きます。https://computer-name.example.ts.net のような形です。",
+    "anywhere_more": "ほかの方法: 独自ドメイン、小さな中継サーバー、または自宅ネットワークのみ"
+  },
+  "voicebar": {
+    "found": "音声サーバーが見つかりました：{name} が動作しています。",
+    "missing": "音声サーバーが見つかりません。音声チャットはアドオンです。追加方法は下にあります。",
+    "broken": "音声アドオンはインストールされていますが、動作していません。理由は下に表示されます。"
+  },
+  "cxnx": {
+    "disc_intro": "DisPatch は、キーをお持ちの AI サービス（OpenAI、Anthropic、DeepSeek、xAI Grok、MiniMax など）、ご自分のコンピューター上のモデルサーバー（LM Studio、Ollama、OpenAI 互換のもの）、画像生成サービス、下に表示される連携プログラムと接続します。接続からサービスを追加すると、それぞれができることがここに表示されます。",
+    "route_chat": "チャット",
+    "route_images": "画像",
+    "route_search": "ウェブ検索",
+    "route_voice": "音声",
+    "route_none": "未設定",
+    "route_change": "変更",
+    "route_saved": "保存しました。",
+    "route_search_ddg": "DuckDuckGo（キー不要）",
+    "route_search_ds": "DeepSeek（あなたのキー）",
+    "route_voice_ok": "音声アドオンが動作中",
+    "route_voice_off": "音声アドオンは未インストール",
+    "perm_hint": "プロファイルの種類ごとにできること。管理者は「ユーザーとアクセス」で、オフの項目を個人ごとにオンにできます。",
+    "perm_what": "項目",
+    "perm_on": "オン",
+    "perm_grantable": "オフ（個人ごとにオンにできます）",
+    "perm_never": "なし",
+    "perm_owner": "オーナー",
+    "perm_people": "個人ごとに変更",
+    "spend_none": "上限: なし",
+    "spend_line": "上限: 1日あたり {limits}",
+    "spend_person": "1人あたり {amount}",
+    "spend_all": "全員で {amount}",
+    "notice_keys": "キーは DisPatch のコンピューターに保管され、保存後は二度と表示されません。",
+    "notice_billing": "有料サービスは、キーの持ち主のアカウントに請求されます。DisPatch が制限するのは画像の支出だけで、チャットの利用料は各サービスが請求します。",
+    "notice_privacy": "オンライン AI サービスに送ったメッセージはこのコンピューターの外に出て、そのサービス自身のプライバシールールに従います。"
   }
 }

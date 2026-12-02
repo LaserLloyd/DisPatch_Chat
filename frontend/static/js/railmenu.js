@@ -85,6 +85,11 @@ export function moveItem(layout, id, zone, beforeId = null) {
   return l;
 }
 
+/** Is the theme (palette) button on the bar? It is the pin's truth: pinned = rail. */
+export function themeOnRail(layout = loadLayout()) {
+  return zoneOf(layout, 'theme-toggle') === 'rail';
+}
+
 /** One step up (-1) or down (+1) inside its own list. */
 export function nudgeItem(layout, id, delta) {
   const l = normalizeLayout(layout);

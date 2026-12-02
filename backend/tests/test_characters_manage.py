@@ -14,7 +14,7 @@ import pytest
 from agents_world import sibling
 from profiles_fixtures import Scratch
 
-from app import accounts, auth, characters_manage, config, kits, ownership, profiles_service
+from app import accounts, auth, characters, characters_manage, config, kits, ownership, profiles_service
 
 PROV = {"providers": [{"provider": "openai_compatible", "model": "m1"}], "tools": True,
         "persona": "You are Tmpl.", "lookup": {"command": ["infoforge", "search"]}}
@@ -444,6 +444,81 @@ def test_share_needs_manage_characters(hh):
     for c in (hh.Max, hh.Dee, hh.machine, hh.lobby):
         assert c.post(f"/api/me/characters/{own}/share").status_code in (401, 403, 404)
     assert config.get_bot(own).template == ""
+
+
+def _roster(c):
+    r = c.get("/api/bots")
+    assert r.status_code == 200, r.text
+    return {b["id"] for b in r.json()["bots"]}
+
+
+def test_share_move_is_default(hh):
+    """No body, an empty JSON body and ``{"mode": "move"}`` all do today's Share: the template
+    goes to the caller and the original becomes its linked copy."""
+    for i, body in enumerate((None, {}, {"mode": "move"})):
+        own = _own_bot(hh.Olive, f"Plum{i}")
+        r = (hh.Olive.post(f"/api/me/characters/{own}/share") if body is None
+             else hh.Olive.post(f"/api/me/characters/{own}/share", json=body))
+        assert r.status_code in (200, 201), r.text
+        t = r.json()["template"]
+        assert r.json()["mode"] == "move" and t["give_to"] == [hh.oid]
+        assert config.get_bot(own).template == t["id"]
+    for bad in ({"mode": "copy"}, {"mode": "move", "extra": 1}):
+        own = _own_bot(hh.Olive, "PlumBad")
+        assert hh.Olive.post(f"/api/me/characters/{own}/share", json=bad).status_code == 422
+        assert config.get_bot(own).template == ""                 # refused body changed nothing
+
+
+def test_share_clone_keeps_original(hh):
+    oid = hh.oid
+    own = _own_bot(hh.Olive)
+    chat = _chat(hh, oid, own)
+    before = config.get_bot(own)
+    bots_before = {b.id for b in config.load_bots()}
+    rosters = {n: _roster(getattr(hh, n)) for n in ("Olive", "Eve", "Max", "Dee", "lobby")}
+    r = hh.Olive.post(f"/api/me/characters/{own}/share", json={"mode": "clone"})
+    assert r.status_code in (200, 201), r.text
+    t = r.json()["template"]
+    assert r.json()["mode"] == "clone" and t["kind"] == "template" and t["give_to"] == []
+    tpl = config.get_bot(t["id"])
+    assert tpl.scope == "household" and tpl.is_template and tpl.give_to == []
+    assert tpl.advisor["persona"] == "Say plum." and tpl.id != own
+    assert config.get_bot(own) == before                     # the original, field for field
+    assert _manage(hh.Olive)["mine"] and _row(_manage(hh.Olive)["mine"], own)["kind"] == "own"
+    assert chat
+    # exactly one new bot (the template), no copy for anybody
+    assert {b.id for b in config.load_bots()} - bots_before == {tpl.id}
+    assert not [b for b in config.load_bots() if b.template == tpl.id]
+    # no profile gains a bot: every roster is unchanged, nobody is entitled to the template
+    for n, ids in rosters.items():
+        assert _roster(getattr(hh, n)) == ids, n
+    for p in accounts.list_profiles():
+        assert not characters.entitled(p, tpl), p.name
+
+
+def test_clone_refused_for_agent_and_copy(hh):
+    """Clone has the same gate and the same refusals as Move."""
+    clone = {"mode": "clone"}
+    eve = _own_bot(hh.Eve, "EveBot")
+    assert hh.Eve.post(f"/api/me/characters/{eve}/share").status_code in (200, 201)
+    n = len(config.load_bots())
+    assert hh.Eve.post(f"/api/me/characters/{eve}/share", json=clone).status_code == 422   # a copy
+    assert hh.Olive.post("/api/me/characters/bits/share", json=clone).status_code == 422  # agent
+    assert hh.Olive.post(f"/api/me/characters/{eve}/share", json=clone).status_code == 404  # not mine
+    assert hh.Olive.post("/api/me/characters/nope/share", json=clone).status_code == 404
+    assert hh.Eve.post("/api/me/characters/bits/share", json=clone).status_code == 404
+    own = _own_bot(hh.Max, "MaxBot")                          # a User / Basic / machine / default
+    for c in (hh.Max, hh.Dee, hh.machine, hh.lobby):
+        assert c.post(f"/api/me/characters/{own}/share", json=clone).status_code in (401, 403, 404)
+    assert len(config.load_bots()) == n + 1 and config.get_bot(own).template == ""
+    assert not [b for b in config.load_bots() if b.is_template and b.name in ("MaxBot", "Bits")]
+
+
+def test_share_service_rejects_unknown_mode(hh):
+    own = _own_bot(hh.Olive, "Odd")
+    with pytest.raises(characters_manage.ManageError) as e:
+        characters_manage.share(SimpleNamespace(can=lambda p: True), own, mode="give")
+    assert e.value.code == "bad_mode" and config.get_bot(own).template == ""
 
 
 # ---- delete / the old routes as shims -------------------------------------------------- #

@@ -95,6 +95,47 @@ connection for an agent character is refused (`character_invalid`).
 (`actions.reactions`, `actions.avatar_pool` on the `GET /api/characters/manage` row), and the voice add-on's voice
 picker when `actions.voice_extras` is true (it saves only `voice` and `voice_rp`).
 
+**Reaction pictures** (4.4). Under the Reactions switch, an Admin (anyone who may manage the reaction pack) gets a
+**Reaction pictures** drop-down that opens the reaction-picture manager in place. There is one shared set: every bot
+with reactions on uses it, so editing it from any bot's Details changes it for all of them. Only one of these
+drop-downs is open at a time; closing it, closing the bot's Details or leaving the page lets go of the manager.
+
+**Picture sets** (the Avatar pool switch) are drawn with the household picture setup in **AI & Connections →
+Images**; a set has no server or model of its own.
+
+## Putting your bot in the household: Move or Clone
+
+An Admin's own direct bot (not an agent bot, not a copy) has two choices in its ☰ menu and under **Who can use it**
+in its Details. Both call `POST /api/me/characters/{id}/share` (permission `manage_characters`), with the body
+`{"mode": "move" | "clone"}`; no body means `move`, which is what the route did before 4.4.
+
+| | Move to household (`move`) | Clone to household (`clone`) |
+|---|---|---|
+| The new household bot (a template) | given to you (`give_to: [you]`) | given to **nobody** (`give_to: []`) |
+| Your own bot | becomes your linked copy of it (same id, same chats, follows the household one) | stays exactly as it was, unlinked |
+| Who gains access | nobody new: you keep chatting through your copy | nobody, until an Admin ticks who gets it |
+
+The same refusals apply to both: an agent bot or a copy is 422 `not_shareable`, someone else's bot (or a missing one)
+404 `bot_not_found`, and a caller without `manage_characters` 403. An unknown `mode` is 422. The audit line
+`character.share` records the mode and the new template's id.
+
+## Who gets which
+
+Household has two views, **Bots** (the list) and **Who gets which**: a table with the household bots as rows and
+the profiles (plus **Everyone**) as columns. The table changes nothing by itself. Ticking or clearing a box runs the
+same steps as the chips under **Who can use it**: a preview (`GET /api/characters/{id}/give-to/preview`) that shows
+who gets a copy, who keeps theirs as their own bot and who loses theirs, a confirmation, then the `PUT` with the
+preview's token. On a phone the table scrolls sideways with the bot names fixed on the left. The page remembers the
+chosen view until the app is reloaded.
+
+## Send to copies
+
+A household bot's Details list the chats every copy gets. **Send to copies** explains how they arrive: a new or
+changed chat reaches every copy when you save it; **When I save a changed chat, send the new version to everyone**
+(on by default) is sent as `resend` with every chat save, so turning it off changes the text for copies made later
+without posting the new version to people who already have the chat. **Send now** (`POST /api/characters/{id}/kit/push`)
+asks first, with the number of copies, and fills in whatever a copy is missing: each copy gets a chat only once.
+
 ## Voice
 
 Voices belong to the voice add-on (**Settings -> Voice -> Voices**). A character's `voice` is an opaque id the add-on

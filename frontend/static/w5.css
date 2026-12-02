@@ -28,6 +28,31 @@
 .cxn-caps { display: flex; gap: .75rem; flex-wrap: wrap; }
 .cxn-adv { margin: .35rem 0; }
 .cxn-found { margin: .5rem 0; }
+/* Cards: a status pill (word + icon, never colour alone), what the service does as chips, one
+   metrics line and a per-card Advanced. Everything wraps: no horizontal scroll at phone width. */
+.cxn-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; min-width: 0; }
+.cxn-card-head > strong { overflow-wrap: anywhere; }
+.cxn-pill { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--divider); font-size: .8rem; line-height: 1.5; white-space: nowrap; }
+.cxn-pill-connected { border-color: var(--success); color: var(--success-text, var(--text-primary)); }
+.cxn-pill-problem { border-color: var(--warning); color: var(--warning-text, var(--text-primary)); }
+.cxn-pill-unchecked { color: var(--text-secondary); }
+.cxn-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.cxn-chip { display: inline-block; padding: .05rem .45rem; border-radius: var(--radius-sm); background: var(--bg-tertiary); border: 1px solid var(--divider); font-size: .78rem; color: var(--text-primary); }
+.cxn-metrics { overflow-wrap: anywhere; }
+.cxn-card-adv { flex-basis: 100%; margin: .25rem 0 0; }
+.cxn-card-adv > summary { cursor: pointer; color: var(--text-secondary); font-size: .9rem; }
+.cxn-card-adv[open] > summary { margin-bottom: .35rem; }
+.cxn-allow-some { margin: .35rem 0; display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
+.cxn-allow-some > legend { margin-bottom: .2rem; }
+.cxn-add-hint { margin-inline-end: .25rem; }
+/* Other keys (Civitai, Access for programs) and Add a custom key. */
+.cxn-keycard { flex-wrap: wrap; }
+.cxn-keycard .schema-host { flex-basis: 100%; }
+.cxn-ck { display: grid; gap: .5rem; max-width: 36rem; }
+.cxn-ck-enables { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: 0; }
+.cxn-ck-docs { display: inline-block; margin-top: .25rem; }
+/* No Civitai key yet: who may make Civitai pictures means nothing, so those rows are hidden. */
+.cxn-no-civitai .ui-setting[data-key^="connections.image_access.civitai"] { display: none; }
 
 /* ---- Backups --------------------------------------------------------- */
 .bkp-section { margin: 1rem 0; }
@@ -73,3 +98,18 @@
 .cxn-top, .cxn-bar, .cxn-found, .cxn-formhost, .cxn-list, .bkp-head, .bkp-section, .bkp-pending { margin-inline: 18px; }
 .cxn-top .dev-group-title, .bkp-head .dev-group-title { margin-top: 16px; }
 .cxn-form.dev-group { margin-inline: 0; }
+
+/* ===== Connections overview: routing table, permissions grid, spending (js/cxn-overview.js) ===== */
+.cxn-route-scroll, .cxn-perm-scroll { overflow-x: auto; max-width: 100%; }
+.cxn-route-table, .cxn-perm-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.cxn-route-table th, .cxn-route-table td, .cxn-perm-table th, .cxn-perm-table td { padding: 8px 10px; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--border-strong); }
+.cxn-route-table th[scope="row"] { white-space: nowrap; font-weight: 600; }
+.cxn-route-table select { max-width: 100%; min-width: 0; }
+.cxn-route-link { white-space: nowrap; }
+.cxn-perm-table thead th { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+.cxn-perm-table .cxn-perm-what { position: sticky; inset-inline-start: 0; background: var(--bg-secondary); min-width: 11rem; font-weight: 500; }
+.cxn-perm-cell { text-align: center; white-space: nowrap; }
+.cxn-perm-on { color: var(--success-text, var(--success)); }
+.cxn-perm-grantable { color: var(--text-secondary); }
+.cxn-perm-never { color: var(--text-muted, var(--text-secondary)); opacity: .7; }
+.cxn-spend-line { font-weight: 600; margin: 0 0 8px; }

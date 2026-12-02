@@ -113,6 +113,16 @@ export function renderAccountReset(host, deps = {}) {
     el('h3', { class: 'dev-group-title', id: 'ar-h-data', text: t('reset.my_data') }),
     el('p', { class: 'muted', text: t('reset.export_hint') }),
     el('a', { class: 'ui-btn', id: 'ar-export', href: '/api/me/export', download: '', text: t('reset.export') }),
+    // Restore: an Admin puts the whole household back from a backup (System -> Backups);
+    // anyone else is told who to ask.
+    el('h4', { class: 'ar-subtitle', text: t('reset.restore_title') }),
+    ...(d.admin
+      ? [el('p', { class: 'muted', text: t('reset.restore_admin') }),
+         el('button', { class: 'ui-btn', type: 'button', id: 'ar-restore',
+           text: t('reset.restore_open'), onclick: () => { if (typeof d.openTab === 'function') d.openTab('system#backups'); } })]
+      : [el('p', { class: 'muted', id: 'ar-restore-user', text: t('reset.restore_user') })]),
   ]);
-  host.append(dataGroup, resetGroup);
+  // The closed "Good to know" notice stays the last thing on the page.
+  const notices = host.querySelector(':scope > details.settings-notices');
+  if (notices) notices.before(dataGroup, resetGroup); else host.append(dataGroup, resetGroup);
 }

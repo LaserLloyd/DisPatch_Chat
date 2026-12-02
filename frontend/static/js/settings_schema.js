@@ -197,7 +197,9 @@ export const BESPOKE_KEYS = new Set(['people.machine_loopback_trust', 'tools.liv
   'people.lock_target', 'people.default_profile',
   // The image server's allowlist is drawn by integrations.js (one box per person
   // the Owner may name), never as a raw list box.
-  'connections.image_access.server_profiles']);
+  'connections.image_access.server_profiles',
+  // The web-search engine is a box in the Connections routing table (js/cxn-overview.js).
+  'tools.web_search_provider']);
 
 /** `ui_section` 'people#signin-rules' -> ['people', 'signin-rules']; falls back to the group. */
 export function uiTarget(def) {

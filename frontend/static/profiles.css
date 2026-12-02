@@ -432,6 +432,27 @@
 .cp-menu .cp-menu-item { display: flex; align-items: center; gap: 6px; }   /* text lines up with the icon-less items (36px) */
 .cp-menu .cp-menu-item .rail-icon { flex: none; }
 .cp-ext-slot { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+/* 4.4: the menu flips up near the bottom of the pane; Move / Clone under "Who can use it";
+   Reaction pictures in Details; Household's Bots | Who gets which grid; Send to copies. */
+.cp-menu--up { top: auto; bottom: 100%; }
+.cp-share-actions { flex-wrap: wrap; }
+.cp-reactions { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px 12px; }
+.cp-reactions > summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.cp-reactions[open] > summary { margin-bottom: 6px; }
+.cp-hh-view { display: inline-flex; gap: 6px; margin: 0 0 10px; }
+.cp-grid-hint { margin: 0 0 8px; font-size: 12.5px; }
+.cp-grid-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.cp-grid { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.cp-grid th, .cp-grid td { padding: 6px 10px; text-align: center; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+.cp-grid thead th { font-weight: 600; vertical-align: bottom; }
+.cp-grid thead th > span { display: block; }
+.cp-grid-face { display: inline-flex; justify-content: center; margin-bottom: 2px; }
+.cp-grid .cp-grid-bot { position: sticky; inset-inline-start: 0; z-index: 1; text-align: start; background: var(--surface-1, var(--bg-primary)); }
+.cp-grid-botcell { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.cp-grid-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
+.cp-grid td input { min-width: 20px; min-height: 20px; cursor: pointer; }
+.cp-grid tbody tr:last-child > * { border-bottom: 0; }
+.kit-send { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 
 /* Narrow container (a phone, or a small Settings window): the actions drop under the text and
    the quick buttons keep their icons only. */

@@ -679,27 +679,16 @@ test('Activity: a real table with counts only, and no "Limit hits" column (there
   assert.match(pane.querySelector('.people-audit').textContent, /Profile created/);
 });
 
-test('Machine access shows the rotated key once, with a Copy button', { skip: dom.skip }, async () => {
-  const { pane, rec } = await mount();
-  const group = pane.querySelector('#people-machine');
-  assert.ok(group);
-  btn(group, 'Replace key').click();
-  await settle();
-  assert.equal(rec.confirms.length, 1, 'rotating asks first');
-  const keyBox = group.querySelector('.people-key');
-  assert.equal(keyBox.querySelector('input').value, 'dp_secret_key');
-  btn(keyBox, 'Done').click();
-  assert.equal(keyBox.querySelector('input'), null, 'the key is gone from the page');
-});
-
 test('the pane keeps the caller\'s groups after Devices and Activity last but the extras', { skip: dom.skip }, async () => {
   const mk = (id) => { const n = document.createElement('section'); n.id = id; return n; };
   const { pane } = await mount({ deps: { extraGroups: () => ({ afterDevices: [mk('x-rules')], end: [mk('x-adv')] }), collapseActivity: true } });
   const order = [...pane.children].map((n) => n.id || n.dataset.anchor || n.className);
   const at = (x) => order.findIndex((o) => String(o).includes(x));
-  // 4.3 Fable: the Default profile group sits ABOVE the person list (a first-timer never scrolled to it).
-  assert.ok(order.indexOf('people-lock-host') >= 0 && order.indexOf('people-lock-host') < order.indexOf('people'), order.join(' | '));
-  assert.ok(at('device') < at('x-rules') && at('x-rules') < at('machine') && at('machine') < at('activity'), order.join(' | '));
+  // The person list comes first; the Default profile group sits below it and the editor.
+  assert.ok(order.indexOf('people') >= 0 && order.indexOf('people') < order.indexOf('people-lock-host'), order.join(' | '));
+  assert.ok(order.indexOf('people-editor-host') < order.indexOf('people-lock-host'), order.join(' | '));
+  assert.ok(at('x-rules') < at('device') && at('device') < at('activity'), order.join(' | '));
+  assert.ok(!pane.querySelector('#people-machine'), 'no machine access here any more');
   assert.equal(order.at(-1), 'x-adv');
   assert.ok(!pane.querySelector('details.people-activity-sub').open);
 });

@@ -444,8 +444,8 @@ def test_ui_sections_follow_the_settings_plan():
     where = {d.key: d.ui_section for d in S.CORE_SETTINGS}
     assert where["people.lock_timeout_seconds"] == "people#signin-rules"
     assert where["people.remember_device_days"] == "people#signin-rules"
-    assert where["people.machine_daily_upload_bytes"] == "people#machine"
-    assert where["people.machine_loopback_trust"] == "people#machine"
+    assert where["people.machine_daily_upload_bytes"] == "connections#machine"
+    assert where["people.machine_loopback_trust"] == "connections#machine"
     assert where["system.backup_interval"] == "system#backups"
     assert where["system.public_url"] == "system#network"
     assert where["system.log_file"] == "system"                 # under System -> Advanced
@@ -454,6 +454,8 @@ def test_ui_sections_follow_the_settings_plan():
     assert where["connections.studioforge_panel_url"] == "plugins#tool:studioforge"
     assert where["tools.agent_timeout"] == "connections#agents"
     assert where["connections.image_jobs"] == "connections#images"
+    assert where["connections.image_civitai_key"] == "connections#keys"
+    assert where["connections.image_spend.profile_usd_per_day"] == "connections#spending"
     assert where["appearance.default_theme"] == "appearance"
     # A plugin's own keys go under its tool's gear unless the table says otherwise.
     assert S.ui_section_for("tools.weather.units", "tools") == "plugins#tool:weather"

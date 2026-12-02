@@ -159,6 +159,14 @@ class TokenIn(BaseModel):
     token: str = Field(min_length=1, max_length=2048)
 
 
+class ShareIn(BaseModel):
+    """``move`` (default): the template goes to the caller and the original becomes its linked
+    copy. ``clone``: the template goes to nobody and the original is left as it was."""
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["move", "clone"] = "move"
+
+
 class StarterPackInstallIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -366,14 +374,16 @@ async def stop_sharing(request: Request, character_id: str, payload: TokenIn):
 
 
 @router.post("/api/me/characters/{bot_id}/share", dependencies=[_MANAGE])
-async def share_character(request: Request, bot_id: str):
-    """An Admin shares one of its own direct bots with the household: a new template, and the
-    original becomes the caller's linked copy of it."""
+async def share_character(request: Request, bot_id: str, payload: ShareIn | None = None):
+    """An Admin puts one of its own direct bots into the household as a new template. ``move``
+    (default, also for an empty body): the original becomes the caller's linked copy. ``clone``:
+    the template is given to nobody and the original is left as it was."""
+    mode = payload.mode if payload is not None else "move"
     try:
-        out = await asyncio.to_thread(characters_manage.share, caller(request), bot_id)
+        out = await asyncio.to_thread(characters_manage.share, caller(request), bot_id, mode=mode)
     except ProfileServiceError as e:
         raise _err(e) from e
-    audit(request, "character.share", bot_id, f"template={out['template']['id']}")
+    audit(request, "character.share", bot_id, f"mode={mode} template={out['template']['id']}")
     await broadcast_roster()
     return out
 

@@ -279,12 +279,12 @@
     "dev_display": "Language & display",
     "dev_pictures": "Pictures & privacy",
     "dev_bar": "Menu bar shortcuts",
-    "dev_bar_hint": "A pinned setting gets its own button on the menu bar, one tap away. Use the Pin button on any row.",
+    "dev_bar_hint": "A pinned setting gets its own button on the menu bar. Website shortcuts are in Tools.",
     "language_desc": "Menus, buttons and messages from the app.",
     "recovery_desc": "Export every message to a file, or restore messages that did not save.",
     "recovery_open": "Open",
     "theme_button": "Theme button",
-    "theme_button_desc": "Opens the theme picker straight from the menu bar.",
+    "theme_button_desc": "Pinned: on the menu bar. Not pinned: in Tools & more.",
     "back": "All sections",
     "search_placeholder": "Search settings",
     "search_results": "Matching settings",
@@ -299,7 +299,7 @@
     "sec_characters": "Characters",
     "sec_connections": "AI & Connections",
     "sec_people": "People & Access",
-    "sec_plugins": "Plugins & Apps",
+    "sec_plugins": "Tools",
     "sec_system": "System",
     "sum_voice": "Voice chat and voices",
     "sum_characters": {
@@ -308,7 +308,7 @@
     },
     "sum_connections": "Models, image generation and agents",
     "sum_people": "Profiles, permissions and sign-in",
-    "sum_plugins": "Add-ons, tools and lookups",
+    "sum_plugins": "Apps, links and lookups",
     "sum_system": "Health, backups and network",
     "advanced": "Advanced",
     "appearance_hint": "How DisPatch looks on this device. Everything here applies straight away.",
@@ -324,7 +324,13 @@
     "health_close": "Close dashboard",
     "network_title": "Network",
     "link_unknown": "That Settings page doesn't exist, so Settings opened at the start.",
-    "owner_only_badge": "Owner only"
+    "owner_only_badge": "Owner only",
+    "group_help": "Help",
+    "sec_help": "Help",
+    "sum_help": "Connecting, phone app, remote access",
+    "notices_title": "Good to know",
+    "pool_hint": "Pictures made ahead of time for bots whose avatar changes. They use the picture maker set in AI & Connections → Images.",
+    "group_tools": "Tools"
   },
   "files": {
     "title": "File Server",
@@ -604,7 +610,6 @@
     "default_changed": "An Admin changed the shared profile. Sign in again."
   },
   "plugins": {
-    "hint": "Everything that extends DisPatch: add-on packages, apps and tools, and the built-in lookups.",
     "addons_title": "Add-ons",
     "addons_hint": "Installed packages. A switch takes effect after DisPatch restarts.",
     "addons_empty": "No add-ons are installed.",
@@ -619,7 +624,7 @@
     "voice_missing_title": "Voice chat add-on: not installed",
     "voice_missing_hint": "Talk to your bots out loud. Install the package, then restart DisPatch.",
     "voice_open": "Show the steps",
-    "tools_title": "Apps & tools",
+    "tools_title": "Your tools",
     "tools_hint": "Pages and apps on the bar. Changes apply at once; ⚙ opens a tool's own settings.",
     "lookups_title": "Built-in lookups",
     "lookups_name": "Live lookups",
@@ -629,8 +634,6 @@
     "lookups_aria": "Turn the built-in lookups on or off for every bot",
     "lookups_on": "Built-in lookups are on.",
     "lookups_off": "Built-in lookups are off for every bot.",
-    "discover_title": "Discover more",
-    "discover_hint": "Other projects DisPatch can work with, and whether each one is set up here",
     "lookup_web_search": "Web search",
     "lookup_news_search": "News search",
     "lookup_fetch_url": "Read a web page",
@@ -638,7 +641,26 @@
     "lookup_wikipedia": "Wikipedia",
     "lookup_exchange_rate": "Exchange rates",
     "lookup_current_datetime": "Date and time",
-    "lookup_calculator": "Calculator"
+    "lookup_calculator": "Calculator",
+    "intro": "Tools are apps and pages you open inside DisPatch. While one is open, DisPatch keeps it behind your sign-in and checks who may use it. A tool runs on the DisPatch computer, or is another website.",
+    "add_choose": "What do you want to add?",
+    "add_site": "A website, for everyone",
+    "add_site_hint": "Opens inside DisPatch for every profile allowed to use tools.",
+    "add_shortcut": "A shortcut on this device",
+    "add_shortcut_hint": "A button on this device's menu bar only.",
+    "add_folder": "A page folder on the DisPatch computer",
+    "add_folder_hint": "A folder of web pages that already sits on that computer.",
+    "add_folder_owner": "Only the Owner can add one.",
+    "add_app": "A DisPatch app",
+    "add_app_hint": "Apps are Python packages installed on the DisPatch computer. The guide shows how to build and install one.",
+    "guide": "How to build a tool",
+    "shortcuts_title": "Shortcuts on this device",
+    "shortcuts_hint": "Website buttons on this device's menu bar. Everyone who uses this device sees them.",
+    "search_moved": "The web search engine is chosen in AI & Connections.",
+    "lookups_add": "Add a lookup source",
+    "lookups_add_hint": "New lookups come from add-on packages installed on the DisPatch computer.",
+    "notice_host": "Apps and page folders run on the DisPatch computer with its access.",
+    "notice_sites": "A website tool is someone else's page; what it does with your input is up to that site."
   },
   "bots_edit": {
     "lookups_title": "Let this bot use live lookups (web, weather, time and more)",
@@ -1158,7 +1180,6 @@
     "enabled_aria": "Show {name} on the bar",
     "remove": "Remove {name}",
     "add": "Add tool",
-    "add_kind": "Kind",
     "add_confirm": "Add",
     "field_id": "Short name (id)",
     "field_title": "Title",
@@ -1258,7 +1279,7 @@
     "needs_remember_off": "Needs a device that stays signed in. Ask an Admin to turn on Remember signed-in devices (Settings → People & Access), then sign in again with Keep this device signed in ticked."
   },
   "integrations": {
-    "qs_title": "Set up everything with one service",
+    "qs_title": "Quick setup",
     "qs_hint": "One key sets up everything that service offers: chat with Atlas, pictures and, where offered, knowledge search. Each one is tested.",
     "qs_key_placeholder": "Paste the service's API key",
     "qs_go": "Set up",
@@ -1320,7 +1341,7 @@
     "img_models_docs_nodate": "Models from the provider's docs.",
     "img_models_never": "not yet",
     "spend_title": "Today's picture spending",
-    "spend_hint": "Counted against the daily limits above, per profile and for everyone. It starts again at midnight.",
+    "spend_hint": "Today's use, per profile and for everyone. When daily limits are set under Advanced limits, it counts toward them. It starts again at midnight.",
     "spend_everyone": "Everyone",
     "spend_none": "Nothing spent yet today.",
     "spend_unlimited": "no limit",
@@ -1898,7 +1919,11 @@
     "tally_files": "File Server files",
     "disclosure_activity": "An Admin can see a summary of what happens in this profile (how much, not what). Chats are private to this profile: other profiles, Admins included, cannot open them in the app.",
     "lock_lead": "Devices that have not signed in open: {name}",
-    "lock_lead_list": "Devices that have not signed in show the sign-in screen."
+    "lock_lead_list": "Devices that have not signed in show the sign-in screen.",
+    "devices_sub": {
+      "one": "Remembered devices ({count})",
+      "other": "Remembered devices ({count})"
+    }
   },
   "schema": {
     "reset": "Reset to default",
@@ -2019,7 +2044,49 @@
     "models_list": "Models: {count} · updated {when} · from the provider's list",
     "models_docs": "Models: {count} · updated {when} · from the docs",
     "models_never": "Models: {count} · not refreshed yet",
-    "models_error": "Could not refresh: {error}"
+    "models_error": "Could not refresh: {error}",
+    "disc_title": "What you can connect",
+    "disc_hint": "AI services, model servers on your own computers, picture makers and companion programs",
+    "route_title": "Set up everything with one service",
+    "route_hint": "One key can set everything up, or pick a different service for each job. Only services you have a key for are offered.",
+    "perm_title": "Who can use what",
+    "spend_title": "Spending",
+    "spend_adv": "Advanced limits",
+    "ck_title": "Add a custom key",
+    "ck_hint": "Paste a key and see what it turns on",
+    "add_hint": "MiniMax, Grok, or others",
+    "status_connected": "Connected",
+    "status_unchecked": "Not checked yet",
+    "status_problem": "Needs attention",
+    "chip_chat": "Chat",
+    "chip_images": "Pictures",
+    "chip_tools": "Tools",
+    "chip_web_search": "Web search",
+    "chip_voice": "Voice",
+    "chip_other": "Other",
+    "card_adv": "Advanced",
+    "allow_all": "Allow everything this service offers",
+    "allow_some": "Offer this service for:",
+    "allow_keep_one": "Keep at least one ticked. To stop using this service, delete it.",
+    "allow_models_note": "Every model this service lists can be picked for a bot.",
+    "metric_checked": "checked {when}",
+    "metric_models": {
+      "one": "{count} model",
+      "other": "{count} models"
+    },
+    "other_title": "Other keys",
+    "civitai_what": "Pictures from Civitai in Image Studio, billed in Buzz on your Civitai account.",
+    "machine_what": "A key DisPatch makes for scripts and other programs (not people) that call DisPatch, such as a home-automation job posting a message. Whoever holds it gets the access listed here. It is not a key for any AI service.",
+    "ck_template": "Kind of key",
+    "ck_paste": "Paste the key",
+    "ck_enables": "This turns on:",
+    "ck_can_use": "Can be used for:",
+    "ck_ds_note": "Saving the key turns nothing on by itself. To use DeepSeek for chat or web search, pick it in the table under Set up everything with one service.",
+    "ck_address": "Address (for a service that is not listed)",
+    "ck_save": "Save key",
+    "ck_saved": "Key saved. {name} is ready.",
+    "ck_none": "Every listed service already has a key.",
+    "ck_other": "Other service"
   },
   "chars": {
     "details": "Details",
@@ -2044,7 +2111,6 @@
     "add_pack": "Add the {name} pack",
     "add_pack_installed": "{name} pack (added)",
     "feat_pictures_hint": "Lets this bot send pictures in its replies. Needs picture making set up (AI & Connections).",
-    "reactions_hint": "Pictures a bot shows to say how it feels",
     "pools_status": {
       "one": "{count} picture set",
       "other": "{count} picture sets"
@@ -2181,7 +2247,9 @@
     "reveal_none": "These backups use a passphrase you chose, so there is no generated key to show.",
     "re_enter_staged": "After the restart, enter these keys again (the backup does not hold them): {names}",
     "re_enter_after": "The last restore could not put back these keys. Enter them again: {names}",
-    "reveal_owner_only": "Only the Owner can show the recovery key."
+    "reveal_owner_only": "Only the Owner can show the recovery key.",
+    "refresh": "Refresh",
+    "file_hint": "Backup file from another computer? Put the .dpbk file in the backups/archives folder of DisPatch's data folder, then press Refresh."
   },
   "host_notice": {
     "title": "Saved on the DisPatch computer",
@@ -2265,7 +2333,11 @@
     "export": "Download my chats",
     "export_hint": "Your chats and your bots' settings, as a file you can keep.",
     "voices_kept_name": "{name}'s cloned voices are kept.",
-    "cannot_undo": "It can't be undone."
+    "cannot_undo": "It can't be undone.",
+    "restore_title": "Restore",
+    "restore_admin": "Put the whole household back from a backup. It is applied when DisPatch restarts, and the current data is copied first.",
+    "restore_open": "Open backups",
+    "restore_user": "To get chats back from a backup, ask an Admin."
   },
   "mybots": {
     "new": "New bot",
@@ -2503,15 +2575,20 @@
     "chat_save": "Save chat",
     "chat_saved": "Chat saved. Copies get it now.",
     "chat_needs": "A chat needs a title and some text.",
-    "resend": "Send the new version again",
-    "resend_hint": "Everyone who already has this chat gets the changed version as a new chat.",
-    "push": "Send to copies now",
     "pushed": "Done. New chats posted: {count}.",
     "saved": "Saved.",
     "stop": "Stop updating copies",
     "stop_confirm": "Copies keep what they have now, but no longer follow this bot or get new chats.",
     "stopped": "Copies no longer follow this bot.",
-    "chats_what": "Chats you add here reach every copy, including copies made later."
+    "chats_what": "Chats you add here reach every copy, including copies made later.",
+    "send_title": "Send to copies",
+    "send_how": "New and changed chats reach every copy when you save. Use Send now if someone's copy is missing a chat: each copy gets only what it has not had, never twice.",
+    "send_versions": "When I save a changed chat, send the new version to everyone",
+    "send_now": "Send now",
+    "send_confirm": {
+      "one": "Send missing chats to {count} copy?",
+      "other": "Send missing chats to {count} copies?"
+    }
   },
   "cpage": {
     "sum": "Your bots and the household's",
@@ -2560,7 +2637,6 @@
     "menu_details": "Details",
     "menu_reset": "Reset to household version",
     "menu_get_copy": "Get my copy",
-    "menu_share": "Share with household",
     "menu_stop_sharing": "Stop sharing",
     "menu_delete": "Delete",
     "menu_aria": "More actions for {name}",
@@ -2613,9 +2689,6 @@
     "agent_protected": "Agent bots can't be deleted.",
     "copy_done": "You now have your own copy of {name}.",
     "delete_copy_confirm": "Delete your copy of {name} and all its chats? This cannot be undone. If the household still shares it, you can get a fresh copy later with Get my copy.",
-    "share_title": "Share {name} with the household?",
-    "share_body": "{name} becomes a household bot that you can give to other profiles. You keep your own bot and its chats, and it follows the shared one.",
-    "shared": "{name} is now a household bot. Choose who gets it in the Household tab.",
     "not_shareable": "Only a bot that talks to an AI service through a connection can be shared.",
     "stop_title": "Stop sharing {name}?",
     "stop_body": "The shared bot goes away. Every copy stays with its owner as their own bot, chats included.",
@@ -2676,7 +2749,23 @@
     "tab_count": {
       "one": "{count} bot",
       "other": "{count} bots"
-    }
+    },
+    "menu_move": "Move to household",
+    "menu_clone": "Clone to household",
+    "move_title": "Move {name} to the household?",
+    "move_body": "{name} becomes a household bot you can give to others. You keep chatting with it through your own copy, which follows the household one.",
+    "clone_title": "Clone {name} to the household?",
+    "clone_body": "A copy of {name} becomes a household bot. Your own {name} stays exactly as it is, and nobody gets the household one until you choose who.",
+    "moved_household": "{name} is now a household bot.",
+    "cloned": "A household copy of {name} is ready. Choose who gets it.",
+    "rx_title": "Reaction pictures",
+    "rx_hint": "Pictures a bot can show to say how it feels. Every bot with reactions on shares this set.",
+    "hh_bots": "Bots",
+    "hh_grid": "Who gets which",
+    "grid_hint": "Tick a box to give a bot to a person. You see who is affected before anything changes.",
+    "hh_view_aria": "Household view",
+    "grid_bot": "Bot",
+    "grid_everyone": "Everyone"
   },
   "oidc": {
     "title": "Outside sign-in",
@@ -2856,5 +2945,56 @@
     "keep_confirm": "Confirm",
     "offer_body": "Open straight into your profile on this device from now on, without a PIN? It stays unlocked until you lock it. You can turn this off in Settings, This device.",
     "offer_yes": "Keep unlocked"
+  },
+  "help": {
+    "address_title": "Open DisPatch on another device",
+    "address_now": "The address you are using now:",
+    "copy": "Copy",
+    "copied": "Address copied",
+    "address_local": "That is this computer's own address. A phone on the same Wi-Fi needs the computer's network address instead, for example http://192.0.2.20:8765. An Admin finds it under System → Network.",
+    "install_title": "Install it on your phone",
+    "install_ios": "iPhone or iPad: open the address in Safari, tap Share, then Add to Home Screen.",
+    "install_android": "Android: open the address in Chrome, open the menu, then Install app.",
+    "install_desktop": "Computer: in Chrome or Edge, use the install button at the end of the address bar.",
+    "install_https": "Phones install a full app only from an https:// address; on http:// you get a shortcut. The example below gives you https.",
+    "anywhere_title": "Reach it from anywhere (example: Tailscale)",
+    "anywhere_intro": "Tailscale links your own devices into a private network. One way to set it up:",
+    "anywhere_1": "Install Tailscale on the DisPatch computer and on your phone, and sign in to the same account on both.",
+    "anywhere_2": "On the DisPatch computer, run:",
+    "anywhere_3": "On your phone, open the https address it prints. It looks like https://computer-name.example.ts.net.",
+    "anywhere_more": "Other ways: your own domain, a small relay server, or home network only"
+  },
+  "voicebar": {
+    "found": "Voice server found: {name} is running.",
+    "missing": "No voice server found. Voice chat is an add-on; how to add it is below.",
+    "broken": "The voice add-on is installed but not running. The reason is below."
+  },
+  "cxnx": {
+    "disc_intro": "DisPatch talks to AI services you have a key for (such as OpenAI, Anthropic, DeepSeek, xAI Grok, MiniMax), model servers on your own computers (LM Studio, Ollama, anything OpenAI-compatible), picture makers, and the companion programs listed below. Add a service under Connections; each one shows what it can do here.",
+    "route_chat": "Chat",
+    "route_images": "Pictures",
+    "route_search": "Web search",
+    "route_voice": "Voice",
+    "route_none": "Not set",
+    "route_change": "Change",
+    "route_saved": "Saved.",
+    "route_search_ddg": "DuckDuckGo (no key)",
+    "route_search_ds": "DeepSeek (your key)",
+    "route_voice_ok": "Voice add-on running",
+    "route_voice_off": "Voice add-on not installed",
+    "perm_hint": "What each kind of profile can do. An Admin can switch an \"off\" item on for one person in People & Access.",
+    "perm_what": "What",
+    "perm_on": "On",
+    "perm_grantable": "Off, can be switched on per person",
+    "perm_never": "Never",
+    "perm_owner": "Owner",
+    "perm_people": "Change for one person",
+    "spend_none": "Limits: none",
+    "spend_line": "Limits: {limits} a day",
+    "spend_person": "{amount} per person",
+    "spend_all": "{amount} for everyone",
+    "notice_keys": "Keys are kept on the DisPatch computer and are never shown again after you save them.",
+    "notice_billing": "Paid services bill the account the key belongs to. DisPatch limits picture spending only; chat use is billed by each service.",
+    "notice_privacy": "Messages sent to an online AI service leave this computer and follow that service's own privacy rules."
   }
 }

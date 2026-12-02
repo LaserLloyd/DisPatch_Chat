@@ -538,7 +538,7 @@ async function mountPeople(role = 'admin', over = {}) {
   return { win, pane, rec };
 }
 
-test('People tab: This device lists remembered devices with Forget only (4.0: no binding)', { skip: dom.skip }, async () => {
+test('People tab: Remembered devices lists remembered devices with Forget only (4.0: no binding)', { skip: dom.skip }, async () => {
   const { pane } = await mountPeople('admin');
   assert.equal(pane.querySelector('#people-device-select'), null);
   const devs = [...pane.querySelectorAll('.people-device')];
@@ -550,25 +550,18 @@ test('People tab: This device lists remembered devices with Forget only (4.0: no
   }
 });
 
-test('People tab: Machine access shows the rotated key once, with a Copy button', { skip: dom.skip }, async () => {
-  const { pane, rec } = await mountPeople('admin');
-  const group = pane.querySelector('#people-machine');
-  assert.ok(group);
-  assert.match(group.textContent, /A key is set\./);
-  const trust = group.querySelector('input[type="checkbox"]');
-  assert.equal(trust.checked, true);
-  assert.match(group.textContent, /Off: they must send the key/);
-  [...group.querySelectorAll('button')].find((b) => b.textContent === 'Replace key').click();
-  await tick(); await tick();
-  assert.equal(rec.confirms.length, 1, 'rotating asks first');
-  const keyBox = group.querySelector('.people-key');
-  assert.equal(keyBox.hidden, false);
-  assert.equal(keyBox.querySelector('input').value, 'dp_secret_key');
-  assert.ok([...keyBox.querySelectorAll('button')].some((b) => b.textContent === 'Copy'));
-  assert.match(keyBox.textContent, /shown only once/);
-  [...keyBox.querySelectorAll('button')].find((b) => b.textContent === 'Done').click();
-  assert.equal(keyBox.hidden, true);
-  assert.equal(keyBox.querySelector('input'), null, 'the key is gone from the page');
+test('People tab: no machine-access group any more (it lives on the Connections page)', { skip: dom.skip }, async () => {
+  const { pane } = await mountPeople('admin');
+  assert.equal(pane.querySelector('#people-machine'), null);
+  assert.equal(pane.querySelector('[data-anchor="machine"]'), null);
+});
+
+test('People tab: remembered devices sit in a closed disclosure with their count', { skip: dom.skip }, async () => {
+  const { pane } = await mountPeople('admin');
+  const d = pane.querySelector('details[data-anchor="device"]');
+  assert.ok(d && !d.open);
+  assert.match(d.querySelector('summary').textContent, /Remembered devices \(2\)/);
+  assert.ok(d.querySelector('#people-devices'));
 });
 
 test('People & Access: the caller\'s groups go after This device; Activity & audit is closed, last but the extras', { skip: dom.skip }, async () => {
@@ -581,15 +574,16 @@ test('People & Access: the caller\'s groups go after This device; Activity & aud
   win = pane.ownerDocument;
   const order = [...pane.children].map((n) => n.id || n.dataset.anchor || n.className);
   const at = (x) => order.findIndex((o) => String(o).includes(x));
-  assert.ok(at('device') < at('x-rules') && at('x-rules') < at('x-limits'), order.join(' | '));
-  assert.ok(at('x-limits') < at('machine') && at('machine') < at('activity'), order.join(' | '));
+  assert.ok(at('people-editor-host') < at('x-rules') && at('x-rules') < at('x-limits'), order.join(' | '));
+  assert.ok(at('x-limits') < at('device'), order.join(' | '));
+  assert.ok(at('x-rules') < at('device') && at('device') < at('activity'), order.join(' | '));
   assert.equal(order.at(-1), 'x-adv');
   const act = pane.querySelector('details.people-activity-sub');
   assert.ok(act && !act.open, 'Activity & audit starts closed');
   assert.equal(act.dataset.anchor, 'activity');
   assert.ok(act.querySelector('#people-activity'), 'the activity group lives inside it');
   // The anchors the settings search jumps to.
-  for (const a of ['people', 'device', 'machine']) assert.ok(pane.querySelector(`[data-anchor="${a}"]`), a);
+  for (const a of ['people', 'device']) assert.ok(pane.querySelector(`[data-anchor="${a}"]`), a);
   void win;
 });
 
@@ -643,7 +637,7 @@ test('ws.js: a 1008 close is not retried in a loop', async () => {
 
 test('sw.js: the three new modules are precached and the cache name moved on', () => {
   for (const f of ['profiles', 'signin', 'people']) assert.ok(SW.includes(`'/static/js/${f}.js'`), f);
-  assert.match(SW, /const CACHE = 'local-chat-v234'/);
+  assert.match(SW, /const CACHE = 'local-chat-v235'/);
 });
 
 test('the retired terms are gone from the strings a user reads', () => {

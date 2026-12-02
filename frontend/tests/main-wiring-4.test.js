@@ -36,3 +36,15 @@ test('a profile with no credential sets its first PIN without a "current" one', 
   assert.match(MAIN, /accountChoice !== 'pin_set' && accountChoice !== 'my_pin_set' && !cur/);
   assert.match(MAIN, /selfCredential\(\) === 'none' \? 'acct\.status_no_pin' : 'acct\.status_member'/);
 });
+
+test('Settings shell: voice status bar, connections overview, characters reactions drawer and hook deps are wired', () => {
+  assert.match(MAIN, /bar\.textContent = v\.state === 'ok' \? t\('voicebar\.found', \{ name: v\.name \}\)/);
+  assert.match(MAIN, /t\('voicebar\.missing'\) : t\('voicebar\.broken'\)/);
+  assert.match(MAIN, /import\('\.\/cxn-overview\.js\?v=1'\)/);
+  assert.match(MAIN, /ov\.mountCxnOverview\(pane, \{[\s\S]*?voiceState: \(\) => currentVoiceState\(\)/);
+  assert.match(MAIN, /pane, isProtected: !!state\.auth\.protected, mountSchema: \(el\) => mountSchemaHosts\(el\)/);
+  assert.match(MAIN, /mountReactions: \(h\) => mountReactionManager\(h\), unmountReactions: \(\) => unmountReactionManager\(\)/);
+  assert.match(MAIN, /canManageReactions: canAdmin\(\)/);
+  assert.doesNotMatch(MAIN, /chars-reactions/);
+  assert.match(MAIN, /runSectionHooks\(id, pane, \{[^}]*admin: canAdmin\(\), openTab/);
+});

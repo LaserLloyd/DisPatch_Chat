@@ -19,6 +19,9 @@ Contents: [quickest start](#quickest-start-one-key) ·
 
 ## Quickest start: one key
 
+> The connection cards (status, what each service does, "Offer this service for"), the **Other keys** group
+> (Civitai, Access for programs) and **Add a custom key** are described in [connections.md](connections.md).
+
 **Settings → AI & Connections → Set up everything with one provider.** Pick a provider,
 paste one key, press **Set up**. DisPatch configures every capability that
 provider offers and tests each one once:

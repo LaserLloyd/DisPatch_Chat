@@ -151,14 +151,14 @@ test('wireTools() is called from init with the four builtin openers and the app 
   }
 });
 
-test('Settings → Plugins & Apps is an admin-only section; the tools table lives in it and saves per row', () => {
-  assert.match(MARKUP, /class="settings-tab admin-only" id="stab-plugins"[^>]*data-tab="plugins"/);
+test('Settings → Tools is a section every profile sees (its admin-only rows are gated in the pane); the tools table lives in it and saves per row', () => {
+  assert.match(MARKUP, /class="settings-tab" id="stab-plugins"[^>]*data-tab="plugins"/);
   assert.match(MARKUP, /id="spane-plugins"/);
   // The old standalone Tools tab and pane are gone, and so is the Save tools button.
   assert.doesNotMatch(MARKUP, /id="stab-tools"|id="spane-tools"|id="tools-save"/);
   assert.match(MAIN, /const ADMIN_TABS = SECTIONS\.filter\(\(s\) => s\.perm === 'admin'\)/);
   // main.js hands the Plugins pane the tools mounter and the built-in tools' settings rows.
-  assert.match(MAIN, /mountPluginsSettings\(pane, \{\s*mountTools: \(host, o\) => mountToolsSettings\(host, o\)/);
+  assert.match(MAIN, /mountPluginsSettings\(pane, \{[\s\S]*?mountTools: \(host, o\) => mountToolsSettings\(host, o\)/);
   assert.match(MAIN, /toolSettings: \(feature, host\) => mountSchemaRows\(host, \{\s*section: 'plugins', anchor: `tool:\$\{feature\}`/);
   // A row's change is saved shortly after it happens (no Save button).
   assert.match(TOOLS, /function saveSoon\(\)/);
@@ -214,7 +214,7 @@ test('tool tiles are bot-shaped themed tiles, not hard-coded hue blocks', () => 
 const SW = read('sw.js');
 const REPO = join(STATIC, '..', '..');
 
-test('the sw.js CACHE is local-chat-v234 (the image server options in Image Studio)', () => {
+test('the sw.js CACHE is local-chat-v235 (the settings overhaul)', () => {
   const m = /const CACHE = '([^']+)'/.exec(SW);
   assert.ok(m, 'sw.js must declare CACHE');
   // v181: round-3 fixes (a later deep link wins over one still mounting; backups-card notes).
@@ -291,7 +291,7 @@ test('the sw.js CACHE is local-chat-v234 (the image server options in Image Stud
   // v168: ForgeUI 1.2.0 vendored whole (ui-components + locales join SHELL; dispatch-extra.css).
   // The shell is cached by PATH, so an installed client keeps all of the old
   // shell without this bump. If you bump again, bump here too.
-  assert.equal(m[1], 'local-chat-v234');
+  assert.equal(m[1], 'local-chat-v235');
 });
 
 test('js/app-sdk.js is precached; the old Job Board modules are not', () => {

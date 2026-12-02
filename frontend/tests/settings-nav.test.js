@@ -20,28 +20,31 @@ const MAIN = read('js/main.js');
 const EN = JSON.parse(read('locales/en.json'));
 const get = (o, k) => k.split('.').reduce((a, p) => (a == null ? a : a[p]), o);
 
-test('eight sections in three groups (You, Bots & characters, Household), in nav order', () => {
-  assert.deepEqual(SECTION_IDS, ['appearance', 'account', 'voice', 'characters', 'connections', 'people', 'plugins', 'system']);
+test('nine sections in four groups (You, Bots & characters, Household, Help), in nav order', () => {
+  assert.deepEqual(SECTION_IDS, ['appearance', 'account', 'voice', 'characters', 'connections', 'people', 'plugins', 'system', 'help']);
   assert.deepEqual(SECTIONS.filter((s) => s.group === 'you').map((s) => s.id), ['appearance', 'account', 'voice']);
   assert.deepEqual(SECTIONS.filter((s) => s.group === 'bots').map((s) => s.id), ['characters']);
   assert.deepEqual(SECTIONS.filter((s) => s.group === 'household').map((s) => s.id),
     ['connections', 'people', 'plugins', 'system']);
+  assert.deepEqual(SECTIONS.filter((s) => s.group === 'help').map((s) => s.id), ['help']);
+  // Tools and Help are for every profile; the other household sections stay Admin only.
+  assert.deepEqual(SECTIONS.filter((s) => s.perm === 'admin').map((s) => s.id), ['connections', 'people', 'system']);
   for (const s of SECTIONS) assert.ok(get(EN, s.label), `${s.id}: ${s.label} is in en.json`);
 });
 
 test('the markup lists the sections in SECTIONS order, each group heading right before its first section', () => {
   const order = [...HTML.matchAll(/id="stab-([a-z]+)"|id="snav-h-([a-z]+)"/g)].map((m) => (m[1] ? m[1] : `#${m[2]}`));
-  assert.deepEqual(order, ['#you', 'appearance', 'account', 'voice', '#bots', 'characters', '#household', 'connections', 'people', 'plugins', 'system', '#addons']);
+  assert.deepEqual(order, ['#you', 'appearance', 'account', 'voice', '#bots', 'characters', '#household', 'connections', 'people', 'plugins', 'system', '#addons', '#help', 'help']);
   // the Bots heading goes with the Characters tab: a profile that cannot see Characters sees no heading
   assert.match(MAIN, /getElementById\('snav-h-bots'\)[\s\S]{0,200}toggle\('hidden', !ok\)/);
 });
 
 test('every tab id Settings ever had resolves to a section (and keeps its subsection)', () => {
-  const old = ['bots', 'theme', 'device', 'voice', 'plugins', 'connections', 'agents', 'ai', 'reactions', 'health', 'people', 'security', 'settings'];
+  const old = ['bots', 'theme', 'device', 'voice', 'plugins', 'connections', 'agents', 'ai', 'reactions', 'tools', 'health', 'people', 'security', 'settings'];
   const expect = {
     bots: ['characters', ''], theme: ['appearance', ''], device: ['appearance', ''], voice: ['voice', ''],
     plugins: ['plugins', ''], connections: ['connections', ''], agents: ['connections', 'agents'], ai: ['connections', ''],
-    reactions: ['characters', 'reactions'], health: ['system', ''], people: ['people', ''], security: ['account', 'signin'],
+    reactions: ['characters', 'household'], tools: ['plugins', ''], health: ['system', ''], people: ['people', ''], security: ['account', 'signin'],
     settings: ['system', ''],
   };
   for (const id of old) {
@@ -79,7 +82,7 @@ test('every literal section target in the app resolves (openSettingsTab / setSet
 
 test('the voice add-on\'s settings.open(\'voice\') and shell.settings.pane(\'voice\') still land on Voice', () => {
   assert.deepEqual(resolveSettingsTarget('voice'), { id: 'voice', anchor: '' });
-  assert.match(HTML, /id="spane-voice"[^>]*>\s*<div class="ext-pane" id="ext-pane-voice"><\/div>/);
+  assert.match(HTML, /id="spane-voice"[^>]*>\s*<p class="voice-status" id="voice-status"[^>]*><\/p>\s*<div class="ext-pane" id="ext-pane-voice"><\/div>/);
   assert.match(MAIN, /openSettings: \(id\) => openSettingsTab\(id\)/);
   // The add-on's per-character control lives in the Characters page's Details (4.3 F1b): main.js
   // hands botRowExtrasFor to the page, which PATCHes voice / voice_rp at once.
@@ -94,7 +97,7 @@ test('every static search row names a section, an anchor that exists in the mark
   const anchors = new Set([...HTML.matchAll(/data-anchor="([^"]+)"/g)].map((m) => m[1]));
   // Anchors set by modules at mount time.
   for (const a of ['people', 'device', 'machine', 'activity', 'signin-rules', 'lock-target', 'addons', 'tools', 'lookups',
-    'discover', 'reset', 'mydata', 'mine', 'household']) anchors.add(a);
+    'discover', 'reset', 'mydata', 'mine', 'household', 'keys', 'shortcuts', 'add']) anchors.add(a);
   for (const r of STATIC_ROWS) if (r.anchor) assert.ok(anchors.has(r.anchor), `anchor ${r.anchor}`);
 });
 
@@ -123,6 +126,17 @@ test('search: static rows and schema rows, only what this session may see, label
   assert.ok(searchSettings(owner, 'théme').length >= 1);
 });
 
+test('a User finds this device\'s shortcuts in Tools by "link" or "shortcut"', () => {
+  const t = (k) => get(EN, k) || k;
+  const label = (id) => t(SECTIONS.find((s) => s.id === id).label);
+  const user = buildSearchIndex({ t, sectionLabel: label, allowed: (s, perm) => perm !== 'admin' });
+  for (const q of ['link', 'shortcut']) {
+    const hits = searchSettings(user, q);
+    assert.ok(hits.some((h) => h.section === 'plugins' && h.anchor === 'shortcuts'), q);
+    assert.ok(!hits.some((h) => h.section === 'plugins' && h.anchor !== 'shortcuts'), `${q}: no admin Tools rows`);
+  }
+});
+
 test('schemaTarget: ui_section wins, else the group\'s section', () => {
   assert.deepEqual(schemaTarget({ ui_section: 'people#signin-rules' }), { id: 'people', anchor: 'signin-rules' });
   assert.deepEqual(schemaTarget({ group: 'tools' }), { id: 'plugins', anchor: '' });
@@ -131,7 +145,12 @@ test('schemaTarget: ui_section wins, else the group\'s section', () => {
 
 test('index.html: a vertical tablist with group headings, a search box and a back button; no tab strip', () => {
   assert.match(HTML, /<div class="settings-tabs" id="settings-tabs" role="tablist" aria-orientation="vertical"/);
-  for (const g of ['you', 'bots', 'household', 'addons']) assert.match(HTML, new RegExp(`data-i18n="settings\\.group_${g}"`));
+  for (const g of ['you', 'bots', 'addons']) assert.match(HTML, new RegExp(`data-i18n="settings\\.group_${g}"`));
+  // The Household heading is painted by main.js: "Household" for an Admin, "Tools" for everyone else, so
+  // the Tools tab (shown to every profile) never sits without a heading, and it is never hidden.
+  assert.match(HTML, /id="snav-h-household">Household</);
+  assert.match(MAIN, /hh\.hidden = false;\s*hh\.textContent = t\(canAdmin\(\) \? 'settings\.group_household' : 'settings\.group_tools'\)/);
+  assert.ok(get(EN, 'settings.group_tools'));
   assert.match(HTML, /<input type="search" class="ui-input settings-search-input" id="settings-search"[^>]*role="combobox"/);
   assert.match(HTML, /id="settings-search-results" role="listbox"/);
   assert.match(HTML, /id="settings-back" hidden/);
@@ -436,4 +455,17 @@ test('search lists a setting once when a section draws it with its own control u
   const hits = N.searchSettings(index, 'when locked');
   assert.equal(hits.filter((h) => h.label === 'When locked, show').length, 1);
   assert.ok(N.searchSettings(index, 'default profile').some((h) => h.anchor === 'key:people.default_profile'));
+});
+
+test('the help pane fills the address and wires Copy; the theme pin moves the button; Appearance has no links row', () => {
+  assert.match(MAIN, /addr\.textContent = location\.origin/);
+  assert.match(MAIN, /navigator\.clipboard\.writeText\(text\)[\s\S]{0,600}toast\(t\('help\.copied'\)\)/);
+  assert.match(MAIN, /case 'help':\s*paintHelpPane\(\)/);
+  assert.match(MAIN, /for \(const id of \['people', 'connections', 'plugins', 'system', 'help'\]\)/);
+  // The theme button is never hidden by its pin any more: the pin moves it between the bar and Tools & more.
+  assert.doesNotMatch(MAIN, /theme-toggle'\]\.classList\.toggle\('hidden'/);
+  assert.match(MAIN, /pinToggle\('theme', \{ t, onChange: \(\) => \{ renderPins\(\); applyRailLayout\(\); \} \}\)/);
+  // Website shortcuts moved to Tools: Appearance no longer builds the links row.
+  assert.doesNotMatch(MAIN, /const lr = linksSection/);
+  assert.match(MAIN, /links: \(\) => linksSection\(t, \{ onChange: renderPins \}\)/);
 });

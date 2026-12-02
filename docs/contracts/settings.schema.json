@@ -1271,7 +1271,7 @@
       "section": "Machines",
       "since": 1,
       "type": "boolean",
-      "ui_section": "people#machine",
+      "ui_section": "connections#machine",
       "unit": ""
     },
     {
@@ -1371,7 +1371,7 @@
       "section": "Machines",
       "since": 1,
       "type": "integer",
-      "ui_section": "people#machine",
+      "ui_section": "connections#machine",
       "unit": "bytes"
     },
     {
@@ -1914,7 +1914,7 @@
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 5.0,
+      "default": 0.0,
       "description": "The most one profile may spend a day on MiniMax pictures (list price: about $0.0035 for image-01, $0.02 for H3 Image, $0.04 for H3 Highspeed). A request that would pass it is refused before anything is bought. 0 means no limit. Starts again at midnight.",
       "env": null,
       "env_names": [],
@@ -1934,14 +1934,14 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "number",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "US dollars"
     },
     {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 10.0,
+      "default": 0.0,
       "description": "The most the whole household may spend a day on MiniMax pictures. 0 means no limit.",
       "env": null,
       "env_names": [],
@@ -1961,14 +1961,14 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "number",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "US dollars"
     },
     {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 5000,
+      "default": 0,
       "description": "The most Buzz one profile may use a day (Civitai's own price for each picture). 0 means no limit.",
       "env": null,
       "env_names": [],
@@ -1988,14 +1988,14 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "integer",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "Buzz"
     },
     {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 10000,
+      "default": 0,
       "description": "The most Buzz the whole household may use a day. 0 means no limit.",
       "env": null,
       "env_names": [],
@@ -2015,14 +2015,14 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "integer",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "Buzz"
     },
     {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 150,
+      "default": 0,
       "description": "OpenAI and xAI Grok bill per picture and DisPatch does not know their price, so their pictures are counted (each provider on its own). 0 means no limit.",
       "env": null,
       "env_names": [],
@@ -2042,14 +2042,14 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "integer",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "pictures"
     },
     {
       "choice_labels": {},
       "choices": [],
       "choices_from": "",
-      "default": 300,
+      "default": 0,
       "description": "The most pictures the whole household may make a day with each of OpenAI and xAI Grok. 0 means no limit.",
       "env": null,
       "env_names": [],
@@ -2069,7 +2069,7 @@
       "section": "Picture spending limits",
       "since": 1,
       "type": "integer",
-      "ui_section": "connections#images",
+      "ui_section": "connections#spending",
       "unit": "pictures"
     },
     {
@@ -2098,7 +2098,7 @@
       "section": "Civitai",
       "since": 1,
       "type": "secret",
-      "ui_section": "connections#images",
+      "ui_section": "connections#keys",
       "unit": ""
     },
     {

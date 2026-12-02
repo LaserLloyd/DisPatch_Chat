@@ -74,44 +74,47 @@ test('every pinned entry is drawn, except the theme button', () => {
   }
 });
 
-// --- default-on pins ------------------------------------------------------
-// The theme button ships pinned. "Default" has to survive a device that
-// already has other pins saved, and an unpin has to STICK — those are the two
-// ways a default-on preference usually goes wrong.
+// --- the theme pin is the rail layout ---------------------------------------
+// The theme button is never hidden. Pinned = on the bar, not pinned = in
+// Tools & more, and the pin reads and writes the rail layout (railmenu.js).
 
-test('a default pin reads as pinned on a fresh device', () => {
-  reset();
-  assert.equal(isPinned('theme'), true);
-});
+const layoutOf = () => JSON.parse(store.get('dispatch-rail-layout'));
 
-test('a default pin stays on for a device that already pinned something else', () => {
+test('the theme button is not pinned on a fresh device (it sits in Tools & more)', () => {
   reset();
-  setPinned('nim', true);
-  assert.equal(isPinned('theme'), true);
-});
-
-test('unpinning a default is remembered, and re-pinning clears it', () => {
-  reset();
-  setPinned('theme', false);
   assert.equal(isPinned('theme'), false);
-  // It is stored as an opt-out, not by absence from the pinned list.
-  assert.deepEqual(JSON.parse(store.get('dispatch-unpinned-defaults')), ['theme']);
-  assert.deepEqual(pinnedIds(), []);
+});
+
+test('pinning the theme moves its button to the bar, unpinning moves it back', () => {
+  reset();
   setPinned('theme', true);
   assert.equal(isPinned('theme'), true);
-  assert.deepEqual(JSON.parse(store.get('dispatch-unpinned-defaults')), []);
-});
-
-test('an unpinned default does not leak into the drawn pin list', () => {
-  reset();
+  assert.ok(layoutOf().rail.includes('theme-toggle'));
+  assert.ok(!layoutOf().menu.includes('theme-toggle'));
   setPinned('theme', false);
-  assert.equal(visiblePins().some((e) => e.id === 'theme'), false);
+  assert.equal(isPinned('theme'), false);
+  assert.ok(layoutOf().menu.includes('theme-toggle'));
+  assert.ok(!layoutOf().rail.includes('theme-toggle'));
 });
 
-test('corrupt opt-out storage falls back to the default rather than throwing', () => {
+test('the theme pin ignores the old opt-out key and does not touch the pinned list', () => {
   reset();
-  store.set('dispatch-unpinned-defaults', '{not json');
+  store.set('dispatch-unpinned-defaults', '["theme"]');
+  setPinned('theme', true);
   assert.equal(isPinned('theme'), true);
+  assert.deepEqual(pinnedIds(), []);
+});
+
+test('a theme button moved by dragging reads as pinned', () => {
+  reset();
+  store.set('dispatch-rail-layout', JSON.stringify({ rail: ['theme-toggle'], menu: [] }));
+  assert.equal(isPinned('theme'), true);
+});
+
+test('the theme never enters the drawn pin list', () => {
+  reset();
+  setPinned('theme', true);
+  assert.equal(visiblePins().some((e) => e.id === 'theme'), false);
 });
 
 test('every registry entry declares the fields the rail relies on', () => {
