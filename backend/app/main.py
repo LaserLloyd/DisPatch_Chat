@@ -474,8 +474,8 @@ async def _lifespan_startup(app: FastAPI) -> None:
     await asyncio.to_thread(recovery.apply_startup_reset)
     _warn_if_wide_open()
     config.load_bots()  # materialises config.yaml on first run
-    # Apps that bring a roster bot (the Job Board's `jobboard`) get it appended
-    # if absent — never edited if present; the operator owns the row.
+    # Apps that bring a roster bot (a manifest `bot:`) get it appended if
+    # absent — never edited if present; the operator owns the row.
     apps_loader.provision_bots()
     # Reaction pack: renders the starter cards + reactions.yaml on first run.
     # Idempotent and non-fatal — a box without usable fonts just starts empty.
@@ -490,6 +490,9 @@ async def _lifespan_startup(app: FastAPI) -> None:
         # the REAL install's chats.db here and run the schema statements on it.)
         db.path = Path(config.DATA_DIR) / "chats.db"
     await db.connect()
+    # Apps' ctx.on_startup hooks (their own tables, say) need the open database and must
+    # finish before a request reaches them. A failing hook unmounts that app only.
+    await apps_loader.run_startup()
     # Every socket is narrowed to the characters ITS profile may use (3.0
     # per-profile visibility), broadcasts included - not only the roster and hello.
     manager.scoper = scope_frame_for_principal
@@ -2088,7 +2091,7 @@ def _frame_owner_allows(frame: dict, principal, *, targeted: bool) -> bool:
     if tid is None:
         if t == "reaction":
             # A reaction fired at no thread ("pop it on every screen") goes to the profile
-            # that owns the bot firing it (4.2: a personal bot's owner; Bits is the protected
+            # that owns the bot firing it (4.2: a personal bot's owner; an agent bot is the protected
             # Admin's), and a bot of nobody's is the machine's sphere, the Owner's: it reaches
             # that profile's sockets only, never every device in the house.
             rb = config.resolve_bot(frame.get("bot_id")) if frame.get("bot_id") else None
@@ -2110,7 +2113,7 @@ _ROSTER_FRAMES = frozenset({"hello", "bots"})
 
 def _frame_app_permission(t: str) -> str | None:
     """``app:<id>:<kind>`` frames (an app's own live updates) need the app's manifest
-    permission: the Job Board's comment or state change is that app's data."""
+    permission: an app's live update is that app's data."""
     if not isinstance(t, str) or not t.startswith("app:"):
         return None
     app_id = t.split(":", 2)[1] if t.count(":") >= 2 else ""
@@ -2124,7 +2127,7 @@ _POOL_FRAMES = frozenset({"reaction_pool", "avatar_pool"})
 
 def _pool_bot_visible(bot_id: str | None, principal) -> bool:
     """May ``principal`` see the pool of ``bot_id`` (4.2)? A pool belongs to its bot's
-    owner: Bits' shelf is the main Admin's, not every Admin's. A bot no longer in the roster
+    owner: an agent bot's shelf is the main Admin's, not every Admin's. A bot no longer in the roster
     (a pool folder left on disk) is listed to nobody but an open install."""
     b = config.resolve_bot(bot_id) if bot_id else None
     if b is None:
@@ -6085,9 +6088,9 @@ async def _gateway_resolve_thread(session_key: str) -> tuple[str, str] | None:
     # `bot_id` here is the SESSION KEY's agent segment — the OpenClaw agent id
     # the turn actually ran on — which is only the same string as the
     # thread's own DisPatch bot id when that bot has no `agent:` override
-    # (config.Bot.agent_id). A bot like jobboard (agent: scout) dispatches as
-    # `agent:scout:<thread_id>`, so comparing the raw thread.bot_id ("jobboard")
-    # against the session's "scout" would always mismatch and silently drop
+    # (config.Bot.agent_id). A bot `tracker` with `agent: helper` dispatches as
+    # `agent:helper:<thread_id>`, so comparing the raw thread.bot_id ("tracker")
+    # against the session's "helper" would always mismatch and silently drop
     # every reply in that thread. Resolve the thread's bot's effective agent
     # id and compare against THAT instead.
     thread_bot_id = getattr(thread, "bot_id", "") or ""
@@ -7681,7 +7684,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
 
     # `agent_id` is the OpenClaw seat this turn actually runs on — normally
     # identical to `bot_id`, except for a bot configured with `agent:` (e.g.
-    # jobboard -> scout), which has its own DisPatch identity (avatar, name,
+    # an app's bot routed to another agent), which has its own DisPatch identity (avatar, name,
     # thread history) but no OpenClaw seat of its own. Every call below that
     # names an OpenClaw session/transcript uses `agent_id`; everything that
     # names DisPatch's own bookkeeping (attribution, broadcasts, thread
@@ -10932,7 +10935,7 @@ async def _abort_thread_turn(thread_id: str) -> dict:
     if client is None or not client.connected.is_set():
         raise HTTPException(503, "The agents' server (OpenClaw) isn't running. Try again later.")
     # The OpenClaw seat, not the DisPatch identity: a bot with `agent:` (e.g.
-    # jobboard -> scout) runs its turns under the agent's session key.
+    # an app's bot routed to another agent) runs its turns under the agent's session key.
     bot = config.get_bot(thread.bot_id)
     agent_id = bot.agent_id if bot is not None else thread.bot_id
     session_key = openclaw.session_key_for(agent_id, thread_id)
@@ -12201,7 +12204,7 @@ def _machine_target_bot(raw_id: str | None):
     """The bot a machine route (``/api/inject`` by ``bot_id``, ``/api/daily``) posts to, by id
     (4.2). Machine posts land in the protected Admin's chats, so: a TEMPLATE id resolves to the
     Admin's linked copy of it (none: 409 ``template_has_no_copy``); another profile's personal
-    bot is refused like an unknown id. An agent bot's id is its own (Bits, Doxy... keep their
+    bot is refused like an unknown id. An agent bot's id is its own (agent bots keep their
     daily threads under unchanged ids). Returns ``(bot, None)`` or ``(None, JSONResponse)``."""
     bot = config.resolve_bot(raw_id)
     if not bot:
@@ -12267,7 +12270,7 @@ def _system_push_decision(payload: InjectIn) -> tuple[str | None, str]:
     * a notice level that says a human is needed pushes, with a title the
       owner can act on ("System: error — action needed"), even if the sender
       did not ask for a push;
-    * ``notify: true`` alone pushes NOTHING ("Bits posted" is not a thing
+    * ``notify: true`` alone pushes NOTHING ("the bot posted" is not a thing
       anyone can act on) and says so in the reply.
     """
     level = _notice_level(payload.metadata)
@@ -15687,11 +15690,10 @@ async def guide_seed(request: Request, name: str, force: bool = False):
 
 # Apps (docs/design/2026-09-25-apps.md): trusted packages under apps/<id>/
 # (plus data-dir packages tools.yaml trusts). Each is mounted at
-# /api/apps/<id> and at its manifest's legacy prefix — the Job Board keeps
-# /api/jobs that way — with /apps/<id>/ serving its page. A package that fails
-# to import or build is logged and skipped; it never stops the shell booting.
-# (The old env flag is retired: the board is on by default, and `{id: jobboard,
-# kind: app, enabled: false}` in tools.yaml turns it off.)
+# /api/apps/<id> and at its manifest's legacy prefix (an API external callers
+# already use) — with /apps/<id>/ serving its page. A package that fails to
+# import or build is logged and skipped; it never stops the shell booting.
+# `{id: <id>, kind: app, enabled: false}` in tools.yaml turns one off.
 APP_HOOKS = apps_loader.Hooks(
     db=lambda: db,
     broadcast=lambda frame: manager.broadcast(frame),

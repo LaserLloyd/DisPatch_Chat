@@ -430,7 +430,7 @@ const MANAGE = () => ({
   mine: [],
   household: [
     { id: 'atlas', name: 'Atlas', emoji: '🌍', kind: 'template', backend_kind: 'direct', give_to: ['b1'], copies: [] },
-    { id: 'wikka', name: 'Wikka', emoji: '📚', kind: 'template', backend_kind: 'direct', give_to: 'everyone', copies: [] },
+    { id: 'almanac', name: 'Almanac', emoji: '📚', kind: 'template', backend_kind: 'direct', give_to: 'everyone', copies: [] },
   ],
 });
 const PV = { add: ['u1'], remove: [], detach: [], token: 'tok1' };
@@ -444,7 +444,7 @@ test('household bots (4.2 give_to): ticking a template previews, asks, then PUTs
   const ed = await edit(pane, 'u1');
   const hh = ed.querySelector('.pe-giveto');
   assert.ok(hh, 'the give_to panel replaces the household-bots list');
-  assert.equal(hh.querySelector('input[value="wikka"]').checked, true, 'given to everyone');
+  assert.equal(hh.querySelector('input[value="almanac"]').checked, true, 'given to everyone');
   const atlas = hh.querySelector('input[value="atlas"]');
   assert.equal(atlas.checked, false);
   atlas.checked = true;

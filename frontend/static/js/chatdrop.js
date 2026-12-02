@@ -12,7 +12,7 @@
 // overlay counts them (a depth counter) instead of trusting one dragleave.
 // Touch screens never drag files, so phones see nothing new.
 
-import { el, railIcon, RAIL_ICONS } from './util.js?v=23';
+import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
 
 /** Is this a drag of files (not text, a link or an element of the page)? */

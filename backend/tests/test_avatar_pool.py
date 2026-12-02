@@ -294,7 +294,7 @@ def test_bank_round_trip_and_compose(pool_env, monkeypatch):
                                            "prompts": ["full pre-composed prompt"]}},
                            "crop_size": 1024, "face_percent": 0.55,
                            "face_y_percent": 0.45,
-                           "workflow": "anima-Rev8-26", "ratio": "1:1",
+                           "workflow": "portrait-v2", "ratio": "1:1",
                            "background": "clean black background"}, "main")
     p = avatar_pool.compose_prompt("main")
     assert p is not None and p.startswith("masterpiece, best quality")  # Tier 1

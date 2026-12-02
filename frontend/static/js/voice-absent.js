@@ -25,7 +25,7 @@
 // repo's `v1` tag at each 1.x release and every install command follows.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 import { SOURCE_URL, VOICE_REPO_URL } from './about.js?v=27';
 
 export { VOICE_REPO_URL };

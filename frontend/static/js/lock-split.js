@@ -14,7 +14,7 @@
 // No network and no state here: main.js passes the callbacks.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=8';
 import { avatarSpec, markNode } from './profiles.js?v=6';
 

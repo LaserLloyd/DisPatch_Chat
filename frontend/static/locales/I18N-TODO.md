@@ -10,7 +10,7 @@ translated, one phrase each for "Reset to default" and household connections.
 Remaining "identical to English" warnings from `scripts/check-locales.py --strict` are legitimate cognates and
 technical tokens (Name, Chat, Python, Gateway, version, ...).
 
-App packages (`apps/jobboard`, `apps/imagestudio`): `locked` and `detail.locked` translated in all seven locales.
+App packages (`apps/imagestudio`): `locked` and `detail.locked` translated in all seven locales.
 
 Deleted: `settings.change_photo` (unused; `change_photo_short` stays), `dash.locked`.
 
@@ -35,8 +35,6 @@ speaker. Drafted in ar, de, es, fr, ja, pt, zh:
 - `approval.state_expired` now reads "Expired" in English (approvals time out) and in every locale.
 - `oidc.status_on` got the plural categories each language needs (ar six forms; ja and zh `other` only).
 - `storage.files` in ar, es, fr now uses the same "File Server" wording as `files.title`.
-- `apps/jobboard/locales`: every string translated (before, only `locked` and `detail.locked` were). The app name
-  stays "Job Board" where the existing `locked` text already used it (ar, es, fr, zh).
 
 Terms used: "Owner" stays untranslated (as in `cpage.who_agent`); "the main Admin" uses each language's word for
 Admin (Haupt-Admin, admin principal, administrador principal, المشرف الرئيسي, メインの管理者, 主管理员);
@@ -58,7 +56,7 @@ Snapshot, Passphrase, Backups, Container, Gateway, Problem, Version, Start, Syst
 Add-ons, Plugins & Apps, Info, Offline, Scopes, Subagent; fr Agents, Agent, Arguments, Description, Instructions,
 Secrets, Type, Direct, Copies, Images, Messages, Pages, Notes, Actions, Important, Note, Notifications, Sessions,
 Total, Version, Avatars, Incompatible, Attention, minutes, Assistant, Admin, Clients; es/pt Backend(s), Tokens,
-Bots, Chat(s), Emoji, Prompt(s), Total, App, Embeddings, Id, web, NO, Error; ja Web UI; Job Board seniority
+Bots, Chat(s), Emoji, Prompt(s), Total, App, Embeddings, Id, web, NO, Error; ja Web UI; seniority
 levels (Junior, Senior, Staff, Principal) where the language uses the English titles.
 
 ## 4.3 Fable round (2026-10-31): needs native review

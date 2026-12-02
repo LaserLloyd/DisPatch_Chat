@@ -215,7 +215,7 @@ test('the popup is a top-centre note with a neutral surface and danger only as t
 });
 
 test('main.js arms the notice at every sign-in and at lock, and shows it through one function', () => {
-  assert.match(MAIN, /import \{\n  maybeShowSignInNotice, armSignInNotice, paintDisclosure, [^}]*\} from '\.\/host-notice\.js\?v=7';/);
+  assert.match(MAIN, /import \{\n  maybeShowSignInNotice, armSignInNotice, paintDisclosure, [^}]*\} from '\.\/host-notice\.js\?v=8';/);
   assert.doesNotMatch(MAIN, /maybeShowPrivacyCard|showPrivacyCardWhenReady/);
   // PIN unlock, profile sign-in, first Owner's setup, and the lock itself.
   assert.match(MAIN, /armSignInNotice\(\);[^\n]*\n\s*\/\/ 3\.0: the install PIN signs in/);

@@ -19,7 +19,7 @@
 // No-Image Mode to hide — it sees the same spinner or the same warning,
 // and issues no a network request for it.
 
-import { el, spriteIcon } from './util.js?v=23';
+import { el, spriteIcon } from './util.js?v=24';
 
 // The metadata contract, in one place. `kind` is what marks the row; `status`
 // is the only field that changes over the job's life.

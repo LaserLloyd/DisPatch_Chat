@@ -207,14 +207,14 @@ test('tool tiles are bot-shaped themed tiles, not hard-coded hue blocks', () => 
 // Apps (docs/design/2026-09-25-apps.md) — the wiring pins. The behaviour is
 // exercised in tools.test.js (pane + messaging) and app-sdk.test.js (the SDK);
 // these are the joints: the offline shell, the frame's sandbox, the listener's
-// two checks, the generic thread hook, and nothing Job-Board-shaped left in
+// two checks, the generic thread hook, and no app-specific code left in
 // the shell.
 // =============================================================================
 
 const SW = read('sw.js');
 const REPO = join(STATIC, '..', '..');
 
-test('the sw.js CACHE is local-chat-v235 (the settings overhaul)', () => {
+test('the sw.js CACHE is local-chat-v236 (app-neutral wording)', () => {
   const m = /const CACHE = '([^']+)'/.exec(SW);
   assert.ok(m, 'sw.js must declare CACHE');
   // v181: round-3 fixes (a later deep link wins over one still mounting; backups-card notes).
@@ -284,17 +284,17 @@ test('the sw.js CACHE is local-chat-v235 (the settings overhaul)', () => {
   // v132: the desktop rail's Tools group is one button with a popup (tools.js
   // 5→6, menubots.js 1→2, main.js 107→108, app.css 89→90, index.html, every
   // locale).
-  // v130: themed tool tiles + the Job Board as a builtin tool. v131: apps —
+  // v130: themed tool tiles + the first app as a builtin tool. v131: apps —
   // js/app-sdk.js joins SHELL, js/jobs.js + js/job-thread.js leave it, api.js
   // and every importer, main.js, app.css, index.html and every locale moved.
   // v169: W5 - settings schema page, Connections, character details, wizard, backups.
   // v168: ForgeUI 1.2.0 vendored whole (ui-components + locales join SHELL; dispatch-extra.css).
   // The shell is cached by PATH, so an installed client keeps all of the old
   // shell without this bump. If you bump again, bump here too.
-  assert.equal(m[1], 'local-chat-v235');
+  assert.equal(m[1], 'local-chat-v236');
 });
 
-test('js/app-sdk.js is precached; the old Job Board modules are not', () => {
+test('js/app-sdk.js is precached; the old in-shell app modules are not', () => {
   assert.match(SW, /'\/static\/js\/app-sdk\.js'/);
   assert.doesNotMatch(SW, /'\/static\/js\/jobs\.js'|'\/static\/js\/job-thread\.js'/);
 });
@@ -356,21 +356,21 @@ test('index.html gives the hook a host between the chat header and the messages'
   assert.match(MARKUP, /<div class="app-thread-host hidden" id="app-thread-host"><\/div>/);
 });
 
-test('nothing Job-Board-shaped is left in the shell', () => {
+test('no app-specific code is left in the shell', () => {
   for (const f of ['jobs.js', 'job-thread.js']) {
-    assert.equal(existsSync(join(STATIC, 'js', f)), false, `js/${f} moved to apps/jobboard/static/`);
+    assert.equal(existsSync(join(STATIC, 'js', f)), false, `js/${f} left the shell`);
   }
-  assert.equal(existsSync(join(HERE, 'jobs.test.js')), false, 'its tests moved to apps/jobboard/tests/');
+  assert.equal(existsSync(join(HERE, 'jobs.test.js')), false, 'its tests left the shell');
   for (const pat of [/'\.\/jobs\.js\?v=/, /'\.\/job-thread\.js\?v=/, /\bJOBS_ID\b/, /openJobsView|closeJobsView|refreshJobsFeature/,
-    /jobsEnabled/, /job-board-host|jobs-view/, /openJobDetail|closeJobDetail|__openJobDetail|__openThread/, /'jobboard'/]) {
+    /jobsEnabled/, /job-board-host|jobs-view/, /openJobDetail|closeJobDetail|__openJobDetail|__openThread/]) {
     assert.doesNotMatch(MAIN, pat, `main.js still carries ${pat}`);
   }
   assert.doesNotMatch(read('js/api.js'), /\bjobs:\s*\{|\/api\/jobs/, 'api.js has no jobs surface');
-  assert.doesNotMatch(TOOLS, /id: 'jobboard'|feature: 'jobs'/, 'the Job Board is not a builtin');
+  assert.doesNotMatch(TOOLS, /feature: 'jobs'/, 'no app is a builtin');
   assert.doesNotMatch(MARKUP, /id="jobs-view"|id="job-board-host"/);
   // (.job-headline/.job-spinner/.job-console are the Clients tab's, unrelated.)
   assert.doesNotMatch(read('app.css'), /\.job-(?:row|card|chip|vote|modal|reason|note|feedback|activity)|\.jobs-|#job-board|\[data-jobs-root\]/,
-    'its CSS moved to apps/jobboard/static/board.css');
+    'no app CSS in the shell');
   for (const lang of ['en', 'ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh']) {
     const d = JSON.parse(read(`locales/${lang}.json`));
     assert.equal('jobs' in d, false, `locales/${lang}.json still has a jobs namespace`);
@@ -382,7 +382,7 @@ test('the app tests are collected by npm test', () => {
   for (const script of ['test', 'test:ci']) {
     assert.match(pkg.scripts[script], /"\.\.\/apps\/\*\/tests\/\*\.test\.js"/, `${script} collects apps/*/tests`);
   }
-  assert.ok(existsSync(join(REPO, 'apps', 'jobboard', 'tests')));
+  assert.ok(existsSync(join(REPO, 'apps', 'imagestudio', 'tests')));
 });
 
 // -----------------------------------------------------------------------------
@@ -409,15 +409,15 @@ function appOpener({ apps = {} } = {}) {
 }
 
 test('an app hint is keyed by app AND thread, so another app on the same bot cannot consume it', () => {
-  const o = appOpener({ apps: { scout: { id: 'jobboard' } } });
-  o.openThreadFromApp('thr-1', { botId: 'scout', hint: { job_id: 'j-1' }, appId: 'jobboard' });
-  assert.deepEqual(o.pendingHints.get('jobboard|thr-1'), { job_id: 'j-1' });
+  const o = appOpener({ apps: { helper: { id: 'tasklist' } } });
+  o.openThreadFromApp('thr-1', { botId: 'helper', hint: { item_id: 'i-1' }, appId: 'tasklist' });
+  assert.deepEqual(o.pendingHints.get('tasklist|thr-1'), { item_id: 'i-1' });
   assert.equal(o.pendingHints.get('otherapp|thr-1'), undefined, "app B's hook sees nothing");
   assert.equal(o.pendingHints.get('thr-1'), undefined, 'no bare thread-id key any more');
-  assert.deepEqual(o.opened, [['thr-1', { botId: 'scout' }]]);
+  assert.deepEqual(o.opened, [['thr-1', { botId: 'helper' }]]);
   // With no appId (an older caller), the bot's app is the owner.
-  o.openThreadFromApp('thr-2', { botId: 'scout', hint: { job_id: 'j-2' } });
-  assert.deepEqual(o.pendingHints.get('jobboard|thr-2'), { job_id: 'j-2' });
+  o.openThreadFromApp('thr-2', { botId: 'helper', hint: { item_id: 'i-2' } });
+  assert.deepEqual(o.pendingHints.get('tasklist|thr-2'), { item_id: 'i-2' });
   // syncAppHook looks the hint up — and clears it — under the resolved app id.
   const sync = fnBody(MAIN, 'syncAppHook');
   assert.match(sync, /pendingHints\.get\(hintKey\(app\.id, th\.id\)\)/);
@@ -430,7 +430,7 @@ test('an app hint is keyed by app AND thread, so another app on the same bot can
 
 test('an app opens a thread without a client-side roster check (the server owns who may read it)', () => {
   const o = appOpener({});
-  o.openThreadFromApp('thr-x', { botId: 'scout', appId: 'jobboard' });
-  assert.deepEqual(o.opened, [['thr-x', { botId: 'scout' }]]);
+  o.openThreadFromApp('thr-x', { botId: 'helper', appId: 'tasklist' });
+  assert.deepEqual(o.opened, [['thr-x', { botId: 'helper' }]]);
   assert.doesNotMatch(MAIN, /appThreadAllowed/);
 });

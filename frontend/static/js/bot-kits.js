@@ -15,9 +15,9 @@
 // Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
-import { profileReq } from './bot-editor.js?v=6';
-import { askDialog } from './people-perms.js?v=10';
+import { el } from './util.js?v=24';
+import { profileReq } from './bot-editor.js?v=7';
+import { askDialog } from './people-perms.js?v=11';
 
 const base = (id) => `/api/characters/${encodeURIComponent(id)}/kit`;
 

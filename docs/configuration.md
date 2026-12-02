@@ -539,7 +539,7 @@ tools:
   - id: voice-lab            # a builtin an EXTENSION provides (the voice add-on:
     kind: builtin            #   voice-cloning, voice-builtin, voice-lab) —
     enabled: true            #   opt-in, OFF without a row like this one
-  - id: jobboard             # an APP (a package under apps/<id>/)
+  - id: imagestudio          # an APP (a package under apps/<id>/)
     kind: app
     enabled: false           # switches the app OFF (its routes and page 404)
   - id: my-addon             # an app package in <DATA_DIR>/apps/my-addon/
@@ -629,40 +629,19 @@ must be addressed to `'*'`, so a page should post nothing but its own layout.
 A page opened outside DisPatch gets no reply and should fall back to its own
 storage.
 
-#### The Job Board (`jobboard`)
+#### Apps (`kind: app`)
 
-The Job Board is an **app** (`apps/jobboard/`, see [apps.md](apps.md)), not a
-builtin and not a rail bot. It is **on by default** — the old `JOBS_ENABLED=1`
-environment flag is retired and no longer read. To turn it off, add
+An app (a package under `apps/<id>/`, or a trusted one under
+`<DATA_DIR>/apps/<id>/`; see [apps.md](apps.md)) is not a builtin. A repo app is
+**on by default**; `{id: <id>, kind: app, enabled: false}` in `tools.yaml` turns
+it off, and then every route answers 404 at `/api/apps/<id>` and at its legacy
+prefix, if it has one, and `/apps/<id>/` stops serving its page.
 
-```yaml
-tools:
-  - {id: jobboard, kind: app, enabled: false}
-```
-
-to `tools.yaml`: every route answers 404 at both `/api/apps/jobboard` and the
-legacy `/api/jobs` (including the agent's own posts and the daily "find jobs"
-run), and `/apps/jobboard/` stops serving the board.
-
-**The `jobboard` bot row.** The board is built on it: each month's discussion
-thread is a thread of bot `jobboard`, the board's picture is that bot's
-avatar, `POST /api/jobs/find` refuses with 404 when the row is missing, and
-feedback turns are routed through its `agent:` field to the OpenClaw agent that
-runs the search. On startup DisPatch **adds** the row from the app's manifest
-if it is missing (hidden, `agent: scout`, avatar `jobboard-face.png`); it never
-edits a row that already exists, so an operator's changes stand:
-
-```yaml
-  - id: jobboard
-    name: Job Board
-    avatar: jobboard-face.png
-    hide_unlocked: true      # legacy 3.x flag the loader still writes (inert in 4.0)
-    safe: false
-    agent: scout             # the OpenClaw agent the board's turns run on
-```
-
-The board is Admin-only (the app-backed bot is never offered to another role) and the
-bot is still resolved by id everywhere the board needs it (threads, avatar, agent routing).
+**An app's bot row.** An app whose manifest has a `bot:` gets that row added to
+`config.yaml` on startup if it is missing (hidden unless the manifest says
+`visible: true`, with the manifest's `agent:` and avatar); DisPatch never edits a
+row that already exists, so an operator's changes stand. The bot is still
+resolved by id everywhere the app needs it (threads, avatar, agent routing).
 
 ## Everything else the code reads
 

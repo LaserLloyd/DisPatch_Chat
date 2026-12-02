@@ -16,8 +16,8 @@
 // section it feeds.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
-import { catalogGroup, imageStatusText, mountSpendUsage, spendAmountText } from './integrations.js?v=12';
+import { el } from './util.js?v=24';
+import { catalogGroup, imageStatusText, mountSpendUsage, spendAmountText } from './integrations.js?v=13';
 
 // ---------------------------------------------------------------- requests
 

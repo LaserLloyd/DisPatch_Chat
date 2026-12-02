@@ -1,21 +1,21 @@
 [
  {
-  "id": "c30db2d188b5c09aa9a6768ca6ab6cd6",
+  "id": "718f8fe4afddbb1beccdebd2c8641aff",
   "name": "Owner",
   "role": "owner",
   "household_bots": "all"
  },
  {
-  "id": "1643f014f0507dbcdcceac1214d0c5e4",
+  "id": "14d3d0ff5e52b6b164a79b9456408348",
   "name": "DisPatch",
   "role": "member",
   "household_bots": [
    "atlas",
-   "wikka"
+   "almanac"
   ]
  },
  {
-  "id": "8f78572fc3dff747bd6eaf8f0b384867",
+  "id": "0eec6b8b089819f50796d5f5fbbf78a9",
   "name": "Kids",
   "role": "member",
   "household_bots": [

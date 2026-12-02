@@ -14,9 +14,9 @@
 //
 // Every string is a text node; no markup is ever parsed.
 
-import { api as realApi } from './api.js?v=37';
+import { api as realApi } from './api.js?v=38';
 import { t } from './i18n.js?v=5';
-import { el, railIcon, RAIL_ICONS } from './util.js?v=23';
+import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 
 export const NAME_MAX = 40;
 export const EMOJI_MAX = 8;

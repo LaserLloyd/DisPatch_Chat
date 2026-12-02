@@ -5,7 +5,7 @@
 //   import { jsdom, dom, REPO, STATIC, appDir } from '../../../frontend/tests/helpers/app-test-env.js';
 //
 // Importing it registers static-resolve-hooks.js, so a later dynamic
-// import('/apps/jobboard/board.js?v=…') loads the repo file and its
+// import('/apps/<id>/board.js?v=…') loads the repo file and its
 // `/static/js/app-sdk.js?v=N` import resolves to frontend/static/js/.
 
 import { createRequire, register } from 'node:module';

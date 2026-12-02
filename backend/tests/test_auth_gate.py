@@ -15,6 +15,7 @@ import stat
 import pytest
 from fastapi.testclient import TestClient
 
+from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import auth, avatar_snapshots, config, main, policy
 from app.database import Database
 
@@ -131,8 +132,8 @@ SIGNED_OUT_BLOCKED = [
     ("GET", "/api/apps/x/y"),
     ("POST", "/api/apps/x/y"),
     ("GET", "/apps/x/"),
-    ("GET", "/apps/jobboard/"),
-    ("GET", "/apps/jobboard/board.js"),
+    ("GET", "/apps/imagestudio/"),
+    ("GET", "/apps/imagestudio/studio.js"),
     # The three avatar routes that used to live here moved to the INBOUND set
     # when on-box agents were given avatar management (they were documented in
     # OPENCLAW.md as available and actually returned 403). A remote caller is
@@ -555,17 +556,39 @@ def test_quota_ip_still_splits_the_household_behind_local_serve(monkeypatch):
 # --------------------------------------------------------------------------- #
 # Apps: a signed-out BROWSER is refused on a real app's API at both prefixes
 # (a sessionless non-browser caller is a machine there — 401 remote, allowed
-# on loopback — which apps/jobboard/tests/test_jobboard_api.py pins).
+# on loopback — pinned below). The app is the synthetic tracker in _sample_app.py.
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("method,path", [
-    ("GET", "/api/jobs"), ("POST", "/api/jobs/find"), ("GET", "/api/jobs/months"),
-    ("GET", "/api/apps/jobboard"), ("POST", "/api/apps/jobboard/abc/vote"),
-])
-def test_signed_out_browser_is_refused_on_app_api(gate_env, method, path):
+_SAMPLE_API = [
+    ("GET", "/api/sample-tracker"), ("POST", "/api/sample-tracker/find"),
+    ("GET", "/api/sample-tracker/months"),
+    ("GET", "/api/apps/sample-tracker"), ("POST", "/api/apps/sample-tracker/abc/vote"),
+]
+
+
+@pytest.mark.parametrize("method,path", _SAMPLE_API)
+def test_signed_out_browser_is_refused_on_app_api(gate_env, sample_app, method, path):
     client = gate_env(("127.0.0.1", 50000))
     auth.set_pin("1234")
     r = client.request(method, path, headers={"origin": "http://127.0.0.1:8765"},
                        **({"json": {}} if method == "POST" else {}))
     assert r.status_code in (401, 403), (method, path, r.status_code)
     assert r.json()["error"]["code"] == "signin_required"
+
+
+@pytest.mark.parametrize("method,path", _SAMPLE_API)
+def test_sessionless_machine_on_app_api_remote_401_loopback_ok(gate_env, sample_app, method, path):
+    auth.set_pin("1234")
+    kw = {"json": {}} if method == "POST" else {}
+    remote = gate_env()
+    assert remote.request(method, path, **kw).status_code == 401, (method, path)
+    local = gate_env(("127.0.0.1", 50000))
+    assert local.request(method, path, **kw).status_code == 200, (method, path)
+
+
+def test_operator_only_app_route_refuses_the_machine(gate_env, sample_app):
+    auth.set_pin("1234")
+    local = gate_env(("127.0.0.1", 50000))
+    for prefix in ("/api/apps/sample-tracker", "/api/sample-tracker"):
+        r = local.post(f"{prefix}/settings", json={})
+        assert r.status_code == 403 and r.json()["error"]["code"] == "permission_denied", prefix

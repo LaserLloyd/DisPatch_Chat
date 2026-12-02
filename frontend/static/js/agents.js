@@ -26,9 +26,9 @@
 //
 // Pure-ish: nothing runs at import time; app-shaped things arrive through `deps`.
 
-import { api as realApi, errorExtras } from './api.js?v=37';
+import { api as realApi, errorExtras } from './api.js?v=38';
 import { t } from './i18n.js?v=5';
-import { el, errorText, spriteIcon } from './util.js?v=23';
+import { el, errorText, spriteIcon } from './util.js?v=24';
 
 let uid = 0;
 const nid = (p) => `${p}-${++uid}`;

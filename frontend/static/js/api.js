@@ -52,7 +52,7 @@ export function errorExtras(body, headers) {
 const DEFAULT_TIMEOUT_MS = 20000;
 
 async function j(url, opts = {}) {
-  // A caller-supplied signal wins: the Job Board aborts superseded requests
+  // A caller-supplied signal wins: an app that aborts superseded requests
   // and must keep that control.
   let signal = opts.signal;
   let timer = null;

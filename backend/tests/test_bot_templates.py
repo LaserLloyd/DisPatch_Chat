@@ -2,7 +2,7 @@
 
 A linked copy (`Bot.template`) is stored as identity + `overrides` only and resolved from its
 template at load, so it carries EVERY inheritable field of the template and follows it. The
-fidelity tests run against the redacted live-4.1-shape fixture (tests/fixtures/live-4.1-shape).
+fidelity tests run against the invented 4.1-shape fixture (tests/fixtures/household-4.1-shape).
 
 Hermetic: config paths monkeypatched to a tmp dir. Run: cd backend && uv run pytest.
 """
@@ -20,9 +20,9 @@ import yaml
 
 from app import config
 
-FIXTURE = Path(__file__).parent / "fixtures" / "live-4.1-shape"
-OWNER = "c30db2d188b5c09aa9a6768ca6ab6cd6"
-KID = "8f78572fc3dff747bd6eaf8f0b384867"
+FIXTURE = Path(__file__).parent / "fixtures" / "household-4.1-shape"
+OWNER = "718f8fe4afddbb1beccdebd2c8641aff"
+KID = "0eec6b8b089819f50796d5f5fbbf78a9"
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def cfg_env(tmp_path, monkeypatch):
 
 @pytest.fixture
 def live(cfg_env):
-    """The roster of the live-shape fixture, as config.yaml."""
+    """The roster of the 4.1-shape fixture, as config.yaml."""
     shutil.copy(FIXTURE / "roster.yaml", config.CONFIG_PATH)
     config._invalidate_bots_cache()
     return cfg_env
@@ -67,7 +67,7 @@ def _inherited(b: config.Bot) -> dict:
 
 
 def test_the_fixture_has_the_expected_templates():
-    assert {"atlas", "wikka", "advisor", "kid_owl"} <= set(_templates())
+    assert {"atlas", "almanac", "advisor", "kid_owl"} <= set(_templates())
 
 
 @pytest.mark.parametrize("tid", _templates())
@@ -94,12 +94,12 @@ def test_a_resolved_copy_carries_every_field_of_its_template(live, tid):
 
 
 def test_named_fields_the_4_1_copy_path_used_to_drop(live):
-    for tid in ("wikka", "atlas", "kid_owl"):
+    for tid in ("almanac", "atlas", "kid_owl"):
         config.upsert_bot(_copy(tid, f"cp-{tid}"))
-    wikka = config.get_bot("cp-wikka").advisor
-    assert wikka["lookup"]["kind"] == "infoforge" and wikka["lookup"]["max_articles"] == 3
+    almanac = config.get_bot("cp-almanac").advisor
+    assert almanac["lookup"]["kind"] == "infoforge" and almanac["lookup"]["max_articles"] == 3
     atlas = config.get_bot("cp-atlas")
-    assert atlas.image_jobs and atlas.image_workflow == "z-image-turbo"
+    assert atlas.image_jobs and atlas.image_workflow == "quick-render"
     assert len(atlas.advisor["providers"]) == 2          # the fallback chain
     assert atlas.advisor["location"] and atlas.advisor["tools"] is True
     kid = config.get_bot("cp-kid_owl")
@@ -111,19 +111,19 @@ def test_named_fields_the_4_1_copy_path_used_to_drop(live):
 
 
 def test_a_template_edit_reaches_every_copy_without_that_override(live):
-    config.upsert_bot(_copy("wikka", "a"))
-    config.upsert_bot(_copy("wikka", "b", owner=KID))
+    config.upsert_bot(_copy("almanac", "a"))
+    config.upsert_bot(_copy("almanac", "b", owner=KID))
     config.update_bot("b", lambda b: replace(b, name="Mine"))
 
     def edit(t):
         adv = copy.deepcopy(t.advisor)
         adv["lookup"]["max_articles"] = 5
-        return replace(t, name="Wikka 2", advisor=adv, voice="builtin:af_sky", emoji="W")
-    config.update_bot("wikka", edit)
+        return replace(t, name="Almanac 2", advisor=adv, voice="builtin:af_sky", emoji="W")
+    config.update_bot("almanac", edit)
 
     a, b = config.get_bot("a"), config.get_bot("b")
     assert (a.name, a.voice, a.emoji, a.advisor["lookup"]["max_articles"]) == \
-        ("Wikka 2", "builtin:af_sky", "W", 5)
+        ("Almanac 2", "builtin:af_sky", "W", 5)
     assert b.name == "Mine"                              # the copy's own change survives
     assert (b.voice, b.advisor["lookup"]["max_articles"]) == ("builtin:af_sky", 5)
     # and neither copy pinned the template's old values by being rewritten
@@ -183,7 +183,7 @@ def test_setting_a_field_back_to_the_template_value_makes_it_follow_again(live):
 
 
 def test_removing_a_persona_the_template_has_is_an_override(live):
-    config.upsert_bot(_copy("wikka"))
+    config.upsert_bot(_copy("almanac"))
 
     def drop(b):
         adv = dict(b.advisor)
@@ -192,7 +192,7 @@ def test_removing_a_persona_the_template_has_is_an_override(live):
     config.update_bot("cp1", drop)
     assert _file_entry("cp1")["overrides"]["advisor"] == {"persona": None}
     assert "persona" not in config.get_bot("cp1").advisor
-    assert "persona" in config.get_bot("wikka").advisor
+    assert "persona" in config.get_bot("almanac").advisor
 
 
 def test_other_writers_never_pin_template_values_into_a_copy(live):
@@ -276,7 +276,7 @@ def test_meta_override_keys_survive_writes_and_are_dropped_with_their_field(live
 
 
 def test_detach_makes_a_plain_own_bot_with_the_effective_values(live):
-    config.upsert_bot(_copy("wikka"))
+    config.upsert_bot(_copy("almanac"))
     config.update_bot("cp1", lambda b: replace(b, name="Mine"))
     before = config.get_bot("cp1")
     out = config.detach("cp1")
@@ -287,32 +287,32 @@ def test_detach_makes_a_plain_own_bot_with_the_effective_values(live):
     assert entry["scope"] == "personal" and entry["owner_profile"] == OWNER
     after = config.get_bot("cp1")
     assert _inherited(after) == _inherited(before)
-    config.update_bot("wikka", lambda b: replace(b, name="Changed", emoji="Q"))
+    config.update_bot("almanac", lambda b: replace(b, name="Changed", emoji="Q"))
     assert config.get_bot("cp1").emoji == before.emoji          # no longer follows
     assert config.detach("nope") is None
     assert config.detach("cp1").template == ""                  # idempotent on an own bot
 
 
 def test_a_copy_whose_template_is_gone_loads_from_overrides_and_defaults(live, caplog):
-    config.upsert_bot(_copy("wikka"))
+    config.upsert_bot(_copy("almanac"))
     config.update_bot("cp1", lambda b: replace(b, name="Mine"))
-    config.remove_bot("wikka")
+    config.remove_bot("almanac")
     with caplog.at_level(logging.WARNING):
         cp = config.get_bot("cp1")
-    assert cp is not None and cp.name == "Mine" and cp.template == "wikka"
+    assert cp is not None and cp.name == "Mine" and cp.template == "almanac"
     assert cp.advisor is None and cp.voice == ""
-    assert any("wikka" in r.getMessage() for r in caplog.records)
+    assert any("almanac" in r.getMessage() for r in caplog.records)
     # an edit of such a copy keeps what it shows (nothing is lost to the diff)
     config.update_bot("cp1", lambda b: replace(b, emoji="Z"))
     assert config.get_bot("cp1").name == "Mine" and config.get_bot("cp1").emoji == "Z"
 
 
 def test_a_template_that_is_itself_a_copy_counts_as_missing(live, caplog):
-    config.upsert_bot(_copy("wikka", "c1"))
+    config.upsert_bot(_copy("almanac", "c1"))
     config.upsert_bot(_copy("c1", "c2"))
     with caplog.at_level(logging.WARNING):
         c2 = config.get_bot("c2")
-    assert c2.name == "Wikka"                    # shown from its own (full) overrides
+    assert c2.name == "Almanac"                    # shown from its own (full) overrides
     assert any("c1" in r.getMessage() for r in caplog.records)
 
 
@@ -365,7 +365,7 @@ def test_give_to_round_trips_and_garbage_is_dropped(cfg_env):
 
 def test_pre_4_2_copies_still_load_exactly_as_before(live):
     raw = {e["id"]: e for e in yaml.safe_load((FIXTURE / "roster.yaml").read_text())["bots"]}
-    for cid in ("pe63d316c0739", "pe2aa88a6cb9e", "pe98625e74f37"):
+    for cid in ("pe37d88bd4954", "p5f9b44efa2a7", "p93242327be86"):
         b = config.get_bot(cid)
         assert b.template == "" and b.overrides is None and not b.is_linked_copy
         assert b.name == raw[cid]["name"] and b.advisor == raw[cid]["advisor"]
@@ -373,7 +373,7 @@ def test_pre_4_2_copies_still_load_exactly_as_before(live):
         assert b.kit_version == raw[cid].get("kit_version", "")
     # writing the roster through the new serializer changes nothing about them
     config.save_bot_avatar("main", "m.png")
-    for cid in ("pe63d316c0739", "pe98625e74f37"):
+    for cid in ("pe37d88bd4954", "p93242327be86"):
         assert config.get_bot(cid).advisor == raw[cid]["advisor"]
         assert config.get_bot(cid).kit_baseline == raw[cid].get("kit_baseline")
 

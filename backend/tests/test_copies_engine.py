@@ -563,11 +563,11 @@ def test_an_apps_bot_is_provisioned_owner_personal(scratch, on, monkeypatch):
     from app import apps_loader
     s = scratch
     owner = s.admin()
-    spec = SimpleNamespace(id="jobsapp", name="Jobs", emoji="J", avatar="", agent="scout", visible=False)
-    la = SimpleNamespace(manifest=SimpleNamespace(id="jobsapp", bot=spec))
+    spec = SimpleNamespace(id="trackapp", name="Tracker", emoji="T", avatar="", agent="helper", visible=False)
+    la = SimpleNamespace(manifest=SimpleNamespace(id="trackapp", bot=spec))
     monkeypatch.setattr(apps_loader, "mounted", lambda: [la])
-    assert apps_loader.provision_bots() == ["jobsapp"]
-    b = config.get_bot("jobsapp")
+    assert apps_loader.provision_bots() == ["trackapp"]
+    b = config.get_bot("trackapp")
     assert (b.scope, b.owner_profile) == ("personal", owner.id)
 
 

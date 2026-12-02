@@ -14,7 +14,7 @@
 
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win,
-} from '/static/js/app-sdk.js?v=8';
+} from '/static/js/app-sdk.js?v=9';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
 const refused = (e) => !!e && e.status === 403;

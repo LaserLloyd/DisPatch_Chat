@@ -64,7 +64,7 @@ const row = (over = {}) => ({
   template: { id: 't', name: 'T' }, overridden: [], give_to: null, copies: [], actions: { ...BASIC_ACTIONS }, voice_link: null, ...over,
 });
 const basicMine = () => ({ me: ME_BASIC, profiles: [], household: [], mine: [
-  row({ id: 'b-atlas', name: 'Atlas', order: 0 }), row({ id: 'b-wikka', name: 'Wikka', order: 1 })] });
+  row({ id: 'b-atlas', name: 'Atlas', order: 0 }), row({ id: 'b-almanac', name: 'Almanac', order: 1 })] });
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async (n = 8) => { for (let i = 0; i < n; i += 1) await tick(); };
@@ -107,7 +107,7 @@ const menuIds = (host, id) => {
 test('Basic: Mine only, nothing to edit or create; the lead says how to change the order', { skip: dom.skip }, async () => {
   const parked = new Set();
   const { host } = await mount(basicMine(), {}, { isMenuBot: (id) => parked.has(id), toggleMenuBot: (id) => { if (parked.has(id)) parked.delete(id); else parked.add(id); return parked.has(id); } });
-  assert.deepEqual([...host.querySelectorAll('.cp-row')].map((r) => r.dataset.bot), ['b-atlas', 'b-wikka']);
+  assert.deepEqual([...host.querySelectorAll('.cp-row')].map((r) => r.dataset.bot), ['b-atlas', 'b-almanac']);
   assert.equal(host.querySelector('.cp-tabs').hidden, true, 'no Household tab');
   assert.equal(host.querySelector('#cp-tab-household'), null);
   assert.equal(host.querySelector('#mb-new'), null, 'no New');
@@ -117,7 +117,7 @@ test('Basic: Mine only, nothing to edit or create; the lead says how to change t
   assert.equal(host.querySelectorAll('.cp-row .cp-handle').length, 2, 'a grip on each row');
   assert.equal(host.querySelector('.cp-lead').textContent, EN.cpage.lead_mine_order);
   assert.deepEqual(menuIds(host, 'b-atlas'), ['move_down', 'park']);
-  assert.deepEqual(menuIds(host, 'b-wikka'), ['move_up', 'park']);
+  assert.deepEqual(menuIds(host, 'b-almanac'), ['move_up', 'park']);
 });
 
 test('Basic: Move down PUTs its own order; the park item toggles the injected toggleMenuBot', { skip: dom.skip }, async () => {
@@ -128,11 +128,11 @@ test('Basic: Move down PUTs its own order; the park item toggles the injected to
   rowEl(host, 'b-atlas').querySelector('.cp-menu-btn').click();
   rowEl(host, 'b-atlas').querySelector('[data-item="move_down"]').click();
   await settle();
-  assert.deepEqual(calls.filter((c) => c.key === 'PUT /api/me/characters/order')[0].body, { ids: ['b-wikka', 'b-atlas'] });
-  rowEl(host, 'b-wikka').querySelector('.cp-menu-btn').click();
-  rowEl(host, 'b-wikka').querySelector('[data-item="park"]').click();
+  assert.deepEqual(calls.filter((c) => c.key === 'PUT /api/me/characters/order')[0].body, { ids: ['b-almanac', 'b-atlas'] });
+  rowEl(host, 'b-almanac').querySelector('.cp-menu-btn').click();
+  rowEl(host, 'b-almanac').querySelector('[data-item="park"]').click();
   await settle();
-  assert.ok(parked.has('b-wikka'));
+  assert.ok(parked.has('b-almanac'));
   assert.ok(!calls.some((c) => c.key.startsWith('PATCH ')), 'nothing else is written');
 });
 

@@ -160,7 +160,6 @@ test('unreferenced exports are gone', () => {
     'js/util.js': ['resetInert'], 'js/quick-actions.js': ['_reset'], 'js/tools.js': ['_resetForTest'],
     'js/w5-api.js': ['createCharacter', 'pluginManifests', 'setExtensionEnabled'],
     'js/my-bots.js': ['renderMyBots', 'botRow', 'offeredCopies', 'deleteMessage'],
-    '../../apps/jobboard/static/thread.js': ['USED_KEYS'],
   };
   for (const [f, names] of Object.entries(gone)) {
     const src = read(f);

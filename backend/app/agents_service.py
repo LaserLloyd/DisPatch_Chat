@@ -611,7 +611,7 @@ class TaskManager:
 
         Scope (PLAN v2, "live side effects"): only ``kind == "task"`` runs - a chat turn
         (one long-lived task per thread) and the advisor's handoff/research runs are never
-        held to them, or Bits would stop after 60 turns. The money defaults apply only to a
+        held to them, or a chat agent would stop after 60 turns. The money defaults apply only to a
         backend that reports money (``cost_reporting == "usd"``); OpenClaw reports tokens."""
         if kind != "task":
             return spec

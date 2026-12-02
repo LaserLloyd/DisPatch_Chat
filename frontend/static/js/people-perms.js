@@ -19,10 +19,10 @@
 // renderPeoplePerms(pane) after the People pane is built, which adds the lock-target group.
 // Nothing runs at import time.
 
-import { api as realApi } from './api.js?v=37';
-import { w5 as realW5, failure, errorText } from './w5-api.js?v=4';
+import { api as realApi } from './api.js?v=38';
+import { w5 as realW5, failure, errorText } from './w5-api.js?v=5';
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 import { entitled, toggleProfile, giveToCalls, changeGiveTo } from './give-to.js?v=3';
 
 // ------------------------------------------------------------------ words

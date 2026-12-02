@@ -11,74 +11,74 @@ from app.profiles_service import ProfileServiceError
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
-def _owner_with_bits(s):
+def _owner_with_juniper(s):
     s.connection()
     owner = s.admin()
-    bits = config.upsert_bot(config.Bot(id="bits", name="Bits", agent="main", scope="personal",
+    juniper = config.upsert_bot(config.Bot(id="juniper", name="Juniper", agent="main", scope="personal",
                                         owner_profile=owner.id))
     mine = profiles_service.create_personal(owner.id, {"name": "Mine"})
     av = config.AVATAR_DIR
     av.mkdir(parents=True, exist_ok=True)
     for role in ("face", "full", "thumb"):
-        (av / f"bits-{role}.png").write_bytes(PNG)
+        (av / f"juniper-{role}.png").write_bytes(PNG)
         (av / f"{mine.id}-{role}.png").write_bytes(PNG)
-    s.voice_acks({"bots": {"bits": {"statement": ["Kept."]}, mine.id: {"statement": ["Gone."]}}})
-    return owner, bits, mine
+    s.voice_acks({"bots": {"juniper": {"statement": ["Kept."]}, mine.id: {"statement": ["Gone."]}}})
+    return owner, juniper, mine
 
 
 def test_an_owner_reset_keeps_agent_bots_with_pictures_and_voice_acks(scratch):
     s = scratch
-    owner, bits, mine = _owner_with_bits(s)
-    tid = s.thread(owner.id, "bits", "bits chat")
+    owner, juniper, mine = _owner_with_juniper(s)
+    tid = s.thread(owner.id, "juniper", "juniper chat")
     counts = profiles_service.wipe_profile_content(owner.id)
     assert counts["bots"] == 1 and counts["chats"] == 1          # only "Mine" and the chat go
     ids = {b.id for b in s.bots()}
-    assert "bits" in ids and mine.id not in ids
+    assert "juniper" in ids and mine.id not in ids
     names = sorted(p.name for p in config.AVATAR_DIR.iterdir())
-    assert names == ["bits-face.png", "bits-full.png", "bits-thumb.png"]
+    assert names == ["juniper-face.png", "juniper-full.png", "juniper-thumb.png"]
     import yaml
     doc = yaml.safe_load((s.root / "voice-acks.yaml").read_text())
-    assert doc["bots"] == {"bits": {"statement": ["Kept."]}}
+    assert doc["bots"] == {"juniper": {"statement": ["Kept."]}}
     assert s.run(lambda db: db.get_thread(tid)) is None            # its chats did go
 
 
 def test_the_reset_preview_counts_what_goes_and_lists_what_is_kept(scratch):
     s = scratch
-    owner, bits, mine = _owner_with_bits(s)
+    owner, juniper, mine = _owner_with_juniper(s)
     p = profiles_service.reset_preview(owner.id)
     assert p["counts"]["bots"] == 1
-    assert p["kept_bots"] == [{"id": "bits", "name": "Bits"}]
+    assert p["kept_bots"] == [{"id": "juniper", "name": "Juniper"}]
 
 
-def test_reset_profile_keeps_bits_and_still_gives_atlas(scratch):
+def test_reset_profile_keeps_juniper_and_still_gives_atlas(scratch):
     s = scratch
-    owner, bits, mine = _owner_with_bits(s)
+    owner, juniper, mine = _owner_with_juniper(s)
     tok = profiles_service.reset_preview(owner.id)["token"]
     profiles_service.reset_profile(owner.id, tok)
     ids = {b.id for b in s.personal(owner.id)}
-    assert "bits" in ids and mine.id not in ids
+    assert "juniper" in ids and mine.id not in ids
 
 
 def test_deleting_an_agent_bot_from_mine_is_a_409_and_changes_nothing(scratch):
     s = scratch
-    owner, bits, mine = _owner_with_bits(s)
-    tid = s.thread(owner.id, "bits", "keep me")
+    owner, juniper, mine = _owner_with_juniper(s)
+    tid = s.thread(owner.id, "juniper", "keep me")
     with pytest.raises(ProfileServiceError) as e:
-        profiles_service.delete_personal(owner.id, "bits")
+        profiles_service.delete_personal(owner.id, "juniper")
     assert e.value.code == "agent_bot_protected" and e.value.status == 409
-    assert config.get_bot("bits") is not None
+    assert config.get_bot("juniper") is not None
     assert s.run(lambda db: db.get_thread(tid)) is not None        # the chat was not deleted first
-    assert (config.AVATAR_DIR / "bits-face.png").exists()
+    assert (config.AVATAR_DIR / "juniper-face.png").exists()
     with pytest.raises(characters.CharacterError) as e2:
-        characters.remove_personal("bits", owner.id)
+        characters.remove_personal("juniper", owner.id)
     assert e2.value.status == 409
 
 
 def test_deleting_a_direct_personal_bot_still_works(scratch):
     s = scratch
-    owner, bits, mine = _owner_with_bits(s)
+    owner, juniper, mine = _owner_with_juniper(s)
     profiles_service.delete_personal(owner.id, mine.id)
-    assert config.get_bot(mine.id) is None and config.get_bot("bits") is not None
+    assert config.get_bot(mine.id) is None and config.get_bot("juniper") is not None
 
 
 def _template_with_copies(s):
@@ -120,10 +120,10 @@ def test_the_delete_route_needs_the_owner_and_his_confirmation_for_an_agent_bot(
     from app import accounts
     owner = world.create_owner()
     me = accounts.list_profiles()[0]
-    config.upsert_bot(config.Bot(id="bits", name="Bits", agent="main", scope="personal", owner_profile=me.id))
-    r = owner.delete("/api/me/characters/bits")
+    config.upsert_bot(config.Bot(id="juniper", name="Juniper", agent="main", scope="personal", owner_profile=me.id))
+    r = owner.delete("/api/me/characters/juniper")
     assert r.status_code == 409, r.text
     assert "confirm_required" in r.text
-    assert config.get_bot("bits") is not None
-    assert owner.delete("/api/me/characters/bits?confirm=true").status_code == 200
-    assert config.get_bot("bits") is None
+    assert config.get_bot("juniper") is not None
+    assert owner.delete("/api/me/characters/juniper?confirm=true").status_code == 200
+    assert config.get_bot("juniper") is None

@@ -712,7 +712,7 @@ test('api.js carries the agent, task and approval calls with the routes the serv
 });
 
 test('main.js routes task frames, intercepts @mentions before sending, and mounts the pane', () => {
-  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=6'/);
+  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=7'/);
   assert.match(MAIN, /import \{ mountAgentsSettings \} from '\.\/agents\.js\?v=\d+'/);
   assert.match(MAIN, /data\.type\.startsWith\('task\.'\)\) \{ tasksUi\.onFrame\(data\); return; \}/);
   const send = MAIN.slice(MAIN.indexOf('function sendMessage()'));

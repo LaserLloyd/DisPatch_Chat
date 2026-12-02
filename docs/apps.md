@@ -15,21 +15,10 @@ loaded as an app (see [Where apps come from](#where-apps-come-from)).
 For the choice between a shortcut, a website, a page folder and an app, and what
 DisPatch guarantees for each, start with [custom-tools.md](custom-tools.md).
 
-The Job Board (`apps/jobboard/`) is the first app and the reference example.
-The design contract is `docs/design/2026-09-25-apps.md`.
-
-Job Board API in brief (both prefixes, `apps/jobboard/backend.py`): jobs carry
-stored `facts` and a stored `fit` from the deterministic engine `jobs_fit.py`
-(profile file `apps-data/jobboard/candidate-profile.yaml`, see
-`docs/jobboard-candidate-profile.md`). `GET ?view=&sort=&limit=&offset=` returns
-`{jobs, total, next_offset, counts, candidate}`; every state change goes through
-`POST /{id}/verdict` (the old `/vote`, `/applied`, `/archive` are wrappers);
-`POST /bulk` closes or reopens many; `POST /{id}/facts` and `POST /{id}/link`
-take an agent's facts (a value of `unknown` withdraws a fact the agent set
-earlier) and the link closer's reports; `GET /vocab`, `/candidate`,
-`/interest` and `POST /score`, `/fit/recompute` serve the agents. A pending job
-the owner has not acted on leaves "To review" after 7 days unless it has a later
-`apply_by`; expiry is lazy (never written) and never counts as a "no".
+Image Studio (`apps/imagestudio/`) is the app that ships in the repository and
+the working example. The design contract is `docs/design/2026-09-25-apps.md`.
+An app that is not part of DisPatch (a private or third-party package) is
+installed into the data dir (see [Where apps come from](#where-apps-come-from)).
 
 Apps are listed in **Settings → Tools**, under "Your tools", together with
 your other tools, and each has the same on/off switch as in `tools.yaml`.
@@ -73,20 +62,20 @@ Apps are loaded once at startup; changing a backend means restarting
 ## The manifest (`app.yaml`)
 
 ```yaml
-id: jobboard                    # [a-z0-9-]{1,40}; must equal the directory name
-title: Job Board                # rail label (default: the id)
+id: tracker                    # [a-z0-9-]{1,40}; must equal the directory name
+title: Tracker                 # rail label (default: the id)
 icon: clipboard                 # a shell line-icon name, or an emoji (≤16 chars)
 permission: use_tools           # the permission a profile needs (default use_tools = Admin only)
 safe: false                     # legacy 3.x key: accepted, never read
 order: 50                       # rail order among apps (default 100)
 api:
-  legacy_prefix: /api/jobs      # OPTIONAL: mount the router here TOO, unchanged
+  legacy_prefix: /api/tracker   # OPTIONAL: mount the router here TOO, unchanged
 bot:                            # OPTIONAL: a roster bot the app needs to exist
-  id: jobboard
-  name: Job Board
+  id: tracker
+  name: Tracker
   emoji: "🎯"
-  avatar: jobboard-face.png     # a filename in the avatar dir; absent = letter block
-  agent: scout                  # OpenClaw agent id the bot's threads dispatch to
+  avatar: tracker-face.png      # a filename in the avatar dir; absent = letter block
+  agent: helper                 # OpenClaw agent id the bot's threads dispatch to
   visible: false                # default false: the app tile is the front door
 thread_hook: true               # static/thread.js exists; mount it in that bot's threads
 env:                            # OPTIONAL: env var names the backend may read
@@ -105,7 +94,7 @@ The schema is **closed**: an unknown key anywhere (top level, `api`, `bot`)
 refuses the manifest, so a typo never silently means "default". Other rules:
 
 - `id` must be unique across tools, bots and apps — except that an app may
-  share its id with **its own** `bot.id` (the Job Board does).
+  share its id with **its own** `bot.id`.
 - `api.legacy_prefix` must be an `/api/<segment>[/…]` path of lowercase
   segments; `/api/apps`, `/api/tools`, `/api/auth`, `/api/local`, `/api/media`
   and `/api/files` are reserved. If it collides with a route that already
@@ -165,14 +154,56 @@ Everything an app gets from the shell, and all of it:
 | `broadcast_message(thread_id, bot_id, message)` | `async`: the shell's own `message` frame for a message the app stored with `ctx.db.add_message`, so open chats show it live |
 | `dispatch_turn(thread_id, bot_id, text)` | start that bot's agent turn for `text` (fire-and-forget); `False` when there is nothing to dispatch to |
 
-`broadcast_message` and `dispatch_turn` were added for the Job Board: posting
-into a thread and starting a bot's turn are shell behaviours an app must not
-reimplement. `require_operator` / `require_access` refuse with the same
+| `on_startup(fn)` | register `fn()` (async or plain) to run each time the server starts, **after** the database is connected and before requests are served |
+| `add_maintenance_step(name, fn)` | register `fn(mctx) -> (rows, bytes)` with the nightly maintenance run, as `app:<id>:<name>` |
+
+`broadcast_message` and `dispatch_turn` exist because posting into a thread and
+starting a bot's turn are shell behaviours an app must not reimplement. `require_operator` / `require_access` refuse with the same
 `403 permission_denied` body the rest of DisPatch sends a profile that lacks the permission.
 
-An app should import nothing else from the shell. (The Job Board also imports
-`app.database` for the monthly-thread title helpers, because its tables and the
-storage methods that build those titles live in the shell's `database.py`.)
+An app should import nothing else from the shell.
+
+### The app's own tables: `ctx.on_startup`
+
+`build(ctx)` runs when the server module is imported, **before** the database is
+open, so it must not touch `ctx.db`. An app that keeps data in the shared
+SQLite file creates and migrates its own tables from a startup hook:
+
+```python
+def build(ctx):
+    async def ensure_tables():
+        await ctx.db.db.executescript("CREATE TABLE IF NOT EXISTS tracker_items (...);")
+        await ctx.db.db.commit()
+    ctx.on_startup(ensure_tables)
+    return router
+```
+
+The shell's lifespan runs every mounted app's hooks, in load order, right after
+`Database.connect()`. Use `CREATE ... IF NOT EXISTS` and guarded `ALTER`s: the
+hook runs on every start, so an install that already has the tables keeps them
+and their rows; a DisPatch without the app never has them. The core never
+declares, migrates or indexes an app's tables. **If a hook raises, that app is
+unmounted** for the life of the process (its API, page and tile answer 404 for
+everyone, machines included, and it is not listed in `GET /api/tools`); the error
+is logged, other apps and the shell are unaffected. A table that names
+`threads(id)` with `ON DELETE CASCADE` follows its thread as usual.
+
+### Housekeeping: `ctx.add_maintenance_step`
+
+`ctx.add_maintenance_step(name, fn)` (`name`: `[a-z][a-z0-9_]{0,39}`; anything
+else raises `ValueError`, and a `build()` that raises is not mounted) adds
+`app:<id>:<name>` to the nightly maintenance run (`docs/maintenance.md`). App steps
+run after the core prune steps and before `archive_chats`, in the maintenance
+task's own SQLite connection, and only while the app is mounted **and** switched
+on in `tools.yaml` (otherwise the step records `0` rows and the app's code is not
+called). `fn` gets the run context `mctx` and nothing more: `mctx.con` (sqlite3),
+`mctx.dry` (a dry run must change nothing), `mctx.cutoff_iso(days)`,
+`mctx.cutoff_day(days)`, `mctx.table_exists(name)` and
+`mctx.delete_batches(table, where, params)` (bounded batches; on a dry run, the
+count). It returns `(rows, bytes)`. A step cannot replace or reorder a core step
+(its name is always namespaced), and `POST /api/maintenance/run` accepts it by
+its full name. Retention days an app wants the operator to set are best declared
+as manifest `env` names (they then appear in Settings under `tools.<id>.*`).
 
 ## Gating
 
@@ -191,8 +222,8 @@ Three layers, each sufficient on its own to keep out a profile that lacks the ap
 3. **Per route**, the app's own `ctx.require_access` / `ctx.require_operator`.
 
 Image Studio, for example, names `use_images`, so every profile holding it can open the
-app; the Job Board names `manage_agents` and is Admin-only. The 3.x `safe: true` key is
-legacy data and is never read.
+app; an app naming `manage_agents` (a personal tracker, say) is Admin-only. The 3.x
+`safe: true` key is legacy data and is never read.
 
 ## Static serving
 
@@ -232,12 +263,9 @@ A bot with `agent:` dispatches its threads' turns as
 ## The legacy prefix
 
 `api.legacy_prefix` exists so an app can take over an API that external
-callers already use. The Job Board keeps `/api/jobs`: the `dispatch-jobs`
-CLI (`~/.local/bin/dispatch-jobs`, documented in the shared OpenClaw
-`dispatch` skill), the scout agent's own brief
-(the `AGENTS.md` in its OpenClaw workspace) and the daily sweep cron call it
-sessionless from loopback, and they did not have to change. Both mounts share one router, one
-gate and one on/off switch.
+callers already use (a CLI, an agent's brief, a cron that call it sessionless
+from loopback), and they do not have to change. Both mounts share one router,
+one gate and one on/off switch.
 
 ## In the rail: `/api/tools`
 
@@ -245,10 +273,10 @@ gate and one on/off switch.
 `order` then id:
 
 ```json
-{"id": "jobboard", "title": "Job Board", "icon": "clipboard", "kind": "app",
+{"id": "tracker", "title": "Tracker", "icon": "clipboard", "kind": "app",
  "enabled": true, "safe": false, "order": 50, "has_refresh": false,
- "bot_id": "jobboard", "thread_hook": "/apps/jobboard/thread.js",
- "entry": "/apps/jobboard/", "hook_version": "3f2a…"}
+ "bot_id": "tracker", "thread_hook": "/apps/tracker/thread.js",
+ "entry": "/apps/tracker/", "hook_version": "3f2a…"}
 ```
 
 `enabled` is the `tools.yaml` switch; `bot_id` is present only with a bot;
@@ -322,8 +350,8 @@ export async function mount({ threadEl, headerEl, thread, api, t, openThread }) 
 ```
 
 and calls the returned `unmount()` when the thread is left. The module must
-not import from the shell except `app-sdk.js`. (The Job Board's job-detail
-panel is this hook.)
+not import from the shell except `app-sdk.js`. (A tracker's per-item detail
+panel inside its bot's thread is the typical use.)
 
 The service worker never precaches `/apps/*` (network-only).
 
@@ -346,7 +374,9 @@ The deploy tool's file allowlist (and `scripts/sync_from_live.py`'s `ALLOW`,
 the other way) carry
 `apps/conftest.py` and, recursively, each app's `app.yaml`, `*.py`,
 `static/**`, `locales/*.json` and `tests/**` — never `__pycache__`, `*.pyc` or
-dot-paths. The stale-`?v=` check also covers `apps/<id>/static/*.js|*.css`
+dot-paths. `sync_from_live.py` copies only the packages the repo already
+ships: an app installed into an install separately (a private or third-party
+package) is never pulled into the public tree. The stale-`?v=` check also covers `apps/<id>/static/*.js|*.css`
 referenced from the app's own pages. A backend change needs
 `systemctl --user restart local-chat.service` (never automatic); a
 static-only change needs only a reload.

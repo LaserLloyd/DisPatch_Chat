@@ -43,10 +43,10 @@ def hh(world):
     clients["Dee"] = dee
     config.upsert_bot(config.Bot(id="tmpl", name="Tmpl", emoji="T", voice_rp="calm",
                                  advisor=json.loads(json.dumps(PROV)), give_to=[ids["Max"], ids["Dee"]]))
-    config.upsert_bot(config.Bot(id="bits", name="Bits", scope="personal", owner_profile=oid,
-                                 agent="bits", reactions=True))
-    config.upsert_bot(config.Bot(id="doxy", name="Doxy", scope="personal", owner_profile=oid,
-                                 agent="doxy"))
+    config.upsert_bot(config.Bot(id="juniper", name="Juniper", scope="personal", owner_profile=oid,
+                                 agent="juniper", reactions=True))
+    config.upsert_bot(config.Bot(id="marlow", name="Marlow", scope="personal", owner_profile=oid,
+                                 agent="marlow"))
     for who in ("Max", "Dee"):
         profiles_service.make_copy(accounts.get_profile(ids[who]), "tmpl")
     ownership.forget_all()
@@ -106,10 +106,10 @@ def test_copy_row_carries_the_new_fields_and_reorder(hh):
 
 def test_owner_agent_row_has_reactions_and_pool_switches(hh):
     d = _manage(hh.Olive)
-    bits = _row(d["mine"], "bits")
-    assert bits["actions"]["reactions"] is True and bits["actions"]["avatar_pool"] is True
-    assert bits["actions"]["reorder"] is True and bits["actions"]["voice_extras"] is True
-    assert bits["badges"]["avatar_pool"] is False
+    juniper = _row(d["mine"], "juniper")
+    assert juniper["actions"]["reactions"] is True and juniper["actions"]["avatar_pool"] is True
+    assert juniper["actions"]["reorder"] is True and juniper["actions"]["voice_extras"] is True
+    assert juniper["badges"]["avatar_pool"] is False
     tpl = _row(d["household"], "tmpl")
     assert tpl["actions"]["reorder"] is False                        # nobody chats with a template
     assert tpl["actions"]["reactions"] is False and tpl["actions"]["avatar_pool"] is False
@@ -117,25 +117,25 @@ def test_owner_agent_row_has_reactions_and_pool_switches(hh):
 
 
 def test_reactions_switch_needs_something_to_fire(hh):
-    """Doxy has reactions off. With no pack entry and no pool image nothing could fire, so no
+    """Marlow has reactions off. With no pack entry and no pool image nothing could fire, so no
     switch; a ready pool image or a pack entry (what ``reactions.get`` resolves) makes it
-    offerable. Bits (reactions on) always keeps the switch, so it can be turned off."""
+    offerable. Juniper (reactions on) always keeps the switch, so it can be turned off."""
     seeded = config.REACTIONS_PATH.read_text(encoding="utf-8")
     assert reactions.load().reactions                                 # the boot seeds a starter pack
-    assert _row(_manage(hh.Olive)["mine"], "doxy")["actions"]["reactions"] is True
+    assert _row(_manage(hh.Olive)["mine"], "marlow")["actions"]["reactions"] is True
     config.REACTIONS_PATH.unlink()
     reactions.invalidate()
-    assert _row(_manage(hh.Olive)["mine"], "doxy")["actions"]["reactions"] is False
+    assert _row(_manage(hh.Olive)["mine"], "marlow")["actions"]["reactions"] is False
     assert not config.REACTIONS_PATH.exists()                         # the GET seeded nothing
-    assert _row(_manage(hh.Olive)["mine"], "bits")["actions"]["reactions"] is True
-    mood = reactions._moods_dir("doxy") / "happy"
+    assert _row(_manage(hh.Olive)["mine"], "juniper")["actions"]["reactions"] is True
+    mood = reactions._moods_dir("marlow") / "happy"
     mood.mkdir(parents=True)
     (mood / "one.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    assert _row(_manage(hh.Olive)["mine"], "doxy")["actions"]["reactions"] is True
+    assert _row(_manage(hh.Olive)["mine"], "marlow")["actions"]["reactions"] is True
     (mood / "one.png").unlink()
     config.REACTIONS_PATH.write_text(seeded, encoding="utf-8")
     reactions.invalidate()
-    assert _row(_manage(hh.Olive)["mine"], "doxy")["actions"]["reactions"] is True
+    assert _row(_manage(hh.Olive)["mine"], "marlow")["actions"]["reactions"] is True
 
 
 def test_other_profiles_never_get_reorder_on_rows_they_see(hh):
@@ -164,7 +164,7 @@ def test_foreign_unknown_and_duplicate_ids_are_refused(hh):
     cid = _copy(hh.ids["Max"]).id
     eve_own = _own(hh.Eve, "EveBot")
     before = _ids()
-    for bad in ("bits", "tmpl", eve_own, "nope"):
+    for bad in ("juniper", "tmpl", eve_own, "nope"):
         r = hh.Max.put("/api/me/characters/order", json={"ids": [cid, bad]})
         assert r.status_code == 404 and r.json()["error"]["code"] == "bot_not_found", (bad, r.text)
     r = hh.Max.put("/api/me/characters/order", json={"ids": [cid, cid]})
@@ -173,13 +173,13 @@ def test_foreign_unknown_and_duplicate_ids_are_refused(hh):
 
 
 def test_owner_reorders_agent_bots_and_a_user_cannot(hh):
-    r = hh.Olive.put("/api/me/characters/order", json={"ids": ["doxy", "bits"]})
+    r = hh.Olive.put("/api/me/characters/order", json={"ids": ["marlow", "juniper"]})
     assert r.status_code == 200, r.text
-    assert r.json()["order"][:2] == ["doxy", "bits"]
-    assert [x for x in _ids() if x in ("bits", "doxy")] == ["doxy", "bits"]
-    r = hh.Max.put("/api/me/characters/order", json={"ids": ["bits"]})
+    assert r.json()["order"][:2] == ["marlow", "juniper"]
+    assert [x for x in _ids() if x in ("juniper", "marlow")] == ["marlow", "juniper"]
+    r = hh.Max.put("/api/me/characters/order", json={"ids": ["juniper"]})
     assert r.status_code == 404
-    r = hh.Eve.put("/api/me/characters/order", json={"ids": ["bits"]})   # a second Admin too
+    r = hh.Eve.put("/api/me/characters/order", json={"ids": ["juniper"]})   # a second Admin too
     assert r.status_code == 404
 
 

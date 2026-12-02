@@ -21,7 +21,7 @@
 // claim TRUE for the code -- docs/security.md "What you are trusting".
 
 import { t, n } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=23';
+import { el, spriteIcon } from './util.js?v=24';
 
 /** The line a non-Admin profile is told about what an Admin sees. The server sends a code
  *  (`disclosure_code`) mapped to a locale key here; an unknown code (a newer server) falls back

@@ -363,7 +363,7 @@ export const RAIL_ICONS = {
     'M8.8 10.5h6.4',
     'M8.8 14h4.2',
   ],
-  // Clipboard: the job board.
+  // Clipboard: a list or tracker app.
   jobs: [
     'M9.8 3.5h4.4a1 1 0 0 1 1 1v1.6H8.8V4.5a1 1 0 0 1 1-1Z',
     'M15.2 5.6h1.8A1.8 1.8 0 0 1 18.8 7.4v12.3a1.8 1.8 0 0 1-1.8 1.8H7A1.8 1.8 0 0 1 5.2 19.7V7.4A1.8 1.8 0 0 1 7 5.6h1.8',
@@ -443,7 +443,7 @@ export const RAIL_ICONS = {
   // --- Rail tool tiles (2026-09-25) -----------------------------------------
   // The Tools group draws its builtins in the same line art as the gear row
   // (js/tools.js). `tools` above doubles as StudioForge's sliders and `jobs`
-  // as the Job Board's clipboard.
+  // as a tracker app's clipboard.
   // A console window with a prompt: the DeepSeek Harness (dsh).
   terminal: [
     'M4.5 4.5h15A1.5 1.5 0 0 1 21 6v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V6a1.5 1.5 0 0 1 1.5-1.5Z',

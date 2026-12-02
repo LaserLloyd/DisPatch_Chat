@@ -108,7 +108,7 @@ ROLE_GRANTABLE: dict[Role, frozenset[Permission]] = {
 }
 
 #: SPEC section 5, "never" / "-": the ceiling. No grant reaches these; ``use_tools`` (and so
-#: every ``use_tools:<id>`` panel: Benchmark, StudioForge, Mail, Clients, Job Board) is
+#: every ``use_tools:<id>`` panel: Benchmark, StudioForge, Mail, Clients) is
 #: Admin-only.
 ROLE_NEVER: dict[Role, frozenset[Permission]] = {
     role: _ALL - ROLE_DEFAULTS[role] - ROLE_GRANTABLE[role] for role in ROLE_ORDER

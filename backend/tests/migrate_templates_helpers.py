@@ -1,5 +1,5 @@
-"""A data directory in the live 4.1 shape (tests/fixtures/live-4.1-shape) for the 012_templates
-tests: the redacted roster, three profiles with the fixture's ids, threads per (bot, owner) from
+"""A data directory in the 4.1 shape (invented data, tests/fixtures/household-4.1-shape) for the 012_templates
+tests: the roster, three profiles with the fixture's ids, threads per (bot, owner) from
 thread-counts.json, the kit state, the pictures, an advisor ledger. Migrations 001-011 are
 applied (on the empty directory), 012 is not."""
 from __future__ import annotations
@@ -14,14 +14,14 @@ import yaml
 
 from app import accounts, auth, config, firstrun, migrate
 
-FIX = Path(__file__).parent / "fixtures" / "live-4.1-shape"
-OWNER = "c30db2d188b5c09aa9a6768ca6ab6cd6"
-DISPATCH = "1643f014f0507dbcdcceac1214d0c5e4"
-KIDS = "8f78572fc3dff747bd6eaf8f0b384867"
+FIX = Path(__file__).parent / "fixtures" / "household-4.1-shape"
+OWNER = "718f8fe4afddbb1beccdebd2c8641aff"
+DISPATCH = "14d3d0ff5e52b6b164a79b9456408348"
+KIDS = "0eec6b8b089819f50796d5f5fbbf78a9"
 KIDS_BOTS = ["kid_lobster", "kid_fruitbat", "kid_octopus", "kid_bee", "kid_owl", "kid_frog",
              "kid_tortoise", "kid_penguin"]
-AGENTS = ["main", "trainer", "Doxy", "alpha", "jobboard", "DS_Flash", "reviewer"]
-RETIRED = {"Charley": 3, "DS_Brain": 1, "beta": 9, "review": 1}
+AGENTS = ["main", "trainer", "Marlow", "wren", "tracker", "Quick_Bot", "reviewer"]
+RETIRED = {"Hollis": 2, "XL_Thinker": 1, "gamma": 3, "audit": 1}
 def _png() -> bytes:
     import io
 
@@ -85,8 +85,8 @@ def build(root: Path, monkeypatch, *, claimed: bool = True) -> Path:
         if b.get("avatar"):
             (av / b["avatar"]).write_bytes(PNG)
     # the 4.1 Atlas copies: DisPatch's still holds the shipped picture, the kids' own was changed
-    shutil.copyfile(firstrun.AVATAR_SRC_DIR / "atlas-face.png", av / "pe2aa88a6cb9e-face.png")
-    (av / "pe63d316c0739-face.png").write_bytes(PNG + b"own")
+    shutil.copyfile(firstrun.AVATAR_SRC_DIR / "atlas-face.png", av / "p5f9b44efa2a7-face.png")
+    (av / "pe37d88bd4954-face.png").write_bytes(PNG + b"own")
     kd = d / "bot-kits"
     kd.mkdir(exist_ok=True)
     state = json.loads((FIX / "bot-kits-state.json").read_text())
@@ -116,8 +116,8 @@ def build(root: Path, monkeypatch, *, claimed: bool = True) -> Path:
     adv = sqlite3.connect(d / "advisor.db")
     adv.execute("CREATE TABLE requests(id TEXT PRIMARY KEY, bot_id TEXT NOT NULL, thread_id TEXT NOT NULL, "
                 "kind TEXT, agent TEXT, brief TEXT, state TEXT, created_at TEXT, updated_at TEXT)")
-    adv.execute("INSERT INTO requests VALUES ('r1','wikka',?, 'k','a','b','done','x','x')",
-                (f"{OWNER[:4]}-wikka-0",))
+    adv.execute("INSERT INTO requests VALUES ('r1','almanac',?, 'k','a','b','done','x','x')",
+                (f"{OWNER[:4]}-almanac-0",))
     adv.commit()
     adv.close()
     accounts.reset_for_tests()

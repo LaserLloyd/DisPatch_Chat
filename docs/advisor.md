@@ -120,7 +120,7 @@ Before every model call the turn runs `infoforge search --json --text
 --no-ensure --max-articles N -- "<the user's latest message>"` itself — a fixed
 argv, never a shell, about 0.6 s — and the articles join the prompt as reference
 notes (`### <title> (undated; Wikipedia (offline copy))`), so ONE model call
-answers with a citation. Compare the marker route (`[[research:ds_flash|…]]`),
+answers with a citation. Compare the marker route (`[[research:worker|…]]`),
 which costs an agent turn through the gateway (30 s to minutes) and relies on
 the model writing the marker correctly. Only the user's own words reach the
 search, nothing an LLM wrote is executed, so every profile gets the

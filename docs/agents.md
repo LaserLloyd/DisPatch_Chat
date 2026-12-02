@@ -241,7 +241,7 @@ Agents → **Default limits for tasks** (`PUT /api/agents/settings`):
 | `agents.approval_timeout_s` (Approval timeout) | 1800 s | 60-86400 | every approval request |
 
 - **Tasks only.** They apply to runs started from `POST /api/tasks`, a schedule, or the
-  command-line and managed backends. Chat turns with Bits and the other agent bots (also with
+  command-line and managed backends. Chat turns with agent bots (also with
   `agents.unified_dispatch` on), and the advisor's hand-off and research runs, are never cut
   off by them.
 - **Money limits only where there is money.** The Claude Agent and Managed Agents report an
@@ -513,129 +513,18 @@ MCP endpoint), `DISPATCH_IMAGE_JOBS` (`auto`/`1`/`0`; `auto` means on iff that
 URL is set) and the optional `DISPATCH_CALLBACK_BASE`, which only makes a
 finished render appear sooner. See [configuration.md](configuration.md).
 
-## Managing the Jobs board (post + vote + archive + tag)
+## Apps with their own API
 
-The Jobs board is a curated feed of job postings, surfaced in the chat app
-as a **structured list grouped by month** — not a chat. People open it from
-the rail's **Tools** group (it is the app `jobboard`, a package under
-`apps/jobboard/` — see [apps.md](apps.md)). The bot id `jobboard` owns the
-data (its hidden `config.yaml` row is added on startup if missing — see
-configuration.md); every post lands in the **current month's
-discussion thread** (title `Jobs — YYYY-MM`), so all jobs from a given
-month are visible in one place and the dedup hash short-circuits reposts
-to the existing job row.
-
-**`/api/jobs` still works.** Since the board became an app (2026-09-25) its
-API is mounted twice, identically: at `/api/apps/jobboard/…` and at the
-legacy `/api/jobs/…`. The `dispatch-jobs` CLI (`~/.local/bin/dispatch-jobs`,
-documented in the shared OpenClaw `dispatch` skill), the scout agent's brief
-(the `AGENTS.md` in its OpenClaw workspace) and the daily sweep cron keep calling `/api/jobs/…` exactly as before — sessionless, from
-loopback, with or without a PIN — and nothing about their requests or the
-responses changed. New callers may use either prefix.
-
-Every route is **machine-callable** (no PIN-derived session needed from
-loopback, or remotely with the `api_token`). A browser session needs the app's
-permission (`manage_agents`, so an Admin).
-
-The full lifecycle from one call:
-
-```bash
-# 1. (Optional) dry-run a candidate score against the current profile.
-curl -X POST http://127.0.0.1:8765/api/jobs/score \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "url": "https://example.com/careers/senior-engineer",
-    "title": "Senior Engineer",
-    "company": "Example Corp",
-    "location": "Remote",
-    "remote_type": "remote",
-    "salary_min": 220000, "salary_max": 320000,
-    "tags": ["python", "ml"]
-  }'
-# -> {"score": 0.83, "breakdown": {...}, "explanation": [...], "embedding_unavailable": false}
-
-# 2. Post the job. Auto-routes to the current month's discussion thread;
-#    creates the thread if missing. Returns the new job_id + message_id.
-curl -X POST http://127.0.0.1:8765/api/jobs \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "bot_id": "jobboard",
-    "url": "https://example.com/careers/senior-engineer",
-    "title": "Senior Engineer",
-    "company": "Example Corp",
-    "location": "Remote",
-    "remote_type": "remote",
-    "salary_min": 220000, "salary_max": 320000,
-    "tags": ["python", "ml"],
-    "brief": "Inference team; LLM serving.",
-    "source_agent": "scout"
-  }'
-# -> {"duplicate": false, "job_id": "...", "thread_id": "...",
-#      "message_id": "...", "thread": {...}, "job": {...}}
-
-# 3. List months (for the picker).
-curl http://127.0.0.1:8765/api/jobs/months
-# -> {"months": [{year, month, key, label, thread_id, ...}, ...], "current": {...}}
-
-# 4. Fetch one job (with its events + score against the live profile).
-curl http://127.0.0.1:8765/api/jobs/<job_id>
-# -> {"thread": {...}, "job": {...}, "events": [...], "score": {...}}
-
-# 5. Vote (yes/no/maybe/undo) on a job.
-curl -X POST http://127.0.0.1:8765/api/jobs/<job_id>/vote \
-  -H 'Content-Type: application/json' \
-  -d '{"signal": "yes"}'
-# -> {"ok": true}
-# A "no" vote requires a reason_tag from /api/jobs/reasons.
-
-# 6. Edit tags.
-curl -X POST http://127.0.0.1:8765/api/jobs/<job_id>/tags \
-  -H 'Content-Type: application/json' \
-  -d '{"add": ["staff", "remote-ok"], "remove": ["junior"]}'
-
-# 7. Archive.
-curl -X POST http://127.0.0.1:8765/api/jobs/<job_id>/archive
-```
-
-**CLI wrapper.** Every verb has a subcommand under `dispatch-jobs` (see
-`scripts/dispatch-jobs` in this repo, or install via `install-tools.sh`).
-Pattern:
-
-```bash
-dispatch-jobs post --url https://... --title "Senior Engineer" --company "Example Corp" \
-                   --salary-min 220000 --salary-max 320000 --tags python,ml
-dispatch-jobs vote <job_id> --signal yes
-dispatch-jobs list --state pending --source-agent scout
-dispatch-jobs months           # the picker data
-dispatch-jobs view <job_id>    # full record + score
-dispatch-jobs profile          # tag_weights, blocklists, counts
-dispatch-jobs recompute        # rebuild profile from feedback
-```
-
-**Dedup.** A repost with the same `(url, title, company)` within 30 days
-returns `{duplicate: true, existing_job_id, existing_thread_id, last_seen}` —
-no second row is written. A repost with the same URL but a changed title
-or company (90-day window) returns `{duplicate: false, repost_of:
-<existing_job_id>, hash}` so callers can link the new and old jobs.
-
-**Auth matrix.** Same at both prefixes:
-
-- **On-box machine** (loopback, or a remote caller with the `api_token`): every
-  route, reads and writes (`POST /api/jobs`, `score`, `find`, and the manage
-  verbs `vote / applied / feedback / tags / archive / recompute`). The app's
-  write routes all use `ctx.require_access` = operator OR machine.
-- **Admin browser session**: every route.
-- **Any other profile**: 403 `permission_denied` on every route and on
-  the `/apps/jobboard/` page.
-- **Remote caller without the token**: 401.
-- **No-PIN install**: everything is open, as for the rest of DisPatch.
-- **Switched off** (`{id: jobboard, kind: app, enabled: false}` in
-  `tools.yaml`): 404 everywhere.
-
-**WebSocket frames.** A new or changed job is broadcast as
-`app:jobboard:job_created` / `app:jobboard:job_updated` (they were
-`job_created` / `job_updated` before the move). Only sockets of profiles
-that may see the app receive them.
+An [app](apps.md) can bring an API of its own (mounted at `/api/apps/<id>/…`
+and, when its manifest names one, at a legacy prefix too) and a hidden roster
+bot whose threads run on an OpenClaw agent. Agents and crons call such an API
+the same way as the rest of the machine surface: sessionless from loopback while
+`machine_loopback_trust` is on, or with the `api_token` remotely. A browser
+session needs the permission the app's manifest names; any other profile gets
+403 `permission_denied`, and `{id: <id>, kind: app, enabled: false}` in
+`tools.yaml` turns every route off (404). Live updates arrive as
+`app:<id>:<kind>` WebSocket frames, delivered only to profiles that may see the
+app. What the routes do is the app's own documentation.
 
 ## Pointing at a file on the host
 

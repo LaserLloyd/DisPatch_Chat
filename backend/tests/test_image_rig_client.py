@@ -167,7 +167,7 @@ LIVE_STATUS = {
     "can_render": True,
     "can_render_reason": "backend_reachable",
     "can_render_detail": "ComfyUI is answering on http://127.0.0.1:8288.",
-    "workflow_names": ["anima", "krea2"],
+    "workflow_names": ["portrait", "sketch"],
 }
 
 #: The same call with somebody else's benchmark standing on every card.

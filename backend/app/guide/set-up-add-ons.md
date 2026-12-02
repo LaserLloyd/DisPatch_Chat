@@ -34,7 +34,7 @@ How: **Settings → AI & Connections → Add a connection** (or **Find servers**
 
 ## 4. OpenClaw, for agent bots
 
-What you get: agent bots that can use tools, read and write files and work on long jobs, plus research hand-offs from direct-API bots and the Job Board app.
+What you get: agent bots that can use tools, read and write files and work on long jobs, plus research hand-offs from direct-API bots and apps whose bot runs an agent.
 
 What it needs: the OpenClaw agent runtime on the same machine: [github.com/openclaw/openclaw](https://github.com/openclaw/openclaw).
 

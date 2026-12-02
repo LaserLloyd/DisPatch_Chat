@@ -165,7 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="perf JSON (default <data>-perf.json)")
     args = ap.parse_args(argv)
     port = args.port or _scratch.free_port()
-    roster_now = 2 + len(_scratch.AGENT_BOTS) + 1        # atlas + jobboard + agents + Owner's Atlas copy
+    # atlas + agents + the Owner's Atlas copy (the repo's apps bring no roster bot)
+    roster_now = 1 + len(_scratch.AGENT_BOTS) + 1
     extra = max(0, args.bots - roster_now)
     t_all = time.perf_counter()
     try:

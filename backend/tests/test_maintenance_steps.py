@@ -94,24 +94,6 @@ def test_task_events_of_finished_tasks_older_than_90_days_go(scratch):
     assert run(["prune_task_events"])["prune_task_events"]["rows"] == 0
 
 
-def test_job_events_and_feedback_of_closed_jobs_only(scratch):
-    t = scratch.thread(None, "pack_otter", "board")
-    con = db(scratch)
-    for jid, state in (("j-open", "yes"), ("j-closed", "applied")):
-        con.execute(
-            "INSERT INTO jobs(job_id,thread_id,url,title,first_seen,last_seen,state,created_at,updated_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?)", (jid, t, "http://x/" + jid, jid, iso(300), iso(300), state, iso(300), iso(300)))
-        for n, d in (("a", 59), ("b", 61), ("c", 179), ("d", 181)):
-            con.execute("INSERT INTO job_events(id,thread_id,job_id,type,actor,created_at) VALUES(?,?,?,?,?,?)",
-                        (f"{jid}-{n}", t, jid, "comment", "system", iso(d)))
-            con.execute("INSERT INTO job_feedback(id,thread_id,job_id,signal,actor,created_at) VALUES(?,?,?,?,?,?)",
-                        (f"{jid}-{n}", t, jid, "vote_yes", "system", iso(d)))
-    run(["prune_job_events", "prune_job_feedback"])
-    ev = _ids(con, "SELECT id FROM job_events")
-    fb = _ids(con, "SELECT id FROM job_feedback")
-    assert ev == sorted(["j-open-a", "j-open-b", "j-open-c", "j-open-d", "j-closed-a"])
-    assert fb == sorted(["j-open-a", "j-open-b", "j-open-c", "j-open-d", "j-closed-a", "j-closed-b", "j-closed-c"])
-
 
 def test_agent_spend_and_decided_approvals(scratch):
     con = db(scratch)

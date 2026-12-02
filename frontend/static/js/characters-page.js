@@ -24,17 +24,17 @@
 // reaction-picture manager inside a reaction-enabled bot's Details.
 
 import { t } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=23';
+import { el, spriteIcon } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=8';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
-import { askDialog, errorText } from './people-perms.js?v=10';
-import { kitSection } from './bot-kits.js?v=11';
+import { askDialog, errorText } from './people-perms.js?v=11';
+import { kitSection } from './bot-kits.js?v=12';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
-} from './bot-editor.js?v=6';
+} from './bot-editor.js?v=7';
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
-import { packDialog, packSummary } from './pack-dialog.js?v=1';
+import { packDialog, packSummary } from './pack-dialog.js?v=2';
 
 // ------------------------------------------------------------------ pure
 

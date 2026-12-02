@@ -8,6 +8,7 @@ import pytest
 import yaml
 from _extfake import ext_env, install
 
+from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import accounts, apps_loader, config, migrate, settings_schema, settings_store, tool_manifests, tools
 from app.contracts.manifests import ToolPluginManifest
 
@@ -18,17 +19,19 @@ def _by_id():
     return {r["manifest"]["id"]: r for r in tool_manifests.list_manifests()}
 
 
-def test_the_shipped_apps_become_valid_manifests(world):
+def test_the_shipped_apps_become_valid_manifests(world, sample_app):
     rows = _by_id()
-    assert {"jobboard", "imagestudio"} <= set(rows)
+    assert "imagestudio" in rows
     for r in rows.values():
         ToolPluginManifest.model_validate(r["manifest"])           # every output obeys the frozen schema
     img = rows["imagestudio"]["manifest"]
     assert img["kind"] == "app" and img["permission"] == "use_images" and img["restricted_ok"] is False
     assert img["publisher"] == "DisPatch" and img["entry"] == "apps/imagestudio/backend.py"
     assert {"http_routes", "ui", "run_code"} <= set(img["permissions_requested"])
-    jb = rows["jobboard"]["manifest"]
-    assert "character" in jb["permissions_requested"]
+    # An app that brings a bot (the fixture app, mounted from a temporary repo dir).
+    tracker = tool_manifests._app_manifest(apps_loader.get("sample-tracker").manifest)
+    ToolPluginManifest.model_validate(tracker)
+    assert tracker["id"] == "sample-tracker" and "character" in tracker["permissions_requested"]
 
 
 def test_an_extension_manifest_lists_what_it_registered(ext_env):
@@ -69,7 +72,7 @@ def test_the_manifests_route_needs_manage_plugins(world):
     owner = world.create_owner()
     r = owner.get("/api/plugins/manifests")
     assert r.status_code == 200 and "permission_labels" in r.json()
-    assert {x["manifest"]["id"] for x in r.json()["manifests"]} >= {"jobboard", "imagestudio"}
+    assert {x["manifest"]["id"] for x in r.json()["manifests"]} >= {"imagestudio"}
     stranger = world.client(("203.0.113.80", 43001))
     assert stranger.get("/api/plugins/manifests").status_code in (401, 403)
 

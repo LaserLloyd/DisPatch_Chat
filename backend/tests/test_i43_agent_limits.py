@@ -1,7 +1,7 @@
 """4.3 WP-A6 (#10, #11): default limits for agent tasks, the approval timeout, the slot an
 approval wait frees, and per-day reservations.
 
-The live install runs Bits through OpenClaw with ``agents.unified_dispatch`` possibly on, so
+An install may run its agent bots through OpenClaw with ``agents.unified_dispatch`` on, so
 two tests prove the exemptions: a chat turn and the advisor handoff are never held to the new
 defaults (f), and a backend that reports tokens gets the turn default but no money cap and no
 reservation (g)."""
@@ -144,14 +144,14 @@ async def test_the_default_turn_limit_stops_a_task(mgr):
 async def test_a_chat_turn_and_a_handoff_are_never_held_to_the_defaults(mgr, monkeypatch):
     monkeypatch.setenv("DISPATCH_AGENTS_UNIFIED_DISPATCH", "1")
     for i in range(3):
-        out = await mgr.run_chat_turn(thread_id="thr-bits", agent_seat="main", text="scenario:heavy", timeout_s=20)
+        out = await mgr.run_chat_turn(thread_id="thr-juniper", agent_seat="main", text="scenario:heavy", timeout_s=20)
         assert out.state == "succeeded", (i, out)
-    b = launched_budget(mgr, "thr-bits", "openclaw")
+    b = launched_budget(mgr, "thr-juniper", "openclaw")
     assert b.max_turns is None and b.max_usd is None and b.max_usd_per_day is None
     assert store.list_reservations() == []
     # 61 turns on one thread: never budget-stopped
     for _ in range(58):
-        out = await mgr.run_chat_turn(thread_id="thr-bits", agent_seat="main", text="scenario:simple", timeout_s=20)
+        out = await mgr.run_chat_turn(thread_id="thr-juniper", agent_seat="main", text="scenario:simple", timeout_s=20)
         assert out.state == "succeeded"
     text = await mgr.run_handoff(None, "lead", "scenario:heavy", 20)
     assert text == "done"

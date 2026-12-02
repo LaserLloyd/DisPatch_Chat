@@ -164,10 +164,18 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`imagestudio_generation_running_clear`](#imagestudio_generation_running_clear) | 409 | A generation is running; try again when it is done |
 | [`imagestudio_no_image_provider_has_an_api`](#imagestudio_no_image_provider_has_an_api) | 409 | No image provider has an API key yet (Settings → AI & Connections → Image generation) |
 | [`imagestudio_not_a_picture_id`](#imagestudio_not_a_picture_id) | 422 | That is not a picture id |
+| [`imagestudio_option_not_offered`](#imagestudio_option_not_offered) | 404 | The image server does not offer that option right now |
+| [`imagestudio_options_need_connections`](#imagestudio_options_need_connections) | 403 | Only a profile that manages connections can use these options. |
 | [`imagestudio_picture_already_gone`](#imagestudio_picture_already_gone) | 404 | That picture is already gone |
 | [`imagestudio_picture_needs_order`](#imagestudio_picture_needs_order) | 422 | A picture id needs the page's order |
 | [`imagestudio_pictures_changed`](#imagestudio_pictures_changed) | 409 | The pictures changed since you confirmed; count again |
+| [`imagestudio_pins_not_a_list`](#imagestudio_pins_not_a_list) | 422 | That is not a list of option ids |
+| [`imagestudio_pins_not_saved`](#imagestudio_pins_not_saved) | 503 | The pins could not be saved just now |
 | [`imagestudio_prompt_too_long_for_model`](#imagestudio_prompt_too_long_for_model) | 422 | The prompt is too long for the chosen image model |
+| [`imagestudio_server_has_no_options`](#imagestudio_server_has_no_options) | 404 | The image server has no options |
+| [`imagestudio_server_sent_no_picture`](#imagestudio_server_sent_no_picture) | 502 | The image server sent something that is not a picture |
+| [`imagestudio_server_timeout`](#imagestudio_server_timeout) | 504 | The image server did not answer in time. It may still be working on it. |
+| [`imagestudio_server_token_refused`](#imagestudio_server_token_refused) | 403 | The image server refused: this install's control token is missing or wrong. |
 | [`imagestudio_that_chat_image_is_not_in`](#imagestudio_that_chat_image_is_not_in) | 404 | That chat image is not in the media store |
 | [`imagestudio_that_is_not_a_picture`](#imagestudio_that_is_not_a_picture) | 502 | That is not a picture |
 | [`imagestudio_that_is_not_a_picture_path`](#imagestudio_that_is_not_a_picture_path) | 422 | That is not a picture path |
@@ -187,8 +195,10 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`imagestudio_the_reference_is_not_a_readable`](#imagestudio_the_reference_is_not_a_readable) | 422 | The reference is not a readable image |
 | [`imagestudio_the_reference_is_not_an_image`](#imagestudio_the_reference_is_not_an_image) | 422 | The reference is not an image |
 | [`imagestudio_this_provider_does_not_take_a`](#imagestudio_this_provider_does_not_take_a) | 422 | This provider does not take a reference image |
+| [`imagestudio_too_many_pins`](#imagestudio_too_many_pins) | 422 | At most {} options can be pinned |
 | [`imagestudio_unknown_image_provider`](#imagestudio_unknown_image_provider) | 422 | Unknown image provider |
 | [`imagestudio_unknown_reference_kind`](#imagestudio_unknown_reference_kind) | 422 | Unknown reference kind |
+| [`imagestudio_workflow_not_on_server`](#imagestudio_workflow_not_on_server) | 422 | That workflow is not on the image server |
 | [`imagestudio_write_a_prompt_first`](#imagestudio_write_a_prompt_first) | 422 | Write a prompt first |
 | [`incorrect_credential`](#incorrect_credential) | 401 | Incorrect PIN or password |
 | [`incorrect_pin`](#incorrect_pin) | 401 | Incorrect PIN |
@@ -201,17 +211,6 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`invalid_callback_token`](#invalid_callback_token) | 403 | Invalid callback token |
 | [`invalid_date_bound`](#invalid_date_bound) | 422 | not a date or timestamp: {} |
 | [`job_lost`](#job_lost) | 502 | The image server no longer knows this job. |
-| [`jobboard_apply_by_invalid`](#jobboard_apply_by_invalid) | 422 | apply_by must be a date (YYYY-MM-DD) |
-| [`jobboard_duplicate_of_needs_reason`](#jobboard_duplicate_of_needs_reason) | 422 | duplicate_of needs reason duplicate |
-| [`jobboard_duplicate_target_not_found`](#jobboard_duplicate_target_not_found) | 404 | Duplicate target not found |
-| [`jobboard_expires_at_invalid`](#jobboard_expires_at_invalid) | 422 | expires_at must be an ISO date-time |
-| [`jobboard_job_already_open`](#jobboard_job_already_open) | 409 | Job is already open |
-| [`jobboard_job_not_found`](#jobboard_job_not_found) | 404 | Job not found |
-| [`jobboard_job_thread_not_found`](#jobboard_job_thread_not_found) | 404 | Job thread not found |
-| [`jobboard_nothing_to_undo`](#jobboard_nothing_to_undo) | 409 | Nothing to undo |
-| [`jobboard_reason_not_valid`](#jobboard_reason_not_valid) | 422 | reason is not valid for this verdict |
-| [`jobboard_tags_capped_at`](#jobboard_tags_capped_at) | 400 | tags capped at {} |
-| [`jobboard_unknown_board_bot`](#jobboard_unknown_board_bot) | 404 | Unknown board bot |
 | [`json_invalid`](#json_invalid) | 400 | invalid JSON body |
 | [`kit_chat_invalid`](#kit_chat_invalid) | 422 | A chat needs a title and some text. |
 | [`kit_not_found`](#kit_not_found) | 404 | This bot has no copies to manage. |
@@ -1521,6 +1520,22 @@ HTTP **422** - That is not a picture id
 
 **Fix:** Reload Image Studio and pick the picture again.
 
+## imagestudio_option_not_offered
+
+<a id="imagestudio_option_not_offered"></a>
+
+HTTP **404** - The image server does not offer that option right now
+
+**Fix:** Reload Image Studio and pick an option from the fresh list.
+
+## imagestudio_options_need_connections
+
+<a id="imagestudio_options_need_connections"></a>
+
+HTTP **403** - Only a profile that manages connections can use these options.
+
+**Fix:** Ask an Admin; server options need the manage_connections permission.
+
 ## imagestudio_picture_already_gone
 
 <a id="imagestudio_picture_already_gone"></a>
@@ -1545,6 +1560,22 @@ HTTP **409** - The pictures changed since you confirmed; count again
 
 **Fix:** Something was added or removed since the count; press Clear from here down again to see the new count.
 
+## imagestudio_pins_not_a_list
+
+<a id="imagestudio_pins_not_a_list"></a>
+
+HTTP **422** - That is not a list of option ids
+
+**Fix:** Send the pins as a list of option ids.
+
+## imagestudio_pins_not_saved
+
+<a id="imagestudio_pins_not_saved"></a>
+
+HTTP **503** - The pins could not be saved just now
+
+**Fix:** Try again in a moment.
+
 ## imagestudio_prompt_too_long_for_model
 
 <a id="imagestudio_prompt_too_long_for_model"></a>
@@ -1552,6 +1583,38 @@ HTTP **409** - The pictures changed since you confirmed; count again
 HTTP **422** - The prompt is too long for the chosen image model
 
 **Fix:** Shorten the prompt, or pick a model that takes longer ones.
+
+## imagestudio_server_has_no_options
+
+<a id="imagestudio_server_has_no_options"></a>
+
+HTTP **404** - The image server has no options
+
+**Fix:** Nothing to do: this image server offers no options.
+
+## imagestudio_server_sent_no_picture
+
+<a id="imagestudio_server_sent_no_picture"></a>
+
+HTTP **502** - The image server sent something that is not a picture
+
+**Fix:** Try again; if it keeps happening, check the image server's log.
+
+## imagestudio_server_timeout
+
+<a id="imagestudio_server_timeout"></a>
+
+HTTP **504** - The image server did not answer in time. It may still be working on it.
+
+**Fix:** Wait a moment, then reload Image Studio before trying again.
+
+## imagestudio_server_token_refused
+
+<a id="imagestudio_server_token_refused"></a>
+
+HTTP **403** - The image server refused: this install's control token is missing or wrong.
+
+**Fix:** Set DISPATCH_IMAGE_SERVER_CONTROL_TOKEN in the service environment to the image server's control token (see docs/configuration.md).
 
 ## imagestudio_that_chat_image_is_not_in
 
@@ -1705,6 +1768,14 @@ HTTP **422** - This provider does not take a reference image
 
 **Fix:** Send the request without a reference image, or pick a provider that takes one.
 
+## imagestudio_too_many_pins
+
+<a id="imagestudio_too_many_pins"></a>
+
+HTTP **422** - At most {} options can be pinned
+
+**Fix:** Unpin an option before pinning another.
+
 ## imagestudio_unknown_image_provider
 
 <a id="imagestudio_unknown_image_provider"></a>
@@ -1720,6 +1791,14 @@ HTTP **422** - Unknown image provider
 HTTP **422** - Unknown reference kind
 
 **Fix:** Fix the request and resend it.
+
+## imagestudio_workflow_not_on_server
+
+<a id="imagestudio_workflow_not_on_server"></a>
+
+HTTP **422** - That workflow is not on the image server
+
+**Fix:** Pick a workflow from the list; the image server no longer offers this one.
 
 ## imagestudio_write_a_prompt_first
 
@@ -1816,94 +1895,6 @@ HTTP **422** - not a date or timestamp: {}
 HTTP **502** - The image server no longer knows this job.
 
 **Fix:** The image server forgot the job (it restarted). Ask for the picture again.
-
-## jobboard_apply_by_invalid
-
-<a id="jobboard_apply_by_invalid"></a>
-
-HTTP **422** - apply_by must be a date (YYYY-MM-DD)
-
-**Fix:** Send apply_by as a date like 2026-12-31.
-
-## jobboard_duplicate_of_needs_reason
-
-<a id="jobboard_duplicate_of_needs_reason"></a>
-
-HTTP **422** - duplicate_of needs reason duplicate
-
-**Fix:** Send duplicate_of only together with the close reason duplicate.
-
-## jobboard_duplicate_target_not_found
-
-<a id="jobboard_duplicate_target_not_found"></a>
-
-HTTP **404** - Duplicate target not found
-
-**Fix:** The job named as the original does not exist; pick it again.
-
-## jobboard_expires_at_invalid
-
-<a id="jobboard_expires_at_invalid"></a>
-
-HTTP **422** - expires_at must be an ISO date-time
-
-**Fix:** Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.
-
-## jobboard_job_already_open
-
-<a id="jobboard_job_already_open"></a>
-
-HTTP **409** - Job is already open
-
-**Fix:** The job is already open; reload to see its current state.
-
-## jobboard_job_not_found
-
-<a id="jobboard_job_not_found"></a>
-
-HTTP **404** - Job not found
-
-**Fix:** The thing you asked for does not exist; reload and pick it again.
-
-## jobboard_job_thread_not_found
-
-<a id="jobboard_job_thread_not_found"></a>
-
-HTTP **404** - Job thread not found
-
-**Fix:** The thing you asked for does not exist; reload and pick it again.
-
-## jobboard_nothing_to_undo
-
-<a id="jobboard_nothing_to_undo"></a>
-
-HTTP **409** - Nothing to undo
-
-**Fix:** There is nothing left to undo for this job; reload to see its current state.
-
-## jobboard_reason_not_valid
-
-<a id="jobboard_reason_not_valid"></a>
-
-HTTP **422** - reason is not valid for this verdict
-
-**Fix:** Send a reason from the lists in GET /vocab, or no reason.
-
-## jobboard_tags_capped_at
-
-<a id="jobboard_tags_capped_at"></a>
-
-HTTP **400** - tags capped at {}
-
-**Fix:** Check the request and resend it.
-
-## jobboard_unknown_board_bot
-
-<a id="jobboard_unknown_board_bot"></a>
-
-HTTP **404** - Unknown board bot
-
-**Fix:** The thing you asked for does not exist; reload and pick it again.
 
 ## json_invalid
 

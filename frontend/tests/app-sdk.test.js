@@ -58,7 +58,7 @@ test('the SDK reads the SAME storage keys, languages and theme sheets as the she
 
 test('the SDK has no side effects at import and imports only util.js from the shell', () => {
   const imports = [...SDK_SRC.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-  assert.deepEqual(imports, ['./util.js?v=23']);
+  assert.deepEqual(imports, ['./util.js?v=24']);
   // No top-level listener, fetch or DOM write (they all live inside functions).
   const top = SDK_SRC.split('\n').filter((l) => /^(?:window|document|fetch|addEventListener)\b/.test(l));
   assert.deepEqual(top, []);
@@ -67,8 +67,8 @@ test('the SDK has no side effects at import and imports only util.js from the sh
 test('appIdFromPath', { skip: dom.skip }, async () => {
   setupDom(PAGE, 'http://127.0.0.1:8765/');
   const sdk = await freshSdk();
-  assert.equal(sdk.appIdFromPath('/apps/jobboard/'), 'jobboard');
-  assert.equal(sdk.appIdFromPath('/apps/job-board/x/y.js'), 'job-board');
+  assert.equal(sdk.appIdFromPath('/apps/tasklist/'), 'tasklist');
+  assert.equal(sdk.appIdFromPath('/apps/task-list/x/y.js'), 'task-list');
   assert.equal(sdk.appIdFromPath('/apps/Bad/'), null);
   assert.equal(sdk.appIdFromPath('/static/js/main.js'), null);
   assert.equal(sdk.APP_ID, null, 'in the shell the path names no app');
@@ -98,8 +98,8 @@ test('api(): same-origin JSON with credentials, query + body, server detail; a 4
 
   routes['GET /api/apps/demo/bad'] = () => [422, { detail: [{ msg: 'field required' }] }];
   await assert.rejects(sdk.api('/api/apps/demo/bad'), (e) => e.status === 422 && e.message === 'field required' && !(e instanceof sdk.DecoyError));
-  routes['GET /api/apps/demo/gone'] = () => [404, { detail: 'Job not found' }];
-  await assert.rejects(sdk.api('/api/apps/demo/gone'), (e) => e.status === 404 && e.message === 'Job not found');
+  routes['GET /api/apps/demo/gone'] = () => [404, { detail: 'Item not found' }];
+  await assert.rejects(sdk.api('/api/apps/demo/gone'), (e) => e.status === 404 && e.message === 'Item not found');
   // A plain 403 is an ordinary error.
   routes['GET /api/apps/demo/forbidden'] = () => [403, { detail: 'nope' }];
   await assert.rejects(sdk.api('/api/apps/demo/forbidden'), (e) => e.status === 403 && !(e instanceof sdk.DecoyError));
@@ -140,12 +140,12 @@ test('t()/ready()/has(): the app’s own locale, English fallback, the shell’s
 
 test('forApp(id): a bound instance for a thread hook running in the shell', { skip: dom.skip }, async () => {
   const { routes } = setupDom(PAGE, 'http://127.0.0.1:8765/');
-  routes['GET /apps/jobboard/locales/en.json'] = () => [200, { title: 'Job Board' }];
-  routes['GET /apps/jobboard/locales/fr.json'] = () => [404, {}];
+  routes['GET /apps/tasklist/locales/en.json'] = () => [200, { title: 'Task List' }];
+  routes['GET /apps/tasklist/locales/fr.json'] = () => [404, {}];
   const sdk = await freshSdk();
-  const app = sdk.forApp('jobboard');
+  const app = sdk.forApp('tasklist');
   await app.ready('fr');
-  assert.equal(app.t('title'), 'Job Board', 'a missing locale file falls back to English');
+  assert.equal(app.t('title'), 'Task List', 'a missing locale file falls back to English');
   assert.equal(app.api, sdk.api);
   assert.equal(document.documentElement.getAttribute('lang'), null, 'a hook instance never restamps the shell');
 });
@@ -157,13 +157,13 @@ test('openThread/close/toast/setTitle post to the parent, at our own origin only
   const posted = [];
   frameUnder(win, { postMessage: (m, o) => posted.push([m, o]) });
   const sdk = await freshSdk();
-  assert.equal(sdk.openThread('t-1', { job_id: 'j-1' }), true);
+  assert.equal(sdk.openThread('t-1', { item_id: 'i-1' }), true);
   sdk.close();
   sdk.toast('Saved');
   sdk.toast('Broke', true);
   sdk.setTitle('March');
   assert.deepEqual(posted.map(([m]) => m), [
-    { threadId: 't-1', hint: { job_id: 'j-1' }, type: 'dispatch:open-thread' },
+    { threadId: 't-1', hint: { item_id: 'i-1' }, type: 'dispatch:open-thread' },
     { type: 'dispatch:close' },
     { text: 'Saved', error: false, type: 'dispatch:toast' },
     { text: 'Broke', error: true, type: 'dispatch:toast' },

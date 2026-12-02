@@ -95,7 +95,7 @@ Turn it on: Settings → Plugins & Apps; see [apps.md](https://github.com/LaserL
 
 ## Agents
 
-An agent bot connects DisPatch to a runtime that can act: read and write files, run commands, work for an hour on a task. DisPatch speaks to an OpenClaw gateway over its WebSocket, or runs an agent command-line tool. Because agents act on real machines, they are off for Users and Basic profiles until an Admin switches them on, and never available to the shared DisPatch profile. The Job Board is the example app: a board of tasks with a bot that works them through an agent.
+An agent bot connects DisPatch to a runtime that can act: read and write files, run commands, work for an hour on a task. DisPatch speaks to an OpenClaw gateway over its WebSocket, or runs an agent command-line tool. Because agents act on real machines, they are off for Users and Basic profiles until an Admin switches them on, and never available to the shared DisPatch profile. An app can bring a bot of its own that works through an agent.
 
 Turn it on: add an agent bot in Settings → Characters (Add → New character), choose Agent, and name the agent; see [agents.md](https://github.com/LaserLloyd/DisPatch_Chat/blob/main/docs/agents.md).
 

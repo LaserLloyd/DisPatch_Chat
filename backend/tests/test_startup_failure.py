@@ -62,52 +62,39 @@ def test_failed_migration_closes_the_connection_thread(tmp_path, monkeypatch):
             asyncio.run(db.close())
 
 
-_PRE_JOBS_MIGRATION = """
-CREATE TABLE jobs (
-    thread_id TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL,
-    company TEXT NOT NULL DEFAULT '', location TEXT NOT NULL DEFAULT '',
-    remote_type TEXT NOT NULL DEFAULT 'unknown',
-    seniority TEXT NOT NULL DEFAULT 'unknown',
-    salary_min INTEGER, salary_max INTEGER,
-    salary_currency TEXT NOT NULL DEFAULT 'USD',
-    tags TEXT NOT NULL DEFAULT '[]', source_agent TEXT NOT NULL DEFAULT '',
-    source_run_id TEXT, posted_at TEXT, first_seen TEXT NOT NULL,
-    last_seen TEXT NOT NULL, brief TEXT NOT NULL DEFAULT '',
-    state TEXT NOT NULL DEFAULT 'pending', duplicate_of TEXT, expires_at TEXT,
-    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+_FOREIGN_TABLES = """
+CREATE TABLE legacy_items (
+    thread_id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL
 );
-CREATE TABLE job_events (
-    id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, type TEXT NOT NULL,
-    from_state TEXT, to_state TEXT, reason_tag TEXT, comment TEXT,
-    actor TEXT NOT NULL, payload TEXT, created_at TEXT NOT NULL
-);
-CREATE TABLE job_feedback (
-    id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, signal TEXT NOT NULL,
-    reason_tag TEXT, comment TEXT, actor TEXT NOT NULL, payload TEXT,
-    created_at TEXT NOT NULL
+CREATE TABLE legacy_item_events (
+    id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, type TEXT NOT NULL, created_at TEXT NOT NULL
 );
 """
 
 
-def test_pre_jobs_migration_database_connects(tmp_path):
+def test_tables_the_core_does_not_own_are_left_alone(tmp_path):
+    """A database that holds tables an app (or an older build) created connects, and the
+    core neither alters nor indexes them: an app owns its own tables (ctx.on_startup)."""
     path = tmp_path / "chats.db"
     con = sqlite3.connect(path)
-    con.executescript(_PRE_JOBS_MIGRATION)
+    con.executescript(_FOREIGN_TABLES)
+    con.execute("INSERT INTO legacy_items VALUES ('t1', 'x', '2026-01-01')")
+    con.commit()
+    before = {r[0]: r[1] for r in con.execute(
+        "SELECT name, sql FROM sqlite_master WHERE tbl_name LIKE 'legacy_%'")}
     con.close()
 
     async def run():
         db = Database(path)
         await db.connect()
-        try:
-            async def cols(table):
-                cur = await db.db.execute(f"PRAGMA table_info({table})")
-                return {r["name"] for r in await cur.fetchall()}
-            assert {"job_id", "message_id"} <= await cols("jobs")
-            assert "job_id" in await cols("job_events")
-            assert "job_id" in await cols("job_feedback")
-        finally:
-            await db.close()
+        await db.close()
     asyncio.run(run())
+    con = sqlite3.connect(path)
+    after = {r[0]: r[1] for r in con.execute(
+        "SELECT name, sql FROM sqlite_master WHERE tbl_name LIKE 'legacy_%'")}
+    assert after == before
+    assert con.execute("SELECT COUNT(*) FROM legacy_items").fetchone()[0] == 1
+    con.close()
 
 
 _BOOT = textwrap.dedent("""

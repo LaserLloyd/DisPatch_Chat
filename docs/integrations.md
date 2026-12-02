@@ -169,7 +169,7 @@ its control panel as a tab for Admins.
 
 [OpenClaw](https://github.com/openclaw/openclaw) is the agent runtime behind
 **agent bots**: tools, files, long jobs. It also carries the research and hand-off
-markers a direct-API bot can use (`advisor.agents`) and the Job Board app.
+markers a direct-API bot can use (`advisor.agents`) and apps whose bot runs an agent.
 
 Put the `openclaw` command on DisPatch's PATH (or set `OPENCLAW_BIN`), or run its
 gateway and set `DISPATCH_GATEWAY_WS=1`. Then **Settings → Characters → Add → New character →
@@ -308,7 +308,6 @@ What each feature needs, and what a fresh install shows without it.
 | Avatar pools | `DISPATCH_IMAGE_CLI` | — | env var, Pool per bot | "Needs an image tool"; Refill disabled |
 | Agent bots | OpenClaw | — | `openclaw` on PATH or `DISPATCH_GATEWAY_WS=1` | Health shows "No agent backend"; an agent turn says OpenClaw is not available |
 | Research / hand-off markers | OpenClaw agents in `advisor.agents` | — | `config.yaml` | Not offered to the model |
-| Job Board app | OpenClaw (`scout` agent) | — | ships in `apps/` | Board loads; finding jobs reports the agent unreachable |
 | Voice chat | DisPatch Voice add-on | — | install, restart, Settings → Voice | Settings → Voice shows how to install |
 | GPU speech | SpeechForge (not public) | the add-on's on-machine speech | inside the add-on | the add-on uses this machine |
 | Offline Wikipedia lookup | InfoForge + kiwix | `lookup: {kind: wikipedia}` | `config.yaml` | no lookup notes |
@@ -320,7 +319,7 @@ What each feature needs, and what a fresh install shows without it.
 
 Known gaps (tracked for a later release): the "not available" rows in Settings → Plugins & Apps
 for built-in panels do not yet say what each needs; Add bot → Agent does not yet
-warn when OpenClaw is missing; the Job Board is listed even with no agent runtime;
+warn when OpenClaw is missing; an app whose bot runs an agent is listed even with no agent runtime;
 quick actions that ask for lookups are offered to bots without them.
 
 ## Adding an alternative

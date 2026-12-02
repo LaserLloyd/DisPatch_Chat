@@ -583,7 +583,7 @@ def parse_progress_line(line: str) -> list[dict]:
 # Agent ids the gateway will accept: it normalizes to lowercase and replaces
 # anything outside [a-z0-9_-]. The CLI does this to `--agent` before sending,
 # so doing it here keeps the two transports addressing the same agent — a
-# mixed-case id like `DS_Flash` otherwise risks resolving differently from the
+# mixed-case id like `Quick_Bot` otherwise risks resolving differently from the
 # session key, and "unknown agent" is not a failure worth discovering in the
 # family chat.
 _AGENT_ID_INVALID_RE = re.compile(r"[^a-z0-9_-]+")

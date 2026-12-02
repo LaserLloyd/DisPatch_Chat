@@ -149,40 +149,40 @@ test('Back to chat: hides the window, leaves one pill, focus on the pill', { ski
 
 test('pill click restores the SAME iframe, not reloaded', { skip: dom.skip }, async () => {
   const { win, mod, doc } = await ready();
-  mod.openTool('jobboard');
-  const frame = frameOf(doc, 'jobboard');
+  mod.openTool('tasklist');
+  const frame = frameOf(doc, 'tasklist');
   const touched = [];
   const sa = frame.setAttribute.bind(frame);
   frame.setAttribute = (n, v) => { touched.push(n); sa(n, v); };
   const ra = frame.removeAttribute.bind(frame);
   frame.removeAttribute = (n) => { touched.push('-' + n); ra(n); };
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  assert.equal(frame.getAttribute('src'), '/apps/jobboard/', 'still loaded while minimised');
-  pillOf(doc, 'jobboard').querySelector('.appwin-pill-main').click();
-  assert.equal(visible(doc, 'jobboard'), true);
-  assert.equal(frameOf(doc, 'jobboard'), frame, 'identity: the very same element');
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  assert.equal(frame.getAttribute('src'), '/apps/tasklist/', 'still loaded while minimised');
+  pillOf(doc, 'tasklist').querySelector('.appwin-pill-main').click();
+  assert.equal(visible(doc, 'tasklist'), true);
+  assert.equal(frameOf(doc, 'tasklist'), frame, 'identity: the very same element');
   assert.equal(frame.isConnected, true);
-  assert.equal(frame.getAttribute('src'), '/apps/jobboard/');
+  assert.equal(frame.getAttribute('src'), '/apps/tasklist/');
   assert.deepEqual(touched, [], 'no src/sandbox attribute touched: no reload');
   assert.equal(pills(doc).length, 0);
-  assert.equal(win.location.hash, '#tool=jobboard');
+  assert.equal(win.location.hash, '#tool=tasklist');
 });
 
 test('two minimised tools: two pills, each restoring its own window', { skip: dom.skip }, async () => {
   const { mod, doc } = await ready();
   mod.openTool('benchmark');
   inWin(doc, 'benchmark', '.appwin-min').click();
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['benchmark', 'jobboard'], 'in minimise order');
-  pillOf(doc, 'jobboard').querySelector('.appwin-pill-main').click();
-  assert.equal(mod.toolOpen(), 'jobboard');
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['benchmark', 'tasklist'], 'in minimise order');
+  pillOf(doc, 'tasklist').querySelector('.appwin-pill-main').click();
+  assert.equal(mod.toolOpen(), 'tasklist');
   assert.equal(visible(doc, 'benchmark'), false);
   assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['benchmark']);
   pillOf(doc, 'benchmark').querySelector('.appwin-pill-main').click();
   assert.equal(mod.toolOpen(), 'benchmark');
-  assert.equal(visible(doc, 'jobboard'), false);
-  assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['jobboard']);
+  assert.equal(visible(doc, 'tasklist'), false);
+  assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['tasklist']);
 });
 
 test('opening a second tool minimises the first and never closes it', { skip: dom.skip }, async () => {
@@ -219,12 +219,12 @@ test('Delete on a focused pill closes it', { skip: dom.skip }, async () => {
   const { win, mod, doc } = await ready();
   mod.openTool('benchmark');
   inWin(doc, 'benchmark', '.appwin-min').click();
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  const main = pillOf(doc, 'jobboard').querySelector('.appwin-pill-main');
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  const main = pillOf(doc, 'tasklist').querySelector('.appwin-pill-main');
   main.focus();
   key(win, main, 'Delete');
-  assert.equal(winEl(doc, 'jobboard'), null);
+  assert.equal(winEl(doc, 'tasklist'), null);
   assert.ok(winEl(doc, 'benchmark'), 'only the focused pill closed');
   assert.deepEqual(pills(doc).map((p) => p.dataset.tool), ['benchmark']);
 });
@@ -242,50 +242,50 @@ test('busy from the frame makes ✕ ask first; keep = stays, close anyway = clos
   const { win, mod, doc } = await ready();
   const answer = { value: false };
   const asked = stubConfirm(win, answer);
-  mod.openTool('jobboard');
-  windowMsg(win, 'jobboard', 'busy', 2);
-  inWin(doc, 'jobboard', '.appwin-close').click();
+  mod.openTool('tasklist');
+  windowMsg(win, 'tasklist', 'busy', 2);
+  inWin(doc, 'tasklist', '.appwin-close').click();
   await tick();
   assert.equal(asked.length, 1, 'it asked');
-  assert.ok(winEl(doc, 'jobboard'), 'declined: the window stays');
-  assert.equal(frameOf(doc, 'jobboard').getAttribute('src'), '/apps/jobboard/');
+  assert.ok(winEl(doc, 'tasklist'), 'declined: the window stays');
+  assert.equal(frameOf(doc, 'tasklist').getAttribute('src'), '/apps/tasklist/');
   answer.value = true;
-  inWin(doc, 'jobboard', '.appwin-close').click();
+  inWin(doc, 'tasklist', '.appwin-close').click();
   await tick();
   assert.equal(asked.length, 2);
-  assert.equal(winEl(doc, 'jobboard'), null, 'confirmed: closed');
+  assert.equal(winEl(doc, 'tasklist'), null, 'confirmed: closed');
   // Not busy any more (a fresh window): no question.
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-close').click();
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-close').click();
   await tick();
   assert.equal(asked.length, 2, 'a quiet tool closes without asking');
-  assert.equal(winEl(doc, 'jobboard'), null);
+  assert.equal(winEl(doc, 'tasklist'), null);
 });
 
 test('status from the frame shows under the title and on the pill', { skip: dom.skip }, async () => {
   const { win, mod, doc } = await ready();
-  mod.openTool('jobboard');
-  windowMsg(win, 'jobboard', 'status', '2 making');
-  assert.equal(inWin(doc, 'jobboard', '.appwin-status').textContent, '2 making');
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  assert.equal(pillOf(doc, 'jobboard').querySelector('.appwin-pill-status').textContent, '2 making');
-  windowMsg(win, 'jobboard', 'status', '');
-  assert.equal(pillOf(doc, 'jobboard').querySelector('.appwin-pill-status'), null, 'cleared');
+  mod.openTool('tasklist');
+  windowMsg(win, 'tasklist', 'status', '2 making');
+  assert.equal(inWin(doc, 'tasklist', '.appwin-status').textContent, '2 making');
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  assert.equal(pillOf(doc, 'tasklist').querySelector('.appwin-pill-status').textContent, '2 making');
+  windowMsg(win, 'tasklist', 'status', '');
+  assert.equal(pillOf(doc, 'tasklist').querySelector('.appwin-pill-status'), null, 'cleared');
 });
 
 test('window messages are routed by source and origin: another window\'s frame or a foreign origin cannot move this one', { skip: dom.skip }, async () => {
   const { win, mod, doc } = await ready();
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-min').click();
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-min').click();
   mod.openTool('benchmark');
   // The static tool's frame speaks (origin 'null'): it sets ITS status, not the app's.
   windowMsg(win, 'benchmark', 'status', 'mine', { origin: 'null' });
   assert.equal(inWin(doc, 'benchmark', '.appwin-status').textContent, 'mine');
-  assert.equal(inWin(doc, 'jobboard', '.appwin-status').textContent, '', 'the other window is untouched');
-  assert.equal(pillOf(doc, 'jobboard').querySelector('.appwin-pill-status'), null);
+  assert.equal(inWin(doc, 'tasklist', '.appwin-status').textContent, '', 'the other window is untouched');
+  assert.equal(pillOf(doc, 'tasklist').querySelector('.appwin-pill-status'), null);
   // An app frame with a foreign origin, and a static frame claiming our origin: ignored.
-  windowMsg(win, 'jobboard', 'status', 'evil', { origin: 'http://evil.example' });
-  windowMsg(win, 'jobboard', 'status', 'opaque', { origin: 'null' });
+  windowMsg(win, 'tasklist', 'status', 'evil', { origin: 'http://evil.example' });
+  windowMsg(win, 'tasklist', 'status', 'opaque', { origin: 'null' });
   windowMsg(win, 'benchmark', 'status', 'ours', { origin: win.location.origin });
   windowMsg(win, 'benchmark', 'busy', 3, { origin: 'http://evil.example' });
   // A message from some other window (no frame of ours), and one with no source.
@@ -294,7 +294,7 @@ test('window messages are routed by source and origin: another window\'s frame o
     Object.defineProperty(ev, 'source', { value: source });
     win.dispatchEvent(ev);
   }
-  assert.equal(inWin(doc, 'jobboard', '.appwin-status').textContent, '');
+  assert.equal(inWin(doc, 'tasklist', '.appwin-status').textContent, '');
   assert.equal(inWin(doc, 'benchmark', '.appwin-status').textContent, 'mine');
   // Unknown ops are ignored too.
   windowMsg(win, 'benchmark', 'explode', 1, { origin: 'null' });
@@ -305,8 +305,8 @@ test('closeAllTools() removes every window and pill', { skip: dom.skip }, async 
   const { mod, doc } = await ready();
   mod.openTool('benchmark');
   inWin(doc, 'benchmark', '.appwin-min').click();
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-min').click();
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-min').click();
   mod.openTool('rig-panel');
   assert.equal(doc.querySelectorAll('.appwin').length, 3);
   mod.closeAllTools();
@@ -321,10 +321,10 @@ test('profiles: windows are stored per profile id; another profile sees none; th
   mod.setToolProfile('p1');
   mod.openTool('benchmark');
   inWin(doc, 'benchmark', '.appwin-min').click();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   const stored = win.localStorage.getItem('dispatch-appwin:v1:p1');
   assert.ok(stored, 'saved under the profile key');
-  assert.doesNotMatch(stored, /Benchmark|Job Board|status/, 'ids and layout only');
+  assert.doesNotMatch(stored, /Benchmark|Task List|status/, 'ids and layout only');
 
   mod.setToolProfile('p2');
   assert.equal(doc.querySelectorAll('.appwin').length, 0, 'p2 sees no windows');
@@ -336,7 +336,7 @@ test('profiles: windows are stored per profile id; another profile sees none; th
   mod.setToolProfile('p1');
   await mod.loadTools();
   assert.equal(mod.toolOpen(), null, 'a phone never boots into a sheet');
-  assert.deepEqual(pills(doc).map((p) => p.dataset.tool).sort(), ['benchmark', 'jobboard']);
+  assert.deepEqual(pills(doc).map((p) => p.dataset.tool).sort(), ['benchmark', 'tasklist']);
   const p2 = win.localStorage.getItem('dispatch-appwin:v1:p2');
   assert.deepEqual(p2 === null ? [] : JSON.parse(p2).wins, [], 'p2 never inherited p1\'s windows');
 });
@@ -346,8 +346,8 @@ test('a session with no profile id stores nothing', { skip: dom.skip }, async ()
   mod.openTool('benchmark');               // profile never set
   inWin(doc, 'benchmark', '.appwin-min').click();
   mod.setToolProfile(null);                 // explicit: no profile
-  mod.openTool('jobboard');
-  inWin(doc, 'jobboard', '.appwin-min').click();
+  mod.openTool('tasklist');
+  inWin(doc, 'tasklist', '.appwin-min').click();
   const keys = [];
   for (let i = 0; i < win.localStorage.length; i++) keys.push(win.localStorage.key(i));
   assert.deepEqual(keys.filter((k) => k.startsWith('dispatch-appwin')), []);
@@ -410,15 +410,15 @@ test('Restricted (canDragClose false): the window and its pill still have a ✕'
 
 test('an app minimised to a pill cannot switch the chat (open-thread is obeyed only from the window on screen)', { skip: dom.skip }, async () => {
   const { mod, doc, win, rec } = await ready();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   await tick();
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  fromFrame(win, 'jobboard', { type: 'dispatch:open-thread', threadId: 'thr-1' });
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  fromFrame(win, 'tasklist', { type: 'dispatch:open-thread', threadId: 'thr-1' });
   assert.deepEqual(rec.threads, [], 'a pill asked: nothing happens');
-  pillOf(doc, 'jobboard').querySelector('.appwin-pill-main').click();
-  fromFrame(win, 'jobboard', { type: 'dispatch:open-thread', threadId: 'thr-1' });
+  pillOf(doc, 'tasklist').querySelector('.appwin-pill-main').click();
+  fromFrame(win, 'tasklist', { type: 'dispatch:open-thread', threadId: 'thr-1' });
   assert.equal(rec.threads.length, 1, 'the window on screen asked: the thread opens');
-  assert.equal(visible(doc, 'jobboard'), false, 'and the phone sheet steps aside to a pill');
+  assert.equal(visible(doc, 'tasklist'), false, 'and the phone sheet steps aside to a pill');
 });
 
 test('phone: Back to chat asks the shell to show the chat; system Back does not', { skip: dom.skip }, async () => {
@@ -454,19 +454,19 @@ test('review: a url tool (someone else\'s site) cannot use the window controls; 
 
 test('review: a pill cannot pop the lightbox, Settings or a toast over the chat', { skip: dom.skip }, async () => {
   const { mod, doc, win, rec } = await ready();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   await tick();
-  inWin(doc, 'jobboard', '.appwin-min').click();
-  fromFrame(win, 'jobboard', { type: 'dispatch:lightbox', items: [], index: 0 });
-  fromFrame(win, 'jobboard', { type: 'dispatch:open-settings', target: 'images' });
-  fromFrame(win, 'jobboard', { type: 'dispatch:toast', text: 'hi' });
+  inWin(doc, 'tasklist', '.appwin-min').click();
+  fromFrame(win, 'tasklist', { type: 'dispatch:lightbox', items: [], index: 0 });
+  fromFrame(win, 'tasklist', { type: 'dispatch:open-settings', target: 'images' });
+  fromFrame(win, 'tasklist', { type: 'dispatch:toast', text: 'hi' });
   assert.equal(rec.toasts.length, 0);
   assert.equal(rec.lightbox, undefined);
   assert.equal(rec.settings, undefined);
   // The same messages from the window on screen still work.
-  pillOf(doc, 'jobboard').querySelector('.appwin-pill-main').click();
-  fromFrame(win, 'jobboard', { type: 'dispatch:toast', text: 'hi' });
-  fromFrame(win, 'jobboard', { type: 'dispatch:lightbox', items: [], index: 0 });
+  pillOf(doc, 'tasklist').querySelector('.appwin-pill-main').click();
+  fromFrame(win, 'tasklist', { type: 'dispatch:toast', text: 'hi' });
+  fromFrame(win, 'tasklist', { type: 'dispatch:lightbox', items: [], index: 0 });
   assert.equal(rec.toasts.length, 1);
   assert.equal(rec.lightbox.length, 1);
 });

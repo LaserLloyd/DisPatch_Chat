@@ -12,7 +12,7 @@ import { parseSettingsHash, settingsHashRoute, SECTION_IDS } from '../static/js/
 // ------------------------------------------------------------------ parse
 
 test('parse: what is and is not a Settings hash', () => {
-  for (const h of ['', '#', '#voice/voices/main', '#tool=jobboard', '#settingsx', '#settings-x', '#Settings2', null, undefined]) {
+  for (const h of ['', '#', '#voice/voices/main', '#tool=tasklist', '#settingsx', '#settings-x', '#Settings2', null, undefined]) {
     assert.equal(parseSettingsHash(h), null, String(h));
   }
 });
@@ -221,7 +221,7 @@ test('route: a close the route never saw open leaves the hash (boot and the sign
 });
 
 test('route: never fights #voice/... or #tool= (not written over on open, not cleared on close)', () => {
-  for (const foreign of ['#voice/voices/main', '#tool=jobboard']) {
+  for (const foreign of ['#voice/voices/main', '#tool=tasklist']) {
     const h = harness(foreign);
     h.route.apply();
     assert.deepEqual(h.log, [], 'a foreign hash opens nothing');
@@ -242,7 +242,7 @@ test('route: never fights #voice/... or #tool= (not written over on open, not cl
 test('route: removing the hash by hand closes Settings; other hash changes do not', () => {
   const h = harness('');
   h.route.opened('system');
-  h.win.navigate('#tool=jobboard');
+  h.win.navigate('#tool=tasklist');
   assert.deepEqual(h.log, []);
   const g = harness('');
   g.route.opened('system');

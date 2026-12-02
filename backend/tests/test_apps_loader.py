@@ -160,16 +160,16 @@ def _parse(tmp_path, doc: dict, name: str | None = None):
 
 def test_manifest_full_example_parses(tmp_path):
     m = _parse(tmp_path, {
-        "id": "jobboard", "title": "Job Board", "icon": "clipboard", "safe": False,
-        "order": 50, "api": {"legacy_prefix": "/api/jobs"},
-        "bot": {"id": "jobboard", "name": "Job Board", "emoji": "🎯",
-                "avatar": "jobboard-face.png", "agent": "scout", "visible": False},
-        "thread_hook": True, "env": ["JOBS_PROFILE_PATH"],
+        "id": "tracker", "title": "Tracker", "icon": "clipboard", "safe": False,
+        "order": 50, "api": {"legacy_prefix": "/api/tracker"},
+        "bot": {"id": "tracker", "name": "Tracker", "emoji": "🎯",
+                "avatar": "tracker-face.png", "agent": "helper", "visible": False},
+        "thread_hook": True, "env": ["TRACKER_PROFILE_PATH"],
     })
-    assert (m.id, m.title, m.icon, m.safe, m.order) == ("jobboard", "Job Board", "clipboard", False, 50)
-    assert m.legacy_prefix == "/api/jobs"
-    assert m.bot.id == "jobboard" and m.bot.agent == "scout" and m.bot.visible is False
-    assert m.thread_hook is True and m.env == ("JOBS_PROFILE_PATH",)
+    assert (m.id, m.title, m.icon, m.safe, m.order) == ("tracker", "Tracker", "clipboard", False, 50)
+    assert m.legacy_prefix == "/api/tracker"
+    assert m.bot.id == "tracker" and m.bot.agent == "helper" and m.bot.visible is False
+    assert m.thread_hook is True and m.env == ("TRACKER_PROFILE_PATH",)
 
 
 def test_manifest_defaults(tmp_path):
@@ -328,8 +328,7 @@ def test_signed_out_blocked_rules():
                          ("GET", "/api/apps/x/y"), ("POST", "/api/apps/x/y"),
                          ("GET", "/apps/x/"), ("GET", "/apps/x/app.js"),
                          ("HEAD", "/apps/x/"), ("GET", "/apps"),
-                         ("GET", "/api/jobs"), ("POST", "/api/jobs/find"),
-                         ("GET", "/api/apps/jobboard/months")):
+                         ("GET", "/api/apps/someapp/months")):
         assert main._signed_out_blocked(method, path) is True, (method, path)
     # Not app paths at all — untouched by the app rule.
     assert main._signed_out_blocked("GET", "/api/appsettings") is False
@@ -550,7 +549,7 @@ def test_broadcast_requires_the_app_prefix_and_the_scoper_needs_its_permission(e
     basic = policy.Principal(kind="profile", role="basic", profile_id="b", name="B",
                              permissions=frozenset({"use_chat"}))
     assert main.scope_frame_for_principal({"type": "app:bc-test:changed", "x": 1}, basic) is None
-    assert main.scope_frame_for_principal({"type": "app:jobboard:job_updated", "job": {}}, basic) is None
+    assert main.scope_frame_for_principal({"type": "app:other-app:item_updated", "item": {}}, basic) is None
     assert main.scope_frame_for_principal({"type": "app:bc-test:changed", "x": 1}, None) is None
 
 
@@ -563,19 +562,19 @@ def test_bot_provisioning_appends_once_and_never_edits(env, caplog):
     caplog.set_level(logging.INFO, logger="local-chat.apps")
     repo, load, _ = env
     _write_app(repo, "prov-test", {"bot": {"id": "provbot", "name": "Prov", "emoji": "🎯",
-                                           "avatar": "prov-face.png", "agent": "scout"}})
+                                           "avatar": "prov-face.png", "agent": "helper"}})
     _write_app(repo, "kept-test", {"bot": {"id": "keptbot", "name": "From Manifest"}})
     config._write_bots([config._bot_entry(b) for b in config.load_bots()]
                        + [config._bot_entry(config.Bot(id="keptbot", name="Operator's",
                                                        emoji="🦊"))])
     load()
     added = apps_loader.provision_bots()
-    # (The repo's own Job Board is mounted too and brings `jobboard`.)
-    assert sorted(added) == ["jobboard", "provbot"]
+    # (No repo app brings a bot; keptbot was already in the roster.)
+    assert sorted(added) == ["provbot"]
     bots = {b.id: b for b in config.load_bots()}
     p = bots["provbot"]
     assert (p.name, p.emoji, p.avatar, p.agent, p.visible) == (
-        "Prov", "🎯", "prov-face.png", "scout", False)
+        "Prov", "🎯", "prov-face.png", "helper", False)
     # 4.0: `hidden` alone keeps a bot off the rail; the app bot is written with it, and the
     # legacy hide_unlocked flag is not used for it.
     assert p.hidden is True and p.hide_unlocked is False
@@ -588,25 +587,40 @@ def test_bot_provisioning_appends_once_and_never_edits(env, caplog):
     assert caplog.text.count("provbot") == 1
 
 
-def test_startup_provisions_the_jobboard_bot(env):
-    _, _, make_client = env
+def _bot_app(env):
+    repo, load, make_client = env
+    _write_app(repo, "tracker-test", {"bot": {"id": "trackbot", "name": "Tracker",
+                                              "agent": "helper", "visible": False}})
+    load()
+    return make_client
+
+
+def test_startup_provisions_an_app_bot(env):
+    make_client = _bot_app(env)
     make_client()                                   # lifespan runs provisioning
-    jb = config.get_bot("jobboard")
-    assert jb is not None and jb.agent == "scout" and jb.visible is False
+    jb = config.get_bot("trackbot")
+    assert jb is not None and jb.agent == "helper" and jb.visible is False
 
 
 def test_an_app_bot_is_off_the_rail(env):
-    """The Job Board's bot (manifest `visible: false`) is hidden from the rail: the roster
+    """An app's bot (manifest `visible: false`) is hidden from the rail: the roster
     row the rail draws from says `hidden`, which is the one flag the rail filters on."""
     from app import characters
-    _, _, make_client = env
+    make_client = _bot_app(env)
     make_client()
-    jb = config.get_bot("jobboard")
+    jb = config.get_bot("trackbot")
     assert characters.is_hidden(jb)
     import yaml
     doc = yaml.safe_load(config.CONFIG_PATH.read_text(encoding="utf-8"))
-    (row,) = [e for e in doc["bots"] if e.get("id") == "jobboard"]
+    (row,) = [e for e in doc["bots"] if e.get("id") == "trackbot"]
     assert row.get("hidden") is True and not row.get("hide_unlocked")
+
+
+def test_the_repo_ships_no_app_bot(env):
+    """A fresh install provisions no app bot: no app in the repo declares one."""
+    _, _, make_client = env
+    make_client()
+    assert [la.manifest.id for la in apps_loader.mounted() if la.manifest.bot is not None] == []
 
 
 # --------------------------------------------------------------------------- #
@@ -616,6 +630,7 @@ def test_an_app_bot_is_off_the_rail(env):
 def test_api_tools_lists_app_rows_in_order(env, tmp_path):
     repo, load, make_client = env
     _write_app(repo, "late-test", {"order": 90, "title": "Late"})
+    _write_app(repo, "mid-test", {"order": 50, "title": "Mid"})
     _write_app(repo, "early-test", {"order": 1, "title": "Early",
                                     "bot": {"id": "earlybot"}, "thread_hook": True})
     load()
@@ -630,7 +645,7 @@ def test_api_tools_lists_app_rows_in_order(env, tmp_path):
     assert all(k == "builtin" for k in kinds[:first_app])
     assert kinds[-1] == "static"
     app_ids = [r["id"] for r in rows if r["kind"] == "app"]
-    assert app_ids.index("early-test") < app_ids.index("jobboard") < app_ids.index("late-test")
+    assert app_ids.index("early-test") < app_ids.index("mid-test") < app_ids.index("late-test")
     early = next(r for r in rows if r["id"] == "early-test")
     assert "safe" not in early                      # legacy 3.x key: accepted in app.yaml, never sent
     assert {k: early[k] for k in ("id", "title", "icon", "kind", "enabled", "order",
@@ -640,7 +655,7 @@ def test_api_tools_lists_app_rows_in_order(env, tmp_path):
         "thread_hook": "/apps/early-test/thread.js", "entry": "/apps/early-test/"}
     late = next(r for r in rows if r["id"] == "late-test")
     assert late["thread_hook"] is None and "bot_id" not in late
-    assert "jobboard" not in [r["id"] for r in rows if r["kind"] == "builtin"]
+    assert "mid-test" not in [r["id"] for r in rows if r["kind"] == "builtin"]
 
 
 def test_api_tools_status_for_an_app(env):
@@ -706,8 +721,7 @@ def test_static_tool_may_not_take_an_app_id(env, tmp_path):
     assert ok[0].kind == "app" and ok[0].enabled is False
 
 
-def test_jobboard_is_no_longer_a_builtin():
-    assert "jobboard" not in tools.BUILTINS
+def test_no_app_is_a_builtin_and_no_core_jobs_module():
     assert "jobs" not in tools.FEATURE_TO_ID
     src = Path(main.__file__).read_text(encoding="utf-8")
     for gone in ("_JOBS_MOUNTED", "JOBS_ENABLED", "jobs_available", "_require_jobs_switch",
@@ -793,3 +807,149 @@ def test_api_tools_app_row_carries_window_and_put_roundtrips(env):
     row["window"] = {**row["window"], "layout": "full"}
     r = c.put("/api/tools", json={"tools": [row]})
     assert r.status_code == 422 and r.json()["field"] == "window"
+
+
+# --------------------------------------------------------------------------- #
+# ctx.on_startup and ctx.add_maintenance_step (generic app API, 2026-12)
+# --------------------------------------------------------------------------- #
+
+BACKEND_STARTUP = '''
+from fastapi import APIRouter, Depends
+
+router = APIRouter()
+
+
+def build(ctx):
+    async def boot():
+        await ctx.db.db.execute("CREATE TABLE IF NOT EXISTS app_boot_test (n INTEGER)")
+        await ctx.db.db.execute("INSERT INTO app_boot_test (n) VALUES (1)")
+        await ctx.db.db.commit()
+    ctx.on_startup(boot)
+
+    @router.get("/count", dependencies=[Depends(ctx.require_access)])
+    async def count():
+        cur = await ctx.db.db.execute("SELECT COUNT(*) FROM app_boot_test")
+        return {"n": (await cur.fetchone())[0]}
+    return router
+'''
+
+BACKEND_STARTUP_FAILS = '''
+from fastapi import APIRouter
+
+router = APIRouter()
+
+
+def build(ctx):
+    def boot():
+        raise RuntimeError("cannot migrate")
+    ctx.on_startup(boot)
+
+    @router.get("/ping")
+    def ping():
+        return {"pong": True}
+    return router
+'''
+
+
+def _tables(path) -> set[str]:
+    import sqlite3
+    con = sqlite3.connect(path)
+    try:
+        return {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    finally:
+        con.close()
+
+
+def test_on_startup_runs_after_the_database_opens(env):
+    repo, load, make_client = env
+    _write_app(repo, "boot-test", backend=BACKEND_STARTUP)
+    (la,) = load()
+    assert la.mounted and len(la.ctx._startup) == 1
+    # build() only registered the hook; the lifespan runs it once the database is open.
+    c = make_client(LOOPBACK)                     # lifespan: db.connect() then run_startup()
+    assert "app_boot_test" in _tables(config.DATA_DIR / "chats.db")
+    r = c.get("/api/apps/boot-test/count")
+    assert r.status_code == 200 and r.json() == {"n": 1}
+
+
+def test_a_failing_startup_hook_unmounts_only_that_app(env):
+    repo, load, make_client = env
+    _write_app(repo, "bad-boot-test", backend=BACKEND_STARTUP_FAILS)
+    _write_app(repo, "good-boot-test")
+    load()
+    c = make_client(LOOPBACK)
+    bad = apps_loader.get("bad-boot-test")
+    assert bad.mounted is False and bad.error.startswith("startup: RuntimeError")
+    # Most restrictive: its API, page and tile are gone, for machines too.
+    assert c.get("/api/apps/bad-boot-test/ping").status_code == 404
+    assert c.get("/apps/bad-boot-test/").status_code == 404
+    ids = [r["id"] for r in c.get("/api/tools").json()["tools"]]
+    assert "bad-boot-test" not in ids and "good-boot-test" in ids
+    assert c.get("/api/apps/good-boot-test/ping").json()["pong"] is True
+
+
+def test_on_startup_needs_a_callable(env):
+    repo, load, _ = env
+    _write_app(repo, "boot-bad-arg-test", backend='''
+from fastapi import APIRouter
+router = APIRouter()
+def build(ctx):
+    ctx.on_startup("not callable")
+    return router
+''')
+    (la,) = load()
+    assert la.mounted is False and "TypeError" in la.error
+
+
+BACKEND_MAINT = '''
+from fastapi import APIRouter
+
+router = APIRouter()
+CALLS = []
+
+
+def build(ctx):
+    def prune(mctx):
+        CALLS.append((mctx.dry, mctx.table_exists("threads")))
+        return 7, 0
+    ctx.add_maintenance_step("prune_things", prune)
+    return router
+'''
+
+
+def test_an_app_maintenance_step_runs_namespaced_and_only_while_on(env):
+    from app import maintenance
+    repo, load, make_client = env
+    _write_app(repo, "maint-test", backend=BACKEND_MAINT)
+    (la,) = load()
+    make_client()                                  # creates chats.db with the maintenance tables
+    name = "app:maint-test:prune_things"
+    names = maintenance.step_names()
+    assert name in names
+    assert names.index("prune_approvals") < names.index(name) < names.index("archive_chats")
+    res = maintenance.run_nightly(steps=[name], dry_run=True)
+    assert [s["step"] for s in res["steps"]] == [name] and res["steps"][0]["rows"] == 7
+    assert la.module.CALLS == [(True, True)]
+    # Switched off in tools.yaml: the step is skipped, the app's code is not called.
+    _manifest_rows("tools:\n  - {id: maint-test, kind: app, enabled: false}\n")
+    res = maintenance.run_nightly(steps=[name], dry_run=True)
+    assert res["steps"][0]["rows"] == 0 and len(la.module.CALLS) == 1
+    # Unloading the app removes its step.
+    apps_loader.unload(main.app, "maint-test")
+    assert name not in maintenance.step_names()
+
+
+def test_maintenance_step_names_are_checked(env):
+    repo, load, _ = env
+    for i, bad in enumerate(("Prune", "a" * 41, "../x", "prune-things", "")):
+        _write_app(repo, f"maint-bad-{i}-test", backend=f'''
+from fastapi import APIRouter
+router = APIRouter()
+def build(ctx):
+    ctx.add_maintenance_step({bad!r}, lambda m: (0, 0))
+    return router
+''')
+    for la in load():
+        assert la.mounted is False and "ValueError" in la.error, la.manifest.id
+    from app import maintenance
+    assert not [n for n in maintenance.step_names() if n.startswith("app:maint-bad")]

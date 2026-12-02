@@ -12,10 +12,10 @@
 // convenience, not an account preference, and a tablet wanting a different
 // rail from the phone is the normal case, not an edge one.
 
-import { railIcon, RAIL_ICONS } from './util.js?v=23';
+import { railIcon, RAIL_ICONS } from './util.js?v=24';
 import { nimEnabled, setNim, canDisableNim, minimalAvatarsEnabled, setMinimalAvatars } from './nim.js?v=8';
 import { privacyEnabled, setPrivacy } from './privacy.js?v=24';
-import { loadLayout, saveLayout, moveItem, themeOnRail } from './railmenu.js?v=6';
+import { loadLayout, saveLayout, moveItem, themeOnRail } from './railmenu.js?v=7';
 
 const KEY = 'dispatch-pinned-settings';
 // Defaults are stored as OPT-OUTS, not by seeding KEY. A device that already

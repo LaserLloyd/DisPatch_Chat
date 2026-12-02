@@ -579,7 +579,7 @@ on a phone, in a few of the thirteen themes.
     </td>
     <td width="33%">
       <img src="docs/screenshots/bot-manager.png"
-           alt="Settings → Characters: Atlas, Job Board (hidden), Nova and Scout with drag handles, Details and a ⋯ menu." />
+           alt="Settings → Characters: Atlas, Nova, Scout and more characters with drag handles, Details and a ⋯ menu." />
     </td>
   </tr>
   <tr>
@@ -630,7 +630,7 @@ with the upgrade notes, is in the [changelog](CHANGELOG.md#430---2026-11-01).
 One owner per bot. The full list is in the [changelog](CHANGELOG.md#420---2026-10-26).
 
 - **Every bot has one owner.** Nobody shares a bot, or its chats, with another profile.
-  Bits and the other agent bots belong to the Owner.
+  Agent bots belong to the Owner.
 - **Household bots are templates.** Nobody chats with the household version. Each profile
   it is given to gets its own copy, which follows the household version except for what
   that person changed; **Reset to household version** puts it back.
@@ -913,7 +913,7 @@ install's PIN and history is in [docs/security.md](docs/security.md#upgrading-to
   drafts and an offline outbox.
 - **Tools and apps.** Embed your own projects as switchable panels — a static
   folder, a URL, or a trusted app package with its own backend, UI and bot —
-  from one Tools button. The Job Board ships as the first app.
+  from one Tools button.
 - **Ten themes** from a shared theme package, replacing the light/dark switch.
 - **Local viewer, image jobs, checklist tables, calmer message rows**, and
   machine notices that collapse to one muted line.

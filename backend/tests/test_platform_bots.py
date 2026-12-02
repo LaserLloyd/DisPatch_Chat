@@ -105,9 +105,9 @@ def test_the_shipped_roster_is_atlas_alone():
 def test_a_fresh_install_materialises_atlas_and_lists_it(env):
     c = env(real_defaults=True)
     written = yaml.safe_load((env.tmp_path / "config.yaml").read_text())
-    assert written["bots"][0]["id"] == "atlas"      # (the Job Board app adds its own)
+    assert written["bots"][0]["id"] == "atlas"      # (an app with a bot adds its own)
     assert written["bots"][0]["advisor"] == {"providers": [], "tools": True}
-    # The Admin gets the whole roster; the Job Board's bot rides along `hidden` (the client
+    # The Admin gets the whole roster; an app's bot would ride along `hidden` (the client
     # keeps it off the rail) so the app can open its threads. 4.0 payloads carry no
     # legacy safe / hide_unlocked / audience keys.
     rows = c.get("/api/bots").json()["bots"]
@@ -450,8 +450,7 @@ def test_delete_refuses_an_app_bot_and_the_last_bot(env, monkeypatch):
     assert config.get_bot("appbot") is not None
     only = [b.id for b in config.load_bots() if b.id != "appbot"]
     for bid in only:
-        if bid != "jobboard":          # the Job Board app owns its bot
-            assert c.delete(f"/api/bots/{bid}").status_code == 200
+        assert c.delete(f"/api/bots/{bid}").status_code == 200
     with pytest.raises(ValueError):    # config refuses to empty the roster
         config._write_bots([config._bot_entry(config.get_bot("appbot"))])
         config.remove_bot("appbot")

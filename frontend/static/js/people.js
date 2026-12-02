@@ -23,19 +23,19 @@
 // `deps` ({ toast, confirm, role, onChanged?, api?, w5?, extraGroups?, collapseActivity? }),
 // which is also how the tests drive it without main.js.
 
-import { api as realApi } from './api.js?v=37';
-import { w5 as realW5 } from './w5-api.js?v=4';
+import { api as realApi } from './api.js?v=38';
+import { w5 as realW5 } from './w5-api.js?v=5';
 import { t, has, relTime, fullTimestamp } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=8';
-import { pictureRow, isUploadedPicture } from './profile-picture.js?v=7';
-import { disclosureText } from './host-notice.js?v=7';
+import { pictureRow, isUploadedPicture } from './profile-picture.js?v=8';
+import { disclosureText } from './host-notice.js?v=8';
 import { linkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=2';
 import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } from './profiles.js?v=6';
 import {
   askDialog, countsTally, permTables, permissionsPanel, householdPanel, giveToPanel, backendsPanel,
   profileCalls, errorText,
-} from './people-perms.js?v=10';
+} from './people-perms.js?v=11';
 
 let seq = 0;          // a newer mount supersedes a slower, older one
 let uid = 0;

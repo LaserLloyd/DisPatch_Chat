@@ -663,7 +663,7 @@ def test_health_reports_the_things_that_only_fail_silently(app_client,
 
 
 # --------------------------------------------------------------------------- #
-# Bot -> OpenClaw agent override (2026-09-16): jobboard runs on `scout`.
+# Bot -> OpenClaw agent override (2026-09-16): bot `tracker` runs on agent `helper`.
 #
 # A bot's DisPatch identity (avatar, name, thread history) and the OpenClaw
 # seat answering it are two different things once `Bot.agent` is set. Every
@@ -677,21 +677,21 @@ def test_health_reports_the_things_that_only_fail_silently(app_client,
 
 def test_bot_agent_id_defaults_to_the_bot_id():
     """No override -> the historical, still-normal case."""
-    bot = config.Bot(id="jobboard", name="Jobs")
-    assert bot.agent_id == "jobboard"
+    bot = config.Bot(id="tracker", name="Tracker")
+    assert bot.agent_id == "tracker"
 
 
 def test_bot_agent_id_honours_an_override():
-    bot = config.Bot(id="jobboard", name="Jobs", agent="scout")
-    assert bot.agent_id == "scout"
+    bot = config.Bot(id="tracker", name="Tracker", agent="helper")
+    assert bot.agent_id == "helper"
 
 
 @pytest.mark.asyncio
 async def test_run_agent_turn_dispatches_to_the_overridden_agent(
     wired, monkeypatch,
 ):
-    """A bot configured with `agent: scout` must send its turn's
-    `--agent`/`agentId` as `scout`, not the DisPatch bot id `jobboard` —
+    """A bot configured with `agent: helper` must send its turn's
+    `--agent`/`agentId` as `helper`, not the DisPatch bot id `tracker` —
     this is the argv-level contract `openclaw.send_to_agent` builds
     `--agent <bot_id>` from, so whatever we pass IS the flag it emits.
     """
@@ -699,8 +699,8 @@ async def test_run_agent_turn_dispatches_to_the_overridden_agent(
     await db.connect()
     try:
         config._write_bots([config._bot_entry(
-            config.Bot(id="jobboard", name="Jobs", agent="scout"))])
-        thread = await db.create_thread(bot_id="jobboard", owner_profile_id=None)
+            config.Bot(id="tracker", name="Tracker", agent="helper"))])
+        thread = await db.create_thread(bot_id="tracker", owner_profile_id=None)
 
         calls = []
 
@@ -714,23 +714,23 @@ async def test_run_agent_turn_dispatches_to_the_overridden_agent(
         monkeypatch.setattr(main, "SETTINGS", replace(main.SETTINGS,
                                                        turn_transport="0"))
         monkeypatch.setattr(main, "_gateway_client", None, raising=False)
-        await main.run_agent_turn(thread.id, "jobboard", "hi")
+        await main.run_agent_turn(thread.id, "tracker", "hi")
     finally:
         await db.close()
 
     assert calls, "the turn was never dispatched"
-    assert calls[0]["bot_id"] == "scout", (
+    assert calls[0]["bot_id"] == "helper", (
         "an overridden bot must dispatch as its OpenClaw agent id, not its "
-        "DisPatch bot id — this is what becomes `--agent scout` on argv")
-    assert calls[0]["session_key"] == "agent:scout:" + thread.id
+        "DisPatch bot id — this is what becomes `--agent helper` on argv")
+    assert calls[0]["session_key"] == "agent:helper:" + thread.id
 
 
 def test_gateway_resolve_thread_honours_the_agent_override(tmp_path,
                                                             monkeypatch):
-    """The reverse mapping: a gateway session `agent:scout:<thread>` must
-    resolve back to the `jobboard` thread when jobboard's config carries
-    `agent: scout` — otherwise every one of Scout's replies in that thread
-    is silently dropped (thread.bot_id "jobboard" != session bot "scout").
+    """The reverse mapping: a gateway session `agent:helper:<thread>` must
+    resolve back to the `tracker` thread when tracker's config carries
+    `agent: helper` — otherwise every one of the agent's replies in that thread
+    is silently dropped (thread.bot_id "tracker" != session bot "helper").
     """
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "config.yaml")
@@ -738,7 +738,7 @@ def test_gateway_resolve_thread_honours_the_agent_override(tmp_path,
     config._invalidate_bots_cache()
     main._mirror_state_cache.update({"path": None, "mtime": None, "data": None})
     config._write_bots([config._bot_entry(
-        config.Bot(id="jobboard", name="Jobs", agent="scout"))])
+        config.Bot(id="tracker", name="Tracker", agent="helper"))])
 
     db = Database(tmp_path / "chats.db")
     monkeypatch.setattr(main, "db", db)
@@ -746,17 +746,17 @@ def test_gateway_resolve_thread_honours_the_agent_override(tmp_path,
     async def _run():
         await db.connect()
         try:
-            thread = await db.create_thread(bot_id="jobboard", owner_profile_id=None)
+            thread = await db.create_thread(bot_id="tracker", owner_profile_id=None)
             resolved = await main._gateway_resolve_thread(
-                f"agent:scout:{thread.id}")
-            assert resolved == (thread.id, "jobboard")
+                f"agent:helper:{thread.id}")
+            assert resolved == (thread.id, "tracker")
             # The un-overridden bot id is no longer what the session speaks
             # as, so it must NOT also resolve (that would let an unrelated
-            # session named literally "jobboard" — which nothing sends
+            # session named literally "tracker" — which nothing sends
             # today, but the router must not assume that forever — collide
             # with this thread).
             mismatched = await main._gateway_resolve_thread(
-                f"agent:jobboard:{thread.id}")
+                f"agent:tracker:{thread.id}")
             assert mismatched is None
         finally:
             await db.close()
@@ -766,8 +766,8 @@ def test_gateway_resolve_thread_honours_the_agent_override(tmp_path,
 
 def test_gateway_resolve_thread_still_works_with_no_override(tmp_path,
                                                               monkeypatch):
-    """Every bot without `agent:` set — i.e. everything on the box except
-    jobboard — must resolve exactly as before."""
+    """Every bot without `agent:` set — i.e. every bot except one with an
+    `agent:` override — must resolve exactly as before."""
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "config.yaml")
     monkeypatch.setattr(config, "AVATAR_DIR", tmp_path / "avatars")

@@ -111,10 +111,9 @@ FORBIDDEN_BODY = {"detail": "Your profile does not have permission to do that.",
                             "message": "Your profile does not have permission to do that."}}
 
 #: builtin id → (feature key main uses, default rail title, default icon).
-#: The panes that ship with DisPatch. (The Job Board was a builtin here for
-#: one day, 2026-09-25, and is now an APP — apps/jobboard/ — whose switch is
-#: a `kind: app` row. The voice tools left with voice in 2.2.0: the voice
-#: add-on registers them through register_builtins.)
+#: The panes that ship with DisPatch. (A feature with its own backend is an APP
+#: — apps/<id>/ — whose switch is a `kind: app` row. The voice tools left with
+#: voice in 2.2.0: the voice add-on registers them through register_builtins.)
 CORE_BUILTINS: dict[str, tuple[str, str, str]] = {
     "deepseek-harness": ("harness", "DeepSeek Harness", "🐋"),
     "studioforge-panel": ("studioforge", "StudioForge", "🎛️"),

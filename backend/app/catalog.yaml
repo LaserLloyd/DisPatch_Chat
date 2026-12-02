@@ -50,7 +50,7 @@ entries:
 
   - id: openclaw
     name: OpenClaw
-    summary: The agent runtime behind agent bots — tools, files, long jobs, research and hand-off markers, the Job Board.
+    summary: The agent runtime behind agent bots — tools, files, long jobs, research and hand-off markers, and apps whose bot runs an agent.
     repo: https://github.com/openclaw/openclaw
     connects: "The openclaw command on PATH, or the gateway socket with DISPATCH_GATEWAY_WS=1."
     probe: openclaw

@@ -4,11 +4,11 @@
 // Moved here from People (people.js machineGroup) unchanged in behaviour. Replacing the key and the
 // trust switch are the Owner's (the server refuses anybody else); a second Admin reads them. The new
 // key is shown once with a Copy button and never stored by the page. Loaded on demand by
-// connections.js (import('./machine-access.js?v=1')), so it stays off the startup path.
+// connections.js (import('./machine-access.js?v=2')), so it stays off the startup path.
 
-import { errorText } from './w5-api.js?v=4';
+import { errorText } from './w5-api.js?v=5';
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 
 function errText(e) {
   if (!e) return '';

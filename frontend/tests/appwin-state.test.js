@@ -29,8 +29,8 @@ test('opening a tool makes it the one open window', () => {
 
 test('opening a second tool minimises the first (one visible at a time, nothing closed)', () => {
   let m = W.openWin(W.empty(), 'imagestudio');
-  m = W.openWin(m, 'jobboard');
-  assert.equal(m.open, 'jobboard');
+  m = W.openWin(m, 'tasklist');
+  assert.equal(m.open, 'tasklist');
   assert.equal(W.find(m, 'imagestudio').state, 'min');
   assert.deepEqual(W.pills(m).map((w) => w.id), ['imagestudio']);
 });

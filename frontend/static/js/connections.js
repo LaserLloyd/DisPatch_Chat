@@ -13,10 +13,10 @@
 // The server does the real work (address checks, the SSRF guard, the Test); this file only turns its
 // answers into plain sentences and decides what to offer. Pure helpers are exported for the tests.
 
-import { w5 as realApi, errorText } from './w5-api.js?v=4';
-import { api as coreApi } from './api.js?v=37';
+import { w5 as realApi, errorText } from './w5-api.js?v=5';
+import { api as coreApi } from './api.js?v=38';
 import { t, relTimeLong } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=23';
+import { el, spriteIcon } from './util.js?v=24';
 
 // ------------------------------------------------------------------ pure
 
@@ -712,7 +712,7 @@ export async function mountConnections(pane, deps = {}) {
     const machineApi = deps.machineApi || (deps.api ? null : coreApi);
     if (machineApi && typeof machineApi.apiTokenInfo === 'function') {
       try {
-        const mod = await import('./machine-access.js?v=1');
+        const mod = await import('./machine-access.js?v=2');
         const g = await mod.machineAccessGroup({ api: machineApi, toast, confirm: ask, isProtected: owner });
         if (g) parts.push(g);
       } catch { /* the card is optional; People's audit still shows key changes */ }

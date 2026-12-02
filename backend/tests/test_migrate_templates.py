@@ -1,4 +1,4 @@
-"""Migration 012_templates (4.2, PLAN-v2 section 5) on the live-4.1-shape fixture.
+"""Migration 012_templates (4.2, PLAN-v2 section 5) on the household-4.1-shape fixture.
 
 Checked: the dry run changes nothing and says what the real run does; the outcome per profile
 (Owner / DisPatch / Kids); idempotency; a crash half way re-runs to the same end; ``--restore``
@@ -59,11 +59,11 @@ def test_the_dry_run_changes_nothing_and_lists_every_action(data):
         assert f"'{b}': agent/app bot -> personal" in text
     assert "'advisor': own bot of Owner" in text
     assert "'atlas': becomes a template, given to everyone" in text
-    assert "'wikka': becomes a template, given to Owner, DisPatch" in text or \
-        "'wikka': becomes a template, given to DisPatch, Owner" in text
-    assert "copy 'pe2aa88a6cb9e': linked to template 'atlas'" in text
-    assert "copy 'pe63d316c0739': linked to template 'atlas', keeps own picture" in text
-    assert "new copy of 'wikka'" in text and text.count("new copy of 'kid_") == 8
+    assert "'almanac': becomes a template, given to Owner, DisPatch" in text or \
+        "'almanac': becomes a template, given to DisPatch, Owner" in text
+    assert "copy 'p5f9b44efa2a7': linked to template 'atlas'" in text
+    assert "copy 'pe37d88bd4954': linked to template 'atlas', keeps own picture" in text
+    assert "new copy of 'almanac'" in text and text.count("new copy of 'kid_") == 8
     assert "chat(s) on 'atlas' -> its new copy" in text
     assert "forget the deleted-copy mark for 'atlas'" in text
 
@@ -77,32 +77,32 @@ def test_the_outcome_per_profile(data):
     assert r["advisor"]["scope"] == "personal" and r["advisor"]["owner_profile"] == OWNER
     assert "template" not in r["advisor"] and "give_to" not in r["advisor"]
     assert r["atlas"]["give_to"] == "everyone"
-    assert sorted(r["wikka"]["give_to"]) == sorted([OWNER, DISPATCH])
+    assert sorted(r["almanac"]["give_to"]) == sorted([OWNER, DISPATCH])
     for k in KIDS_BOTS:
         assert r[k]["give_to"] == [KIDS], k
     bots = config.load_bots()
-    # Owner: Atlas + Wikka copies; DisPatch: its Atlas copy kept + a Wikka copy; Kids: Atlas kept + 8 kids
-    assert _copy(OWNER, "atlas") and _copy(OWNER, "wikka") and not _copy(OWNER, "kid_owl")
-    assert _copy(DISPATCH, "atlas").id == "pe2aa88a6cb9e" and _copy(DISPATCH, "wikka")
-    assert _copy(KIDS, "atlas").id == "pe63d316c0739"
-    assert all(_copy(KIDS, k) for k in KIDS_BOTS) and not _copy(KIDS, "wikka")
+    # Owner: Atlas + Almanac copies; DisPatch: its Atlas copy kept + a Almanac copy; Kids: Atlas kept + 8 kids
+    assert _copy(OWNER, "atlas") and _copy(OWNER, "almanac") and not _copy(OWNER, "kid_owl")
+    assert _copy(DISPATCH, "atlas").id == "p5f9b44efa2a7" and _copy(DISPATCH, "almanac")
+    assert _copy(KIDS, "atlas").id == "pe37d88bd4954"
+    assert all(_copy(KIDS, k) for k in KIDS_BOTS) and not _copy(KIDS, "almanac")
     per = {}
     for b in bots:
         if b.template:
             per.setdefault(b.owner_profile, []).append(b.template)
-    assert sorted(per[OWNER]) == ["atlas", "wikka"]
-    assert sorted(per[DISPATCH]) == ["atlas", "wikka"]
+    assert sorted(per[OWNER]) == ["almanac", "atlas"]
+    assert sorted(per[DISPATCH]) == ["almanac", "atlas"]
     assert sorted(per[KIDS]) == sorted(["atlas", *KIDS_BOTS])
     # every copy follows its template (one copy per profile and template)
     pairs = [(b.owner_profile, b.template) for b in bots if b.template]
     assert len(pairs) == len(set(pairs))
     # the picture the Kids' Atlas copy changed is kept; DisPatch's follows the template
-    assert r["pe63d316c0739"]["overrides"] == {"picture": True}
-    assert "overrides" not in r["pe2aa88a6cb9e"]
-    assert "kit_baseline" not in r["pe63d316c0739"] and "kit_version" not in r["pe63d316c0739"]
+    assert r["pe37d88bd4954"]["overrides"] == {"picture": True}
+    assert "overrides" not in r["p5f9b44efa2a7"]
+    assert "kit_baseline" not in r["pe37d88bd4954"] and "kit_version" not in r["pe37d88bd4954"]
     # the fidelity fix: a linked copy carries the template's whole brain
-    wk = _copy(DISPATCH, "wikka")
-    assert wk.advisor["lookup"] == config.get_bot("wikka").advisor["lookup"]
+    wk = _copy(DISPATCH, "almanac")
+    assert wk.advisor["lookup"] == config.get_bot("almanac").advisor["lookup"]
     kid = _copy(KIDS, "kid_owl")                      # the template's voice survives (no add-on host here)
     assert kid.voice == config.get_bot("kid_owl").voice and kid.voice.startswith("builtin:")
     assert _copy(DISPATCH, "atlas").advisor["providers"] == config.get_bot("atlas").advisor["providers"]
@@ -112,21 +112,21 @@ def test_threads_move_to_their_owners_copy_and_retired_ids_stay(data):
     counts = thread_counts(data)
     migrate.run()
     after = thread_counts(data)
-    assert not [k for k in after if k[0] in ("atlas", "wikka") or k[0].startswith("kid_")]
-    o_atlas, o_wikka = _copy(OWNER, "atlas").id, _copy(OWNER, "wikka").id
+    assert not [k for k in after if k[0] in ("atlas", "almanac") or k[0].startswith("kid_")]
+    o_atlas, o_almanac = _copy(OWNER, "atlas").id, _copy(OWNER, "almanac").id
     assert after[(o_atlas, OWNER)] == counts[("atlas", OWNER)]            # NULL owners included
-    assert after[(o_wikka, OWNER)] == counts[("wikka", OWNER)]
-    assert after[("pe2aa88a6cb9e", DISPATCH)] == 3 + counts[("atlas", DISPATCH)]      # never a second copy
-    assert after[("pe63d316c0739", KIDS)] == counts[("pe63d316c0739", KIDS)]
+    assert after[(o_almanac, OWNER)] == counts[("almanac", OWNER)]
+    assert after[("p5f9b44efa2a7", DISPATCH)] == 3 + counts[("atlas", DISPATCH)]      # never a second copy
+    assert after[("pe37d88bd4954", KIDS)] == counts[("pe37d88bd4954", KIDS)]
     for bot, n in RETIRED.items():
         assert after[(bot, OWNER)] == n
-    for bot in ("main", "trainer", "Doxy", "advisor", "alpha"):
+    for bot in ("main", "trainer", "Marlow", "advisor", "wren"):
         assert after[(bot, OWNER)] == counts[(bot, OWNER)]
     con = sqlite3.connect(data / "chats.db")
     assert con.execute("SELECT bot_id FROM image_jobs WHERE id='j1'").fetchone()[0] == o_atlas
     con.close()
     adv = sqlite3.connect(data / "advisor.db")
-    assert adv.execute("SELECT bot_id FROM requests WHERE id='r1'").fetchone()[0] == o_wikka
+    assert adv.execute("SELECT bot_id FROM requests WHERE id='r1'").fetchone()[0] == o_almanac
     adv.close()
 
 
@@ -138,14 +138,14 @@ def test_kit_state_no_second_guide_and_the_mark_is_cleared(data):
     assert set(mine) == {"meet-atlas", "using-dispatch"}                  # the two seeded guides
     assert mine["meet-atlas"]["source"] == "guide:atlas:meet-your-atlas.md"
     # DisPatch / Kids keep what they had
-    assert "meet-atlas" in state["delivered"]["pe63d316c0739"]
+    assert "meet-atlas" in state["delivered"]["pe37d88bd4954"]
 
 
 def test_legacy_lists_hold_the_derived_explicit_list(data):
     migrate.run()
     got = {p.id: p.household_bots for p in accounts.list_profiles()}
     assert got[OWNER] == "all"                       # nothing personal to strip from "all"
-    assert got[DISPATCH] == ["atlas", "wikka"]
+    assert got[DISPATCH] == ["atlas", "almanac"]
     assert got[KIDS] == sorted(["atlas", *KIDS_BOTS])
 
 
@@ -197,7 +197,7 @@ def test_restore_puts_everything_back(data):
     con.close()
     migrate.run()                                    # so it simply runs again, to the same end
     assert thread_counts(data) == thread_counts(data) and not [
-        k for k in thread_counts(data) if k[0] in ("atlas", "wikka")]
+        k for k in thread_counts(data) if k[0] in ("atlas", "almanac")]
 
 
 def test_a_crash_half_way_runs_clean_the_next_time(data, monkeypatch):
@@ -219,7 +219,7 @@ def test_a_crash_half_way_runs_clean_the_next_time(data, monkeypatch):
     migrate.run()
     monkeypatch.setattr(profiles_service, "repoint_threads", real)
     got = thread_counts(data)
-    assert not [k for k in got if k[0] in ("atlas", "wikka")]
+    assert not [k for k in got if k[0] in ("atlas", "almanac")]
     pairs = [(b.owner_profile, b.template) for b in config.load_bots() if b.template]
     assert len(pairs) == len(set(pairs)) == 2 + 2 + 9
     assert clean is None
@@ -227,13 +227,13 @@ def test_a_crash_half_way_runs_clean_the_next_time(data, monkeypatch):
 
 def test_own_makes_a_direct_bot_one_profiles_own_not_a_template(tmp_path, monkeypatch):
     d = build(tmp_path, monkeypatch)
-    migrate.run(own={"wikka": "DisPatch"})
+    migrate.run(own={"almanac": "DisPatch"})
     r = roster(d)
-    assert r["wikka"]["scope"] == "personal" and r["wikka"]["owner_profile"] == DISPATCH
-    assert "give_to" not in r["wikka"]
-    assert not _copy(OWNER, "wikka")
-    # the Owner's wikka chats stay on the bot (invariants will say so: the dry run warned)
-    assert thread_counts(d)[("wikka", OWNER)] == 5
+    assert r["almanac"]["scope"] == "personal" and r["almanac"]["owner_profile"] == DISPATCH
+    assert "give_to" not in r["almanac"]
+    assert not _copy(OWNER, "almanac")
+    # the Owner's almanac chats stay on the bot (invariants will say so: the dry run warned)
+    assert thread_counts(d)[("almanac", OWNER)] == 6
 
 
 def test_an_unclaimed_install_keeps_agent_bots_household(tmp_path, monkeypatch):
@@ -248,7 +248,7 @@ def test_an_unclaimed_install_keeps_agent_bots_household(tmp_path, monkeypatch):
 
 def test_link_overrides_follow_what_the_owner_changed_only(data):
     tpl = config.get_bot("atlas")
-    cp = config.get_bot("pe63d316c0739")
+    cp = config.get_bot("pe37d88bd4954")
     from dataclasses import replace
     cp = replace(cp, name="Mine", emoji="🌍", kit_baseline={"name": "Atlas", "emoji": "🌍"})
     ov = migrate._link_overrides(cp, tpl, accounts.get_profile(KIDS))
@@ -273,7 +273,7 @@ def test_kit_guides_are_recognised_by_any_source_shape():
 
 def test_the_cli_takes_own_and_refuses_a_bad_one(data, capsys):
     assert migrate.main(["--own", "nope"]) == 2
-    assert migrate.main(["--dry-run", "--own", "wikka=DisPatch"]) == 0
+    assert migrate.main(["--dry-run", "--own", "almanac=DisPatch"]) == 0
     assert "own bot of DisPatch" in capsys.readouterr().out
 
 

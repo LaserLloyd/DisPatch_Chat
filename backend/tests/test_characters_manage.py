@@ -67,8 +67,8 @@ def hh(world):
     config.upsert_bot(config.Bot(id="tmpl", name="Tmpl", emoji="T", advisor=json.loads(json.dumps(PROV)),
                                  give_to=[ids["Max"], ids["Dee"]], description="A template"))
     config.upsert_bot(config.Bot(id="tmplb", name="TmplB", advisor=json.loads(json.dumps(PROV)), give_to=[]))
-    config.upsert_bot(config.Bot(id="bits", name="Bits", scope="personal", owner_profile=oid,
-                                 agent="bits", reactions=True))
+    config.upsert_bot(config.Bot(id="juniper", name="Juniper", scope="personal", owner_profile=oid,
+                                 agent="juniper", reactions=True))
     for who in ("Max", "Dee"):
         profiles_service.make_copy(accounts.get_profile(ids[who]), "tmpl")
     cfg = auth.load()
@@ -109,10 +109,10 @@ def test_manage_list_owner(hh):
                        "backends_url": "/api/connections"}
     assert {p["name"] for p in d["profiles"]} == {"Olive", "Eve", "Max", "Dee", "Lobby"}
     assert set(d["profiles"][0]) == {"id", "name", "role", "avatar", "default_picture"}
-    bits = _row(d["mine"], "bits")
-    assert bits["kind"] == "agent" and bits["backend_kind"] == "agent"
-    assert bits["actions"]["edit"] and bits["actions"]["delete"] and not bits["actions"]["share"]   # the Owner may delete on purpose
-    assert bits["badges"]["reactions"] is True and bits["template"] is None
+    juniper = _row(d["mine"], "juniper")
+    assert juniper["kind"] == "agent" and juniper["backend_kind"] == "agent"
+    assert juniper["actions"]["edit"] and juniper["actions"]["delete"] and not juniper["actions"]["share"]   # the Owner may delete on purpose
+    assert juniper["badges"]["reactions"] is True and juniper["template"] is None
     tpl = _row(d["household"], "tmpl")
     assert tpl["kind"] == "template" and tpl["give_to"] == [hh.ids["Max"], hh.ids["Dee"]]
     assert tpl["actions"]["stop_sharing"] and tpl["actions"]["edit"] and tpl["actions"]["delete"]
@@ -127,7 +127,7 @@ def test_manage_list_owner(hh):
 def test_manage_list_second_admin_never_sees_owner_mine(hh):
     d = _manage(hh.Eve)
     assert d["me"]["protected"] is False and d["me"]["can_manage_household"]
-    assert all(r["id"] != "bits" for r in d["mine"] + d["household"])
+    assert all(r["id"] != "juniper" for r in d["mine"] + d["household"])
     assert {r["id"] for r in d["household"]} >= {"tmpl", "tmplb"}
     tmpl = _row(d["household"], "tmpl")
     assert tmpl["actions"]["make_copy"] is False        # not given to Eve
@@ -266,24 +266,24 @@ def test_old_own_bot_route_still_works(hh):
 # ---- PATCH: the Owner's agent bots (SF-1) ---------------------------------------------- #
 
 def test_owner_edits_its_agent_bot(hh):
-    r = hh.Olive.patch("/api/characters/bits", json={"name": "Bits2", "reactions": False,
+    r = hh.Olive.patch("/api/characters/juniper", json={"name": "Juniper2", "reactions": False,
                                                      "image_jobs": True, "hidden": True})
     assert r.status_code == 200, r.text
-    b = config.get_bot("bits")
-    assert (b.name, b.reactions, b.image_jobs, b.hidden) == ("Bits2", False, True, True)
+    b = config.get_bot("juniper")
+    assert (b.name, b.reactions, b.image_jobs, b.hidden) == ("Juniper2", False, True, True)
     assert b.scope == "personal" and b.owner_profile == hh.oid
     assert r.json()["row"]["kind"] == "agent"
-    r = hh.Olive.patch("/api/characters/bits", json={"tools": True})
+    r = hh.Olive.patch("/api/characters/juniper", json={"tools": True})
     assert r.status_code == 422                                      # direct-only
-    assert hh.Olive.patch("/api/characters/bits", json={"connection": "x"}).status_code in (404, 422)
+    assert hh.Olive.patch("/api/characters/juniper", json={"connection": "x"}).status_code in (404, 422)
 
 
 def test_nobody_else_edits_an_agent_bot(hh):
     for who in ("Eve", "Max", "Dee"):
-        r = getattr(hh, who).patch("/api/characters/bits", json={"name": "x"})
+        r = getattr(hh, who).patch("/api/characters/juniper", json={"name": "x"})
         assert r.status_code == 404, (who, r.status_code)
-    assert hh.machine.patch("/api/characters/bits", json={"name": "x"}).status_code in (401, 403)
-    assert config.get_bot("bits").name == "Bits"
+    assert hh.machine.patch("/api/characters/juniper", json={"name": "x"}).status_code in (401, 403)
+    assert config.get_bot("juniper").name == "Juniper"
 
 
 # ---- give-to --------------------------------------------------------------------------- #
@@ -336,7 +336,7 @@ def test_give_to_token_must_match_the_request(hh):
 
 def test_give_to_validation_and_targets(hh):
     assert _preview(hh.Olive, "tmpl", ["nobody"]).status_code == 422
-    assert _preview(hh.Olive, "bits", []).status_code == 404       # an agent bot is no template
+    assert _preview(hh.Olive, "juniper", []).status_code == 404       # an agent bot is no template
     assert _preview(hh.Olive, "nope", []).status_code == 404
     mcopy = _copy(hh.ids["Max"]).id
     assert _preview(hh.Eve, mcopy, []).status_code == 404           # someone's copy does not exist for Eve
@@ -394,7 +394,7 @@ def test_stop_sharing_stale_and_permissions(hh):
     for c in (hh.Max, hh.Dee, hh.machine, hh.lobby):
         assert c.post("/api/characters/tmpl/stop-sharing/preview").status_code in (401, 403)
         assert c.post("/api/characters/tmpl/stop-sharing", json={"token": "x"}).status_code in (401, 403)
-    assert hh.Olive.post("/api/characters/bits/stop-sharing/preview").status_code == 404
+    assert hh.Olive.post("/api/characters/juniper/stop-sharing/preview").status_code == 404
 
 
 # ---- share ----------------------------------------------------------------------------- #
@@ -433,10 +433,10 @@ def test_share_second_admin_and_refusals(hh):
     assert config.get_bot(eve).template == r.json()["template"]["id"]
     # a copy, an agent bot, someone else's bot, a missing one
     assert hh.Eve.post(f"/api/me/characters/{eve}/share").status_code == 422        # already a copy
-    assert hh.Olive.post("/api/me/characters/bits/share").status_code == 422
+    assert hh.Olive.post("/api/me/characters/juniper/share").status_code == 422
     assert hh.Olive.post(f"/api/me/characters/{eve}/share").status_code == 404
     assert hh.Olive.post("/api/me/characters/nope/share").status_code == 404
-    assert hh.Eve.post("/api/me/characters/bits/share").status_code == 404
+    assert hh.Eve.post("/api/me/characters/juniper/share").status_code == 404
 
 
 def test_share_needs_manage_characters(hh):
@@ -503,15 +503,15 @@ def test_clone_refused_for_agent_and_copy(hh):
     assert hh.Eve.post(f"/api/me/characters/{eve}/share").status_code in (200, 201)
     n = len(config.load_bots())
     assert hh.Eve.post(f"/api/me/characters/{eve}/share", json=clone).status_code == 422   # a copy
-    assert hh.Olive.post("/api/me/characters/bits/share", json=clone).status_code == 422  # agent
+    assert hh.Olive.post("/api/me/characters/juniper/share", json=clone).status_code == 422  # agent
     assert hh.Olive.post(f"/api/me/characters/{eve}/share", json=clone).status_code == 404  # not mine
     assert hh.Olive.post("/api/me/characters/nope/share", json=clone).status_code == 404
-    assert hh.Eve.post("/api/me/characters/bits/share", json=clone).status_code == 404
+    assert hh.Eve.post("/api/me/characters/juniper/share", json=clone).status_code == 404
     own = _own_bot(hh.Max, "MaxBot")                          # a User / Basic / machine / default
     for c in (hh.Max, hh.Dee, hh.machine, hh.lobby):
         assert c.post(f"/api/me/characters/{own}/share", json=clone).status_code in (401, 403, 404)
     assert len(config.load_bots()) == n + 1 and config.get_bot(own).template == ""
-    assert not [b for b in config.load_bots() if b.is_template and b.name in ("MaxBot", "Bits")]
+    assert not [b for b in config.load_bots() if b.is_template and b.name in ("MaxBot", "Juniper")]
 
 
 def test_share_service_rejects_unknown_mode(hh):
@@ -524,8 +524,8 @@ def test_share_service_rejects_unknown_mode(hh):
 # ---- delete / the old routes as shims -------------------------------------------------- #
 
 def test_delete_agent_kind_refused_and_template_detaches(hh):
-    r = hh.Olive.delete("/api/me/characters/bits")
-    assert r.status_code == 409 and config.get_bot("bits") is not None
+    r = hh.Olive.delete("/api/me/characters/juniper")
+    assert r.status_code == 409 and config.get_bot("juniper") is not None
     mcopy = _copy(hh.ids["Max"]).id
     assert hh.Olive.delete("/api/characters/tmpl").status_code == 200
     assert config.get_bot(mcopy).template == "" and config.get_bot(mcopy).name == "Tmpl"
@@ -572,7 +572,7 @@ def test_household_bots_shim_translates_to_give_to(hh):
     assert r.status_code == 200, r.text
     assert mx in config.get_bot("tmplb").give_to and _copy(mx, "tmplb")
     # an agent id is refused
-    r = hh.Olive.put(f"/api/people/{mx}/household-bots", json={"household_bots": ["bits"]})
+    r = hh.Olive.put(f"/api/people/{mx}/household-bots", json={"household_bots": ["juniper"]})
     assert r.status_code == 422
     # "all" does not expand to every template
     r = hh.Olive.put(f"/api/people/{mx}/household-bots", json={"household_bots": "all"})
@@ -583,7 +583,7 @@ def test_household_bots_shim_translates_to_give_to(hh):
 
 def test_kind_of_and_overridden_fields(hh):
     assert characters_manage.kind_of(config.get_bot("tmpl")) == "template"
-    assert characters_manage.kind_of(config.get_bot("bits")) == "agent"
+    assert characters_manage.kind_of(config.get_bot("juniper")) == "agent"
     cp = _copy(hh.ids["Max"])
     assert characters_manage.kind_of(cp) == "copy"
     cp2 = replace(cp, overrides={"name": "x", "picture": True,

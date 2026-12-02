@@ -299,18 +299,18 @@ test('Details -> Abilities: the Reactions and Avatar pool switches when the acti
   const data = {
     me: ME_OWNER, profiles: [], household: [],
     mine: [
-      row({ id: 'bits', name: 'Bits', kind: 'agent', backend_kind: 'agent', actions: { ...ACTIONS, reactions: true, avatar_pool: true, delete: false } }),
+      row({ id: 'juniper', name: 'Juniper', kind: 'agent', backend_kind: 'agent', actions: { ...ACTIONS, reactions: true, avatar_pool: true, delete: false } }),
       row({ id: 'copy', name: 'Copy', kind: 'copy', template: { id: 't', name: 'T' }, actions: { ...ACTIONS, reactions: false, avatar_pool: false } }),
     ],
   };
   const { host } = await mount(data, {
-    'GET /api/me/characters/bits': () => [200, { name: 'Bits', emoji: '🌍', description: 'General chat', backend: { kind: 'agent' }, personality: { text: '' } }],
+    'GET /api/me/characters/juniper': () => [200, { name: 'Juniper', emoji: '🌍', description: 'General chat', backend: { kind: 'agent' }, personality: { text: '' } }],
     'GET /api/me/characters/copy': DETAIL.bind(null, 'Copy'),
     'GET /api/me/backends': () => [200, { connections: [{ id: 'c1', name: 'Rig' }] }],
     'GET /api/connections': () => [200, { connections: [{ id: 'c1', name: 'Rig' }] }],
-    'PATCH /api/characters/bits': () => [200, { id: 'bits' }],
+    'PATCH /api/characters/juniper': () => [200, { id: 'juniper' }],
   });
-  const d = await openDetails(host, 'bits');
+  const d = await openDetails(host, 'juniper');
   const react = d.querySelector('[data-feature="reactions"] input[role="switch"]');
   const pool = d.querySelector('[data-feature="avatar_pool"] input[role="switch"]');
   assert.ok(react && pool);
@@ -319,7 +319,7 @@ test('Details -> Abilities: the Reactions and Avatar pool switches when the acti
   react.checked = true;
   [...d.querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
   await settle();
-  assert.deepEqual(callsTo('PATCH /api/characters/bits')[0].body, { reactions: true });
+  assert.deepEqual(callsTo('PATCH /api/characters/juniper')[0].body, { reactions: true });
   const c = await openDetails(host, 'copy');
   assert.equal(c.querySelector('[data-feature="reactions"]'), null, 'a copy has no Reactions switch');
   assert.equal(c.querySelector('[data-feature="avatar_pool"]'), null);
@@ -385,28 +385,28 @@ test('park: ☰ Show in Tools & more only toggles the injected toggleMenuBot; th
   };
   const data = {
     me: ME_OWNER, profiles: [],
-    mine: [row({ id: 'doxy', name: 'Doxy', kind: 'agent', backend_kind: 'agent', actions: R })],
+    mine: [row({ id: 'marlow', name: 'Marlow', kind: 'agent', backend_kind: 'agent', actions: R })],
     household: [row({ id: 'tpl', name: 'Tpl', kind: 'template', give_to: [], actions: { ...ACTIONS, stop_sharing: true } })],
   };
   const { host, toasts } = await mount(data, {}, deps);
-  const park = menuItem(host, 'doxy', 'park');
+  const park = menuItem(host, 'marlow', 'park');
   assert.ok(park);
   assert.match(park.textContent, /Show in Tools & more only/);
   assert.ok(park.querySelector('svg use'));
   park.click();
   await settle();
-  assert.deepEqual(toggled, ['doxy']);
+  assert.deepEqual(toggled, ['marlow']);
   assert.equal(rails, 1, 'the rail repaints');
-  assert.ok(toasts.some(([m]) => /Doxy now shows in Tools & more/.test(m)));
-  const tag = rowEl(host, 'doxy').querySelector('.cp-parked-tag');
+  assert.ok(toasts.some(([m]) => /Marlow now shows in Tools & more/.test(m)));
+  const tag = rowEl(host, 'marlow').querySelector('.cp-parked-tag');
   assert.ok(tag);
   assert.equal(tag.textContent, 'In Tools & more');
-  const unpark = menuItem(host, 'doxy', 'unpark');
+  const unpark = menuItem(host, 'marlow', 'unpark');
   assert.match(unpark.textContent, /Back to the bar/);
   unpark.click();
   await settle();
-  assert.deepEqual(toggled, ['doxy', 'doxy']);
-  assert.equal(rowEl(host, 'doxy').querySelector('.cp-parked-tag'), null);
+  assert.deepEqual(toggled, ['marlow', 'marlow']);
+  assert.equal(rowEl(host, 'marlow').querySelector('.cp-parked-tag'), null);
   host.querySelector('[data-tab="household"]').click();
   await settle();
   assert.equal(menuItem(host, 'tpl', 'park'), null, 'a template is on nobody\'s rail');

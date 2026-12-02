@@ -136,7 +136,7 @@ test('rail: builtins first (feature-gated), then apps, then enabled static/url t
   assert.equal(list.hidden, false);
   // studioforge-panel: enabled:false in the manifest. clients-panel: its
   // feature probe says off. old-report: enabled:false.
-  assert.deepEqual(listedIds(win), ['deepseek-harness', 'mail-panel', 'jobboard', 'benchmark', 'rig-panel', 'family-page']);
+  assert.deepEqual(listedIds(win), ['deepseek-harness', 'mail-panel', 'tasklist', 'benchmark', 'rig-panel', 'family-page']);
   assert.deepEqual(railTiles(win), [], 'phone: no tool tiles beside the roster');
   pointerClick(win, win.document.getElementById('tools-menu-btn'));
   const menu = win.document.getElementById('tools-menu');
@@ -157,7 +157,7 @@ test('menu rows: the theme\'s line icons, typed emoji kept, the active row marke
   await mod.loadTools();
   pointerClick(win, win.document.getElementById('tools-menu-btn'));
   const row = (id) => win.document.querySelector(`#tools-menu [data-tool="${id}"]`);
-  for (const id of ['deepseek-harness', 'mail-panel', 'clients-panel', 'jobboard', 'benchmark', 'rig-panel', 'family-page']) {
+  for (const id of ['deepseek-harness', 'mail-panel', 'clients-panel', 'tasklist', 'benchmark', 'rig-panel', 'family-page']) {
     const r = row(id);
     assert.ok(r, id);
     const av = r.querySelector('.bot-avatar.tool-avatar');
@@ -169,12 +169,12 @@ test('menu rows: the theme\'s line icons, typed emoji kept, the active row marke
   }
   // Builtins: line icons (currentColor SVG), never text. So is an app whose
   // manifest names an icon word (`clipboard` is the contract's own example).
-  for (const id of ['deepseek-harness', 'mail-panel', 'clients-panel', 'jobboard']) {
+  for (const id of ['deepseek-harness', 'mail-panel', 'clients-panel', 'tasklist']) {
     assert.ok(row(id).querySelector('.tool-avatar-icon svg.rail-icon'), id);
   }
   assert.equal(mod.toolIconName({ kind: 'app', icon: 'clipboard' }), 'jobs');
-  assert.equal(row('jobboard').getAttribute('aria-label'), 'Job Board', 'an app row is named by its title');
-  assert.equal(row('jobboard').querySelector('.bot-status-dot'), null, 'an app has no service dot');
+  assert.equal(row('tasklist').getAttribute('aria-label'), 'Task List', 'an app row is named by its title');
+  assert.equal(row('tasklist').querySelector('.bot-status-dot'), null, 'an app has no service dot');
   // 🎛️ (with its U+FE0F) is the sliders icon; 🏠 is the person's own emoji.
   assert.ok(row('rig-panel').querySelector('.tool-avatar-icon svg'));
   const fam = row('family-page').querySelector('.tool-avatar');
@@ -523,15 +523,15 @@ test('an app opens in a window, framed from /apps/<id>/ with NO sandbox', { skip
   const mod = await freshTools();
   const { rec, state } = wire(mod);
   await mod.loadTools();
-  pick(win, 'jobboard');
+  pick(win, 'tasklist');
   const doc = win.document;
-  const frame = frameOf(doc, 'jobboard');
-  assert.equal(winVisible(doc, 'jobboard'), true);
-  assert.equal(frame.getAttribute('src'), '/apps/jobboard/');
+  const frame = frameOf(doc, 'tasklist');
+  assert.equal(winVisible(doc, 'tasklist'), true);
+  assert.equal(frame.getAttribute('src'), '/apps/tasklist/');
   assert.equal(frame.hasAttribute('sandbox'), false, 'an app frame has no sandbox attribute at all');
-  assert.equal(inWin(doc, 'jobboard', '.appwin-title').textContent, 'Job Board');
-  assert.ok(inWin(doc, 'jobboard', 'button.tool-refresh').classList.contains('hidden'), 'apps have no refresh');
-  assert.equal(win.location.hash, '#tool=jobboard', 'deep link');
+  assert.equal(inWin(doc, 'tasklist', '.appwin-title').textContent, 'Task List');
+  assert.ok(inWin(doc, 'tasklist', 'button.tool-refresh').classList.contains('hidden'), 'apps have no refresh');
+  assert.equal(win.location.hash, '#tool=tasklist', 'deep link');
   assert.equal(state.selectedBotId, 'main', 'the selection is never changed');
   assert.deepEqual(rec.closedWith, ['tool']);
 
@@ -546,21 +546,21 @@ test('an app opens in a window, framed from /apps/<id>/ with NO sandbox', { skip
 
   // Deep link straight to the app: the minimised window comes back.
   mod.closeTool();
-  win.location.hash = '#tool=jobboard';
+  win.location.hash = '#tool=tasklist';
   assert.equal(mod.openFromHash(), true);
-  assert.equal(frameOf(doc, 'jobboard'), frame, 'the same frame');
-  assert.equal(frame.getAttribute('src'), '/apps/jobboard/');
+  assert.equal(frameOf(doc, 'tasklist'), frame, 'the same frame');
+  assert.equal(frame.getAttribute('src'), '/apps/tasklist/');
   assert.equal(frame.hasAttribute('sandbox'), false);
 });
 
 test('an app entry that points outside /apps/<id>/ is ignored', { skip: dom.skip }, async () => {
   const win = setup();
-  routes['GET /api/tools'] = () => [200, { ...FIXTURE, tools: FIXTURE.tools.map((x) => (x.id === 'jobboard' ? { ...x, entry: 'https://evil.example/' } : x)) }];
+  routes['GET /api/tools'] = () => [200, { ...FIXTURE, tools: FIXTURE.tools.map((x) => (x.id === 'tasklist' ? { ...x, entry: 'https://evil.example/' } : x)) }];
   const mod = await freshTools();
   wire(mod);
   await mod.loadTools();
-  mod.openTool('jobboard');
-  assert.equal(frameOf(win.document, 'jobboard').getAttribute('src'), '/apps/jobboard/',
+  mod.openTool('tasklist');
+  assert.equal(frameOf(win.document, 'tasklist').getAttribute('src'), '/apps/tasklist/',
     'an unsandboxed frame only ever holds our own origin');
 });
 
@@ -569,13 +569,13 @@ test('appForBot: the enabled app that owns a roster bot (case-insensitive)', { s
   const mod = await freshTools();
   wire(mod);
   await mod.loadTools();
-  assert.equal(mod.appForBot('jobboard').id, 'jobboard');
-  assert.equal(mod.appForBot('JobBoard').thread_hook, '/apps/jobboard/thread.js');
+  assert.equal(mod.appForBot('tasklist').id, 'tasklist');
+  assert.equal(mod.appForBot('TaskList').thread_hook, '/apps/tasklist/thread.js');
   assert.equal(mod.appForBot('main'), null);
-  routes['GET /api/tools'] = () => [200, { ...FIXTURE, tools: FIXTURE.tools.map((x) => (x.id === 'jobboard' ? { ...x, enabled: false } : x)) }];
+  routes['GET /api/tools'] = () => [200, { ...FIXTURE, tools: FIXTURE.tools.map((x) => (x.id === 'tasklist' ? { ...x, enabled: false } : x)) }];
   await mod.loadTools();
-  assert.equal(mod.appForBot('jobboard'), null, 'a disabled app hooks nothing');
-  assert.equal(mod.openTool('jobboard'), false);
+  assert.equal(mod.appForBot('tasklist'), null, 'a disabled app hooks nothing');
+  assert.equal(mod.openTool('tasklist'), false);
 });
 
 test('app messages: only our origin AND the frame of a live window are obeyed', { skip: dom.skip }, async () => {
@@ -583,9 +583,9 @@ test('app messages: only our origin AND the frame of a live window are obeyed', 
   const mod = await freshTools();
   const { rec } = wire(mod);
   await mod.loadTools();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   const doc = win.document;
-  const frame = frameOf(doc, 'jobboard');
+  const frame = frameOf(doc, 'tasklist');
 
   // Wrong origin: ignored.
   appMessage(win, { type: 'dispatch:toast', text: 'x' }, { origin: 'http://evil.example' });
@@ -594,35 +594,35 @@ test('app messages: only our origin AND the frame of a live window are obeyed', 
   // No source at all: ignored.
   appMessage(win, { type: 'dispatch:close' }, { source: null });
   assert.deepEqual(rec.toasts, []);
-  assert.equal(mod.toolOpen(), 'jobboard');
+  assert.equal(mod.toolOpen(), 'tasklist');
 
   // The real thing.
   appMessage(win, { type: 'dispatch:toast', text: 'Saved', error: false });
   appMessage(win, { type: 'dispatch:toast', text: 'Broke', error: true });
   assert.deepEqual(rec.toasts, [['Saved', false], ['Broke', true]]);
-  appMessage(win, { type: 'dispatch:set-title', text: 'Job Board — March' });
-  assert.equal(inWin(doc, 'jobboard', '.appwin-title').textContent, 'Job Board — March');
+  appMessage(win, { type: 'dispatch:set-title', text: 'Task List — March' });
+  assert.equal(inWin(doc, 'tasklist', '.appwin-title').textContent, 'Task List — March');
 
   // open-thread from a phone sheet (isMobile is true here): the window is
   // minimised (NOT closed, and the chat is not "restored" — it was never
   // replaced), then the thread opens with the app's bot and the hint.
-  appMessage(win, { type: 'dispatch:open-thread', threadId: 'thr-2026-09', hint: { job_id: 'j-1' } });
+  appMessage(win, { type: 'dispatch:open-thread', threadId: 'thr-2026-09', hint: { item_id: 'i-1' } });
   assert.equal(mod.toolOpen(), null, 'the window is out of the way');
-  assert.ok(pillOf(doc, 'jobboard'), 'minimised to a pill, not closed');
-  assert.equal(frame.getAttribute('src'), '/apps/jobboard/', 'the app document stays loaded');
+  assert.ok(pillOf(doc, 'tasklist'), 'minimised to a pill, not closed');
+  assert.equal(frame.getAttribute('src'), '/apps/tasklist/', 'the app document stays loaded');
   assert.deepEqual(rec.restored, []);
-  assert.deepEqual(rec.threads, [['thr-2026-09', { botId: 'jobboard', hint: { job_id: 'j-1' }, appId: 'jobboard' }]]);
+  assert.deepEqual(rec.threads, [['thr-2026-09', { botId: 'tasklist', hint: { item_id: 'i-1' }, appId: 'tasklist' }]]);
   assert.deepEqual(rec.splitThreads, []);
 
   // A malformed thread id is refused; `close` closes.
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   appMessage(win, { type: 'dispatch:open-thread', threadId: '../../etc' });
   assert.equal(rec.threads.length, 1);
-  assert.equal(mod.toolOpen(), 'jobboard');
+  assert.equal(mod.toolOpen(), 'tasklist');
   const cw = frame.contentWindow;
   appMessage(win, { type: 'dispatch:close' });
   assert.equal(mod.toolOpen(), null);
-  assert.equal(winEl(doc, 'jobboard'), null);
+  assert.equal(winEl(doc, 'tasklist'), null);
 
   // With the window gone, a late message from that frame does nothing.
   appMessage(win, { type: 'dispatch:open-thread', threadId: 'thr-x' }, { source: cw });
@@ -636,13 +636,13 @@ test('open-thread from a floating window on the desktop opens the thread beside 
   const mod = await freshTools();
   const { rec } = wire(mod, { mobile: false });
   await mod.loadTools();
-  mod.openTool('jobboard');
-  const w = winEl(win.document, 'jobboard');
+  mod.openTool('tasklist');
+  const w = winEl(win.document, 'tasklist');
   assert.equal(w.dataset.layout, 'float');
   appMessage(win, { type: 'dispatch:open-thread', threadId: 'thr-1' });
-  assert.deepEqual(rec.splitThreads, [['thr-1', { botId: 'jobboard', hint: null, appId: 'jobboard' }]]);
+  assert.deepEqual(rec.splitThreads, [['thr-1', { botId: 'tasklist', hint: null, appId: 'tasklist' }]]);
   assert.deepEqual(rec.threads, []);
-  assert.equal(mod.toolOpen(), 'jobboard');
+  assert.equal(mod.toolOpen(), 'tasklist');
 });
 
 test('a static tool cannot drive the shell through the app channel', { skip: dom.skip }, async () => {
@@ -667,8 +667,8 @@ test('the shell posts theme + language to the app, and forwards only its own fra
   win.document.documentElement.setAttribute('data-palette', 'paper');
   win.document.documentElement.setAttribute('data-theme', 'light');
   win.document.documentElement.setAttribute('lang', 'de');
-  mod.openTool('jobboard');
-  const frame = frameOf(win.document, 'jobboard');
+  mod.openTool('tasklist');
+  const frame = frameOf(win.document, 'tasklist');
   const posted = [];
   frame.contentWindow.postMessage = (msg, origin) => posted.push([msg, origin]);
   mod.syncAppFrame();
@@ -679,11 +679,11 @@ test('the shell posts theme + language to the app, and forwards only its own fra
   assert.ok(posted.every(([, o]) => o === win.location.origin), 'targetOrigin is always our own');
 
   posted.length = 0;
-  assert.equal(mod.forwardAppFrame({ type: 'app:jobboard:job_updated', job: { job_id: 'j-1' } }), true);
+  assert.equal(mod.forwardAppFrame({ type: 'app:tasklist:item_updated', item: { item_id: 'i-1' } }), true);
   assert.equal(mod.forwardAppFrame({ type: 'app:other:thing' }), false, 'another app’s frame is not ours to see');
   assert.equal(mod.forwardAppFrame({ type: 'message' }), false);
   assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:frame']);
-  assert.equal(posted[0][0].frame.type, 'app:jobboard:job_updated');
+  assert.equal(posted[0][0].frame.type, 'app:tasklist:item_updated');
 
   // Nothing is posted to a static tool's frame (its own window), and the
   // minimised app keeps hearing the shell (live frames, pills included).
@@ -694,7 +694,7 @@ test('the shell posts theme + language to the app, and forwards only its own fra
   posted.length = 0;
   mod.syncAppFrame();
   assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:theme', 'dispatch:lang'], 'the minimised app window still gets theme + lang');
-  assert.equal(mod.forwardAppFrame({ type: 'app:jobboard:job_updated' }), true, 'live frames reach a pill too');
+  assert.equal(mod.forwardAppFrame({ type: 'app:tasklist:item_updated' }), true, 'live frames reach a pill too');
 });
 
 test('Settings → Tools: an app is a row with a switch, no remove, no editable fields', { skip: dom.skip }, async () => {
@@ -705,30 +705,30 @@ test('Settings → Tools: an app is a row with a switch, no remove, no editable 
   win.document.getElementById('spane-plugins').append(pane);
   await mod.mountToolsSettings(pane);
   const rows = [...pane.querySelectorAll('.tools-row')];
-  const appRow = rows.find((r) => r.querySelector('.tools-id')?.textContent === 'jobboard');
+  const appRow = rows.find((r) => r.querySelector('.tools-id')?.textContent === 'tasklist');
   assert.ok(appRow, 'the app has a row');
   assert.ok(rows.indexOf(appRow) > 0 && rows.indexOf(appRow) < rows.findIndex((r) => r.querySelector('.tools-id')?.textContent === 'benchmark'),
     'apps sit between the builtins and the static/url tools');
   assert.equal(appRow.querySelector('.tools-remove'), null, 'the package is on disk: no remove');
   assert.equal(appRow.querySelector('input.tools-input'), null, 'title/icon come from app.yaml');
   assert.ok(appRow.querySelector('input[type="checkbox"]'), 'the enabled switch');
-  assert.match(appRow.querySelector('.tools-loc').textContent, /^\/apps\/jobboard\/$/);
+  assert.match(appRow.querySelector('.tools-loc').textContent, /^\/apps\/tasklist\/$/);
   // What goes over the wire for an app: id/kind/enabled (+ trusted if set).
-  const out = mod.serializeTools([{ ...FIXTURE.tools.find((x) => x.id === 'jobboard'), enabled: false }]);
-  assert.deepEqual(out, [{ id: 'jobboard', kind: 'app', enabled: false }]);
+  const out = mod.serializeTools([{ ...FIXTURE.tools.find((x) => x.id === 'tasklist'), enabled: false }]);
+  assert.deepEqual(out, [{ id: 'tasklist', kind: 'app', enabled: false }]);
   assert.deepEqual(mod.serializeTools([{ id: 'addon', kind: 'app', enabled: true, trusted: true, title: 'x', bot_id: 'y' }]),
     [{ id: 'addon', kind: 'app', enabled: true, trusted: true }]);
 });
 
 test('an app whose backend did not mount says so in the pane', { skip: dom.skip }, async () => {
   const win = setup();
-  routes['GET /api/tools/jobboard/status'] = () => [200, { id: 'jobboard', kind: 'app', enabled: true, mounted: false }];
+  routes['GET /api/tools/tasklist/status'] = () => [200, { id: 'tasklist', kind: 'app', enabled: true, mounted: false }];
   const mod = await freshTools();
   wire(mod);
   await mod.loadTools();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   await tick(); await tick();
-  assert.equal(inWin(win.document, 'jobboard', 'details.tool-error').classList.contains('hidden'), false);
+  assert.equal(inWin(win.document, 'tasklist', 'details.tool-error').classList.contains('hidden'), false);
 });
 
 // =============================================================================
@@ -773,7 +773,7 @@ test('desktop rail: one Tools button, no tiles; its popup lists every enabled to
   assert.equal(menu.hidden, false);
   assert.equal(btn.getAttribute('aria-expanded'), 'true');
   assert.equal(menu.getAttribute('role'), 'menu');
-  assert.deepEqual(rowKeys(win), ['deepseek-harness', 'mail-panel', 'jobboard', 'benchmark', 'rig-panel', 'family-page']);
+  assert.deepEqual(rowKeys(win), ['deepseek-harness', 'mail-panel', 'tasklist', 'benchmark', 'rig-panel', 'family-page']);
   for (const r of menuRows(win)) {
     assert.ok(r.querySelector('.tool-avatar'), r.dataset.tool + ' has its icon');
     assert.ok(r.querySelector('.tools-item-label').textContent, r.dataset.tool + ' has its title');
@@ -930,7 +930,7 @@ test('phone Bots page: ONE quiet Tools row; it opens a bottom sheet with the too
   assert.ok(doc.body.classList.contains('tools-sheet-open'), 'the scrim is up');
   assert.equal(menu.style.left, '', 'placed by CSS, not anchored to the row');
   assert.equal(doc.getElementById('tools-menu-title').textContent, 'Tools');
-  assert.deepEqual(rowKeys(win), ['deepseek-harness', 'mail-panel', 'jobboard', 'benchmark', 'rig-panel', 'family-page', 'bot:parked-1']);
+  assert.deepEqual(rowKeys(win), ['deepseek-harness', 'mail-panel', 'tasklist', 'benchmark', 'rig-panel', 'family-page', 'bot:parked-1']);
   assert.equal(doc.getElementById('tools-bots-sep').hidden, false);
   // A tap on the scrim only dismisses: it must not reach what lies under it.
   const under = doc.createElement('button');
@@ -1049,12 +1049,12 @@ test('tool state: a foreign source, a wrong origin or a closed pane is ignored; 
   assert.deepEqual(posted, []);
 
   // An app frame: our origin only; the opaque origin is refused.
-  mod.openTool('jobboard');
-  const appPosted = stateRecorder(win, 'jobboard');
+  mod.openTool('tasklist');
+  const appPosted = stateRecorder(win, 'tasklist');
   appMessage(win, { type: 'dispatch:tool-state', op: 'set', state: { a: 1 } }, { origin: 'null' });
-  assert.equal(win.localStorage.getItem('dispatch-tool-state:jobboard'), null);
+  assert.equal(win.localStorage.getItem('dispatch-tool-state:tasklist'), null);
   appMessage(win, { type: 'dispatch:tool-state', op: 'set', state: { a: 1 } });
-  assert.deepEqual(JSON.parse(win.localStorage.getItem('dispatch-tool-state:jobboard')), { a: 1 });
+  assert.deepEqual(JSON.parse(win.localStorage.getItem('dispatch-tool-state:tasklist')), { a: 1 });
   assert.deepEqual(appPosted, [[{ type: 'dispatch:tool-state', state: { a: 1 } }, win.location.origin]]);
 
   // A url tool: its own origin (allow-same-origin) or 'null'; replies go to that origin.
@@ -1223,7 +1223,7 @@ test('an app may ask for Settings on a section (Image Studio\'s "Set up"), and n
   const mod = await freshTools();
   const { rec } = wire(mod);
   await mod.loadTools();
-  mod.openTool('jobboard');
+  mod.openTool('tasklist');
   appMessage(win, { type: 'dispatch:open-settings', target: 'connections#images' });
   appMessage(win, { type: 'dispatch:open-settings', target: 'javascript:alert(1)' });
   appMessage(win, { type: 'dispatch:open-settings', target: 'a'.repeat(200) });

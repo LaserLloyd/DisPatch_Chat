@@ -412,15 +412,15 @@ test('an invalid provider/model is dropped silently and the prompt still restore
 });
 
 test('a workflow name never travels to another provider', () => {
-  const ctx = { ...CTX, workflowNames: ['anima-Rev8'] };
-  const d = parseDraft(serializeDraft({ ...FORM, provider: 'minimax', model: 'anima-Rev8' }));
+  const ctx = { ...CTX, workflowNames: ['portrait-v2'] };
+  const d = parseDraft(serializeDraft({ ...FORM, provider: 'minimax', model: 'portrait-v2' }));
   assert.equal(resolveDraft(d, ctx).model, undefined);
-  const w = resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'workflows', model: 'anima-Rev8' })), ctx);
-  assert.equal(w.model, 'anima-Rev8');
+  const w = resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'workflows', model: 'portrait-v2' })), ctx);
+  assert.equal(w.model, 'portrait-v2');
   const w2 = resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'workflows', model: 'gone' })), ctx);
   assert.equal(w2.model, undefined, 'a name the loaded gallery lacks is dropped');
-  const early = resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'workflows', model: 'anima-Rev8' })), CTX);
-  assert.equal(early.model, 'anima-Rev8', 'gallery not loaded yet: the page checks it on arrival');
+  const early = resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'workflows', model: 'portrait-v2' })), CTX);
+  assert.equal(early.model, 'portrait-v2', 'gallery not loaded yet: the page checks it on arrival');
   assert.equal(resolveDraft(parseDraft(serializeDraft({ ...FORM, provider: 'civitai', model: 'urn:typed' })), CTX).model, 'urn:typed');
 });
 
@@ -603,7 +603,7 @@ const OPT_ENVELOPE = {
     { id: 'gpu.pin.1x-card-a', group: 'gpu', label: 'Run on GPU A', description: 'Restart on card A.', active: false, available: true, reason: '', interrupts: true, params: [] },
     { id: 'gpu.reset', group: 'gpu', label: 'Reset to normal', description: 'Usual placement.', active: true, available: false, reason: '', interrupts: false, params: [] },
     { id: 'gpu.fit', group: 'gpu', label: 'Fit to workflow', description: '', active: false, available: false, reason: 'Nothing to fit.', interrupts: false,
-      params: [{ name: 'workflow', label: 'Workflow', type: 'string', required: true, choices: ['anima', 'krea2'] }, { name: 'count', type: 'integer', required: false }, { name: 'flag', type: 'boolean', required: false }] },
+      params: [{ name: 'workflow', label: 'Workflow', type: 'string', required: true, choices: ['portrait', 'sketch'] }, { name: 'count', type: 'integer', required: false }, { name: 'flag', type: 'boolean', required: false }] },
     { id: 'misc.free', group: 'unlisted', label: 'Free memory', description: '', active: false, available: true, reason: '', interrupts: false, params: [] },
     { bad: true }, null,
   ],
@@ -662,13 +662,13 @@ test('the status line, and the values an option takes', async () => {
   assert.equal(needsParams(fit), true);
   assert.equal(needsParams(a), false);
   // The workflow chosen in the form is preselected when the option can take it.
-  assert.deepEqual(defaultParamValues(fit.params, 'krea2'), { workflow: 'krea2', count: '' });
+  assert.deepEqual(defaultParamValues(fit.params, 'sketch'), { workflow: 'sketch', count: '' });
   assert.deepEqual(defaultParamValues(fit.params, 'other'), { workflow: '', count: '' });
   assert.equal(invokeBody(fit, { workflow: '', count: '' }), null, 'a required value must be filled');
   assert.equal(invokeBody(fit, { workflow: 'off-list' }), null, 'a choice must be on the list');
-  assert.deepEqual(invokeBody(fit, { workflow: 'anima', count: '' }), { id: 'gpu.fit', params: { workflow: 'anima' } }, 'a blank optional value is left out');
-  assert.deepEqual(invokeBody(fit, { workflow: 'anima', count: '3', flag: false }), { id: 'gpu.fit', params: { workflow: 'anima', count: 3, flag: false } });
-  assert.equal(invokeBody(fit, { workflow: 'anima', count: '2.5' }), null, 'an integer is a whole number');
+  assert.deepEqual(invokeBody(fit, { workflow: 'portrait', count: '' }), { id: 'gpu.fit', params: { workflow: 'portrait' } }, 'a blank optional value is left out');
+  assert.deepEqual(invokeBody(fit, { workflow: 'portrait', count: '3', flag: false }), { id: 'gpu.fit', params: { workflow: 'portrait', count: 3, flag: false } });
+  assert.equal(invokeBody(fit, { workflow: 'portrait', count: '2.5' }), null, 'an integer is a whole number');
   assert.deepEqual(invokeBody(a, {}), { id: 'gpu.pin.1x-card-a' }, 'no params: just the id');
   assert.equal(buildParams([{ name: 'x', type: 'number', required: true, choices: [] }], { x: 'abc' }), null);
   assert.deepEqual(buildParams([{ name: 'x', type: 'number', required: true, choices: [] }], { x: '1.5' }), { x: 1.5 });

@@ -22,12 +22,19 @@ the log and event tables, sweep unreferenced files, compact the database, thin t
 
 Steps, in order (:data:`STEPS`):
 
-    sync_media_index  prune_activity  prune_task_events  prune_job_events  prune_usage_daily
-    prune_transcript_seen  prune_sessions  prune_agent_spend  prune_approvals  prune_job_feedback
-    archive_chats  image_retention  prune_image_jobs  orphan_sweep  trash_purge  backup_tiers
+    sync_media_index  prune_activity  prune_task_events  prune_usage_daily
+    prune_transcript_seen  prune_sessions  prune_agent_spend  prune_approvals
+    [app steps]  archive_chats  image_retention  prune_image_jobs  orphan_sweep  trash_purge  backup_tiers
     fts_maintenance  sqlite_optimize  incremental_vacuum  wal_checkpoint  storage_scan
 
 (``wal_checkpoint`` is the last step that changes anything; ``storage_scan`` only measures.)
+
+**App steps.** A mounted app may register its own housekeeping with
+``ctx.add_maintenance_step(name, fn)`` (``apps_loader``); it runs as ``app:<id>:<name>`` after the
+core prune steps and before ``archive_chats``, only while that app is mounted and switched on.
+``fn(ctx)`` gets the same :class:`Ctx` as a core step (``ctx.delete_batches``, ``ctx.table_exists``,
+``ctx.cutoff_iso``, ``ctx.dry``) and returns ``(rows, bytes)``. :func:`all_steps` /
+:func:`step_names` are the full list the run and ``POST /api/maintenance/run`` use.
 """
 
 from __future__ import annotations
@@ -55,7 +62,6 @@ BATCH_SLEEP = 0.05           # seconds between batches
 STARTUP_DELAY = 600          # a fresh start is busy; the first look at the schedule waits
 RETRY_SECONDS = 30 * 60      # while blocked (marker / backup running)
 POLL_SECONDS = 60
-CLOSED_JOB_STATES = ("no", "applied", "archived", "duplicate")
 FINISHED_TASK_STATES = ("succeeded", "failed", "cancelled")
 
 _RUN_LOCK = threading.Lock()
@@ -181,6 +187,14 @@ class Ctx:
     def cutoff_day(self, days: int) -> str:
         return (self.now.astimezone() - timedelta(days=int(days))).strftime("%Y-%m-%d")
 
+    # The helpers an app's maintenance step may use (it gets this Ctx, nothing else).
+    def delete_batches(self, table: str, where: str, params: tuple = ()) -> int:
+        """Delete ``table`` rows matching ``where`` in bounded batches (dry run: the count)."""
+        return _delete_batches(self, table, where, params)
+
+    def table_exists(self, name: str) -> bool:
+        return _table_exists(self.con, name)
+
 
 def _count(ctx: Ctx, table: str, where: str, params: tuple) -> int:
     return int(ctx.con.execute(f"SELECT COUNT(*) FROM {table} WHERE {where}", params).fetchone()[0])
@@ -297,16 +311,6 @@ def step_prune_task_events(ctx: Ctx) -> tuple[int, int]:
     return total, 0
 
 
-_CLOSED = ",".join(f"'{s}'" for s in CLOSED_JOB_STATES)
-
-
-def step_prune_job_events(ctx: Ctx) -> tuple[int, int]:
-    if not _table_exists(ctx.con, "job_events") or not _table_exists(ctx.con, "jobs"):
-        return 0, 0
-    cut = ctx.cutoff_iso(int(cfg("system.retention.job_event_days")))
-    where = ("created_at < ? AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.job_id = job_events.job_id "
-             f"AND j.state NOT IN ({_CLOSED}))")
-    return _delete_batches(ctx, "job_events", where, (cut,)), 0
 
 
 def step_prune_usage_daily(ctx: Ctx) -> tuple[int, int]:
@@ -356,14 +360,6 @@ def step_prune_approvals(ctx: Ctx) -> tuple[int, int]:
     return _delete_batches(ctx, "approvals", "decision IS NOT NULL AND decided_at IS NOT NULL AND decided_at < ?",
                            (cut,)), 0
 
-
-def step_prune_job_feedback(ctx: Ctx) -> tuple[int, int]:
-    if not _table_exists(ctx.con, "job_feedback") or not _table_exists(ctx.con, "jobs"):
-        return 0, 0
-    cut = ctx.cutoff_iso(int(cfg("system.retention.job_feedback_days")))
-    where = ("created_at < ? AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.job_id = job_feedback.job_id "
-             f"AND j.state NOT IN ({_CLOSED}))")
-    return _delete_batches(ctx, "job_feedback", where, (cut,)), 0
 
 
 def _protected_admin_id() -> str | None:
@@ -570,13 +566,11 @@ STEPS: tuple[tuple[str, Callable[[Ctx], tuple[int, int]]], ...] = (
     ("sync_media_index", step_sync_media_index),
     ("prune_activity", step_prune_activity),
     ("prune_task_events", step_prune_task_events),
-    ("prune_job_events", step_prune_job_events),
     ("prune_usage_daily", step_prune_usage_daily),
     ("prune_transcript_seen", step_prune_transcript_seen),
     ("prune_sessions", step_prune_sessions),
     ("prune_agent_spend", step_prune_agent_spend),
     ("prune_approvals", step_prune_approvals),
-    ("prune_job_feedback", step_prune_job_feedback),
     ("archive_chats", step_archive_chats),
     ("image_retention", step_image_retention),
     ("prune_image_jobs", step_prune_image_jobs),
@@ -590,6 +584,56 @@ STEPS: tuple[tuple[str, Callable[[Ctx], tuple[int, int]]], ...] = (
     ("storage_scan", step_storage_scan),
 )
 STEP_NAMES = tuple(n for n, _ in STEPS)
+
+#: Steps apps registered (``app:<id>:<name>`` -> (app id, fn)); see :func:`register_app_step`.
+_APP_STEPS: dict[str, tuple[str, Callable[[Ctx], tuple[int, int]]]] = {}
+#: App steps run just before this core step (after the core prune steps).
+APP_STEPS_BEFORE = "archive_chats"
+
+
+def register_app_step(app_id: str, name: str, fn: Callable[[Ctx], tuple[int, int]]) -> str:
+    """Record an app's maintenance step; returns its full name ``app:<app_id>:<name>``."""
+    full = f"app:{app_id}:{name}"
+    _APP_STEPS[full] = (app_id, fn)
+    return full
+
+
+def unregister_app_steps(app_id: str) -> None:
+    for k in [k for k, (aid, _) in _APP_STEPS.items() if aid == app_id]:
+        _APP_STEPS.pop(k, None)
+
+
+def _app_step_runs(app_id: str, fn: Callable[[Ctx], tuple[int, int]]) -> Callable[[Ctx], tuple[int, int]]:
+    def run(ctx: Ctx) -> tuple[int, int]:
+        from . import apps_loader
+        la = apps_loader.get(app_id)
+        if la is None or not la.mounted or not apps_loader.enabled(app_id):
+            ctx.note = "app not mounted or switched off"
+            return 0, 0
+        return fn(ctx)
+    return run
+
+
+def all_steps() -> tuple[tuple[str, Callable[[Ctx], tuple[int, int]]], ...]:
+    """The core :data:`STEPS` with every registered app step placed before
+    :data:`APP_STEPS_BEFORE` (or at the end when that step is absent)."""
+    apps = [(n, _app_step_runs(aid, fn)) for n, (aid, fn) in sorted(_APP_STEPS.items())]
+    if not apps:
+        return tuple(STEPS)
+    out: list = []
+    placed = False
+    for name, fn in STEPS:
+        if name == APP_STEPS_BEFORE and not placed:
+            out.extend(apps)
+            placed = True
+        out.append((name, fn))
+    if not placed:
+        out.extend(apps)
+    return tuple(out)
+
+
+def step_names() -> tuple[str, ...]:
+    return tuple(n for n, _ in all_steps())
 
 
 # --------------------------------------------------------------------------- #
@@ -795,8 +839,10 @@ def run_nightly(*, now: datetime | None = None, steps: list[str] | None = None, 
             reason = blocked_reason()
             if reason:
                 raise MaintenanceBlocked(reason)
-        wanted = list(steps) if steps else list(STEP_NAMES)
-        unknown = [s for s in wanted if s not in STEP_NAMES]
+        steps_now = all_steps()
+        known = tuple(n for n, _ in steps_now)
+        wanted = list(steps) if steps else list(known)
+        unknown = [s for s in wanted if s not in known]
         if unknown:
             raise ValueError(f"unknown maintenance step(s): {', '.join(unknown)}")
         now = now or datetime.now(UTC)
@@ -812,7 +858,7 @@ def run_nightly(*, now: datetime | None = None, steps: list[str] | None = None, 
                 ctx.batch = batch
             if sleep is not None:
                 ctx.sleep = sleep
-            for name, fn in STEPS:
+            for name, fn in steps_now:
                 if name not in wanted:
                     continue
                 if respect_blockers and not dry_run:

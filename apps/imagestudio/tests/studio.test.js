@@ -55,7 +55,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
   // window itself and there is nobody to post to.
   if (framed) Object.defineProperty(env.win, 'parent', { configurable: true, get: () => parentWin });
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=8');
+  const sdk = await import('/static/js/app-sdk.js?v=9');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
@@ -285,7 +285,7 @@ test('a 403 shows a locked note, never an empty studio', { skip: dom.skip }, asy
   });
   env.win.localStorage.setItem('dispatch-lang', 'en');
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=8');
+  const sdk = await import('/static/js/app-sdk.js?v=9');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
@@ -715,7 +715,7 @@ test('sending a picture to a chat carries its prompt, model and seed so Details 
   const env = await page({
     state: { ...STATE, can_send: true },
     extra: {
-      'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Bits', title: 'x' }] }],
+      'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Juniper', title: 'x' }] }],
       'POST /api/inject': () => [200, { ok: true }],
     },
   });

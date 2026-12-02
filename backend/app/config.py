@@ -642,8 +642,8 @@ class Bot:
     # historical, still-normal case. Set this when a bot's chat identity in
     # DisPatch (avatar, name, thread history) needs to stay stable while the
     # OpenClaw seat answering it is a real agent with its own model/tools —
-    # e.g. bot `jobboard` routed to agent `scout`, which has no DisPatch
-    # persona of its own. Used for BOTH the `--agent`/`agentId` the turn is
+    # e.g. an app's bot routed to an agent that has no DisPatch persona of
+    # its own. Used for BOTH the `--agent`/`agentId` the turn is
     # sent to and the agent-half of the gateway session key
     # (`agent:<agent_id>:<thread_id>`) — see Bot.agent_id and
     # main.run_agent_turn.
@@ -736,7 +736,7 @@ class Bot:
         """The OpenClaw agent id this bot's turns route to.
 
         Falls back to the bot's own id when `agent` is unset, which is
-        every bot on the box except an explicit override like jobboard.
+        every bot except one with an explicit `agent:` override.
         """
         return (self.agent or "").strip() or self.id
 

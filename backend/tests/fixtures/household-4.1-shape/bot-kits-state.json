@@ -1,0 +1,30 @@
+{
+ "delivered": {
+  "p5f9b44efa2a7": {
+   "meet-atlas": {
+    "rev": 1,
+    "source": "kit:p5f9b44efa2a7:meet-atlas:1"
+   },
+   "using-dispatch": {
+    "rev": 2,
+    "source": "kit:p5f9b44efa2a7:using-dispatch:2"
+   }
+  },
+  "pe37d88bd4954": {
+   "meet-atlas": {
+    "rev": 1,
+    "source": "guide:pe37d88bd4954:meet-your-atlas.md"
+   },
+   "using-dispatch": {
+    "rev": 2,
+    "source": "kit:pe37d88bd4954:using-dispatch:2"
+   }
+  }
+ },
+ "migrated": true,
+ "removed": {
+  "718f8fe4afddbb1beccdebd2c8641aff": [
+   "atlas"
+  ]
+ }
+}

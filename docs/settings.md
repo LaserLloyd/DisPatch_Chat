@@ -140,13 +140,11 @@ Network, backups, logs and limits.
 | `system.retention.activity_days` | integer | `90` | advanced |  |  | System → Advanced | Sign-in and usage rows older than this are deleted. Range 7..3650 days. *(Owner only)* |
 | `system.retention.audit_days` | integer | `400` | advanced |  |  | System → Advanced | Admin audit rows (who changed what) older than this are deleted. Range 30..3650 days. *(Owner only)* |
 | `system.retention.task_event_days` | integer | `90` | advanced |  |  | System → Advanced | Event logs of finished agent tasks older than this are deleted. Range 7..3650 days. *(Owner only)* |
-| `system.retention.job_event_days` | integer | `60` | advanced |  |  | System → Advanced | Event rows of closed Job Board jobs older than this are deleted. Range 7..3650 days. *(Owner only)* |
 | `system.retention.usage_days` | integer | `45` | advanced |  |  | System → Advanced | Machine upload counters older than this are deleted. Range 7..3650 days. *(Owner only)* |
 | `system.retention.transcript_seen_days` | integer | `180` | advanced |  |  | System → Advanced | DisPatch remembers which agent messages it already copied in. Records older than this are deleted. Range 35..3650 days. *(Owner only)* |
 | `system.retention.image_job_days` | integer | `90` | advanced |  |  | System → Advanced | Finished, failed and cancelled picture requests older than this are deleted (the picture itself follows the image rule above). Range 7..3650 days. *(Owner only)* |
 | `system.retention.agent_spend_days` | integer | `400` | advanced |  |  | System → Advanced | Per-day agent usage totals older than this are deleted. Range 30..3650 days. *(Owner only)* |
 | `system.retention.approval_days` | integer | `180` | advanced |  |  | System → Advanced | Agent approval requests that have been decided, older than this, are deleted. Range 7..3650 days. *(Owner only)* |
-| `system.retention.job_feedback_days` | integer | `180` | advanced |  |  | System → Advanced | Votes and comments on closed Job Board jobs older than this are deleted. Range 7..3650 days. *(Owner only)* |
 | `system.retention.orphan_grace_days` | integer | `7` | advanced |  |  | System → Advanced | A picture or upload that nothing uses any more moves to the trash only after this many days. Range 1..365 days. *(Owner only)* |
 | `system.retention.orphan_trash_days` | integer | `14` | advanced |  |  | System → Advanced | How long a swept file stays in the trash before it is deleted for good. Range 1..365 days. *(Owner only)* |
 | `system.backups.keep_recent` | integer | `8` | advanced |  |  | System → Advanced | How many of the newest (6-hourly) quick copies to keep. Range 1..200. *(Owner only)* |

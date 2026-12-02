@@ -172,7 +172,7 @@
   <link rel="stylesheet" href="/static/ui-theme/ui-theme.css" />
   <link rel="stylesheet" href="/static/ui-theme/adapters/dispatch-extra.css" />
   <script src="/static/ui-theme/ui-components.js" defer></script>
-  <script type="module" src="/static/js/theme.js?v=24"></script>
+  <script type="module" src="/static/js/theme.js?v=25"></script>
 </head>
 <body>
   <!-- Boot veil: covers the half-assembled UI (empty headers, unpopulated
@@ -377,8 +377,8 @@
 
       <!-- An app's thread hook (docs/design/2026-09-25-apps.md): when the open
            thread belongs to an app's bot, main.js imports that app's
-           thread.js and hands it THIS element to render into (the Job Board
-           shows the job's detail here). Empty and hidden for every other
+           thread.js and hands it THIS element to render into (an app can
+           show an item's detail here). Empty and hidden for every other
            thread; the hook's unmount() clears it on the way out. -->
       <div class="app-thread-host hidden" id="app-thread-host"></div>
 
@@ -1356,6 +1356,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=198"></script>
+  <script type="module" src="/static/js/main.js?v=199"></script>
 </body>
 </html>

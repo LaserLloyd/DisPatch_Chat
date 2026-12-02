@@ -64,10 +64,10 @@ MIN_MINT_FREE_GB = 10.0
 # startup — and applying it to a live backend is a category error: a running
 # ComfyUI holds its checkpoint resident on the card it picked, so the very
 # weights that make the next render fast are counted as "not free" and the
-# refill is blocked by its own warm cache. (Measured 2026-09-02: 16 GB of
-# z-image-turbo weights resident on GPU 3 left 4.2 GB free, the guard demanded
-# 10 GB, and six avatar rounds were refused while the rig was rendering
-# perfectly well.) What a live backend actually needs is working room for
+# refill is blocked by its own warm cache. (Seen in practice: 16 GB of
+# checkpoint weights resident on the chosen card left 4.2 GB free, the guard
+# demanded 10 GB, and six avatar rounds were refused while the image server was
+# rendering perfectly well.) What a live backend actually needs is working room for
 # latents and the VAE decode, which is a fraction of that.
 MIN_MINT_WORKING_FREE_GB = 2.0
 # Number of consecutive refill failures before we log an ERROR (the alert).

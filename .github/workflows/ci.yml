@@ -142,7 +142,7 @@ jobs:
         # build step; this is purely so the DOM half of the suite RUNS.
         #
         # Without it a third of the suite reported as SKIPPED inside a green
-        # run — every Job Board render-path assertion, both modal focus traps
+        # run — every app render-path assertion, both modal focus traps
         # and the whole sanitizer suite — so CI was green over 243 of 339
         # tests and nobody could tell from the summary.
         working-directory: frontend

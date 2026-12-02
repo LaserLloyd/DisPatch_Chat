@@ -216,23 +216,23 @@ async def test_the_request_carries_an_idempotency_key_and_never_delivers():
     client, reader = await _client_on(ws)
     try:
         await openclaw.send_via_gateway(
-            client, bot_id="DS_Flash", session_key="agent:DS_Flash:t1",
+            client, bot_id="Quick_Bot", session_key="agent:Quick_Bot:t1",
             message="hi", timeout=5)
     finally:
         reader.cancel()
     params = ws.sent[0]["params"]
     assert params["deliver"] is False
     assert params["idempotencyKey"]
-    assert params["sessionKey"] == "agent:DS_Flash:t1", (
+    assert params["sessionKey"] == "agent:Quick_Bot:t1", (
         "the session key must stay byte-identical to the CLI path's, or the "
         "turn lands in a different conversation")
-    assert params["agentId"] == "ds_flash", (
+    assert params["agentId"] == "quick_bot", (
         "the gateway normalizes agent ids to lowercase; sending the mixed-case "
         "id risks resolving to a different agent than the session key does")
 
 
 def test_agent_id_normalization_matches_the_gateways_rule():
-    assert openclaw.normalize_agent_id("DS_Flash") == "ds_flash"
+    assert openclaw.normalize_agent_id("Quick_Bot") == "quick_bot"
     assert openclaw.normalize_agent_id("Nova") == "nova"
     assert openclaw.normalize_agent_id("a b.c") == "a-b-c"
     assert openclaw.normalize_agent_id("") == "main"

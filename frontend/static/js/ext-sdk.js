@@ -52,9 +52,9 @@
 // torn down when it unmounts or fails, whatever it forgot to dispose itself.
 // Pure module: nothing runs at import time (it is in the sw.js SHELL).
 
-import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from './util.js?v=23';
+import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from './util.js?v=24';
 import { t, tHtml, has, applyDom, list, n, lang } from './i18n.js?v=5';
-import { api, DecoyError } from './app-sdk.js?v=8';
+import { api, DecoyError } from './app-sdk.js?v=9';
 import { APP_VERSION } from './about.js?v=27';
 
 /** The extension API this shell speaks. Bump ONLY on a breaking change. */

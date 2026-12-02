@@ -81,7 +81,7 @@ async def refresh_storage():
 @router.post("/api/maintenance/run", dependencies=[_SYSTEM])
 async def run_now(request: Request, payload: RunIn | None = None):
     p = payload or RunIn()
-    bad = [s for s in (p.steps or []) if s not in maintenance.STEP_NAMES]
+    bad = [s for s in (p.steps or []) if s not in maintenance.step_names()]
     if bad:
         raise fail(422, "maintenance_step_unknown", f"Unknown step: {', '.join(bad[:5])}")
     if p.dry_run:

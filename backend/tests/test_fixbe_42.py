@@ -342,12 +342,12 @@ def test_012_dry_run_warns_about_other_profiles_chats_on_agent_bots(tmp_path, mo
     d = build(tmp_path, monkeypatch)
     con = sqlite3.connect(d / "chats.db")
     con.execute("INSERT INTO threads (id, bot_id, title, owner_profile_id, created_at, updated_at) "
-                "SELECT 'zz-alpha-1', 'alpha', 't', ?, created_at, updated_at FROM threads LIMIT 1", (DISPATCH,))
+                "SELECT 'zz-wren-1', 'wren', 't', ?, created_at, updated_at FROM threads LIMIT 1", (DISPATCH,))
     con.commit()
     con.close()
     text = "\n".join(a.text for a in migrate.run(dry_run=True).actions) + "\n" + \
         "\n".join(migrate.templates_plan().notes)
-    assert "'alpha' becomes the Owner's personal bot" in text and "(1)" in text
+    assert "'wren' becomes the Owner's personal bot" in text and "(1)" in text
 
 
 # ---- MIG-M4 ---------------------------------------------------------------------------- #
@@ -363,9 +363,9 @@ def test_012_on_an_unclaimed_install_then_claim_leaves_no_thread_on_a_template(t
     assert not bad, bad
     adv = config.get_bot("advisor")
     assert adv.scope == "personal" and adv.owner_profile == OWNER and not adv.is_template  # the Owner's own
-    wk = config.get_bot("wikka")
+    wk = config.get_bot("almanac")
     assert wk.is_template and OWNER in wk.give_to               # NULL-owner chats got an owner
-    assert any(b.template == "wikka" and b.owner_profile == OWNER for b in config.load_bots())
+    assert any(b.template == "almanac" and b.owner_profile == OWNER for b in config.load_bots())
 
 
 # ---- MIG-L1 / MIG-L5 ---------------------------------------------------------------------- #

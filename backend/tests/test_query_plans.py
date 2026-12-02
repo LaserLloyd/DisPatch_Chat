@@ -186,8 +186,6 @@ MAINTENANCE_STATEMENTS = [
     ("DELETE FROM activity WHERE category = 'audit' AND ts < '2026-01-01'", "idx_activity_category_ts"),
     ("DELETE FROM task_events WHERE ts < 1.0", "idx_task_events_ts"),
     ("SELECT task_id FROM tasks WHERE finished_at < '2026-01-01'", "idx_tasks_finished"),
-    ("DELETE FROM job_events WHERE created_at < '2026-01-01'", "idx_job_events_created"),
-    ("DELETE FROM job_feedback WHERE created_at < '2026-01-01'", "idx_job_feedback_created"),
     ("DELETE FROM usage_daily WHERE day < '2026-01-01'", "idx_usage_daily_day"),
     ("DELETE FROM transcript_seen WHERE created_at < '2026-01-01'", "idx_transcript_seen_created"),
     ("DELETE FROM image_jobs WHERE state = 'done' AND updated_at < '2026-01-01'", "idx_image_jobs_state_updated"),

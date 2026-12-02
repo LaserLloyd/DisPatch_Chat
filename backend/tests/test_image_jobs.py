@@ -837,35 +837,35 @@ def _set_workflow(name: str, bot_id: str = "main") -> None:
 
 def test_the_bots_default_workflow_lands_in_a_marker_job(env):
     c = env()
-    _set_workflow("krea2")
+    _set_workflow("sketch")
     tid = _thread(c)
     _say(c, tid, "[[pic:a teapot]]")
 
-    assert _job_of(c, _placeholders(c, tid)[0])["workflow"] == "krea2"
+    assert _job_of(c, _placeholders(c, tid)[0])["workflow"] == "sketch"
 
 
 def test_the_bots_default_workflow_fills_an_endpoint_request(env):
     c = env()
-    _set_workflow("krea2")
+    _set_workflow("sketch")
     tid = _thread(c)
 
     body = _fire(c, tid).json()
-    assert c.get(f"/api/image-jobs/{body['job_id']}").json()["workflow"] == "krea2"
+    assert c.get(f"/api/image-jobs/{body['job_id']}").json()["workflow"] == "sketch"
 
     # An explicit workflow still wins — the default only fills a gap.
-    body = _fire(c, tid, workflow="z-image-turbo").json()
+    body = _fire(c, tid, workflow="quick-render").json()
     assert c.get(
-        f"/api/image-jobs/{body['job_id']}").json()["workflow"] == "z-image-turbo"
+        f"/api/image-jobs/{body['job_id']}").json()["workflow"] == "quick-render"
 
 
 def test_the_workflow_survives_a_roster_write(env):
     """_bot_entry has dropped a field three times; image_workflow is only
     useful if it is still there after the next avatar upload."""
     env()
-    _set_workflow("krea2")
+    _set_workflow("sketch")
     config.save_bot_avatar("main", "new-face.png")
     config._invalidate_bots_cache()
-    assert config.get_bot("main").image_workflow == "krea2"
+    assert config.get_bot("main").image_workflow == "sketch"
 
 
 # --------------------------------------------------------------------------- #
@@ -1710,10 +1710,10 @@ def _wrong_shape(needs: int = 2, have: int = 1) -> image_jobs.ImageJobError:
     res = {"isError": True,
            "content": [{"type": "text", "text":
                         f"Error executing tool generate_image: "
-                        f"[multi_gpu_required] workflow 'krea2-dual' needs "
+                        f"[multi_gpu_required] workflow 'sketch-dual' needs "
                         f"{needs} GPUs, this ComfyUI was given {have} — set "
                         f"gpu_multi_mode in config, or call "
-                        f"comfy_control(action='repin', workflow='krea2-dual')"}],
+                        f"comfy_control(action='repin', workflow='sketch-dual')"}],
            "structuredContent": {"error": {
                "code": "multi_gpu_required", "tool": "generate_image",
                "message": "[multi_gpu_required] …"}}}
@@ -1758,7 +1758,7 @@ def test_a_wrong_shaped_backend_says_so_without_rig_admin_prose(env,
     # Says what happened, in words a reader can act on.
     assert "wrong" in content.lower() or "set up" in content.lower()
     # And says NONE of the rig's admin sentence.
-    for leak in ("comfy_control", "repin", "gpu_multi_mode", "krea2-dual",
+    for leak in ("comfy_control", "repin", "gpu_multi_mode", "sketch-dual",
                  "multi_gpu_required", "GPUs"):
         assert leak not in content, f"rig admin prose leaked: {leak}"
     # It IS a misconfiguration the operator should see, unlike a booked rig.
@@ -2276,10 +2276,10 @@ def test_identity_injection_for_a_curated_bot(env, tmp_path):
     curated writes the scene only, and the server prepends its canonical
     identity block, its curated workflow, and its curated aspect ratio — the
     same three things an image CLI's config would carry for it
-    (`anima-demo`, `aspect_ratio: "2:3"`)."""
+    (`portrait-demo`, `aspect_ratio: "2:3"`)."""
     c = env()
     _set_identity_source("main", _write_identity_file(tmp_path))
-    _set_workflow("anima-demo")
+    _set_workflow("portrait-demo")
     bots = config.load_bots()
     for b in bots:
         if b.id == "main":
@@ -2292,7 +2292,7 @@ def test_identity_injection_for_a_curated_bot(env, tmp_path):
 
     job = _job_of(c, _placeholders(c, tid)[0])
     assert job["prompt"] == f"{IDENTITY_PROMPT}, reading by the window, morning light"
-    assert job["workflow"] == "anima-demo"
+    assert job["workflow"] == "portrait-demo"
     assert c.get(f"/api/image-jobs/{job['job_id']}").json()["prompt"].startswith(
         IDENTITY_PROMPT)
     # The ratio isn't echoed by the status route today; the stored spec is

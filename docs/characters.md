@@ -38,7 +38,7 @@ Every new profile that can own bots (an Admin or a User, apart from the first Ad
 | **Basic** | only the ones its `household_bots` list names; `"all"` gives a Basic profile nothing, an Admin picks | none (a Basic profile cannot own bots) |
 
 An agent-backed household character (a bot whose turns run an agent on the host) also needs the `dispatch_agents`
-permission for anyone but an Admin, and an app-backed one (the Job Board) is Admin-only. A personal character is
+permission for anyone but an Admin, and an app's own bot is Admin-only. A personal character is
 private to its owner, **Admins included**. A machine (the API key) sees the household characters and the first
 Admin's personal ones.
 

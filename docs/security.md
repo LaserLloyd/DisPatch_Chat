@@ -103,7 +103,7 @@ any item for one profile, and can switch on the ones marked "switchable".
 | Choose a bot's backend | yes | from household connections the Admin allows | no |
 | OpenClaw agent bots / Tasks | yes | off, switchable (see warning) | off, switchable (see warning) |
 | Benchmark Board, StudioForge panel | yes | no | no |
-| Mail, Clients, Job Board (personal data) | yes | never | never |
+| Mail, Clients (personal data) | yes | never | never |
 | Coding terminal, Local Viewer (host) | the Owner only | never | never |
 | Profiles and permissions, household bots, connections and keys, plugins, voice setup, backups, security, audit log | yes | never | never |
 
@@ -425,8 +425,8 @@ machine_loopback_trust: false
 ```
 
 Turn it off once every program on the computer sends the key; then a machine is identified
-by its credential alone, not by where it runs. The host scripts shipped in `scripts/` (`dispatch-jobs`,
-`dispatch-avatar-rotate`, `local-chat-daily.sh`) send it from `$DISPATCH_API_KEY`,
+by its credential alone, not by where it runs. The host scripts shipped in `scripts/`
+(`dispatch-avatar-rotate`, `local-chat-daily.sh`) send it from `$DISPATCH_API_KEY`,
 else from an owner-only file, `~/.config/local-chat/machine.env` (one line,
 `DISPATCH_API_KEY=<key>`; `$DISPATCH_KEY_FILE` moves it), and pass it to `curl`
 as a config file on a pipe so it never appears in a process list. Give your own

@@ -22,6 +22,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import auth, config, localview, main, tools
 from app.database import Database
 
@@ -913,26 +914,26 @@ def test_builtin_row_enabled_is_the_switch_not_availability(tools_env, monkeypat
 
 
 # --------------------------------------------------------------------------- #
-# The Job Board was a builtin tool for one day (2026-09-25) and is now an APP
-# (apps/jobboard/). A `builtin` row naming it is refused like any other
-# unknown builtin; its switch is an `app` row. See tests/test_apps_loader.py.
+# An app is never a builtin: a `builtin` row naming an app id is refused like
+# any other unknown builtin; its switch is an `app` row. See
+# tests/test_apps_loader.py.
 # --------------------------------------------------------------------------- #
 
-def test_jobboard_builtin_row_is_refused(tools_env):
+def test_an_app_id_as_a_builtin_row_is_refused(tools_env):
     with pytest.raises(tools.ToolValidationError):
-        tools.validate_tools([{"id": "jobboard", "kind": "builtin", "enabled": False}])
+        tools.validate_tools([{"id": "imagestudio", "kind": "builtin", "enabled": False}])
 
 
-def test_jobs_stay_signed_out_blocked(tools_env):
-    """The signed-out matrix did not change: /api/jobs is still barred for a
-    signed-out browser, and the builtin never lists for it."""
+def test_an_app_legacy_prefix_stays_signed_out_blocked(tools_env, sample_app):
+    """An app's legacy prefix is barred for a signed-out browser like /api/apps/<id>,
+    and a signed-out caller is never listed the app."""
     make_client, site = tools_env
-    assert main._signed_out_blocked("GET", "/api/jobs") is True
-    assert main._signed_out_blocked("GET", "/api/jobs/months") is True
+    assert main._signed_out_blocked("GET", "/api/sample-tracker") is True
+    assert main._signed_out_blocked("GET", "/api/sample-tracker/months") is True
     c = _signed_out(make_client)
     r = c.get("/api/tools")
-    # 4.0: a signed-out browser is nobody (401); either way it lists no Job Board
-    assert r.status_code == 401 or "jobboard" not in [t["id"] for t in r.json()["tools"]]
+    # 4.0: a signed-out browser is nobody (401); either way it lists no app
+    assert r.status_code == 401 or "sample-tracker" not in [t["id"] for t in r.json()["tools"]]
 
 
 # --------------------------------------------------------------------------- #

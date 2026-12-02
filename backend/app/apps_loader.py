@@ -45,6 +45,7 @@ import contextlib
 import contextvars
 import hashlib
 import importlib.util
+import inspect
 import logging
 import os
 import re
@@ -84,6 +85,8 @@ AGENT_RE = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,63}\Z")
 AVATAR_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 ENV_RE = re.compile(r"\A[A-Z][A-Z0-9_]{0,63}\Z")
 LOCALE_RE = re.compile(r"\Alocales/[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\.json\Z")
+#: An app maintenance step's own name (the run records it as ``app:<id>:<name>``).
+STEP_RE = re.compile(r"\A[a-z][a-z0-9_]{0,39}\Z")
 MAX_ENV = 32
 DEFAULT_ORDER = 100
 DEFAULT_ICON = "🧩"
@@ -404,10 +407,11 @@ class AppContext:
 
     Fields per the contract: ``app_id``, ``data_dir`` (property), ``db``
     (property), ``config``, ``require_operator``, ``require_access``,
-    ``broadcast``, ``bot_id``, ``env``, ``log``. Added for the Job Board (see
-    the contract's AppContext note): ``broadcast_message`` and
-    ``dispatch_turn`` — posting into a thread and starting the bot's turn are
-    shell behaviours an app must not reimplement.
+    ``broadcast``, ``bot_id``, ``env``, ``log``; ``broadcast_message`` and
+    ``dispatch_turn`` (posting into a thread and starting the bot's turn are
+    shell behaviours an app must not reimplement); ``on_startup`` (work that
+    needs the connected database, e.g. the app's own tables) and
+    ``add_maintenance_step`` (the app's own nightly housekeeping).
     """
     app_id: str
     config: Any
@@ -417,6 +421,32 @@ class AppContext:
     env: dict[str, str]
     log: logging.Logger
     _hooks: Hooks = field(repr=False, default_factory=Hooks)
+    _startup: list = field(repr=False, default_factory=list)
+
+    def on_startup(self, fn: Callable[[], Any]) -> None:
+        """Run ``fn()`` (a coroutine function, or a plain callable) each time the server
+        starts, after the shell's database is connected and before requests are served.
+        ``build(ctx)`` runs at import time, before the database is open, so this is where an
+        app creates or migrates its own tables. If ``fn`` raises, THIS app is unmounted for
+        the life of the process (its API, page and tile 404; it is not listed) and the
+        error is logged; other apps and the shell are unaffected."""
+        if not callable(fn):
+            raise TypeError("on_startup needs a callable")
+        self._startup.append(fn)
+
+    def add_maintenance_step(self, name: str, fn: Callable[[Any], tuple[int, int]]) -> str:
+        """Register ``fn(mctx) -> (rows, bytes)`` with the nightly maintenance run, as
+        ``app:<app_id>:<name>`` (``name``: ``[a-z][a-z0-9_]{0,39}``). It runs after the core
+        prune steps, in the maintenance task's own SQLite connection (``mctx.con``) with
+        its helpers (``mctx.delete_batches``, ``mctx.table_exists``, ``mctx.cutoff_iso``,
+        ``mctx.dry``), and only while this app is mounted and switched on. Returns the full
+        step name."""
+        if not isinstance(name, str) or not STEP_RE.match(name):
+            raise ValueError("maintenance step name must match [a-z][a-z0-9_]{0,39}")
+        if not callable(fn):
+            raise TypeError("add_maintenance_step needs a callable")
+        from . import maintenance
+        return maintenance.register_app_step(self.app_id, name, fn)
 
     @property
     def data_dir(self) -> Path:
@@ -677,6 +707,7 @@ def load_one(app: FastAPI, m: Manifest, hooks: Hooks) -> LoadedApp:
         if isinstance(e, (KeyboardInterrupt, SystemExit)):
             raise
         _drop_modules(_module_name(m.id))
+        _drop_app_steps(m.id)
         la.error = f"{type(e).__name__}: {e}"
         log.exception("app %s: failed to load — app skipped", m.id)
         return la
@@ -697,6 +728,7 @@ def load_one(app: FastAPI, m: Manifest, hooks: Hooks) -> LoadedApp:
     except Exception as e:
         app.router.routes[:] = [r for r in app.router.routes if any(r is b for b in before)]
         _drop_modules(_module_name(m.id))
+        _drop_app_steps(m.id)
         la.error = f"{type(e).__name__}: {e}"
         log.exception("app %s: router could not be mounted — app skipped", m.id)
         return la
@@ -704,6 +736,33 @@ def load_one(app: FastAPI, m: Manifest, hooks: Hooks) -> LoadedApp:
     la.module, la.ctx, la.mounted, la.prefixes = mod, ctx, True, tuple(prefixes)
     log.info("app %s mounted at %s (%s)", m.id, ", ".join(prefixes), m.source)
     return la
+
+
+def _drop_app_steps(app_id: str) -> None:
+    with contextlib.suppress(Exception):
+        from . import maintenance
+        maintenance.unregister_app_steps(app_id)
+
+
+async def run_startup() -> list[str]:
+    """Run every mounted app's ``ctx.on_startup`` callables, in load order. Called by the
+    shell's lifespan right after the database is connected. An app whose hook raises is
+    unmounted (``mounted = False``: every gate then answers 404 and it leaves the rail);
+    returns the ids of such apps. Never raises."""
+    failed: list[str] = []
+    for la in mounted():
+        for fn in list(la.ctx._startup if la.ctx is not None else ()):
+            try:
+                res = fn()
+                if inspect.isawaitable(res):
+                    await res
+            except Exception as e:
+                la.mounted = False
+                la.error = f"startup: {type(e).__name__}: {e}"
+                log.exception("app %s: its startup hook failed — app unmounted", la.manifest.id)
+                failed.append(la.manifest.id)
+                break
+    return failed
 
 
 def load_all(app: FastAPI, *, hooks: Hooks, repo_dir: Path | None = None) -> list[LoadedApp]:
@@ -727,6 +786,7 @@ def unload(app: FastAPI, app_id: str) -> None:
     app.router.routes[:] = [r for r in app.router.routes
                             if not any(r is o for o in la.routes)]
     _drop_modules(_module_name(app_id))
+    _drop_app_steps(app_id)
 
 
 # --------------------------------------------------------------------------- #

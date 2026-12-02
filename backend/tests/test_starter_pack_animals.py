@@ -14,12 +14,13 @@ import yaml
 from PIL import Image
 
 from app import config, starter_packs
+from tests.local_scrub_rules import first_hit, local_patterns
 
 ANIMALS = ["kids_lobster", "kids_fruitbat", "kids_octopus", "kids_bee", "kids_owl", "kids_frog",
            "kids_tortoise", "kids_penguin"]
-#: What must never ship in a public pack: names from the maintainer's own household and notes,
-#: e-mail addresses, home paths.
-_PERSONAL = re.compile(r"(?i)\b(lisbon|portugal|wikka|scout|lloyd|laserlloyd|jlloy|puppy|bluefin)\b|@|/home/|/var/")  # scrub-ok: the deny-list a pack must never contain
+#: What must never ship in a public pack: e-mail addresses and host paths. Personal names come
+#: from the git-ignored local scrub rules (``test_no_personal_term_in_the_pack``).
+_GENERIC = re.compile(r"@|/home/|/var/")
 
 
 @pytest.fixture
@@ -48,7 +49,18 @@ def test_the_pack_loads_with_eight_animals_and_kid_safe_defaults():
         assert c.description and len(c.persona) > 1000
         assert "grown-up" in c.persona and "Never ask for the child's name" in c.persona
         for text in (c.name, c.description, c.persona):
-            assert not _PERSONAL.search(text), (c.id, _PERSONAL.search(text).group(0))
+            assert not _GENERIC.search(text), (c.id, _GENERIC.search(text).group(0))
+
+
+def test_no_personal_term_in_the_pack():
+    """The maintainer's own names (scripts/scrub-rules.local.txt, never committed) appear in no
+    name, description or persona of the pack. Skipped where that file does not exist."""
+    patterns = local_patterns()
+    if not patterns:
+        pytest.skip("scripts/scrub-rules.local.txt not present: no personal terms to check")
+    for c in starter_packs.get_pack("animal_friends")["characters"]:
+        for text in (c.name, c.description, c.persona):
+            assert first_hit(patterns, text) is None, (c.id, first_hit(patterns, text))
 
 
 def test_every_animal_ships_a_small_picture_set():

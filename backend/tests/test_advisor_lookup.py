@@ -1,7 +1,7 @@
 """Advisor `lookup`: the bot reads external reference material itself.
 
 Librarian (the Wikipedia bot) used to answer every factual question by briefing
-ds_flash, who ran InfoForge through the gateway — 30 s to 3 min per answer and
+a worker agent, which ran InfoForge through the gateway — 30 s to 3 min per answer and
 a marker contract MiniMax did not always honour. With ``advisor.lookup`` the
 turn runs ``infoforge search --json --text`` itself (a fixed argv, no shell,
 read-only, ~0.6 s), and the articles join the prompt as reference notes, so

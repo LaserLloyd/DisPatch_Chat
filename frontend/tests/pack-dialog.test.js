@@ -316,9 +316,9 @@ test('Household: pack cards for manage_characters open the dialog and install; n
 
 test('main.js: the Add menu opens the pack dialog; the old inline sheet is gone', () => {
   const main = read('js/main.js');
-  assert.match(main, /import \{ packDialog \} from '\.\/pack-dialog\.js\?v=1';/);
+  assert.match(main, /import \{ packDialog \} from '\.\/pack-dialog\.js\?v=2';/);
   assert.match(main, /await packDialog\(pk, \{/);
   assert.doesNotMatch(main, /chr-pack-sheet|chars-pack-conn/);
-  assert.match(read('js/characters-page.js'), /from '\.\/pack-dialog\.js\?v=1'/);
+  assert.match(read('js/characters-page.js'), /from '\.\/pack-dialog\.js\?v=2'/);
   assert.ok(read('sw.js').includes("'/static/js/pack-dialog.js'"));
 });

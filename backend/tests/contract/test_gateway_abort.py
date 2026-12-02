@@ -38,7 +38,7 @@ turn on a throwaway session key whose tag classifies as ``other`` (never
 mirrored into a DisPatch thread), aborts it mid-stream and reads the
 transcript back. Needs the gateway token (``OPENCLAW_GATEWAY_TOKEN`` or
 ``~/.openclaw/openclaw.json``; never printed). ``DISPATCH_CONTRACT_AGENT``
-picks the agent (default ``ds_flash``); ``DISPATCH_CONTRACT_OUT`` writes the
+picks the agent (default ``main``); ``DISPATCH_CONTRACT_OUT`` writes the
 observation as JSON.
 """
 from __future__ import annotations

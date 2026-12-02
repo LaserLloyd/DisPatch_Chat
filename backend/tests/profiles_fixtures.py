@@ -141,7 +141,7 @@ class Scratch:
     def advisor_request(self, thread_id: str, brief: str, bot_id: str = "pack_otter") -> None:
         from app.advisor import Ledger
         led = Ledger(self.root / "advisor.db")
-        led.add(bot_id=bot_id, thread_id=thread_id, kind="research", agent="ds_flash", brief=brief,
+        led.add(bot_id=bot_id, thread_id=thread_id, kind="research", agent="worker", brief=brief,
                 state="done", context="")
         led._conn.close()
 

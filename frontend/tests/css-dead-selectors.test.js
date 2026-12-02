@@ -29,7 +29,6 @@ const DYNAMIC_PREFIXES = [
   'status-',          // clients.js: `status-${status}`
   'verdict-',         // clients.js: verdict-* names returned by a function
   'advisor-',         // advisor.js: `advisor-${h.state}`
-  'job-chip-state--', // apps/jobboard board.css states
 ];
 // Built as `${cls}--text` (profile-picture.js previewNode), which a literal scan cannot see.
 const DYNAMIC_EXACT = new Set(['pp-preview--text']);
@@ -88,6 +87,5 @@ test('every dynamic prefix still matches a class in the stylesheets (no stale al
   const all = new Set();
   for (const f of ['app.css', 'w5.css', 'profiles.css']) for (const c of classesOf(f)) all.add(c);
   const unused = DYNAMIC_PREFIXES.filter((p) => ![...all].some((c) => c.startsWith(p)));
-  // job-chip-state-- lives in apps/jobboard/static/board.css, outside these three files
-  assert.deepEqual(unused.filter((p) => p !== 'job-chip-state--'), []);
+  assert.deepEqual(unused, []);
 });

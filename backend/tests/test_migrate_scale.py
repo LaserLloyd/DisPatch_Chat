@@ -226,8 +226,6 @@ EARLY_OBJECTS = [
     "CREATE INDEX idx_activity_category_ts ON activity(category, ts)",
     "CREATE INDEX idx_task_events_ts ON task_events(ts)",
     "CREATE INDEX idx_tasks_finished ON tasks(finished_at)",
-    "CREATE INDEX idx_job_events_created ON job_events(created_at)",
-    "CREATE INDEX idx_job_feedback_created ON job_feedback(created_at)",
     "CREATE INDEX idx_usage_daily_day ON usage_daily(day)",
     "CREATE INDEX idx_transcript_seen_created ON transcript_seen(created_at)",
     "CREATE INDEX idx_image_jobs_state_updated ON image_jobs(state, updated_at)",

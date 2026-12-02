@@ -79,7 +79,7 @@ def _save_v5_bank(monkeypatch):
 
 
 def test_generate_puts_the_prompt_after_a_double_dash(rx_env, rig):
-    reactions.generate("a cheerful robot", style="ink", workflow="krea2")
+    reactions.generate("a cheerful robot", style="ink", workflow="sketch")
     argv = rig[0]
     assert argv[-2:] == ["--", "a cheerful robot"]
     # Everything before the separator is an option or an option value.

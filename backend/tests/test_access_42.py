@@ -45,7 +45,7 @@ def house(tmp_path, monkeypatch):
     config.upsert_bot(config.new_copy(config.get_bot("tmpl"), id="p0uma00copy",
                                       owner_profile=uma.id))
     # agent bots, personal to the protected Admin (the 4.2 shape) and one hand-edited onto Uma
-    config.upsert_bot(config.Bot(id="bits", name="Bits", scope="personal", owner_profile=owner.id))
+    config.upsert_bot(config.Bot(id="juniper", name="Juniper", scope="personal", owner_profile=owner.id))
     config.upsert_bot(config.Bot(id="umaagent", name="UA", scope="personal",
                                  owner_profile=uma.id))
     config.upsert_bot(config.Bot(id="legacy1", name="L1", advisor=dict(PROV)))   # pre-012 household
@@ -85,10 +85,10 @@ def test_everyone_chats_with_their_own_copy_only(house):
 
 
 def test_r1_agent_bots_are_personal_only_to_the_protected_admin(house):
-    assert chat("bits", P(house.owner))
-    assert chat("bits", policy.machine_principal("api_token"))
+    assert chat("juniper", P(house.owner))
+    assert chat("juniper", policy.machine_principal("api_token"))
     for who in (house.admin2, house.uma, house.basic):
-        assert not chat("bits", P(who)), who.name
+        assert not chat("juniper", P(who)), who.name
     # a hand-edited roster that hands an agent bot to a User still does not let anyone chat
     assert not chat("umaagent", P(house.uma))
     assert not chat("umaagent", P(house.owner))
@@ -132,7 +132,7 @@ def test_copy_of_and_machine_resolution(house):
     assert characters.copy_of("tmpl", None) is None
     assert characters.resolve_for_machine(config.get_bot("tmpl")).id == "p0owner0copy"
     assert characters.resolve_for_machine(config.get_bot("tmpl2")) is None     # Owner has no copy
-    assert characters.resolve_for_machine(config.get_bot("bits")).id == "bits"
+    assert characters.resolve_for_machine(config.get_bot("juniper")).id == "juniper"
     assert characters.resolve_for_machine(None) is None
 
 
@@ -142,9 +142,9 @@ def test_lists_never_offer_a_template_for_chat(house):
         assert not ids & {"tmpl", "tmpl2"}, who.name
         ids = {b.id for b in characters.usable_bots(P(who))}
         assert not ids & {"tmpl", "tmpl2"}, who.name
-    mine = {"p0uma00copy", "p0owner0copy", "bits", "umaagent"}      # (the test roster adds its own)
+    mine = {"p0uma00copy", "p0owner0copy", "juniper", "umaagent"}      # (the test roster adds its own)
     assert {b.id for b in characters.visible_bots(P(house.uma))} & mine == {"p0uma00copy"}
-    assert {b.id for b in characters.visible_bots(P(house.owner))} & mine == {"p0owner0copy", "bits"}
+    assert {b.id for b in characters.visible_bots(P(house.owner))} & mine == {"p0owner0copy", "juniper"}
 
 
 def test_admin_template_views(house):
@@ -181,8 +181,8 @@ def hh(world):
     config.upsert_bot(config.Bot(id="tmplnocopy", name="TN", advisor=dict(PROV), give_to=[]))
     config.upsert_bot(config.new_copy(config.get_bot("tmpl"), id="p0owner0copy", owner_profile=oid))
     config.upsert_bot(config.new_copy(config.get_bot("tmpl"), id="p0uma00copy", owner_profile=p["id"]))
-    # the 4.2 shape of Bits / Doxy / jobboard: agent bots personal to the protected Admin
-    for bid in ("bits", "Doxy", "jobboard"):
+    # the 4.2 shape of agent bots (one of them an app's bot): personal to the protected Admin
+    for bid in ("juniper", "Marlow", "tracker"):
         config.upsert_bot(config.Bot(id=bid, name=bid, scope="personal", owner_profile=oid))
     # the test roster's own "main" (agent, reactions on) is the Owner's too
     config.update_bot("main", lambda b: __import__("dataclasses").replace(
@@ -199,7 +199,7 @@ def hh(world):
 
 
 def test_crons_post_into_a_protected_admin_personal_agent_bot(hh):
-    for bid in ("main", "bits", "Doxy", "jobboard"):
+    for bid in ("main", "juniper", "Marlow", "tracker"):
         r = hh.machine.post("/api/inject", json={"bot_id": bid, "content": f"morning {bid}"})
         assert r.status_code == 200, (bid, r.text)
         tid = r.json()["thread_id"]
@@ -254,9 +254,9 @@ def test_thread_create_on_the_callers_own_copy_and_agent_bot_works(hh):
     r = hh.uma.post("/api/threads", json={"bot_id": "p0uma00copy"})
     assert r.status_code == 200, r.text
     assert hh.uma.post("/api/threads", json={"bot_id": "p0owner0copy"}).status_code == 404
-    r = hh.owner.post("/api/threads", json={"bot_id": "bits"})
+    r = hh.owner.post("/api/threads", json={"bot_id": "juniper"})
     assert r.status_code == 200, r.text
-    assert hh.uma.post("/api/threads", json={"bot_id": "bits"}).status_code == 404
+    assert hh.uma.post("/api/threads", json={"bot_id": "juniper"}).status_code == 404
 
 
 def test_http_lists_hide_templates_from_chat_and_show_them_to_managers(hh):
@@ -282,7 +282,7 @@ def test_http_lists_hide_templates_from_chat_and_show_them_to_managers(hh):
 
 
 def test_the_bots_frame_is_narrowed_per_socket(hh):
-    rows = [{"id": i} for i in ("tmpl", "p0owner0copy", "p0uma00copy", "bits")]
+    rows = [{"id": i} for i in ("tmpl", "p0owner0copy", "p0uma00copy", "juniper")]
     with hh.owner.websocket_connect("/ws") as o_ws, hh.uma.websocket_connect("/ws") as u_ws:
         o_ws.receive_json(); u_ws.receive_json()
         hh.owner.portal.call(lambda: main.manager.broadcast({"type": "bots", "bots": rows}))
@@ -295,7 +295,7 @@ def test_the_bots_frame_is_narrowed_per_socket(hh):
                     break
                 if f.get("type") == "bots":
                     got[name] = {b["id"] for b in f["bots"]}
-    assert got["o"] == {"p0owner0copy", "bits"}
+    assert got["o"] == {"p0owner0copy", "juniper"}
     assert got["u"] == {"p0uma00copy"}
 
 
@@ -328,7 +328,7 @@ def _run_turn(hh, bot_id, monkeypatch):
 
 
 def test_turn_gate_lets_the_protected_admins_agent_bot_answer(hh, monkeypatch):
-    codes, reached = _run_turn(hh, "bits", monkeypatch)      # BL-1
+    codes, reached = _run_turn(hh, "juniper", monkeypatch)      # BL-1
     assert reached and not codes
 
 
@@ -353,21 +353,21 @@ def test_turn_gate_still_answers_a_personal_direct_copy(hh, monkeypatch):
 
 
 def test_owner_agent_bot_over_the_socket(hh):
-    # /ws: the Owner may start a chat with Bits; Uma may not see it at all
-    tid = hh.owner.post("/api/threads", json={"bot_id": "bits"}).json()["id"]
+    # /ws: the Owner may start a chat with Juniper; Uma may not see it at all
+    tid = hh.owner.post("/api/threads", json={"bot_id": "juniper"}).json()["id"]
     assert hh.owner.get(f"/api/threads/{tid}").status_code == 200
     assert hh.uma.get(f"/api/threads/{tid}").status_code == 404
 
 
 def test_extension_agent_gate_agrees_with_may_chat(hh):
     from app import extensions
-    bits = config.get_bot("bits")
+    juniper = config.get_bot("juniper")
     owner_pr = policy.profile_principal(accounts.get_profile(hh.oid))
-    assert characters.may_chat(bits, owner_pr)
+    assert characters.may_chat(juniper, owner_pr)
     # a profile without dispatch_agents is not "only missing the permission" on someone else's
     # personal agent bot: that stays a plain refusal
     uma_pr = policy.profile_principal(accounts.get_profile(hh.uid))
-    assert not extensions._only_agents_missing(bits, uma_pr)
+    assert not extensions._only_agents_missing(juniper, uma_pr)
 
 
 # --------------------------------------------------------------------------- #
@@ -462,7 +462,7 @@ def test_an_untargeted_pop_goes_to_the_bots_owner_only(hh):
     """No thread: the pop used to be 'every screen'; now it is the firing bot's owner's."""
     with hh.owner.websocket_connect("/ws") as o_ws, hh.uma.websocket_connect("/ws") as u_ws:
         o_ws.receive_json(); u_ws.receive_json()
-        _fire(hh)                                               # Bits: the protected Admin's
+        _fire(hh)                                               # Juniper: the protected Admin's
         o, u = _drain(o_ws), _drain(u_ws)
         assert len(_reactions(o)) == 1 and _reactions(u) == []
         config.upsert_bot(config.Bot(id="p0umaown000", name="UmaOwn", advisor=dict(PROV),
@@ -485,7 +485,7 @@ def test_the_scoper_drops_a_reaction_for_the_default_profile_principal(hh):
 
 
 def test_pool_pictures_and_frames_belong_to_the_bots_owner(hh):
-    """Second Admin / User never learn Bits' pool: list, prompts, refill, image, frames."""
+    """Second Admin / User never learn Juniper' pool: list, prompts, refill, image, frames."""
     from app import reactions
     rid = None
     from test_reactions import _fake_pool_item

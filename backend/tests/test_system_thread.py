@@ -52,7 +52,7 @@ def house(world, monkeypatch):
     owner = world.create_owner(world.client())
     doc = yaml.safe_load(config.CONFIG_PATH.read_text()) or {}
     doc.setdefault("bots", []).append(
-        {"id": "main", "name": "Bits", "advisor": PROV, "avatar_pool": True})
+        {"id": "main", "name": "Juniper", "advisor": PROV, "avatar_pool": True})
     config.CONFIG_PATH.write_text(yaml.safe_dump(doc))
     config._invalidate_bots_cache()
     p = world.person(owner, "Uma", "user", pin="2222")
@@ -266,7 +266,7 @@ def test_a_notice_that_needs_a_human_pushes_with_a_title_that_says_so(house, sen
 
 
 def test_a_bare_notify_pushes_nothing_on_the_system_channel(house, sent):
-    """``notify: true`` alone is \"Bits posted\" — not a thing anyone can act on."""
+    """``notify: true`` alone is \"Juniper posted\" — not a thing anyone can act on."""
     r = house["machine"].post("/api/inject",
                               json={"channel": "system", "content": "watch line", "notify": True})
     assert r.status_code == 200, r.text

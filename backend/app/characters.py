@@ -245,13 +245,13 @@ def may_chat(b: Bot | None, principal) -> bool:
     2. a **template** (4.2, ``give_to``): no - nobody chats with a template, Admins and
        machines included; they chat with their own linked copy;
     3. an agent- or app-backed **personal** character (R1): only when its owner is the
-       protected Admin, whoever asks (a hand-edited roster cannot hand Bits to anyone else);
+       protected Admin, whoever asks (a hand-edited roster cannot hand an agent bot to anyone else);
     4. a machine (the API key): household characters and the protected Admin's personal ones;
     5. a personal character: only its owner (``owner_profile``) - never an Admin;
     6. a household character (pre-4.2 data): an Admin yes; a User when its ``household_bots``
        is ``"all"`` or names the id; a Basic profile only when its list names the id;
     7. an agent-backed household character also needs ``dispatch_agents`` for every
-       non-Admin (an app-backed one - the Job Board - is Admin-only).
+       non-Admin (an app's own bot is personal to the protected Admin).
 
     No principal, no character: False."""
     if b is None or principal is None:

@@ -38,34 +38,34 @@ def _chat(hh, owner_id, bot_id, title="my chat"):
 
 def test_h1_the_owner_may_delete_his_agent_bot_the_row_says_so(hh):
     d = _manage(hh.Olive)
-    assert _row(d["mine"], "bits")["actions"]["delete"] is True
+    assert _row(d["mine"], "juniper")["actions"]["delete"] is True
 
 
 def test_h1_delete_an_agent_bot_needs_the_confirmation_then_removes_it_and_its_chats(hh):
-    tid = _chat(hh, hh.oid, "bits", "bits chat")
-    r = hh.Olive.get("/api/me/characters/bits/delete-preview")
+    tid = _chat(hh, hh.oid, "juniper", "juniper chat")
+    r = hh.Olive.get("/api/me/characters/juniper/delete-preview")
     assert r.status_code == 200, r.text
     assert r.json() == {"chats": 1, "agent": True, "kept_by_reset": True}
-    r = hh.Olive.delete("/api/me/characters/bits")
+    r = hh.Olive.delete("/api/me/characters/juniper")
     assert r.status_code == 409 and r.json()["error"]["code"] == "confirm_required", r.text
-    assert config.get_bot("bits") is not None
-    r = hh.Olive.delete("/api/me/characters/bits?confirm=true")
+    assert config.get_bot("juniper") is not None
+    r = hh.Olive.delete("/api/me/characters/juniper?confirm=true")
     assert r.status_code == 200, r.text
-    assert config.get_bot("bits") is None
+    assert config.get_bot("juniper") is None
     from profiles_fixtures import Scratch
     assert Scratch(hh.world.tmp).run(lambda db: db.get_thread(tid)) is None
 
 
 def test_h1_reset_still_keeps_the_agent_bot(hh):
-    _chat(hh, hh.oid, "bits")
+    _chat(hh, hh.oid, "juniper")
     profiles_service.wipe_profile_content(hh.oid)
-    assert config.get_bot("bits") is not None
+    assert config.get_bot("juniper") is not None
 
 
 def test_h1_another_admin_cannot_delete_it_and_a_user_cannot_either(hh):
     for who in (hh.Eve, hh.Max):
-        assert who.delete("/api/me/characters/bits?confirm=true").status_code == 404
-    assert config.get_bot("bits") is not None
+        assert who.delete("/api/me/characters/juniper?confirm=true").status_code == 404
+    assert config.get_bot("juniper") is not None
 
 
 def test_h1_a_second_admin_may_not_create_an_agent_backed_character(hh):
@@ -90,7 +90,7 @@ def test_m4_sage_survives_reset_and_is_named_as_kept(hh):
     _sage(hh)
     prev = profiles_service.reset_preview(hh.oid)
     kept = {k["id"] for k in prev["kept_bots"]}
-    assert {"bits", "advisor"} <= kept
+    assert {"juniper", "advisor"} <= kept
     profiles_service.wipe_profile_content(hh.oid)
     assert config.get_bot("advisor") is not None
 
@@ -219,7 +219,7 @@ def test_m2_the_get_my_copy_row_is_a_clean_call_to_action(hh):
 
 def test_m2_other_rows_keep_details(hh):
     d = _manage(hh.Olive)
-    assert _row(d["mine"], "bits")["actions"]["details"] is True
+    assert _row(d["mine"], "juniper")["actions"]["details"] is True
     assert _row(d["household"], "tmpl")["actions"]["details"] is True
 
 
@@ -266,7 +266,7 @@ def test_m8_the_digest_slug_uses_the_template_id(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("body", [{"connection": "c1"}, {"model": "m"}, {"tools": True}])
 def test_l1_an_agent_row_takes_no_connection_model_or_lookups(hh, body):
-    r = hh.Olive.patch("/api/characters/bits", json=body)
+    r = hh.Olive.patch("/api/characters/juniper", json=body)
     assert r.status_code == 422 and r.json()["error"]["code"] == "character_invalid", r.text
 
 
@@ -276,7 +276,7 @@ def test_l3_a_template_has_no_hide_action_and_no_hidden_field(hh):
     r = hh.Olive.patch("/api/characters/tmpl", json={"hidden": True})
     assert r.status_code == 422 and r.json()["error"]["code"] == "character_invalid"
     # a copy / own bot / agent bot still hides
-    assert _row(_manage(hh.Olive)["mine"], "bits")["actions"]["hide"] is True
+    assert _row(_manage(hh.Olive)["mine"], "juniper")["actions"]["hide"] is True
 
 
 # ---- L2 ------------------------------------------------------------------------------- #
@@ -388,11 +388,11 @@ def test_l8_me_characters_overridden_matches_the_manage_row(hh):
 
 
 def test_h1_the_household_delete_route_also_takes_the_owner_agent_bot(hh):
-    tid = _chat(hh, hh.oid, "bits", "bits chat")
-    assert hh.Eve.delete("/api/characters/bits").status_code == 404
-    assert config.get_bot("bits") is not None
-    r = hh.Olive.delete("/api/characters/bits")
-    assert r.status_code == 200 and r.json()["removed"] == "bits", r.text
-    assert config.get_bot("bits") is None
+    tid = _chat(hh, hh.oid, "juniper", "juniper chat")
+    assert hh.Eve.delete("/api/characters/juniper").status_code == 404
+    assert config.get_bot("juniper") is not None
+    r = hh.Olive.delete("/api/characters/juniper")
+    assert r.status_code == 200 and r.json()["removed"] == "juniper", r.text
+    assert config.get_bot("juniper") is None
     from profiles_fixtures import Scratch
     assert Scratch(hh.world.tmp).run(lambda db: db.get_thread(tid)) is None

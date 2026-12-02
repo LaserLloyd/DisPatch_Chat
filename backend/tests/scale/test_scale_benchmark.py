@@ -63,7 +63,7 @@ REPEAT = int(os.environ.get("SCALE_REPEAT", "40"))
 _011_INDEXES = ("idx_threads_owner_list", "idx_threads_owner_bot_list", "idx_threads_owner_unread",
                 "idx_files_owner_created", "idx_files_stored_name", "idx_image_jobs_message", "idx_sessions_device",
                 "idx_activity_category_ts", "idx_task_events_ts", "idx_tasks_finished",
-                "idx_job_events_created", "idx_job_feedback_created", "idx_usage_daily_day",
+                "idx_usage_daily_day",
                 "idx_transcript_seen_created", "idx_image_jobs_state_updated",
                 "idx_sessions_last_seen", "idx_devices_last_seen", "idx_approvals_decided")
 _011_TABLES = ("maintenance_runs", "media_refs", "media_expired", "storage_stats", "maintenance_state")

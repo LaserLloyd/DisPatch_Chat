@@ -151,3 +151,23 @@ def test_the_scale_benchmark_rides_the_allowlist():
     missing = [f.relative_to(REPO).as_posix() for f in files
                if not _covered(f.relative_to(REPO).as_posix(), allow)]
     assert not missing, missing
+
+
+def test_sync_never_pulls_an_app_the_repo_does_not_ship(tmp_path):
+    """An install may hold app packages installed into it separately (private or
+    third-party); the live-to-repo sync must not stage them into the public tree."""
+    spec = importlib.util.spec_from_file_location(
+        "sync_from_live_stage", REPO / "scripts" / "sync_from_live.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    live = tmp_path / "live"
+    for app_id in ("imagestudio", "private-extra"):
+        d = live / "apps" / app_id
+        (d / "static").mkdir(parents=True)
+        (d / "app.yaml").write_text(f"id: {app_id}\n")
+        (d / "backend.py").write_text("x = 1\n")
+        (d / "static" / "index.html").write_text("<p>x</p>")
+    staged = mod.stage(live, tmp_path / "staging")
+    assert "apps/imagestudio/app.yaml" in staged
+    assert not [p for p in staged if p.startswith("apps/private-extra/")]
+    assert not (tmp_path / "staging" / "apps" / "private-extra").exists()

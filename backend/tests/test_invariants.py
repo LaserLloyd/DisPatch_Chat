@@ -43,7 +43,7 @@ def clean() -> World:
     own bot; chats only on bots their owner owns; every kit chat on record."""
     t = tpl("atlas")
     bots = [t, copy_of(t, "c-adm", ADM), copy_of(t, "c-uma", UMA),
-            config.Bot(id="main", name="Bits", scope="personal", owner_profile=ADM),
+            config.Bot(id="main", name="Juniper", scope="personal", owner_profile=ADM),
             config.Bot(id="mine", name="Mine", advisor=dict(DIRECT), scope="personal", owner_profile=UMA)]
     w = World(bots=bots, profiles=[prof(ADM, Role.ADMIN, protected=True), prof(UMA, Role.USER),
                                    prof(BAS, Role.BASIC, hb=[])],

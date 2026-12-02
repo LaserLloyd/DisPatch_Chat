@@ -146,7 +146,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
   .st-lastbar-actions .st-btn { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .st-page * { transition: none !important; } }
-/* Results header: title + the sort control (the Job Board's "Sort: [select]"). */
+/* Results header: title + the sort control ("Sort: [select]"). */
 .st-resultshead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .st-resultshead h2 { margin: 0; }
 .st-sortwrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }

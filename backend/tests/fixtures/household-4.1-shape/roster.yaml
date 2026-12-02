@@ -1,9 +1,9 @@
 bots:
 - id: main
-  name: Bits
+  name: Juniper
   avatar: main-face.png
   emoji: ⚡
-  model_hint: Minimax M3 👁
+  model_hint: Hosted model A 👁
   order: 0
   safe: false
   hide_unlocked: false
@@ -13,7 +13,7 @@ bots:
   reaction_autopilot: true
   avatar_pool: true
   image_jobs: true
-  image_workflow: anima-Rev8-26
+  image_workflow: portrait-v2
   image_identity_source: ''
   image_ratio: ''
   agent: ''
@@ -23,7 +23,7 @@ bots:
   name: Sam
   avatar: trainer-face.png
   emoji: 💪
-  model_hint: Dark Scarlett 27B V2.0.i1 Q5 K M Hb16 (Main PC)
+  model_hint: Local 27B Q5 (home server)
   order: 1
   safe: false
   hide_unlocked: false
@@ -33,17 +33,17 @@ bots:
   reaction_autopilot: true
   avatar_pool: true
   image_jobs: true
-  image_workflow: krea2_small
+  image_workflow: sketch-small
   image_identity_source: ''
   image_ratio: ''
   agent: ''
   voice: ''
   voice_rp: ''
-- id: Doxy
-  name: Doxy
-  avatar: Doxy-face.png
+- id: Marlow
+  name: Marlow
+  avatar: Marlow-face.png
   emoji: 🔧
-  model_hint: Dark Scarlett 27B V2.0.i1 Q5 K M Hb16 (Main PC)
+  model_hint: Local 27B Q5 (home server)
   order: 2
   safe: false
   hide_unlocked: false
@@ -53,17 +53,17 @@ bots:
   reaction_autopilot: false
   avatar_pool: true
   image_jobs: true
-  image_workflow: anima-Bits
+  image_workflow: portrait-alt
   image_identity_source: /data/identity.md
   image_ratio: '2:3'
   agent: ''
   voice: ''
   voice_rp: ''
-- id: alpha
-  name: Alpha
-  avatar: alpha-face.png
+- id: wren
+  name: Wren
+  avatar: wren-face.png
   emoji: ✨
-  model_hint: Minimax M2.7 Highspeed
+  model_hint: Hosted model B
   order: 3
   safe: true
   hide_unlocked: false
@@ -79,9 +79,9 @@ bots:
   agent: ''
   voice: ''
   voice_rp: ''
-- id: jobboard
-  name: Job Board
-  avatar: jobboard-face.png
+- id: tracker
+  name: Tracker
+  avatar: tracker-face.png
   emoji: 🎯
   model_hint: ''
   order: 4
@@ -96,15 +96,15 @@ bots:
   image_workflow: ''
   image_identity_source: ''
   image_ratio: ''
-  agent: scout
+  agent: helper
   voice: ''
   voice_rp: ''
   hidden: true
-- id: DS_Flash
-  name: Flash
-  avatar: DS_Flash-face.png
+- id: Quick_Bot
+  name: Quick
+  avatar: Quick_Bot-face.png
   emoji: ⚡
-  model_hint: Minimax M3 👁
+  model_hint: Hosted model A 👁
   order: 5
   safe: false
   hide_unlocked: true
@@ -114,7 +114,7 @@ bots:
   reaction_autopilot: false
   avatar_pool: false
   image_jobs: true
-  image_workflow: z-image-turbo
+  image_workflow: quick-render
   image_identity_source: ''
   image_ratio: ''
   agent: ''
@@ -125,7 +125,7 @@ bots:
   name: Reviewer
   avatar: reviewer-face.png
   emoji: 🔍
-  model_hint: Kimi K3 👁
+  model_hint: Hosted model C 👁
   order: 6
   safe: false
   hide_unlocked: true
@@ -135,7 +135,7 @@ bots:
   reaction_autopilot: false
   avatar_pool: false
   image_jobs: true
-  image_workflow: z-image-turbo
+  image_workflow: quick-render
   image_identity_source: ''
   image_ratio: ''
   agent: ''
@@ -143,10 +143,10 @@ bots:
   voice_rp: ''
   hidden: true
 - id: advisor
-  name: Sage
+  name: Mentor
   avatar: advisor-face.png
   emoji: 🦉
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 7
   safe: false
   hide_unlocked: false
@@ -166,11 +166,11 @@ bots:
     owner: Owner
     knowledge_dir: /data/knowledge
     profile_fallback:
-    - /data/USER.md
-    - /data/USER-PREFERENCES.md
+    - /data/about-me.md
+    - /data/preferences.md
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 4096
       extra_body:
         reasoning_split: true
@@ -178,31 +178,31 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
       connection: openai_compatible-2
     embeddings:
       connection: openai_compatible-2
-      model: mradermacher/Qwen3-VL-Embedding-8B-GGUF/Qwen3-VL-Embedding-8B.Q6_K
+      model: example/embedding-8b-q6
       timeout_s: 2
       extra_body:
         priority: 3
-    research_agent: ds_flash
+    research_agent: quick_bot
     action_agent: main
     agents:
-    - ds_flash
+    - quick_bot
     - main
     - reviewer
     tools: true
     location: Example City, Country
-    persona: '[redacted persona, 942 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
 - id: atlas
   name: Atlas
   avatar: atlas-face.png
   emoji: 🌍
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 8
   safe: true
   hide_unlocked: false
@@ -212,7 +212,7 @@ bots:
   reaction_autopilot: false
   avatar_pool: false
   image_jobs: true
-  image_workflow: z-image-turbo
+  image_workflow: quick-render
   image_identity_source: ''
   image_ratio: ''
   agent: ''
@@ -222,11 +222,11 @@ bots:
     owner: Owner
     knowledge_dir: /data/knowledge-atlas
     profile_fallback:
-    - /data/USER.md
-    - /data/USER-PREFERENCES.md
+    - /data/about-me.md
+    - /data/preferences.md
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 4096
       extra_body:
         reasoning_split: true
@@ -234,30 +234,30 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
       connection: openai_compatible-2
     embeddings:
       connection: openai_compatible-2
-      model: mradermacher/Qwen3-VL-Embedding-8B-GGUF/Qwen3-VL-Embedding-8B.Q6_K
+      model: example/embedding-8b-q6
       timeout_s: 2
       extra_body:
         priority: 3
-    research_agent: ds_flash
+    research_agent: quick_bot
     action_agent: main
     agents:
-    - ds_flash
+    - quick_bot
     - main
     - reviewer
     tools: true
     location: Example City, Country
-- id: wikka
-  name: Wikka
-  avatar: wikka-face.png
+- id: almanac
+  name: Almanac
+  avatar: almanac-face.png
   emoji: 📚
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 9
   safe: true
   hide_unlocked: false
@@ -275,14 +275,14 @@ bots:
   voice_rp: ''
   advisor:
     owner: Owner
-    knowledge_dir: /data/knowledge-wikka
+    knowledge_dir: /data/knowledge-almanac
     profile_fallback:
-    - /data/USER.md
-    - /data/USER-PREFERENCES.md
-    persona: '[redacted persona, 811 chars] You are {name}, talking with {owner}.'
+    - /data/about-me.md
+    - /data/preferences.md
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 4096
       extra_body:
         reasoning_split: true
@@ -290,21 +290,21 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
       connection: openai_compatible-2
     embeddings:
       connection: openai_compatible-2
-      model: mradermacher/Qwen3-VL-Embedding-8B-GGUF/Qwen3-VL-Embedding-8B.Q6_K
+      model: example/embedding-8b-q6
       timeout_s: 2
       extra_body:
         priority: 3
-    research_agent: ds_flash
+    research_agent: quick_bot
     action_agent: main
     agents:
-    - ds_flash
+    - quick_bot
     - main
     - reviewer
     lookup:
@@ -315,10 +315,10 @@ bots:
     tools: true
     location: Example City, Country
 - id: kid_lobster
-  name: Lulu the Lobster
+  name: Ripple the Lobster
   avatar: kid_lobster-face.png
   emoji: 🦞
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 10
   safe: true
   hide_unlocked: true
@@ -337,10 +337,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2618 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -348,7 +348,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -356,10 +356,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_fruitbat
-  name: Benny the Fruit Bat
+  name: Mango the Fruit Bat
   avatar: kid_fruitbat-face.png
   emoji: 🦇
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 11
   safe: true
   hide_unlocked: true
@@ -378,10 +378,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2655 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -389,7 +389,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -397,10 +397,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_octopus
-  name: Inky the Octopus
+  name: Swirl the Octopus
   avatar: kid_octopus-face.png
   emoji: 🐙
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 12
   safe: true
   hide_unlocked: true
@@ -419,10 +419,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2603 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -430,7 +430,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -438,10 +438,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_bee
-  name: Bizzy the Bee
+  name: Hum the Bee
   avatar: kid_bee-face.png
   emoji: 🐝
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 13
   safe: true
   hide_unlocked: true
@@ -460,10 +460,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2703 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -471,7 +471,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -479,10 +479,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_owl
-  name: Oscar the Owl
+  name: Hoot the Owl
   avatar: kid_owl-face.png
   emoji: 🦉
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 14
   safe: true
   hide_unlocked: true
@@ -501,10 +501,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2798 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -512,7 +512,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -520,10 +520,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_frog
-  name: Freddie the Frog
+  name: Lily the Frog
   avatar: kid_frog-face.png
   emoji: 🐸
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 15
   safe: true
   hide_unlocked: true
@@ -542,10 +542,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2599 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -553,7 +553,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -561,10 +561,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_tortoise
-  name: Toby the Tortoise
+  name: Moss the Tortoise
   avatar: kid_tortoise-face.png
   emoji: 🐢
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 16
   safe: true
   hide_unlocked: true
@@ -583,10 +583,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2650 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -594,7 +594,7 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
@@ -602,10 +602,10 @@ bots:
     tools: false
     history_chars: 8000
 - id: kid_penguin
-  name: Pip the Penguin
+  name: Slide the Penguin
   avatar: kid_penguin-face.png
   emoji: 🐧
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 17
   safe: true
   hide_unlocked: true
@@ -624,10 +624,10 @@ bots:
   hidden: true
   advisor:
     owner: the child
-    persona: '[redacted persona, 2638 chars] You are {name}, talking with {owner}.'
+    persona: '[invented persona] You are {name}, talking with {owner}.'
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       max_tokens: 700
       extra_body:
         reasoning_split: true
@@ -635,18 +635,18 @@ bots:
           type: disabled
       connection: openai_compatible
     - provider: custom
-      model: unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q5_K_S
+      model: example/local-27b-q5
       extra_body:
         priority: 1
       read_timeout_s: 180
       connection: openai_compatible-2
     tools: false
     history_chars: 8000
-- id: pe63d316c0739
+- id: pe37d88bd4954
   name: Atlas
-  avatar: pe63d316c0739-face.png
+  avatar: pe37d88bd4954-face.png
   emoji: 🌍
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 18
   safe: false
   hide_unlocked: false
@@ -664,7 +664,7 @@ bots:
   voice_rp: ''
   pack: atlas
   scope: personal
-  owner_profile: 8f78572fc3dff747bd6eaf8f0b384867
+  owner_profile: 0eec6b8b089819f50796d5f5fbbf78a9
   cloned_from: atlas
   kit_version: 52a03a87f6c3788b
   kit_baseline:
@@ -679,14 +679,14 @@ bots:
   advisor:
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       connection: openai_compatible
     tools: true
-- id: pe98625e74f37
+- id: p93242327be86
   name: Own Bot
-  avatar: pe98625e74f37-face.png
+  avatar: p93242327be86-face.png
   emoji: 🤦
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 20
   safe: false
   hide_unlocked: false
@@ -703,19 +703,19 @@ bots:
   voice: ''
   voice_rp: ''
   scope: personal
-  owner_profile: 8f78572fc3dff747bd6eaf8f0b384867
+  owner_profile: 0eec6b8b089819f50796d5f5fbbf78a9
   advisor:
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       connection: openai_compatible
     tools: true
-    persona: '[redacted persona, 739 chars] You are {name}, talking with {owner}.'
-- id: pe2aa88a6cb9e
+    persona: '[invented persona] You are {name}, talking with {owner}.'
+- id: p5f9b44efa2a7
   name: Atlas
-  avatar: pe2aa88a6cb9e-face.png
+  avatar: p5f9b44efa2a7-face.png
   emoji: 🌍
-  model_hint: MiniMax-M3
+  model_hint: Direct API
   order: 21
   safe: false
   hide_unlocked: false
@@ -733,7 +733,7 @@ bots:
   voice_rp: ''
   pack: atlas
   scope: personal
-  owner_profile: 1643f014f0507dbcdcceac1214d0c5e4
+  owner_profile: 14d3d0ff5e52b6b164a79b9456408348
   cloned_from: atlas
   kit_version: 52a03a87f6c3788b
   kit_baseline:
@@ -748,6 +748,6 @@ bots:
   advisor:
     providers:
     - provider: custom
-      model: MiniMax-M3
+      model: example-chat-model
       connection: openai_compatible
     tools: true

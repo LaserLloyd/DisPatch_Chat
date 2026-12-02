@@ -44,7 +44,7 @@ def _default_profile_device(hh):
 
 
 def test_a_spent_image_fired_by_the_owners_bot_is_the_owners(hh):
-    rid = _fire_from_pool(hh, "main")          # the test roster's Bits: the protected Admin's
+    rid = _fire_from_pool(hh, "main")          # the test roster's Juniper: the protected Admin's
     r = reactions.get_for_display(rid)
     assert reactions.spent_owner(r) == "main"
     assert hh.owner.get(f"/api/reactions/{rid}/image").status_code == 200

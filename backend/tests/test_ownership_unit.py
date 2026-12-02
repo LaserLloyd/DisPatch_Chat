@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from _sample_app import sample_app  # noqa: F401  (fixture)
 from app import accounts, agents_ws, config, main, ownership, policy, push
 from app.contracts.permissions import Role
 
@@ -85,7 +86,7 @@ def test_a_missing_principal_gets_nothing_about_threads_bots_or_operators(house)
                   {"type": "hello", "bots": []}, {"type": "harness_state"},
                   {"type": "reaction_pool"}, {"type": "task.event", "task_id": "x"},
                   {"type": "thinking", "bot_id": "helpful"},
-                  {"type": "app:jobboard:job_created", "job": {}}):
+                  {"type": "app:sample-tracker:item_created", "item": {}}):
         assert main.scope_frame_for_principal(frame, None) is None, frame["type"]
     pong = {"type": "pong"}
     assert main.scope_frame_for_principal(pong, None) == pong
@@ -115,7 +116,7 @@ def test_a_frame_about_a_foreign_personal_character_is_dropped_for_an_admin(hous
                                           house.p(house.user1)) is None
 
 
-def test_operator_and_app_frames_need_their_permission(house):
+def test_operator_and_app_frames_need_their_permission(house, sample_app):
     for t in ("harness_state", "reaction_pool", "avatar_pool"):
         assert main.scope_frame_for_principal({"type": t}, house.p(house.user1)) is None
     for t in ("reaction_pool", "avatar_pool"):
@@ -123,7 +124,7 @@ def test_operator_and_app_frames_need_their_permission(house):
     # 4.3 host tier: the harness frames are the Owner's (a second Admin no longer gets them)
     assert main.scope_frame_for_principal({"type": "harness_state"}, house.p(house.admin2)) is None
     assert main.scope_frame_for_principal({"type": "harness_state"}, house.p(house.owner)) is not None
-    job = {"type": "app:jobboard:job_updated", "job": {"id": "j"}}
+    job = {"type": "app:sample-tracker:item_updated", "item": {"id": "j"}}
     assert main.scope_frame_for_principal(job, house.p(house.user1)) is None
 
 

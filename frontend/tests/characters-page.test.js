@@ -207,7 +207,7 @@ const manage = (over = {}) => ({
   me: { id: 'a1', role: 'admin', protected: true, can_manage_household: true, can_create: true },
   profiles: PROFILES,
   mine: [
-    row({ id: 'bits', name: 'Bits', kind: 'agent', backend_kind: 'agent', actions: { ...ACTIONS, delete: false } }),
+    row({ id: 'juniper', name: 'Juniper', kind: 'agent', backend_kind: 'agent', actions: { ...ACTIONS, delete: false } }),
     row({ id: 'poet', name: 'Poet', description: 'writes poems' }),
   ],
   household: [
@@ -236,8 +236,8 @@ test('Admin: Mine | Household tabs, the pill reads in words, status icons have t
   assert.deepEqual(tabs.map((b) => b.dataset.tab), ['mine', 'household']);
   assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
   assert.match(tabs[0].textContent, /Mine/);
-  assert.ok([...host.querySelectorAll('.cp-row')].every((r) => ['bits', 'poet'].includes(r.dataset.bot)));
-  const pill = rowEl(host, 'bits').querySelector('.cp-pill');
+  assert.ok([...host.querySelectorAll('.cp-row')].every((r) => ['juniper', 'poet'].includes(r.dataset.bot)));
+  const pill = rowEl(host, 'juniper').querySelector('.cp-pill');
   assert.match(pill.textContent, /Agent/);
   assert.equal(pill.dataset.pill, 'agent');
   assert.match(rowEl(host, 'poet').querySelector('.cp-pill').textContent, /Direct/);
@@ -249,7 +249,7 @@ test('Admin: Mine | Household tabs, the pill reads in words, status icons have t
   await settle();
   assert.ok(rowEl(host, 'atlas'));
   assert.match(rowEl(host, 'atlas').textContent, /Given to 1 profile/);
-  assert.equal(rowEl(host, 'bits'), null);
+  assert.equal(rowEl(host, 'juniper'), null);
 });
 
 test('a User sees only Mine: no Household tab, and no quick button the row\'s actions deny', { skip: dom.skip }, async () => {
@@ -301,12 +301,12 @@ test('quick buttons PATCH the unified route with the contract body and refetch',
 });
 
 test('an agent bot\'s menu has no Delete; a refusal shows the server sentence', { skip: dom.skip }, async () => {
-  const { host, toasts } = await mount(manage(), { 'PATCH /api/characters/bits': () => [403, { detail: 'nope', error: { code: 'permission_denied', message: 'Not yours.' } }] });
-  rowEl(host, 'bits').querySelector('.cp-menu-btn').click();
+  const { host, toasts } = await mount(manage(), { 'PATCH /api/characters/juniper': () => [403, { detail: 'nope', error: { code: 'permission_denied', message: 'Not yours.' } }] });
+  rowEl(host, 'juniper').querySelector('.cp-menu-btn').click();
   const items = [...host.querySelectorAll('.cp-menu [role="menuitem"]')].map((b) => b.textContent);
   assert.deepEqual(items, ['Edit']);
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-  quick(host, 'bits', 'hide').click();
+  quick(host, 'juniper', 'hide').click();
   await settle();
   assert.deepEqual(toasts.at(-1), ['Not yours.', true]);
 });
@@ -314,9 +314,9 @@ test('an agent bot\'s menu has no Delete; a refusal shows the server sentence', 
 test('filter chips and the search box narrow the list', { skip: dom.skip }, async () => {
   const { host } = await mount(manage());
   const shown = () => [...host.querySelectorAll('.cp-row')].map((r) => r.dataset.bot);
-  assert.deepEqual(shown(), ['bits', 'poet']);
+  assert.deepEqual(shown(), ['juniper', 'poet']);
   host.querySelector('[data-chip="agent"]').click();
-  assert.deepEqual(shown(), ['bits']);
+  assert.deepEqual(shown(), ['juniper']);
   host.querySelector('[data-chip="direct"]').click();
   assert.deepEqual(shown(), ['poet']);
   host.querySelector('[data-chip="all"]').click();
@@ -678,12 +678,12 @@ test('L12: a template\'s Delete is Stop sharing (preview, token), never the raw 
 test('H1 (frontend half): the Owner deletes an agent bot through the household route, falling back to the personal one', { skip: dom.skip }, async () => {
   const data = manage();
   data.mine[0].actions = { ...ACTIONS, delete: true };
-  const { host, asks } = await mount(data, { 'DELETE /api/characters/bits': () => [404, { detail: 'nope', error: { code: 'bot_not_found' } }], 'DELETE /api/me/characters/bits': () => [200, { removed: 'bits' }] });
-  rowEl(host, 'bits').querySelector('.cp-menu-btn').click();
+  const { host, asks } = await mount(data, { 'DELETE /api/characters/juniper': () => [404, { detail: 'nope', error: { code: 'bot_not_found' } }], 'DELETE /api/me/characters/juniper': () => [200, { removed: 'juniper' }] });
+  rowEl(host, 'juniper').querySelector('.cp-menu-btn').click();
   [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
   await settle();
   assert.match(asks[0].body, /stops answering/);
-  assert.ok(call('DELETE /api/characters/bits') && call('DELETE /api/me/characters/bits'));
+  assert.ok(call('DELETE /api/characters/juniper') && call('DELETE /api/me/characters/juniper'));
 });
 
 test('H1 (frontend half): only the protected Admin is offered the Agent backend when adding a character', { skip: dom.skip }, async () => {
@@ -710,15 +710,15 @@ test('L9: real plurals for profiles, chats and changed settings', { skip: dom.sk
 test('M5: People create: templates given to everyone are ticked, fixed, labelled, and never sent in the list', { skip: dom.skip }, async () => {
   await boot();
   const { householdPanel } = await import('../static/js/people-perms.js?t=hp');
-  const bots = [{ id: 'atlas', name: 'Atlas', give_to: 'everyone' }, { id: 'wikka', name: 'Wikka', give_to: ['p1'] }];
+  const bots = [{ id: 'atlas', name: 'Atlas', give_to: 'everyone' }, { id: 'almanac', name: 'Almanac', give_to: ['p1'] }];
   const panel = householdPanel({ role: 'basic', household_bots: [] }, { bots, toast() {} });
   const cb = (id) => panel.querySelector(`input[value="${id}"]`);
   assert.equal(cb('atlas').checked, true);
   assert.equal(cb('atlas').disabled, true);
   assert.match(cb('atlas').closest('label').textContent, /given to everyone/);
-  assert.equal(cb('wikka').checked, false);
-  cb('wikka').checked = true; cb('wikka').dispatchEvent(new window.Event('change'));
-  assert.deepEqual(panel.getValue(), ['wikka']);
+  assert.equal(cb('almanac').checked, false);
+  cb('almanac').checked = true; cb('almanac').dispatchEvent(new window.Event('change'));
+  assert.deepEqual(panel.getValue(), ['almanac']);
   assert.doesNotMatch(panel.textContent, /sees every household bot/);
   const user = householdPanel({ role: 'user', household_bots: 'all' }, { bots, toast() {} });
   assert.match(user.textContent, /Only the bots given to everyone/);
@@ -858,9 +858,9 @@ test('Details of my own bot (Admin): "Only you can chat" plus Clone and Move but
   await settle();
   assert.deepEqual(call('POST /api/me/characters/poet/share').body, { mode: 'clone' });
   // a bot that may not be shared (no actions.share) has no such buttons
-  rowEl(host, 'bits').querySelector('.cp-details-btn')?.click();
+  rowEl(host, 'juniper').querySelector('.cp-details-btn')?.click();
   await settle();
-  assert.equal(rowEl(host, 'bits').querySelectorAll('[data-share]').length, 0);
+  assert.equal(rowEl(host, 'juniper').querySelectorAll('[data-share]').length, 0);
 });
 
 test('menuOpensUp: up only when the menu would leave the pane and there is more room above', () => {

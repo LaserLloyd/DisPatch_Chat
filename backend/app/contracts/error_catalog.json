@@ -330,17 +330,6 @@
    "seeded": true
   },
   {
-   "code": "jobboard_tags_capped_at",
-   "status": 400,
-   "message": "tags capped at {}",
-   "fix": "Check the request and resend it.",
-   "docs": "jobboard_tags_capped_at",
-   "patterns": [
-    "tags capped at {}"
-   ],
-   "seeded": true
-  },
-  {
    "code": "json_invalid",
    "status": 400,
    "message": "invalid JSON body",
@@ -1142,116 +1131,6 @@
    "docs": "imagestudio_pictures_changed",
    "patterns": [
     "The pictures changed since you confirmed; count again"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_job_not_found",
-   "status": 404,
-   "message": "Job not found",
-   "fix": "The thing you asked for does not exist; reload and pick it again.",
-   "docs": "jobboard_job_not_found",
-   "patterns": [
-    "Job not found"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_job_thread_not_found",
-   "status": 404,
-   "message": "Job thread not found",
-   "fix": "The thing you asked for does not exist; reload and pick it again.",
-   "docs": "jobboard_job_thread_not_found",
-   "patterns": [
-    "Job thread not found"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_unknown_board_bot",
-   "status": 404,
-   "message": "Unknown board bot",
-   "fix": "The thing you asked for does not exist; reload and pick it again.",
-   "docs": "jobboard_unknown_board_bot",
-   "patterns": [
-    "Unknown board bot"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_nothing_to_undo",
-   "status": 409,
-   "message": "Nothing to undo",
-   "fix": "There is nothing left to undo for this job; reload to see its current state.",
-   "docs": "jobboard_nothing_to_undo",
-   "patterns": [
-    "Nothing to undo"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_job_already_open",
-   "status": 409,
-   "message": "Job is already open",
-   "fix": "The job is already open; reload to see its current state.",
-   "docs": "jobboard_job_already_open",
-   "patterns": [
-    "Job is already open"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_duplicate_target_not_found",
-   "status": 404,
-   "message": "Duplicate target not found",
-   "fix": "The job named as the original does not exist; pick it again.",
-   "docs": "jobboard_duplicate_target_not_found",
-   "patterns": [
-    "Duplicate target not found"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_reason_not_valid",
-   "status": 422,
-   "message": "reason is not valid for this verdict",
-   "fix": "Send a reason from the lists in GET /vocab, or no reason.",
-   "docs": "jobboard_reason_not_valid",
-   "patterns": [
-    "reason is not valid for this verdict"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_duplicate_of_needs_reason",
-   "status": 422,
-   "message": "duplicate_of needs reason duplicate",
-   "fix": "Send duplicate_of only together with the close reason duplicate.",
-   "docs": "jobboard_duplicate_of_needs_reason",
-   "patterns": [
-    "duplicate_of needs reason duplicate"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_apply_by_invalid",
-   "status": 422,
-   "message": "apply_by must be a date (YYYY-MM-DD)",
-   "fix": "Send apply_by as a date like 2026-12-31.",
-   "docs": "jobboard_apply_by_invalid",
-   "patterns": [
-    "apply_by must be a date (YYYY-MM-DD)"
-   ],
-   "seeded": true
-  },
-  {
-   "code": "jobboard_expires_at_invalid",
-   "status": 422,
-   "message": "expires_at must be an ISO date-time",
-   "fix": "Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.",
-   "docs": "jobboard_expires_at_invalid",
-   "patterns": [
-    "expires_at must be an ISO date-time"
    ],
    "seeded": true
   },
@@ -3552,6 +3431,116 @@
    "docs": "api_key_too_long",
    "patterns": [
     "api_key is too long"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_workflow_not_on_server",
+   "status": 422,
+   "message": "That workflow is not on the image server",
+   "fix": "Pick a workflow from the list; the image server no longer offers this one.",
+   "docs": "imagestudio_workflow_not_on_server",
+   "patterns": [
+    "That workflow is not on the image server"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_server_sent_no_picture",
+   "status": 502,
+   "message": "The image server sent something that is not a picture",
+   "fix": "Try again; if it keeps happening, check the image server's log.",
+   "docs": "imagestudio_server_sent_no_picture",
+   "patterns": [
+    "The image server sent something that is not a picture"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_server_timeout",
+   "status": 504,
+   "message": "The image server did not answer in time. It may still be working on it.",
+   "fix": "Wait a moment, then reload Image Studio before trying again.",
+   "docs": "imagestudio_server_timeout",
+   "patterns": [
+    "The image server did not answer in time. It may still be working on it."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_server_token_refused",
+   "status": 403,
+   "message": "The image server refused: this install's control token is missing or wrong.",
+   "fix": "Set DISPATCH_IMAGE_SERVER_CONTROL_TOKEN in the service environment to the image server's control token (see docs/configuration.md).",
+   "docs": "imagestudio_server_token_refused",
+   "patterns": [
+    "The image server refused: this install's control token is missing or wrong."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_options_need_connections",
+   "status": 403,
+   "message": "Only a profile that manages connections can use these options.",
+   "fix": "Ask an Admin; server options need the manage_connections permission.",
+   "docs": "imagestudio_options_need_connections",
+   "patterns": [
+    "Only a profile that manages connections can use these options."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_server_has_no_options",
+   "status": 404,
+   "message": "The image server has no options",
+   "fix": "Nothing to do: this image server offers no options.",
+   "docs": "imagestudio_server_has_no_options",
+   "patterns": [
+    "The image server has no options"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_option_not_offered",
+   "status": 404,
+   "message": "The image server does not offer that option right now",
+   "fix": "Reload Image Studio and pick an option from the fresh list.",
+   "docs": "imagestudio_option_not_offered",
+   "patterns": [
+    "The image server does not offer that option right now"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_pins_not_a_list",
+   "status": 422,
+   "message": "That is not a list of option ids",
+   "fix": "Send the pins as a list of option ids.",
+   "docs": "imagestudio_pins_not_a_list",
+   "patterns": [
+    "That is not a list of option ids"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_too_many_pins",
+   "status": 422,
+   "message": "At most {} options can be pinned",
+   "fix": "Unpin an option before pinning another.",
+   "docs": "imagestudio_too_many_pins",
+   "patterns": [
+    "At most {} options can be pinned"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "imagestudio_pins_not_saved",
+   "status": 503,
+   "message": "The pins could not be saved just now",
+   "fix": "Try again in a moment.",
+   "docs": "imagestudio_pins_not_saved",
+   "patterns": [
+    "The pins could not be saved just now"
    ],
    "seeded": false
   }

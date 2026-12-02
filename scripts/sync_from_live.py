@@ -275,11 +275,23 @@ def stage(src_root: Path, staging: Path, tools_root: Path | None = None) -> list
             if not _wanted(src_dir, src):
                 continue          # only what the pattern names (see ALLOW)
             sub = src.relative_to(src_dir).as_posix()
+            if _foreign_app(src_rel, sub):
+                continue          # an add-on app the repo does not ship (see _foreign_app)
             dst = staging / dst_rel / sub
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             copied.append(f"{dst_rel}/{sub}")
     return copied
+
+
+def _foreign_app(src_rel: str, sub: str) -> bool:
+    """True for a file of an app package the repo does not ship. An install may hold
+    packages that were installed into it separately (private or third-party apps);
+    the sync must never pull one of those into the public tree. A new repo app is
+    added to the repo by hand first (its directory under apps/), then synced."""
+    if src_rel != "apps" or "/" not in sub:
+        return False
+    return not (REPO / "apps" / sub.split("/", 1)[0]).is_dir()
 
 
 def classify(staging: Path, copied: list[str]) -> tuple[list[str], list[str]]:

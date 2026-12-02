@@ -21,8 +21,9 @@ Two modes:
 * ``--live``: **the coordinator's one optional live step.** No fake: the scratch DisPatch
   connects to the real gateway (``--gateway-url``, default ws://127.0.0.1:18789) with the
   token resolved by DisPatch's own ``gateway_ws.gateway_token()`` (never printed, passed to
-  the child in its environment only). Its one agent bot is ``ds_flash`` and the thread is
-  new, so the session key is fresh. It costs ONE agent turn. Refuses to run when the
+  the child in its environment only). Its one agent bot runs the gateway agent named by
+  ``--agent`` (default ``main``; pick a cheap stateless worker if you have one) and the thread
+  is new, so the session key is fresh. It costs ONE agent turn. Refuses to run when the
   maintenance marker (``~/.local/state/openclaw/maintenance``) exists or the gateway port
   does not answer. Never run it from CI or from a builder.
 
@@ -273,7 +274,7 @@ def run(args) -> int:
             return 3
         env["OPENCLAW_GATEWAY_TOKEN"] = token
         gateway_url = args.gateway_url
-        bots = [{"id": "ds_flash", "name": "Flash (smoke)", "emoji": "⚡", "agent": "ds_flash"}]
+        bots = [{"id": args.agent, "name": "Smoke agent", "emoji": "⚡", "agent": args.agent}]
     else:
         gw = FakeGateway().start()
         gateway_url = gw.url
@@ -363,6 +364,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="DisPatch <-> OpenClaw gateway smoke test")
     ap.add_argument("--live", action="store_true",
                     help="the REAL gateway (coordinator only; one agent turn; refuses under the maintenance marker)")
+    ap.add_argument("--agent", default=os.environ.get("E2E_LIVE_AGENT") or "main",
+                    help="--live only: the gateway agent id the smoke bot runs on")
     ap.add_argument("--gateway-url", default=os.environ.get("E2E_LIVE_GATEWAY_URL") or "ws://127.0.0.1:18789")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--data", default=str(DEFAULT_DATA_ROOT / "smoke"))

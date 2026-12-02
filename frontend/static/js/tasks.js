@@ -19,11 +19,11 @@
 // Wording: UI verbs are "Assign task" / "Send to agent" (the brief); the backend is "OpenClaw" or
 // "Claude Agent" as the server names it; costs are always "estimate".
 
-import { api as realApi } from './api.js?v=37';
+import { api as realApi } from './api.js?v=38';
 import { t, relTime } from './i18n.js?v=5';
-import { el, errorText, spriteIcon } from './util.js?v=23';
-import { createTaskCard, stateLabel, costLabel } from './task_card.js?v=4';
-import { agentApi } from './agents.js?v=6';
+import { el, errorText, spriteIcon } from './util.js?v=24';
+import { createTaskCard, stateLabel, costLabel } from './task_card.js?v=5';
+import { agentApi } from './agents.js?v=7';
 
 export const FILTER_STATES = ['', 'queued', 'running', 'awaiting_approval', 'succeeded', 'failed', 'cancelled'];
 const PROMPT_MAX = 20000;
@@ -190,7 +190,7 @@ export async function ownChats(api) {
   return rows.slice().sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
 }
 
-/** "Bits · Morning notes" (the character, then the chat's title). */
+/** "Juniper · Morning notes" (the character, then the chat's title). */
 export function chatLabel(th, botNames = {}) {
   const title = String((th && th.title) || '').trim() || t('sched.chat_untitled');
   const bot = botNames[th && th.bot_id] || '';

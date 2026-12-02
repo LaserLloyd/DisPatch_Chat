@@ -50,17 +50,17 @@
 // Pure-ish module: no side effects at import time (it is in sw.js SHELL and
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
-import { api } from './api.js?v=37';
+import { api } from './api.js?v=38';
 import { SOURCE_URL } from './about.js?v=27';
 import { t, relTimeLong } from './i18n.js?v=5';
-import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=23';
+import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
 import {
   setHost as winSetHost, openWindow as winOpen, minimizeWindow as winMinimize, closeWindow as winClose,
   closeAll as winCloseAll, setProfile as winSetProfile, syncKnown as winSyncKnown, setLive as winSetLive,
   setTitle as winSetTitle, visibleId as winVisibleId, visibleLayout as winVisibleLayout,
   coversChat as winCoversChat, repaintAll as winRepaint, isMinimized as winIsMinimized, wireAppWindows, afterHistory as winAfterHistory,
   recordFor as winRecord, windowIds as winIds, retryLoad as winRetryLoad,
-} from './appwin.js?v=2';
+} from './appwin.js?v=3';
 
 // Builtin ids are the pseudo-bot ids main.js has always used, in rail order.
 // `icon` names a RAIL_ICONS entry: a builtin tile is chrome, so it is drawn in

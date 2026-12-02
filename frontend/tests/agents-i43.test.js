@@ -485,7 +485,7 @@ test('Schedules (FX2 #13): "Post results in" lists only the caller\'s own chats,
   try {
     const rows = [{ id: 's1', agent_id: 'ag1', owner_profile: 'me', rule: { daily_at: '09:00' }, tz: 'UTC', enabled: true, next_run: '2026-11-01T09:00:00Z', status: 'ok', own: true, prompt: 'mine', thread_id: 't-old' }];
     const api = schedApi({ rows });
-    api.bots = async () => ({ bots: [{ id: 'main', name: 'Bits' }, { id: 'atlas', name: 'Atlas' }] });
+    api.bots = async () => ({ bots: [{ id: 'main', name: 'Juniper' }, { id: 'atlas', name: 'Atlas' }] });
     const ui = T.createTasksUi({ api, navButton: win.document.getElementById('tasks-btn'), toast() {}, confirm: async () => true });
     await ui.refreshAccess();
     await ui.openSchedules();
@@ -500,7 +500,7 @@ test('Schedules (FX2 #13): "Post results in" lists only the caller\'s own chats,
     assert.ok(pick, 'a chat picker');
     assert.equal(form.querySelector('label[for="sched-thread"]').textContent, 'Post results in');
     assert.deepEqual([...pick.options].map((o) => o.value), ['t-new', 't-old', ''], 'own chats newest first, then "no chat"');
-    assert.equal(pick.options[0].textContent, 'Bits · Untitled chat');
+    assert.equal(pick.options[0].textContent, 'Juniper · Untitled chat');
     assert.equal(pick.options[1].textContent, 'Atlas · Trip notes');
     assert.equal(pick.value, 't-new', 'defaults to the most recent own chat');
     form.querySelector('#sched-prompt').value = 'morning summary'; fire(win, form.querySelector('#sched-prompt'));

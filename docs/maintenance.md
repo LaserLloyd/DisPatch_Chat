@@ -36,11 +36,11 @@ one `run` summary row. Defaults are Admin-editable in Settings > System (`system
 | `sync_media_index` | keeps the "is this picture still shown?" index (`media_refs`) current from the messages added since the last run (a backstop: DisPatch also writes `media_refs` when a message is saved or edited), and records which `media/` files were generated |
 | `prune_activity` | activity rows older than 90 days; audit rows older than 400 days |
 | `prune_task_events` | event logs of finished agent tasks older than 90 days |
-| `prune_job_events` | Job Board event rows of closed jobs older than 60 days |
 | `prune_usage_daily` | machine-upload counters older than 45 days |
 | `prune_transcript_seen` | agent-mirror de-duplication rows older than 180 days |
 | `prune_sessions` | expired and long-idle sessions, and devices idle for longer than the remember window (at least 35 days). A device still inside its remember-me window is kept |
-| `prune_agent_spend` / `prune_approvals` / `prune_job_feedback` | 400 days / decided approvals older than 180 days / feedback on closed jobs older than 180 days |
+| `prune_agent_spend` / `prune_approvals` | 400 days / decided approvals older than 180 days |
+| `app:<id>:<name>` | an app's own housekeeping steps (`ctx.add_maintenance_step`, see [apps.md](apps.md)): they run after the core prune steps and before `archive_chats`, only while the app is mounted and switched on; their defaults are the app's |
 | `archive_chats` | **off.** A profile can ask for "archive my chats older than N months" for itself (Settings > You > Account, `GET/PUT /api/me/archive`). The task then sets `is_archived` on that profile's aged chats. Never deletes. See below |
 | `image_retention` | **forever (does nothing).** See below |
 | `prune_image_jobs` | finished, failed and cancelled picture requests older than 90 days |
@@ -54,8 +54,8 @@ one `run` summary row. Defaults are Admin-editable in Settings > System (`system
 | `storage_scan` | measures the data folder for the Storage card (measures only) |
 
 The settings keys are `system.retention.activity_days`, `audit_days`, `task_event_days`,
-`job_event_days`, `usage_days`, `transcript_seen_days`, `image_job_days`, `agent_spend_days`,
-`approval_days`, `job_feedback_days`, `orphan_grace_days`, `orphan_trash_days`, the three image keys
+`usage_days`, `transcript_seen_days`, `image_job_days`, `agent_spend_days`,
+`approval_days`, `orphan_grace_days`, `orphan_trash_days`, the three image keys
 below, and `system.backups.keep_recent`, `keep_daily`, `keep_weekly`.
 
 ### Overlap with the box crons

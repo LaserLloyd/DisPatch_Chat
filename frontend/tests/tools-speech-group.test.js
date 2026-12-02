@@ -47,7 +47,7 @@ globalThis.fetch = async () => ({
 
 const mod = await import(`../static/js/tools.js?v=grp${Date.now()}`);
 // The SAME window manager instance tools.js imports (same URL, same module).
-const { windowIds: winIds, closeWindow: closeWin } = await import('../static/js/appwin.js?v=2');
+const { windowIds: winIds, closeWindow: closeWin } = await import('../static/js/appwin.js?v=3');
 const opened = [];
 
 function wire() {

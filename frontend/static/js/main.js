@@ -2,12 +2,12 @@
 // One cohesive module: state, rendering, events, and WebSocket dispatch.
 // Leaf modules (util/api/ws/markdown) hold no app state, so there are no cycles.
 
-import { api, setOnLocked, setOnSignInRequired } from './api.js?v=37';
+import { api, setOnLocked, setOnSignInRequired } from './api.js?v=38';
 import { ChatSocket } from './ws.js?v=10';
-import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=37';
-import { installChecklists, applyChecklistState } from './checklist.js?v=16';
+import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=38';
+import { installChecklists, applyChecklistState } from './checklist.js?v=17';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
-import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=23';
+import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
 // helpers could never provide. `fmtSize` was renamed `fileSize` on the way over.
@@ -21,22 +21,22 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=33';
-import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=13';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=16';
+} from './reactions.js?v=34';
+import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=14';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=17';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
-} from './llm.js?v=22';
+} from './llm.js?v=23';
 import { initPrivacy, privacyRow, allowsPersistentSession, wipeStudioKeys } from './privacy.js?v=24';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=7';
+} from './quick-actions.js?v=8';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=8';
-import { renderPinnedRail, pinToggle } from './pins.js?v=31';
+import { renderPinnedRail, pinToggle } from './pins.js?v=32';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -44,14 +44,14 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=31';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=27';
+} from './ext-sdk.js?v=28';
 import { renderVoiceHeard } from './voice-heard.js?v=1';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
   noticeStack,
-} from './host-notice.js?v=7';
-import { renderLockSplit } from './lock-split.js?v=1';
-import { createChatDrop } from './chatdrop.js?v=4';
+} from './host-notice.js?v=8';
+import { renderLockSplit } from './lock-split.js?v=2';
+import { createChatDrop } from './chatdrop.js?v=5';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
@@ -59,24 +59,24 @@ import {
 import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=2';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=2';
 import { installExpiredImages } from './media-expired.js?v=1';
-import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=6';
-import { renderVoiceAbsent, voiceState } from './voice-absent.js?v=23';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=30';
-import { addBotRow } from './bots-edit.js?v=8';
+import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=7';
+import { renderVoiceAbsent, voiceState } from './voice-absent.js?v=24';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=31';
+import { addBotRow } from './bots-edit.js?v=9';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
 // modules to extend without a cascade).
-import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=4';
+import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=5';
 // 3.2: the Settings sections, the old tab ids that lead to them, and the settings search.
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=18';
+} from './settings-nav.js?v=19';
 import { mountSettingsResize } from './settings-resize.js?v=2';
-import { mountConnections } from './connections.js?v=9';
-import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=12';
-import { mountBackups } from './backup.js?v=7';
-import { maybeStartWizard } from './wizard.js?v=10';
+import { mountConnections } from './connections.js?v=10';
+import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=13';
+import { mountBackups } from './backup.js?v=8';
+import { maybeStartWizard } from './wizard.js?v=11';
 // thread-sections.js owns the Today / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
 // to render headers (suppressed on mobile, suppressed while search is open)
@@ -93,11 +93,11 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=30';
+} from './tools.js?v=31';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=8';
-import { renderLinkRail, linksSection } from './links.js?v=10';
+import { forApp, api as appApi } from './app-sdk.js?v=9';
+import { renderLinkRail, linksSection } from './links.js?v=11';
 import {
   createGallery, createChrome, keyDirection, overMedia, swipeDirection, normalizeGalleryRequest,
   ZOOM_MIN, ZOOM_MAX, ZOOM_STEP, zoomAt, clampPan, zoomLabel, detailRows, itemPrompt, generatedInfo,
@@ -105,7 +105,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=11';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=12';
 import { aboutRow } from './about.js?v=27';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -113,24 +113,24 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=9';
-import { mountPeopleSettings } from './people.js?v=20';
+} from './signin.js?v=10';
+import { mountPeopleSettings } from './people.js?v=21';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=6';
+import { createTasksUi } from './tasks.js?v=7';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
-import { initMyBots, copyMenuItem } from './my-bots.js?v=11';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=12';
-import { packDialog } from './pack-dialog.js?v=1';
-import { initBotEditor } from './bot-editor.js?v=6';
-import { initAccountReset } from './account-reset.js?v=7';
-import { initProfilePicture } from './profile-picture.js?v=7';
-import { initPeoplePerms } from './people-perms.js?v=10';
-import { mountAgentsSettings } from './agents.js?v=6';
+import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=13';
+import { packDialog } from './pack-dialog.js?v=2';
+import { initBotEditor } from './bot-editor.js?v=7';
+import { initAccountReset } from './account-reset.js?v=8';
+import { initProfilePicture } from './profile-picture.js?v=8';
+import { initPeoplePerms } from './people-perms.js?v=11';
+import { mountAgentsSettings } from './agents.js?v=7';
 import { pushRow } from './push.js?v=4';
-import { imageJobMessageEl } from './imagejobs.js?v=8';
-import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=5';
+import { imageJobMessageEl } from './imagejobs.js?v=9';
+import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=6';
 import {
   THINKING_LEVELS, normalizeModelOptions, meterText, prefsPatchFrom, latestContextBudget,
 } from './modelchip.js?v=2';
@@ -5660,7 +5660,7 @@ async function mountConnectionsSection(pane) {
   // The overview rows (Discover, Routing, Permissions, Spending, Notices) are cxn-overview.js's.
   // A dynamic import, guarded: a missing module or export must never break the page.
   try {
-    const ov = await import('./cxn-overview.js?v=1');
+    const ov = await import('./cxn-overview.js?v=2');
     if (ov && typeof ov.mountCxnOverview === 'function') {
       await ov.mountCxnOverview(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
@@ -9798,7 +9798,7 @@ function closeAllOverlays() {
   // Every tool window (open or a pill) goes too: the next person sees none of them.
   closeAllTools();
   tasksUi.closeAll();
-  // An app's thread hook (the Job Board's job detail, say) is operator UI
+  // An app's thread hook (a detail panel, say) is operator UI
   // painted into the chat: a lock takes it down with the panes
   // above rather than leaving it on a device that has just been locked.
   unmountAppHook();

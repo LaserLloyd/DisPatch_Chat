@@ -1470,6 +1470,26 @@
       "status": 422
     },
     {
+      "code": "imagestudio_option_not_offered",
+      "docs": "imagestudio_option_not_offered",
+      "fix": "Reload Image Studio and pick an option from the fresh list.",
+      "message": "The image server does not offer that option right now",
+      "patterns": [
+        "The image server does not offer that option right now"
+      ],
+      "status": 404
+    },
+    {
+      "code": "imagestudio_options_need_connections",
+      "docs": "imagestudio_options_need_connections",
+      "fix": "Ask an Admin; server options need the manage_connections permission.",
+      "message": "Only a profile that manages connections can use these options.",
+      "patterns": [
+        "Only a profile that manages connections can use these options."
+      ],
+      "status": 403
+    },
+    {
       "code": "imagestudio_picture_already_gone",
       "docs": "imagestudio_picture_already_gone",
       "fix": "Reload Image Studio; the picture was deleted already.",
@@ -1500,6 +1520,26 @@
       "status": 409
     },
     {
+      "code": "imagestudio_pins_not_a_list",
+      "docs": "imagestudio_pins_not_a_list",
+      "fix": "Send the pins as a list of option ids.",
+      "message": "That is not a list of option ids",
+      "patterns": [
+        "That is not a list of option ids"
+      ],
+      "status": 422
+    },
+    {
+      "code": "imagestudio_pins_not_saved",
+      "docs": "imagestudio_pins_not_saved",
+      "fix": "Try again in a moment.",
+      "message": "The pins could not be saved just now",
+      "patterns": [
+        "The pins could not be saved just now"
+      ],
+      "status": 503
+    },
+    {
       "code": "imagestudio_prompt_too_long_for_model",
       "docs": "imagestudio_prompt_too_long_for_model",
       "fix": "Shorten the prompt, or pick a model that takes longer ones.",
@@ -1508,6 +1548,46 @@
         "The prompt is {} characters; {} takes {}"
       ],
       "status": 422
+    },
+    {
+      "code": "imagestudio_server_has_no_options",
+      "docs": "imagestudio_server_has_no_options",
+      "fix": "Nothing to do: this image server offers no options.",
+      "message": "The image server has no options",
+      "patterns": [
+        "The image server has no options"
+      ],
+      "status": 404
+    },
+    {
+      "code": "imagestudio_server_sent_no_picture",
+      "docs": "imagestudio_server_sent_no_picture",
+      "fix": "Try again; if it keeps happening, check the image server's log.",
+      "message": "The image server sent something that is not a picture",
+      "patterns": [
+        "The image server sent something that is not a picture"
+      ],
+      "status": 502
+    },
+    {
+      "code": "imagestudio_server_timeout",
+      "docs": "imagestudio_server_timeout",
+      "fix": "Wait a moment, then reload Image Studio before trying again.",
+      "message": "The image server did not answer in time. It may still be working on it.",
+      "patterns": [
+        "The image server did not answer in time. It may still be working on it."
+      ],
+      "status": 504
+    },
+    {
+      "code": "imagestudio_server_token_refused",
+      "docs": "imagestudio_server_token_refused",
+      "fix": "Set DISPATCH_IMAGE_SERVER_CONTROL_TOKEN in the service environment to the image server's control token (see docs/configuration.md).",
+      "message": "The image server refused: this install's control token is missing or wrong.",
+      "patterns": [
+        "The image server refused: this install's control token is missing or wrong."
+      ],
+      "status": 403
     },
     {
       "code": "imagestudio_that_chat_image_is_not_in",
@@ -1701,6 +1781,16 @@
       "status": 422
     },
     {
+      "code": "imagestudio_too_many_pins",
+      "docs": "imagestudio_too_many_pins",
+      "fix": "Unpin an option before pinning another.",
+      "message": "At most {} options can be pinned",
+      "patterns": [
+        "At most {} options can be pinned"
+      ],
+      "status": 422
+    },
+    {
       "code": "imagestudio_unknown_image_provider",
       "docs": "imagestudio_unknown_image_provider",
       "fix": "Fix the request and resend it.",
@@ -1717,6 +1807,16 @@
       "message": "Unknown reference kind",
       "patterns": [
         "Unknown reference kind"
+      ],
+      "status": 422
+    },
+    {
+      "code": "imagestudio_workflow_not_on_server",
+      "docs": "imagestudio_workflow_not_on_server",
+      "fix": "Pick a workflow from the list; the image server no longer offers this one.",
+      "message": "That workflow is not on the image server",
+      "patterns": [
+        "That workflow is not on the image server"
       ],
       "status": 422
     },
@@ -1840,116 +1940,6 @@
         "The image server no longer knows this job."
       ],
       "status": 502
-    },
-    {
-      "code": "jobboard_apply_by_invalid",
-      "docs": "jobboard_apply_by_invalid",
-      "fix": "Send apply_by as a date like 2026-12-31.",
-      "message": "apply_by must be a date (YYYY-MM-DD)",
-      "patterns": [
-        "apply_by must be a date (YYYY-MM-DD)"
-      ],
-      "status": 422
-    },
-    {
-      "code": "jobboard_duplicate_of_needs_reason",
-      "docs": "jobboard_duplicate_of_needs_reason",
-      "fix": "Send duplicate_of only together with the close reason duplicate.",
-      "message": "duplicate_of needs reason duplicate",
-      "patterns": [
-        "duplicate_of needs reason duplicate"
-      ],
-      "status": 422
-    },
-    {
-      "code": "jobboard_duplicate_target_not_found",
-      "docs": "jobboard_duplicate_target_not_found",
-      "fix": "The job named as the original does not exist; pick it again.",
-      "message": "Duplicate target not found",
-      "patterns": [
-        "Duplicate target not found"
-      ],
-      "status": 404
-    },
-    {
-      "code": "jobboard_expires_at_invalid",
-      "docs": "jobboard_expires_at_invalid",
-      "fix": "Send expires_at as an ISO date-time like 2026-12-31T00:00:00Z.",
-      "message": "expires_at must be an ISO date-time",
-      "patterns": [
-        "expires_at must be an ISO date-time"
-      ],
-      "status": 422
-    },
-    {
-      "code": "jobboard_job_already_open",
-      "docs": "jobboard_job_already_open",
-      "fix": "The job is already open; reload to see its current state.",
-      "message": "Job is already open",
-      "patterns": [
-        "Job is already open"
-      ],
-      "status": 409
-    },
-    {
-      "code": "jobboard_job_not_found",
-      "docs": "jobboard_job_not_found",
-      "fix": "The thing you asked for does not exist; reload and pick it again.",
-      "message": "Job not found",
-      "patterns": [
-        "Job not found"
-      ],
-      "status": 404
-    },
-    {
-      "code": "jobboard_job_thread_not_found",
-      "docs": "jobboard_job_thread_not_found",
-      "fix": "The thing you asked for does not exist; reload and pick it again.",
-      "message": "Job thread not found",
-      "patterns": [
-        "Job thread not found"
-      ],
-      "status": 404
-    },
-    {
-      "code": "jobboard_nothing_to_undo",
-      "docs": "jobboard_nothing_to_undo",
-      "fix": "There is nothing left to undo for this job; reload to see its current state.",
-      "message": "Nothing to undo",
-      "patterns": [
-        "Nothing to undo"
-      ],
-      "status": 409
-    },
-    {
-      "code": "jobboard_reason_not_valid",
-      "docs": "jobboard_reason_not_valid",
-      "fix": "Send a reason from the lists in GET /vocab, or no reason.",
-      "message": "reason is not valid for this verdict",
-      "patterns": [
-        "reason is not valid for this verdict"
-      ],
-      "status": 422
-    },
-    {
-      "code": "jobboard_tags_capped_at",
-      "docs": "jobboard_tags_capped_at",
-      "fix": "Check the request and resend it.",
-      "message": "tags capped at {}",
-      "patterns": [
-        "tags capped at {}"
-      ],
-      "status": 400
-    },
-    {
-      "code": "jobboard_unknown_board_bot",
-      "docs": "jobboard_unknown_board_bot",
-      "fix": "The thing you asked for does not exist; reload and pick it again.",
-      "message": "Unknown board bot",
-      "patterns": [
-        "Unknown board bot"
-      ],
-      "status": 404
     },
     {
       "code": "json_invalid",

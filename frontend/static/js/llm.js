@@ -13,9 +13,9 @@
 // path for a fresh install — one provider, one key, everything set up
 // (js/integrations.js mountQuickSetup) — and the image-generation provider.
 
-import { el, railIcon, RAIL_ICONS } from './util.js?v=23';
+import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
-import { mountQuickSetup, mountImageSection, mountDeepSeekSection } from './integrations.js?v=12';
+import { mountQuickSetup, mountImageSection, mountDeepSeekSection } from './integrations.js?v=13';
 
 let ctx = {
   toast: () => {},

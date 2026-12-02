@@ -17,7 +17,7 @@
 // Everything is a text node (el() has no innerHTML). Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=23';
+import { el } from './util.js?v=24';
 
 export const NAME_MAX = 40;
 export const EMOJI_MAX = 8;

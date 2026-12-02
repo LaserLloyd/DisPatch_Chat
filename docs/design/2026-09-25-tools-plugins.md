@@ -119,9 +119,9 @@ so the frontend can map a builtin to its existing opener.
 
 Builtin ids and their existing openers: `deepseek-harness`→`openHarnessView`,
 `studioforge-panel`→`openStudioForgeView`, `mail-panel`→`openMailView`,
-`clients-panel`→`openClientsPanel`, `jobboard`→`openJobsView` (see the
-addendum below — the Job Board was first left out of scope as a bot, then
-moved in the same day).
+`clients-panel`→`openClientsPanel`, plus one more feature pane that was first
+left out of scope as a bot and then moved in the same day (see the addendum
+below; it later became the first app).
 
 ## Frontend
 
@@ -209,7 +209,7 @@ Per-tool CSS/JS bundles in subfolders (deploy globs), tool-to-agent messaging,
 scheduling refreshes from DisPatch, exposing builtins in Safe Mode, migrating the
 Local Viewer.
 
-## Addendum (2026-09-25, same day): tile design + the Job Board as a tool
+## Addendum (2026-09-25, same day): tile design + a bot-backed feature as a tool
 
 **Tiles.** A tool tile is a bot tile (`.bot-btn` + `.bot-avatar`: 56 px, 16 px
 radius, hover scale, `.active` accent ring and glow, status dot in the
@@ -223,20 +223,18 @@ size, so it re-colours with every palette and light/dark family. Builtins use
 (📊 → `chart`, …); anything else is drawn as typed. The hard-coded blue/amber
 service tiles are gone; the pane headers' mini tiles use the same icons.
 
-**Job Board.** Builtin id `jobboard`, feature `jobs`, title "Job Board". The
-feature exists when `JOBS_ENABLED=1` mounted the `/api/jobs` router
-(`_jobs_flag_on`); `tools.yaml` `enabled: false` 404s the whole router
-(`_require_jobs_switch`, a router dependency) and drops `features.jobs` from
-`/api/auth/status`. No PIN precondition (the board runs no code; its routes
-keep their own gates, and `/api/jobs` stays in `_decoy_blocked`). Frontend:
-`openJobsView()` opens `#jobs-view` (a terminal-view inside `#chatview`,
-`body.tool-full`, `rememberPrev()` on entry), `jobs.js` mounts into its
-`#job-board-host` and is unmounted on close; ✕ / ‹ hand the previous chat back
-through `restorePrev()`. The `data-view="jobs"` screen, the hard-coded
-`jobboard` rail click and the mobile Jobs tab are removed. The `jobboard` BOT
-row stays in `config.yaml` with `visible: false`: the board's monthly threads
-belong to it, its avatar is the board's picture, `/api/jobs/find` 404s without
-it, and its `agent:` routes feedback turns to the search agent.
+**A bot-backed feature.** A feature pane that used to be a rail bot became a
+builtin (later an app, see `2026-09-25-apps.md`): its router mounted behind an
+env flag; `tools.yaml` `enabled: false` 404s the whole router (a router
+dependency) and drops its feature flag from `/api/auth/status`. No PIN
+precondition (the pane runs no code; its routes keep their own gates). Frontend:
+an opener shows a terminal-view inside `#chatview` (`body.tool-full`,
+`rememberPrev()` on entry), the feature's module mounts into its host element and
+is unmounted on close; ✕ / ‹ hand the previous chat back through `restorePrev()`.
+The old screen, its hard-coded rail click and its mobile tab are removed. The
+feature's BOT row stays in `config.yaml` with `visible: false`: its threads belong
+to it, its avatar is the pane's picture, and its `agent:` routes turns to the
+agent that does the work.
 
 ## Addendum (2026-09-26): per-tool layout state (sw v134)
 

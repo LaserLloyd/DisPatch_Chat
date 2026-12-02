@@ -428,7 +428,7 @@ class AdvisorConfig:
 # --------------------------------------------------------------------------- #
 # Lookup: the bot reads external reference material itself (2026-10-13)
 # --------------------------------------------------------------------------- #
-# A librarian bot answered every factual question by briefing ds_flash, who ran InfoForge
+# A librarian bot answered every factual question by briefing a worker agent, which ran InfoForge
 # through the gateway: 30 s to 3 min per answer, and a marker contract the
 # model did not always honour. With `lookup` the turn runs
 # `infoforge search --json --text` itself — a fixed argv, no shell, ~0.6 s;
@@ -2119,7 +2119,7 @@ async def digest(day: str | None = None, *, force: bool = False) -> list[dict]:
         # name (`bot.id.lower()`) kept underscores that write_note turns into
         # dashes, so the "already done" check looked at a file that never
         # existed and every run wrote another digest.
-        # A copy's digest is filed under its TEMPLATE (atlas, wikka), not the copy's opaque id:
+        # A copy's digest is filed under its TEMPLATE (atlas, almanac), not the copy's opaque id:
         # the id changes on Reset / "Get my copy" and would split one day into two slots.
         slug = f"{day_s}-{bot.template or bot.cloned_from or bot.id}"
         try:
