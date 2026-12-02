@@ -55,6 +55,34 @@ export function parseSeed(text) {
   return n <= 2147483647 ? n : NaN;
 }
 
+export const NEGATIVE_MAX = 1000;
+export const STEPS_MAX = 200;
+export const CFG_MIN = 0.1;
+export const CFG_MAX = 30;
+
+/** A steps field -> null (blank or not a whole number 1..200) or the integer. */
+export function parseSteps(text) {
+  const s = String(text == null ? '' : text).trim();
+  if (!/^\d{1,4}$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 1 && n <= STEPS_MAX ? n : null;
+}
+
+/** A CFG field -> null (blank or outside 0.1..30) or the number. */
+export function parseCfg(text) {
+  const s = String(text == null ? '' : text).trim();
+  if (!/^\d{1,2}(\.\d{1,3})?$|^\.\d{1,3}$/.test(s)) return null;
+  const n = Number(s);
+  return n >= CFG_MIN && n <= CFG_MAX ? n : null;
+}
+
+/** The seed job `index` (0-based) of a count sent as separate requests carries, so the
+ *  pictures differ: seed + index, never past the largest seed. No seed stays no seed. */
+export function jobSeed(seed, index) {
+  if (seed == null || !Number.isFinite(Number(seed))) return null;
+  return Math.min(2147483647, Number(seed) + Math.max(0, Math.trunc(Number(index)) || 0));
+}
+
 /** The POST /generate body for the form's current state. */
 export function buildRequest(form, caps) {
   const body = {
@@ -68,6 +96,18 @@ export function buildRequest(form, caps) {
   if (caps.seed) {
     const seed = parseSeed(form.seed);
     if (seed !== null && !Number.isNaN(seed)) body.seed = seed;
+  }
+  if (caps.negative) {
+    const negative = clip(String(form.negative || '').trim(), NEGATIVE_MAX);
+    if (negative) body.negative = negative;
+  }
+  if (caps.steps) {
+    const steps = parseSteps(form.steps);
+    if (steps !== null) body.steps = steps;
+  }
+  if (caps.cfg) {
+    const cfg = parseCfg(form.cfg);
+    if (cfg !== null) body.cfg = cfg;
   }
   if (caps.reference && form.reference) body.reference = form.reference;
   const currency = normalizeCurrency(form.currency);
@@ -102,6 +142,54 @@ export function ratioText(ratio, translate = (key) => key) {
   const key = ratioLabel(ratio);
   const name = key ? translate(key) : '';
   return name ? `${name} (${ratio})` : String(ratio || '');
+}
+
+/** The aspect-ratio control for the chosen workflow.
+ *  `workflow` is its row from GET /workflows; `newKind` says the server answers `supports`;
+ *  `all` is the page's own ratio list; `current` the value now selected.
+ *  Returns {fixed, options: [{value, size}], value}:
+ *    - the workflow lists ratios: only those, the current one kept when it is among them
+ *      (else the first), each with its pixel size when the server gave one;
+ *    - it lists none on a new-kind server: one fixed size, the control is switched off;
+ *    - anything else (another provider, an older server): the page's list as it always was. */
+export function ratioChoices({ workflow, newKind, all = [], current = '' } = {}) {
+  const list = workflow && Array.isArray(workflow.ratios)
+    ? workflow.ratios.filter((r) => typeof r === 'string' && r) : null;
+  const sizes = (workflow && workflow.sizes && typeof workflow.sizes === 'object') ? workflow.sizes : {};
+  if (newKind && workflow && list && list.length) {
+    return {
+      fixed: false,
+      options: list.map((value) => ({ value, size: typeof sizes[value] === 'string' ? sizes[value] : '' })),
+      value: list.includes(current) ? current : list[0],
+    };
+  }
+  if (newKind && workflow && list && !list.length) {
+    return { fixed: true, options: all.map((value) => ({ value, size: '' })), value: current || all[0] || '1:1' };
+  }
+  return { fixed: false, options: all.map((value) => ({ value, size: '' })), value: current };
+}
+
+/** "2:3 · 1024x1536": a picture's ratio with the size the server really rendered. */
+export function ratioWithSize(row) {
+  const size = typeof (row && row.size) === 'string' ? row.size.trim() : '';
+  const ratio = row && row.ratio ? String(row.ratio) : '';
+  return [ratio, size].filter(Boolean).join(' · ');
+}
+
+/** The workflow to put on the form: the current one when the server has it, else the
+ *  server's default, else '' (nothing is invented). */
+export function pickWorkflow(rows, current) {
+  const list = Array.isArray(rows) ? rows : [];
+  const name = String(current || '').trim();
+  if (name && list.some((w) => w && w.name === name)) return name;
+  const def = list.find((w) => w && w.is_default === true);
+  return def ? def.name : '';
+}
+
+/** The notes a generate answer carries: short plain strings, at most three. */
+export function resultNotes(answer) {
+  const raw = answer && Array.isArray(answer.notes) ? answer.notes : [];
+  return raw.filter((n) => typeof n === 'string' && n.trim()).map((n) => clip(n.trim(), 240)).slice(0, 3);
 }
 
 /** The square to cut from a w x h picture for an avatar face. `pos` 0..1 slides
@@ -455,7 +543,7 @@ export function keepBrowsePicks(oldProviders, freshProviders) {
 export const DRAFT_VERSION = 1;
 export const DRAFT_MAX_BYTES = 8192;
 /** The form fields a draft may carry, and nothing else. */
-const DRAFT_STRINGS = ['provider', 'model', 'prompt', 'ratio', 'seed'];
+const DRAFT_STRINGS = ['provider', 'model', 'prompt', 'ratio', 'seed', 'negative', 'steps', 'cfg'];
 
 /** Whether `key` is a profile key the server hands out (16 hex chars, or the open install's). */
 export function isProfileKey(key) {
@@ -481,6 +569,7 @@ export function draftFromForm(form, promptMax = PROMPT_MAX) {
     provider: clip(f.provider, 64), model: clip(f.model, 200),
     prompt: clip(f.prompt, promptMax), ratio: clip(f.ratio, 16),
     seed: clip(f.seed, 12),
+    negative: clip(f.negative, NEGATIVE_MAX), steps: clip(String(f.steps == null ? '' : f.steps).replace(/\D/g, ''), 4), cfg: clip(f.cfg, 6),
     n: Math.trunc(Number(f.n)) || 1, optimizer: !!f.optimizer,
   };
   for (const k of DRAFT_STRINGS) if (isDataUrl(d[k])) d[k] = '';
@@ -539,6 +628,9 @@ export function resolveDraft(draft, ctx) {
   if (typeof draft.prompt === 'string' && draft.prompt) out.prompt = draft.prompt;
   if (((ctx && ctx.ratios) || []).includes(draft.ratio)) out.ratio = draft.ratio;
   if (typeof draft.seed === 'string' && /^\d{1,10}$/.test(draft.seed)) out.seed = draft.seed;
+  if (typeof draft.negative === 'string' && draft.negative) out.negative = draft.negative;
+  if (typeof draft.steps === 'string' && /^\d{1,4}$/.test(draft.steps)) out.steps = draft.steps;
+  if (typeof draft.cfg === 'string' && /^(\d{1,2}(\.\d{1,3})?|\.\d{1,3})$/.test(draft.cfg)) out.cfg = draft.cfg;
   if (Number.isFinite(draft.n) && draft.n >= 1) out.n = draft.n;      // clamped to the model's cap by the page
   if (draft.optimizer === true) out.optimizer = true;
   return out;
@@ -572,6 +664,8 @@ export function lastToDraft(last) {
   return draftFromForm({
     provider: last.provider, model: last.model, prompt: last.prompt, ratio: last.ratio,
     seed: last.seed == null ? '' : String(last.seed), n: last.n, optimizer: last.optimizer === true,
+    negative: last.negative == null ? '' : String(last.negative),
+    steps: last.steps == null ? '' : String(last.steps), cfg: last.cfg == null ? '' : String(last.cfg),
   });
 }
 
@@ -580,7 +674,7 @@ export function lastDiffers(last, form) {
   const a = lastToDraft(last);
   if (!a) return false;
   const b = draftFromForm(form);
-  return ['provider', 'model', 'prompt', 'ratio', 'seed', 'n', 'optimizer']
+  return ['provider', 'model', 'prompt', 'ratio', 'seed', 'n', 'optimizer', 'negative', 'steps', 'cfg']
     .some((k) => String(a[k]).trim() !== String(b[k]).trim());
 }
 
@@ -614,4 +708,180 @@ export function spendAmount(unit, value, t) {
   if (unit === 'usd') return `$${n.toFixed(2)}`;
   if (unit === 'buzz') return t('spend.amount_buzz', { n: Math.round(n).toLocaleString('en-US') });
   return t('spend.amount_pictures', { n: Math.round(n).toLocaleString('en-US') });
+}
+
+// ---------------------------------------------------------------- the image server's options
+//
+// GET /server-options lists buttons that control the render server itself. These are the
+// pure rules for what the strip and the panel show; the page only draws them. Every
+// string the server sends is data: it is shown as text and never used as markup.
+
+export const OPTIONS_REFRESH_MIN_S = 10;
+export const OPTIONS_REFRESH_DEFAULT_S = 15;
+export const OPTIONS_PINS_DEFAULT_MAX = 12;
+const PARAM_TYPES = ['string', 'integer', 'number', 'boolean'];
+
+const plain = (v, max = 400) => clip(typeof v === 'string' ? v : '', max);
+
+function cleanParam(p) {
+  if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name) return null;
+  return {
+    name: p.name,
+    label: plain(p.label, 200),
+    type: PARAM_TYPES.includes(p.type) ? p.type : 'string',
+    required: p.required === true,
+    choices: Array.isArray(p.choices) ? p.choices.filter((c) => typeof c === 'string').slice(0, 200) : [],
+  };
+}
+
+/** The answer of GET /server-options (or of an invoke) as the page uses it, or null when
+ *  the server has no options list. Junk rows are dropped; nothing here throws. */
+export function normalizeOptions(r) {
+  if (!r || typeof r !== 'object' || r.available === false) return null;
+  const rows = (Array.isArray(r.rows) ? r.rows : []).filter((x) => x && typeof x.id === 'string' && x.id).map((x) => ({
+    id: x.id,
+    group: typeof x.group === 'string' ? x.group : '',
+    label: plain(x.label, 120) || x.id,
+    description: plain(x.description),
+    active: x.active === true,
+    available: x.available === true,
+    reason: plain(x.reason),
+    interrupts: x.interrupts === true,
+    params: (Array.isArray(x.params) ? x.params : []).map(cleanParam).filter(Boolean),
+  }));
+  const groups = (Array.isArray(r.groups) ? r.groups : []).filter((g) => g && typeof g.id === 'string' && g.id)
+    .map((g) => ({ id: g.id, description: plain(g.description) }));
+  const st = r.status && typeof r.status === 'object' ? r.status : {};
+  const refresh = Number(r.refresh_s);
+  const max = Math.trunc(Number(r.pins_max));
+  return {
+    status: { canRender: st.can_render === true, reason: plain(st.reason, 200), gpu: plain(st.gpu, 200) },
+    groups, rows,
+    refreshS: Number.isFinite(refresh) && refresh > 0 ? refresh : OPTIONS_REFRESH_DEFAULT_S,
+    canInvoke: r.can_invoke === true,
+    invokeNote: plain(r.invoke_note),
+    pins: cleanPins(r.pins),
+    pinsMax: max > 0 ? max : OPTIONS_PINS_DEFAULT_MAX,
+  };
+}
+
+/** A pin list from the server: strings only, no repeats, in order. */
+export function cleanPins(pins) {
+  const out = [];
+  for (const id of Array.isArray(pins) ? pins : []) if (typeof id === 'string' && id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/** The rows the strip shows as buttons: the profile's pins in pin order. An id the server
+ *  no longer lists is skipped, never an error. */
+export function pinnedRows(rows, pins) {
+  const by = new Map((rows || []).map((r) => [r.id, r]));
+  return cleanPins(pins).map((id) => by.get(id)).filter(Boolean);
+}
+
+/** The groups in the order the server gave them, each with its rows; rows of a group the
+ *  server did not list come last under a group with no description. Empty groups go. */
+export function groupRows(groups, rows) {
+  const known = new Set((groups || []).map((g) => g.id));
+  const out = (groups || []).map((g) => ({ id: g.id, description: g.description, rows: (rows || []).filter((r) => r.group === g.id) }));
+  const rest = (rows || []).filter((r) => !known.has(r.group));
+  if (rest.length) out.push({ id: '', description: '', rows: rest });
+  return out.filter((g) => g.rows.length);
+}
+
+/** A pin toggled: the new list, or a refusal at the limit. Unpinning always works. */
+export function togglePin(pins, id, max = OPTIONS_PINS_DEFAULT_MAX) {
+  const list = cleanPins(pins);
+  if (list.includes(id)) return { ok: true, pins: list.filter((x) => x !== id) };
+  if (list.length >= max) return { ok: false, pins: list };
+  return { ok: true, pins: [...list, id] };
+}
+
+/** Does an option need values before it can run? */
+export function needsParams(row) {
+  return !!row && (row.params || []).some((p) => p.required);
+}
+
+/** How an option's button looks and behaves right now.
+ *   selected: it is the current condition (shown as selected, never as an error);
+ *   disabled: pressing it does nothing now (not allowed, not available, or another one is running);
+ *   hint: why it is not available, shown as text and as the title, only for a row that is
+ *         unavailable and not already in effect. */
+export function optionState(row, { canInvoke, busy = false } = {}) {
+  const selected = !!row.active;
+  const unavailable = !row.available;
+  const hint = unavailable && !selected ? (row.reason || row.description || '') : '';
+  return {
+    selected,
+    disabled: !canInvoke || unavailable || !!busy,
+    hint,
+    title: row.reason || row.description || row.label,
+  };
+}
+
+/** The status line of the strip: {key, vars, ok}. A reason code like `no_suitable_gpu`
+ *  reads as words. */
+export function statusLine(status) {
+  const s = status || {};
+  if (s.canRender) return s.gpu ? { key: 'server.rendering', vars: { gpu: s.gpu }, ok: true } : { key: 'server.ready', vars: {}, ok: true };
+  const reason = String(s.reason || '').replace(/_/g, ' ').trim();
+  return reason ? { key: 'server.cannot_reason', vars: { reason }, ok: false } : { key: 'server.cannot', vars: {}, ok: false };
+}
+
+/** The starting values of an option's small form. A parameter named `workflow` starts on
+ *  the workflow chosen in the form when the option can take it. */
+export function defaultParamValues(params, workflow = '') {
+  const out = {};
+  for (const p of params || []) {
+    if (p.type === 'boolean') { if (p.required) out[p.name] = false; }
+    else if (p.name === 'workflow' && workflow && (!p.choices.length || p.choices.includes(workflow))) out[p.name] = workflow;
+    else out[p.name] = '';
+  }
+  return out;
+}
+
+/** The `params` object to send for the values typed, or null while the form is not valid
+ *  (a required value missing, a number that is not one, a choice off the list).
+ *  A blank optional value (and an untouched optional box) is left out. */
+export function buildParams(params, values) {
+  const out = {};
+  for (const p of params || []) {
+    const v = values ? values[p.name] : undefined;
+    if (p.type === 'boolean') {
+      // A box nobody touched sends nothing (the server's own default stands), unless it is required.
+      if (v === undefined) { if (p.required) out[p.name] = false; } else out[p.name] = v === true;
+      continue;
+    }
+    const raw = String(v == null ? '' : v).trim();
+    if (!raw) { if (p.required) return null; continue; }
+    if (p.choices.length && !p.choices.includes(raw)) return null;
+    if (p.type === 'integer') {
+      if (!/^-?\d{1,15}$/.test(raw)) return null;
+      out[p.name] = Number(raw);
+    } else if (p.type === 'number') {
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return null;
+      out[p.name] = n;
+    } else out[p.name] = raw;
+  }
+  return out;
+}
+
+/** The request body of POST /server-options/invoke. */
+export function invokeBody(row, values) {
+  const params = buildParams(row.params, values);
+  if (params === null) return null;
+  return Object.keys(params).length ? { id: row.id, params } : { id: row.id };
+}
+
+/** Seconds between two reloads of the options, never faster than the floor. */
+export function optionsRefreshMs(refreshS) {
+  const s = Number(refreshS);
+  return Math.max(OPTIONS_REFRESH_MIN_S, Number.isFinite(s) && s > 0 ? s : OPTIONS_REFRESH_DEFAULT_S) * 1000;
+}
+
+/** Reload the options on a timer? Only while the image server is the chosen provider, the
+ *  page can be seen, no option is running, and the profile was not refused. */
+export function optionsShouldRefresh({ on, hidden, invoking, denied }) {
+  return !!on && !hidden && !invoking && !denied;
 }

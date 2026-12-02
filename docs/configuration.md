@@ -323,6 +323,8 @@ here even on loopback. See [security.md](security.md).
 DISPATCH_IMAGE_SERVER_URL=         # the image server's MCP endpoint, e.g.
                                 #   http://192.0.2.5:8700/mcp
 DISPATCH_IMAGE_SERVER_FILES_URL=   # optional; defaults to /files/ on the same host
+DISPATCH_IMAGE_SERVER_CONTROL_TOKEN=  # optional secret; lets Image Studio press the
+                                #   image server's own options (see below)
 DISPATCH_CALLBACK_BASE=         # optional; DisPatch's own origin AS THE RIG
                                 #   SEES IT, e.g. http://192.0.2.37:8765
 DISPATCH_IMAGE_JOBS=auto        # auto (default) | 1 | 0
@@ -342,6 +344,17 @@ Two switches have to agree before anything happens: this one, and
 `image_jobs: true` on the individual bot in `config.yaml`. It is off for every
 shipped bot, for the same reason reactions are — it spends shared GPU time and
 puts a picture into a family conversation.
+
+`DISPATCH_IMAGE_SERVER_CONTROL_TOKEN` is for Image Studio only. An image server
+that lists its own options at `GET /api/options` (run on a particular GPU, reset
+to its usual placement, free memory) has them shown in Image Studio, where a
+profile can pin the ones it uses. Seeing the list needs access to the image
+server in Image Studio; pressing an option also needs the permission to manage
+connections, because an option can restart a render backend other people share.
+An image server on another machine takes a press only with its control token:
+set it here, in the service environment (it is a secret: never in a config
+file, never shown in Settings, sent to the image server alone and only with a
+press). Without it the options are listed and cannot be pressed.
 
 **`DISPATCH_CALLBACK_BASE` is an optimisation, not a requirement.** Set it and
 each submitted job carries a `callback_url` plus a per-job token, so the image

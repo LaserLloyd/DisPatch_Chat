@@ -390,6 +390,9 @@ def _with_server(monkeypatch):
     import dispatch_app_imagestudio as studio
     monkeypatch.setattr(studio, "SETTINGS", replace(
         studio.SETTINGS, image_server_url="http://rig.example/mcp"))
+    # An image server with the job queue only (no web API to ask).
+    monkeypatch.setattr(studio, "_server_state", dict(
+        studio._server_state, url="http://rig.example/mcp", v1=False, at=float("inf")))
     return studio
 
 

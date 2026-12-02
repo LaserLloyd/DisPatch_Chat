@@ -238,6 +238,9 @@ def _server_world(world, monkeypatch):
     import dispatch_app_imagestudio as studio
     from app import image_access
     monkeypatch.setattr(studio, "SETTINGS", replace(studio.SETTINGS, image_server_url="http://rig.example/mcp"))
+    # An image server with the job queue only (no web API to ask).
+    monkeypatch.setattr(studio, "_server_state", dict(
+        studio._server_state, url="http://rig.example/mcp", v1=False, at=float("inf")))
 
     async def render(prompt, workflow, ratio):
         return [_png(21_000)]

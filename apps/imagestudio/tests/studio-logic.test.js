@@ -454,7 +454,7 @@ test('no image data or data: URL is ever serialised', () => {
   const dirty = { ...FORM, model: 'data:image/png;base64,AAAA', reference: { preview: 'data:image/png;base64,BBBB' }, image: 'data:x', preview: 'data:y' };
   const text = serializeDraft(dirty);
   assert.ok(!/data:/i.test(text), text);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['model', 'n', 'optimizer', 'prompt', 'provider', 'ratio', 'seed', 'v']);
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['cfg', 'model', 'n', 'negative', 'optimizer', 'prompt', 'provider', 'ratio', 'seed', 'steps', 'v']);
   assert.equal(draftFromForm({ prompt: 'data:text/plain,hi' }).prompt, '');
 });
 
@@ -510,4 +510,172 @@ test('spendAmount: dollars, Buzz and pictures', () => {
   assert.equal(spendAmount('usd', 0.035, t), '$0.04');
   assert.equal(spendAmount('buzz', 1200, t), '1,200 Buzz');
   assert.equal(spendAmount('pictures:openai', 30, t), '30 pictures');
+});
+
+// ---------------------------------------------------------------- the image server's finer settings
+
+test('negative prompt, steps and CFG ride along only when the server supports them, and only when valid', async () => {
+  const { buildRequest, parseSteps, parseCfg } = await import('../static/studio-logic.js');
+  const form = { prompt: 'a fox', provider: 'workflows', model: 'wf', ratio: '1:1', n: 1, negative: '  blurry  ', steps: '28', cfg: '3.5' };
+  const on = { max_n: 10, negative: true, steps: true, cfg: true };
+  assert.deepEqual(buildRequest(form, on), { prompt: 'a fox', provider: 'workflows', model: 'wf', ratio: '1:1', n: 1, negative: 'blurry', steps: 28, cfg: 3.5 });
+  assert.equal('negative' in buildRequest(form, { max_n: 10 }), false, 'a server that does not say it supports them gets none');
+  assert.equal('steps' in buildRequest(form, { max_n: 10, negative: true }), false);
+  assert.deepEqual(Object.keys(buildRequest({ ...form, negative: '', steps: '', cfg: '' }, on)).sort(), ['model', 'n', 'prompt', 'provider', 'ratio']);
+  assert.equal(buildRequest({ ...form, negative: 'x'.repeat(1500) }, on).negative.length, 1000);
+  assert.equal(parseSteps('0'), null);
+  assert.equal(parseSteps('201'), null);
+  assert.equal(parseSteps('2.5'), null);
+  assert.equal(parseSteps('200'), 200);
+  assert.equal(parseCfg('0'), null);
+  assert.equal(parseCfg('0.05'), null);
+  assert.equal(parseCfg('30.1'), null);
+  assert.equal(parseCfg('.5'), 0.5);
+  assert.equal(parseCfg('abc'), null);
+});
+
+test('a count sent as separate jobs gives each picture the next seed, capped', async () => {
+  const { jobSeed } = await import('../static/studio-logic.js');
+  assert.deepEqual([0, 1, 2].map((i) => jobSeed(100, i)), [100, 101, 102]);
+  assert.equal(jobSeed(2147483647, 3), 2147483647);
+  assert.equal(jobSeed(2147483646, 5), 2147483647);
+  assert.equal(jobSeed(null, 2), null);
+  assert.equal(jobSeed(0, 0), 0);
+});
+
+test('ratio choices follow the chosen workflow on a server that says what it supports', async () => {
+  const { ratioChoices, ratioWithSize, pickWorkflow, resultNotes } = await import('../static/studio-logic.js');
+  const all = ['1:1', '16:9', '2:3'];
+  const wf = { name: 'a', ratios: ['1:1', '2:3'], sizes: { '1:1': '1024x1024', '2:3': '1024x1536' } };
+  const ch = ratioChoices({ workflow: wf, newKind: true, all, current: '16:9' });
+  assert.deepEqual(ch.options, [{ value: '1:1', size: '1024x1024' }, { value: '2:3', size: '1024x1536' }]);
+  assert.equal(ch.value, '1:1', 'a choice the workflow lacks falls to its first');
+  assert.equal(ratioChoices({ workflow: wf, newKind: true, all, current: '2:3' }).value, '2:3', 'a choice it has is kept');
+  assert.deepEqual(ratioChoices({ workflow: { ratios: ['1:1'] }, newKind: true, all, current: '1:1' }).options, [{ value: '1:1', size: '' }]);
+  const fixed = ratioChoices({ workflow: { ratios: [] }, newKind: true, all, current: '1:1' });
+  assert.equal(fixed.fixed, true);
+  // An older server, no workflow, or no list at all: today's behaviour exactly.
+  for (const args of [{ workflow: { ratios: [] }, newKind: false }, { workflow: null, newKind: true }, { workflow: { name: 'x' }, newKind: true }]) {
+    const r = ratioChoices({ ...args, all, current: '16:9' });
+    assert.equal(r.fixed, false);
+    assert.deepEqual(r.options.map((o) => o.value), all);
+    assert.equal(r.value, '16:9');
+  }
+  assert.equal(ratioWithSize({ ratio: '2:3', size: '1024x1536' }), '2:3 · 1024x1536');
+  assert.equal(ratioWithSize({ ratio: '2:3' }), '2:3');
+  assert.equal(ratioWithSize({ ratio: '', size: '1x1' }), '1x1');
+  // The default workflow is used only when the form has none, or one that is gone.
+  const rows = [{ name: 'a' }, { name: 'b', is_default: true }];
+  assert.equal(pickWorkflow(rows, ''), 'b');
+  assert.equal(pickWorkflow(rows, 'gone'), 'b');
+  assert.equal(pickWorkflow(rows, 'a'), 'a');
+  assert.equal(pickWorkflow([{ name: 'a' }], ''), '', 'no default: nothing is invented');
+  assert.deepEqual(resultNotes({ notes: ['  one ', '', 5, 'two', 'three', 'four'] }), ['one', 'two', 'three']);
+  assert.deepEqual(resultNotes({}), []);
+});
+
+test('a draft and the last generation carry negative, steps and CFG', async () => {
+  const { draftFromForm, parseDraft, resolveDraft, lastToDraft, lastDiffers } = await import('../static/studio-logic.js');
+  const d = draftFromForm({ prompt: 'p', negative: 'n'.repeat(1200), steps: '12ab3456', cfg: '3.5555555' });
+  assert.equal(d.negative.length, 1000);
+  assert.equal(d.steps, '1234', 'digits only, at most four');
+  assert.equal(d.cfg, '3.5555');
+  assert.deepEqual(draftFromForm({ prompt: 'p' }).steps, '');
+  assert.equal(parseDraft(JSON.stringify(d)).negative.length, 1000);
+  const fit = resolveDraft({ provider: 'x', negative: 'blurry', steps: '30', cfg: '4.5' }, { providers: [], ratios: [] });
+  assert.deepEqual(fit, { negative: 'blurry', steps: '30', cfg: '4.5' });
+  assert.deepEqual(resolveDraft({ steps: 'abc', cfg: '1e9' }, { providers: [], ratios: [] }), {});
+  const last = { prompt: 'p', provider: 'workflows', negative: 'blurry', steps: 28, cfg: 3.5 };
+  assert.deepEqual([lastToDraft(last).negative, lastToDraft(last).steps, lastToDraft(last).cfg], ['blurry', '28', '3.5']);
+  const form = { provider: 'workflows', model: '', prompt: 'p', ratio: '', n: 1, seed: '', optimizer: false, negative: 'blurry', steps: '28', cfg: '3.5' };
+  assert.equal(lastDiffers(last, form), false);
+  assert.equal(lastDiffers(last, { ...form, steps: '30' }), true);
+  assert.equal(lastDiffers(last, { ...form, negative: '' }), true);
+});
+
+// ---------------------------------------------------------------- the image server's options
+
+const OPT_ENVELOPE = {
+  available: true,
+  status: { can_render: false, reason: 'no_suitable_gpu', gpu: 'Card B' },
+  groups: [{ id: 'gpu', description: 'Where the server renders.' }, { id: 'tenancy', description: 'Sharing.' }],
+  rows: [
+    { id: 'gpu.pin.1x-card-a', group: 'gpu', label: 'Run on GPU A', description: 'Restart on card A.', active: false, available: true, reason: '', interrupts: true, params: [] },
+    { id: 'gpu.reset', group: 'gpu', label: 'Reset to normal', description: 'Usual placement.', active: true, available: false, reason: '', interrupts: false, params: [] },
+    { id: 'gpu.fit', group: 'gpu', label: 'Fit to workflow', description: '', active: false, available: false, reason: 'Nothing to fit.', interrupts: false,
+      params: [{ name: 'workflow', label: 'Workflow', type: 'string', required: true, choices: ['anima', 'krea2'] }, { name: 'count', type: 'integer', required: false }, { name: 'flag', type: 'boolean', required: false }] },
+    { id: 'misc.free', group: 'unlisted', label: 'Free memory', description: '', active: false, available: true, reason: '', interrupts: false, params: [] },
+    { bad: true }, null,
+  ],
+  refresh_s: 3, can_invoke: true, invoke_note: '', pins: ['gpu.reset', 'gone', 'gpu.reset', 7], pins_max: 2,
+};
+
+test('the options answer is cleaned: junk rows dropped, pins deduplicated, refresh and limit defaulted', async () => {
+  const { normalizeOptions, pinnedRows, groupRows, optionsRefreshMs } = await import('../static/studio-logic.js');
+  assert.equal(normalizeOptions({ available: false }), null);
+  assert.equal(normalizeOptions(null), null);
+  const d = normalizeOptions(OPT_ENVELOPE);
+  assert.deepEqual(d.rows.map((r) => r.id), ['gpu.pin.1x-card-a', 'gpu.reset', 'gpu.fit', 'misc.free']);
+  assert.deepEqual(d.pins, ['gpu.reset', 'gone']);
+  assert.equal(d.pinsMax, 2);
+  assert.equal(normalizeOptions({ ...OPT_ENVELOPE, pins_max: undefined }).pinsMax, 12);
+  assert.equal(d.canInvoke, true);
+  assert.deepEqual(d.status, { canRender: false, reason: 'no_suitable_gpu', gpu: 'Card B' });
+  assert.equal(optionsRefreshMs(d.refreshS), 10000, 'never faster than ten seconds');
+  assert.equal(optionsRefreshMs(undefined), 15000);
+  assert.equal(optionsRefreshMs(60), 60000);
+  // Pinned buttons: pin order, an id the server no longer lists is skipped.
+  assert.deepEqual(pinnedRows(d.rows, ['gpu.fit', 'gone', 'gpu.pin.1x-card-a']).map((r) => r.id), ['gpu.fit', 'gpu.pin.1x-card-a']);
+  // Groups: the server's order; a row of an unlisted group comes last; empty groups go.
+  const groups = groupRows(d.groups, d.rows);
+  assert.deepEqual(groups.map((g) => [g.id, g.rows.length]), [['gpu', 3], ['', 1]]);
+});
+
+test('an option button: in effect shows selected, unavailable shows why, nobody may press when the profile cannot', async () => {
+  const { normalizeOptions, optionState } = await import('../static/studio-logic.js');
+  const [a, reset, fit] = normalizeOptions(OPT_ENVELOPE).rows;
+  const ok = { canInvoke: true };
+  assert.deepEqual([optionState(a, ok).selected, optionState(a, ok).disabled, optionState(a, ok).hint], [false, false, '']);
+  const so = optionState(reset, ok);
+  assert.deepEqual([so.selected, so.disabled, so.hint], [true, true, ''], 'already so: selected, off, and not an error');
+  const un = optionState(fit, ok);
+  assert.deepEqual([un.selected, un.disabled, un.hint, un.title], [false, true, 'Nothing to fit.', 'Nothing to fit.']);
+  assert.equal(optionState(a, { canInvoke: false }).disabled, true);
+  assert.equal(optionState(a, { canInvoke: true, busy: true }).disabled, true, 'one runs at a time');
+});
+
+test('pins: add, remove, and refuse past the limit', async () => {
+  const { togglePin } = await import('../static/studio-logic.js');
+  assert.deepEqual(togglePin(['a'], 'b', 2), { ok: true, pins: ['a', 'b'] });
+  assert.deepEqual(togglePin(['a', 'b'], 'c', 2), { ok: false, pins: ['a', 'b'] });
+  assert.deepEqual(togglePin(['a', 'b'], 'a', 2), { ok: true, pins: ['b'] }, 'unpinning always works');
+});
+
+test('the status line, and the values an option takes', async () => {
+  const { statusLine, normalizeOptions, defaultParamValues, buildParams, invokeBody, needsParams, optionsShouldRefresh } = await import('../static/studio-logic.js');
+  assert.deepEqual(statusLine({ canRender: true, gpu: 'Card B' }), { key: 'server.rendering', vars: { gpu: 'Card B' }, ok: true });
+  assert.equal(statusLine({ canRender: true, gpu: '' }).key, 'server.ready');
+  assert.deepEqual(statusLine({ canRender: false, reason: 'no_suitable_gpu' }), { key: 'server.cannot_reason', vars: { reason: 'no suitable gpu' }, ok: false });
+  assert.equal(statusLine({ canRender: false, reason: '' }).key, 'server.cannot');
+
+  const [a, , fit] = normalizeOptions(OPT_ENVELOPE).rows;
+  assert.equal(needsParams(fit), true);
+  assert.equal(needsParams(a), false);
+  // The workflow chosen in the form is preselected when the option can take it.
+  assert.deepEqual(defaultParamValues(fit.params, 'krea2'), { workflow: 'krea2', count: '' });
+  assert.deepEqual(defaultParamValues(fit.params, 'other'), { workflow: '', count: '' });
+  assert.equal(invokeBody(fit, { workflow: '', count: '' }), null, 'a required value must be filled');
+  assert.equal(invokeBody(fit, { workflow: 'off-list' }), null, 'a choice must be on the list');
+  assert.deepEqual(invokeBody(fit, { workflow: 'anima', count: '' }), { id: 'gpu.fit', params: { workflow: 'anima' } }, 'a blank optional value is left out');
+  assert.deepEqual(invokeBody(fit, { workflow: 'anima', count: '3', flag: false }), { id: 'gpu.fit', params: { workflow: 'anima', count: 3, flag: false } });
+  assert.equal(invokeBody(fit, { workflow: 'anima', count: '2.5' }), null, 'an integer is a whole number');
+  assert.deepEqual(invokeBody(a, {}), { id: 'gpu.pin.1x-card-a' }, 'no params: just the id');
+  assert.equal(buildParams([{ name: 'x', type: 'number', required: true, choices: [] }], { x: 'abc' }), null);
+  assert.deepEqual(buildParams([{ name: 'x', type: 'number', required: true, choices: [] }], { x: '1.5' }), { x: 1.5 });
+
+  // The timer runs only while it makes sense.
+  assert.equal(optionsShouldRefresh({ on: true, hidden: false, invoking: '', denied: false }), true);
+  for (const off of [{ on: false }, { hidden: true }, { invoking: 'gpu.reset' }, { denied: true }]) {
+    assert.equal(optionsShouldRefresh({ on: true, hidden: false, invoking: '', denied: false, ...off }), false);
+  }
 });

@@ -444,6 +444,13 @@ class Settings:
     # Where the finished files are served from. Defaults to /files/ on the same
     # origin as the MCP endpoint, which is how the reference server lays it out.
     image_server_files_url: str = env("IMAGE_SERVER_FILES_URL", "").strip()
+    # The image server's control token: what lets this install press the server's
+    # own options from Image Studio (run on another card, reset, free memory).
+    # A secret: from the environment only, never a config file, never shown, never
+    # logged, and sent to the image server alone. Empty = the options are listed
+    # but only an image server on this same machine will take a press.
+    image_server_control_token: str = field(
+        default=env("IMAGE_SERVER_CONTROL_TOKEN", "").strip(), repr=False)
     # Origin the image server can POST a completion callback back to, e.g.
     # "http://192.0.2.37:8765" — DisPatch's own address AS THE RIG SEES IT,
     # which is why it cannot be derived: the rig is on another machine, so

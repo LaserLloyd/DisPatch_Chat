@@ -268,3 +268,50 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-viewerframe { display: flex; justify-content: center; min-width: 0; }
 .st-viewerimg { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; }
 .st-viewercap { margin: 0; color: var(--text-secondary); font-size: 12.5px; }
+
+/* The workflow's own words under the picker header, and its "Default" badge. */
+.st-picker-desc { margin: 0; overflow-wrap: anywhere; }
+.st-wf-default { align-self: flex-start; }
+.st-rationote { margin: 0; }
+
+/* Advanced settings of the image server: a closed disclosure under the seed. */
+.st-advanced { border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px 10px; background: var(--bg-secondary, var(--bg-tertiary)); }
+.st-advanced[open] { display: flex; flex-direction: column; gap: 10px; }
+.st-advanced > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; }
+.st-advanced[open] > summary { margin-bottom: 0; }
+
+/* The image server's options: a status line, the pinned buttons and a full list. */
+.st-server { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px 10px; background: var(--bg-secondary, var(--bg-tertiary)); }
+.st-server-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.st-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--text-secondary); }
+.st-dot.st-ok { background: var(--success, #3aa676); }
+.st-dot.st-bad { background: var(--danger, #e5484d); }
+.st-server-text { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+.st-options-btn { margin-left: auto; }
+.st-pins { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.st-pin-item { display: flex; flex-direction: column; gap: 2px; max-width: 100%; }
+.st-pin-hint { font-size: 11.5px; overflow-wrap: anywhere; max-width: 220px; }
+.st-server-invoke-note, .st-server-note { margin: 0; overflow-wrap: anywhere; }
+.st-btn.st-pin, .st-btn.st-opt-act { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+/* The option that is in effect: the same accent mark the chosen workflow has. */
+.st-pin[aria-pressed="true"], .st-opt-act[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text-primary); }
+/* In effect is a state, not a refusal: it keeps full strength although it cannot be pressed again, and carries a tick. */
+.st-pin[aria-pressed="true"]:disabled, .st-opt-act[aria-pressed="true"]:disabled { opacity: 1; }
+.st-pin[aria-pressed="true"]::before, .st-opt-act[aria-pressed="true"]::before { content: "\2713"; color: var(--accent); font-weight: 700; flex: none; }
+.st-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text-secondary); border-top-color: transparent; flex: none; animation: st-spin 0.9s linear infinite; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+.st-server-panel { gap: 10px; }
+.st-server-panelbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.st-opt-grouptitle { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.st-opt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.st-opt-row { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-strong); padding-top: 8px; min-width: 0; }
+.st-opt-row:first-child { border-top: 0; padding-top: 0; }
+.st-opt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.st-opt-desc, .st-opt-reason { margin: 0; overflow-wrap: anywhere; }
+.st-opt-params { display: flex; flex-direction: column; gap: 6px; }
+.st-opt-param { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.st-opt-param.st-opt-check { flex-direction: row; align-items: center; gap: 8px; }
+@media (max-width: 860px) {
+  .st-pin, .st-options-btn, .st-opt-act, .st-opt-pin { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .st-spin { animation: none; border-top-color: var(--text-secondary); } }

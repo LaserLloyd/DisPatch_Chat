@@ -79,7 +79,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app import accounts, image_access, image_guard, image_jobs, image_providers, image_spend, model_catalog
+from app import (accounts, image_access, image_guard, image_jobs, image_providers,
+                 image_server_api, image_spend, model_catalog)
 from app.config import SETTINGS
 
 log = logging.getLogger("local-chat.app.imagestudio")
@@ -90,6 +91,8 @@ router = APIRouter()
 
 PROMPT_MAX = image_jobs.MAX_API_PROMPT_CHARS   # the longest any provider takes
 RECENT_MAX = 50
+#: The longest negative prompt the form keeps and sends (the image server only).
+NEGATIVE_MAX = 1000
 REFERENCE_MAX_BYTES = 10 * 1024 * 1024
 MODEL_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}\Z")
 MEDIA_URL_RE = re.compile(r"\A/media/([A-Za-z0-9][A-Za-z0-9._-]{0,127})\Z")
@@ -130,6 +133,18 @@ THUMB_MAX_BYTES = 8 * 1024 * 1024
 #: The last gallery answer (the workflows on offer), so /state can list the names
 #: without asking the image server again on every page load.
 _workflows: list[dict] = []
+
+#: What the image server last said about itself: which API it speaks ("v1": True
+#: = the web API with settings and options, False = the job queue only, None =
+#: not asked yet), how long one render call may take, and whether it lists
+#: options. Learned by /workflows, or by the first Generate after a restart.
+_server_state: dict[str, Any] = {"url": "", "v1": None, "at": 0.0, "options": False,
+                                 "read_timeout_s": image_server_api.READ_TIMEOUT_DEFAULT_S}
+#: An image server that had no web API is asked again after this long (it may
+#: have been upgraded); one that has it is not asked again.
+SERVER_RECHECK_S = 600.0
+#: The tag the image server's own log and per-client limits see for these jobs.
+SERVER_CLIENT_TAG = "dispatch-image-studio"
 
 #: Guards the ledger file (append in _store, rewrite in clear); never held across a provider call.
 _lock = threading.Lock()
@@ -288,6 +303,9 @@ def _remember_last(body: "GenerateIn", prompt: str, provider: str, ratio: str, o
         "n": int(body.count or body.n or 1),
         "seed": body.seed, "optimizer": bool(body.optimizer),
         "currency": str(body.currency or "")[:16],
+        "negative": str(body.negative or "").strip()[:NEGATIVE_MAX],
+        "steps": "" if body.steps is None else str(body.steps),
+        "cfg": "" if body.cfg is None else f"{body.cfg:g}",
     }
     try:
         with _PROMPTS_LOCK:
@@ -342,6 +360,11 @@ def _clean_draft(raw: "DraftIn") -> dict | None:
     d = {"v": DRAFT_VERSION, "provider": txt(raw.provider, 64), "model": txt(raw.model, 200),
          "prompt": txt(raw.prompt, PROMPT_MAX), "ratio": txt(raw.ratio, 16), "seed": txt(raw.seed, 12),
          "n": raw.n, "optimizer": bool(raw.optimizer)}
+    # The image server's own settings are kept only when the form holds one.
+    for key, value in (("negative", txt(raw.negative, NEGATIVE_MAX)),
+                       ("steps", txt(raw.steps, 4)), ("cfg", txt(raw.cfg, 6))):
+        if value:
+            d[key] = value
     return d if len(json.dumps(d, ensure_ascii=False).encode("utf-8")) <= DRAFT_MAX_BYTES else None
 
 
@@ -417,7 +440,8 @@ def _today() -> str:
 def _public_row(row: dict) -> dict:
     return {k: row.get(k) for k in (
         "id", "url", "prompt", "provider", "model", "ratio", "seed", "optimizer",
-        "reference", "batch", "created_at", "day", "currency")}
+        "reference", "batch", "created_at", "day", "currency",
+        "size", "negative", "steps", "cfg")}
 
 
 # --------------------------------------------------------------------------- #
@@ -459,6 +483,18 @@ def _supports_for(preset, res, model: str) -> dict:
             "seed": (mm and not h3) or preset.shape == "civitai",
             "max_n": (image_providers.H3_MAX_N if h3
                       else image_providers.MAX_BATCH.get(preset.shape, 1))}
+
+
+def _server_supports() -> dict:
+    """What the image server takes. One render is one picture: the page starts one
+    job per picture ("batch": False says so) and the count may go up to ten. It
+    never takes a reference picture. A server with the web API also takes a seed,
+    a negative prompt, steps, a CFG scale and its own prompt enhancer (the form's
+    optimizer box); one with only the job queue takes none of them."""
+    v1 = _server_state["v1"] is True and _server_state["url"] == SETTINGS.image_server_url
+    return {"reference": False, "optimizer": v1, "seed": v1,
+            "negative": v1, "steps": v1, "cfg": v1,
+            "max_n": 10, "batch": False}
 
 
 def _provider_rows(principal=None) -> tuple[list[dict], str]:
@@ -512,12 +548,7 @@ def _provider_rows(principal=None) -> tuple[list[dict], str]:
             "models_checked_at": None, "models_note": "", "models_checked": "",
             "prompt_max": image_jobs.MAX_PROMPT_CHARS, "prompt_max_by_model": {},
             "supports_by_model": {},
-            # The image server takes no reference picture, no seed and no optimizer.
-            # One render is one picture: the server has no batch size, so the page
-            # starts one job per picture ("batch": False says so) and the count may
-            # go up to ten.
-            "supports": {"reference": False, "optimizer": False, "seed": False,
-                         "max_n": 10, "batch": False},
+            "supports": _server_supports(),
             "gallery": True,
         })
     stored = image_providers.provider_id(image_providers.load_config())
@@ -614,6 +645,12 @@ class GenerateIn(BaseModel):
     # The form's whole count when the page splits it into one job per picture (the image
     # server): recorded as the last generation's count. Never changes what this job makes.
     count: int | None = Field(default=None, ge=1, le=20)
+    # The image server only (and only one that takes them, see _server_supports):
+    # what the picture must not show, the number of steps and the CFG scale.
+    # Empty / None = the workflow's own default.
+    negative: str = Field(default="", max_length=NEGATIVE_MAX)
+    steps: int | None = Field(default=None, ge=1, le=200)
+    cfg: float | None = Field(default=None, gt=0, le=30)
 
 
 class DraftIn(BaseModel):
@@ -626,6 +663,9 @@ class DraftIn(BaseModel):
     seed: str = Field(default="", max_length=12)
     n: int = Field(default=1, ge=1, le=20)
     optimizer: bool = False
+    negative: str = Field(default="", max_length=NEGATIVE_MAX)
+    steps: str = Field(default="", max_length=4)
+    cfg: str = Field(default="", max_length=6)
     rev: int = Field(default=0, ge=0, le=2**53)
 
 
@@ -833,14 +873,124 @@ async def _generate_server(body: GenerateIn, prompt: str, ratio: str,
         raise HTTPException(429, refusal)
     # Admitted: these are now the last generation's settings.
     await asyncio.to_thread(_remember_last, body, prompt, SERVER_PROVIDER_ID, ratio, owner)
+    notes: list[str] = []
     try:
-        blobs = await _render_server(prompt, workflow, ratio)
-        rows = await asyncio.to_thread(
-            _store, blobs, prompt, SERVER_PROVIDER_ID, workflow, ratio,
-            None, False, False, owner, None)
+        if await _server_is_v1():
+            got = await _render_server_v1(body, prompt, workflow, ratio)
+            notes = got.notes
+            negative = body.negative.strip()
+            extra = {k: v for k, v in (
+                ("size", got.size), ("negative", negative),
+                ("steps", body.steps), ("cfg", body.cfg)) if v}
+            # The seed the server really used (a random one when none was asked for).
+            seed = got.seeds[0] if got.seeds else body.seed
+            rows = await asyncio.to_thread(
+                _store, got.blobs[:1], prompt, SERVER_PROVIDER_ID, workflow, ratio,
+                seed, bool(body.optimizer), False, owner, None, extra)
+        else:
+            blobs = await _render_server(prompt, workflow, ratio)
+            rows = await asyncio.to_thread(
+                _store, blobs, prompt, SERVER_PROVIDER_ID, workflow, ratio,
+                None, False, False, owner, None)
     finally:
         _free_slot(owner)
-    return {"images": [_public_row(r) for r in rows], "asked": 1}
+    out = {"images": [_public_row(r) for r in rows], "asked": 1}
+    if notes:
+        out["notes"] = notes
+    return out
+
+
+def _set_server_state(v1: bool, facts: dict | None = None) -> None:
+    facts = facts or {}
+    _server_state.update(
+        url=SETTINGS.image_server_url, v1=v1, at=time.monotonic(),
+        options=bool(v1 and facts.get("options")),
+        read_timeout_s=facts.get("read_timeout_s") or image_server_api.READ_TIMEOUT_DEFAULT_S)
+
+
+async def _learn_server() -> bool:
+    """Ask the image server what it can render over its web API and remember the
+    answer. True when it has that API (the workflow list is then replaced by its
+    own), False when it only has the job queue. Raises ServerError when it cannot
+    be asked: nothing is remembered then."""
+    global _workflows
+    doc = await image_server_api.models(_gallery_base())
+    if doc is None:
+        _set_server_state(False)
+        return False
+    _workflows = _safe_thumbs(image_server_api.workflow_rows(doc))
+    _set_server_state(True, image_server_api.server_facts(doc))
+    return True
+
+
+async def _server_is_v1() -> bool:
+    """Does the configured image server have the web API? The remembered answer
+    while it holds (see SERVER_RECHECK_S), else one question. A server that
+    cannot be asked right now is treated as job-queue only, and asked again next
+    time."""
+    st = _server_state
+    if st["url"] == SETTINGS.image_server_url and st["v1"] is not None:
+        if st["v1"] or time.monotonic() - st["at"] < SERVER_RECHECK_S:
+            return bool(st["v1"])
+    try:
+        return await _learn_server()
+    except image_server_api.ServerError:
+        return False
+
+
+def _safe_thumbs(rows: list[dict]) -> list[dict]:
+    """The rows, each keeping its preview path only when it is one the thumbnail
+    route would serve."""
+    for row in rows:
+        if row.get("thumb") and not _safe_thumb_path(row["thumb"]):
+            row["thumb"] = ""
+    return rows
+
+
+def _server_refusal(e: image_server_api.ServerError) -> HTTPException:
+    """The image server's refusal of a render, as this app's error."""
+    if e.timeout:
+        return HTTPException(504, "The image server did not finish the picture in time")
+    if e.status == 0:
+        return HTTPException(502, e.message)
+    msg = e.message
+    if e.code in ("insufficient_vram", "multi_gpu_required"):
+        msg += " The server option that fits the GPU to this workflow can fix that."
+    headers = None
+    if e.retry_after_s > 0:
+        wait = max(1, int(e.retry_after_s + 0.999))
+        msg += f" Try again in about {wait} seconds."
+        headers = {"Retry-After": str(wait)}
+    if e.status == 429:
+        return HTTPException(429, msg, headers=headers)
+    if e.status == 503:
+        return HTTPException(
+            409, "The image server cannot start a render right now: " + msg, headers=headers)
+    if e.status in (400, 404, 422):
+        return HTTPException(422, msg)
+    return HTTPException(502, msg)
+
+
+async def _render_server_v1(body: GenerateIn, prompt: str, workflow: str,
+                            ratio: str) -> image_server_api.Rendered:
+    """One picture over the image server's web API, with every setting the form
+    holds. One blocking call, sent once."""
+    row = next((w for w in _workflows if w.get("name") == workflow), None)
+    if row is None:
+        raise HTTPException(422, "That workflow is not on the image server")
+    req = image_server_api.render_body(
+        workflow=workflow, prompt=prompt, ratio=ratio, row=row,
+        negative=body.negative.strip(), seed=body.seed, steps=body.steps, cfg=body.cfg,
+        enhance=bool(body.optimizer), client=SERVER_CLIENT_TAG)
+    try:
+        got = await image_server_api.render(
+            _gallery_base(), req, timeout=float(_server_state["read_timeout_s"]))
+    except image_server_api.ServerError as e:
+        raise _server_refusal(e) from None
+    blob = got.blobs[0]
+    if not any(blob.startswith(magic) for magic, _ in image_jobs._MAGIC):
+        raise HTTPException(502, "The image server sent something that is not a picture")
+    return got
 
 
 async def _render_server(prompt: str, workflow: str, ratio: str) -> list[bytes]:
@@ -980,6 +1130,25 @@ async def _gallery_bytes(path: str) -> tuple[bytes, str]:
         raise HTTPException(502, "The image server did not answer") from None
 
 
+def _overlay_previews(rows: list[dict], previews: dict) -> None:
+    """Give each row the small thumbnail (and the preview state) the image
+    server's preview list holds for it. A row the list does not name is left as
+    it is."""
+    by_name = {r["name"]: r for r in rows}
+    for p in (previews.get("previews") or []):
+        if not isinstance(p, dict):
+            continue
+        row = by_name.get(str(p.get("workflow") or p.get("name") or "").strip())
+        if row is None:
+            continue
+        thumb = str(p.get("thumb") or "")
+        if thumb and _safe_thumb_path(thumb):
+            row["thumb"] = thumb
+        if p.get("state"):
+            row["state"] = str(p["state"])[:24]
+        row["stale"] = bool(p.get("stale"))
+
+
 def _merge_workflows(meta: dict, previews: dict) -> list[dict]:
     """The image server's workflow list, merged with its preview list by name."""
     rows: dict[str, dict] = {}
@@ -1012,6 +1181,135 @@ def _merge_workflows(meta: dict, previews: dict) -> list[dict]:
         if thumb and _safe_thumb_path(thumb):
             row["thumb"] = thumb
     return sorted(rows.values(), key=lambda r: r["name"])
+
+
+# --------------------------------------------------------------------------- #
+# The image server's options: what it lets a client do to it, and each profile's pins
+# --------------------------------------------------------------------------- #
+# The image server lists its own options (run on another card, reset, free
+# memory); this page shows them and presses them THROUGH this server, so the
+# control token never reaches a browser. Who may do what:
+#   see the list, keep pins   a profile that may use the image server here
+#   press an option           that, AND the permission to manage connections
+#                             (an option restarts a render backend other people
+#                             share, so it is a connection-manager action)
+# Pins are a profile's own shortcuts: one small file per profile
+# (``option-pins-<profile id>.json``), read and written only for the session's
+# own profile.
+
+PINS_MAX = 12
+OPTIONS_CACHE_S = 5.0
+_options_cache: dict[str, Any] = {"url": "", "at": 0.0, "doc": None}
+
+
+class OptionIn(BaseModel):
+    id: str = Field(min_length=1, max_length=96)
+    params: dict | None = None
+
+
+class PinsIn(BaseModel):
+    ids: list[str] = Field(default_factory=list, max_length=64)
+
+
+def _pins_path(owner: str | None) -> Path:
+    if owner and _PID_RE.match(owner):
+        return _dir() / f"option-pins-{owner}.json"
+    return _dir() / "option-pins.json"
+
+
+def _clean_pins(ids: Any) -> list[str]:
+    out: list[str] = []
+    for raw in ids if isinstance(ids, list) else []:
+        if isinstance(raw, str) and image_server_api.OPTION_ID_RE.match(raw) and raw not in out:
+            out.append(raw)
+    return out
+
+
+def _read_pins(owner: str | None) -> list[str]:
+    try:
+        data = json.loads(_pins_path(owner).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return _clean_pins(data.get("ids") if isinstance(data, dict) else None)[:PINS_MAX]
+
+
+def _write_pins(owner: str | None, ids: list[str]) -> None:
+    dest = _pins_path(owner)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(f"{dest.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps({"v": 1, "ids": ids}), encoding="utf-8")
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _server_user(request: Request):
+    """The caller's policy view, or 403 / 502: the image server's options are for
+    a profile that may use the image server here, on an install that has one."""
+    from app import policy
+    view = policy.of(request)
+    if not image_access.allows_server(view.principal):
+        raise HTTPException(403, NOT_ALLOWED.format(label="Image server"))
+    if not SETTINGS.image_server_url:
+        raise HTTPException(502, "The image server is not set up")
+    return view
+
+
+async def _options_doc(fresh: bool = False) -> dict | None:
+    """The image server's options answer (None = it has no options list), asked
+    at most once every few seconds however many pages are open."""
+    c = _options_cache
+    now = time.monotonic()
+    if (not fresh and c["url"] == SETTINGS.image_server_url
+            and now - c["at"] < OPTIONS_CACHE_S):
+        return c["doc"]
+    try:
+        doc = await image_server_api.options(_gallery_base())
+    except image_server_api.ServerError as e:
+        raise HTTPException(502, e.message if e.status else "The image server did not answer") from None
+    c.update(url=SETTINGS.image_server_url, at=time.monotonic(), doc=doc)
+    return doc
+
+
+def _options_reply(view, request: Request, doc: dict, rows: list[dict] | None = None) -> dict:
+    """The page's options envelope: the server's rows and state, whether THIS
+    profile may press them, and its pins. A row's invoke path stays here."""
+    out = image_server_api.options_view(doc, rows)
+    server_takes_it = out.pop("server_invokable")
+    out["rows"] = [{k: v for k, v in r.items() if k != "path"} for r in out["rows"]]
+    may = view.can("manage_connections")
+    armed = bool(SETTINGS.image_server_control_token) or server_takes_it
+    out["can_invoke"] = bool(may and armed)
+    out["invoke_note"] = (
+        "" if may and armed
+        else "Only a profile that manages connections can use these options." if not may
+        else "The image server's control token is not set on this install, "
+             "so the image server will not take these from here.")
+    out["available"] = True
+    out["pins"] = _read_pins(_owner_of(request))
+    out["pins_max"] = PINS_MAX
+    return out
+
+
+def _option_refusal(e: image_server_api.ServerError) -> HTTPException:
+    """The image server's refusal of an option, as this app's error."""
+    if e.timeout:
+        return HTTPException(504, "The image server did not answer in time. "
+                                  "It may still be working on it.")
+    if e.status == 0:
+        return HTTPException(502, e.message)
+    if e.status in (401, 403):
+        return HTTPException(
+            403, "The image server refused: this install's control token is missing or wrong.")
+    msg = e.message
+    if e.retry_after_s > 0:
+        msg += f" Try again in about {max(1, int(e.retry_after_s + 0.999))} seconds."
+    if e.status in (404, 409):
+        return HTTPException(e.status, msg)
+    if e.status in (400, 422):
+        return HTTPException(422, msg)
+    return HTTPException(502, msg)
 
 
 # --------------------------------------------------------------------------- #
@@ -1331,12 +1629,24 @@ def build(ctx):
     async def workflows(request: Request):
         """What the image server can render. The Owner and the names the Owner
         ticked only; the browser never learns the image server's own address."""
+        global _workflows
         from app import policy
         principal = policy.of(request).principal
         if not image_access.allows_server(principal):
             raise HTTPException(403, NOT_ALLOWED.format(label="Image server"))
         if not SETTINGS.image_server_url:
             raise HTTPException(502, "The image server is not set up")
+        try:
+            v1 = await _learn_server()
+        except image_server_api.ServerError:
+            v1 = False          # cannot be asked that way right now: the old lists decide
+        if v1:
+            # The model list names each workflow's full-size preview; the preview
+            # list, when the server has one, names a small thumbnail of it.
+            _overlay_previews(_workflows,
+                              await image_server_api.previews(_gallery_base()) or {})
+            return {"workflows": _workflows, "supports": _server_supports(),
+                    "options": bool(_server_state["options"])}
         meta, previews = await asyncio.gather(
             _gallery_get("/ui/api/meta"), _gallery_get("/ui/api/previews"),
             return_exceptions=True)
@@ -1344,7 +1654,6 @@ def build(ctx):
             raise HTTPException(502, "The image server did not answer")
         rows = _merge_workflows(meta if isinstance(meta, dict) else {},
                                 previews if isinstance(previews, dict) else {})
-        global _workflows
         _workflows = rows
         return {"workflows": rows}
 
@@ -1362,6 +1671,72 @@ def build(ctx):
         data, ctype = await _gallery_bytes(path)
         return Response(content=data, media_type=ctype or "application/octet-stream",
                         headers={"Cache-Control": "private, max-age=60"})
+
+    @router.get("/server-options", dependencies=op)
+    async def server_options(request: Request):
+        """What the image server lets a client do to it, with each option's live
+        state, whether this profile may press them, and this profile's pins."""
+        view = _server_user(request)
+        doc = await _options_doc()
+        if doc is None:
+            return {"available": False}
+        return _options_reply(view, request, doc)
+
+    @router.post("/server-options/invoke", dependencies=op)
+    async def server_options_invoke(body: OptionIn, request: Request):
+        """Press one option. The option is looked up in the server's CURRENT list
+        (never built from the request), its settings are checked against what the
+        row declares, and the answer is the fresh list."""
+        view = _server_user(request)
+        if not view.can("manage_connections"):
+            raise HTTPException(
+                403, "Only a profile that manages connections can use these options.")
+        doc = await _options_doc(fresh=True)
+        if doc is None:
+            raise HTTPException(404, "The image server has no options")
+        row = next((r for r in image_server_api.option_rows(doc.get("data"))
+                    if r["id"] == body.id), None)
+        if row is None:
+            raise HTTPException(404, "The image server does not offer that option right now")
+        try:
+            params = image_server_api.check_params(row, body.params)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        who = _profile_key(_owner_of(request))
+        _options_cache["at"] = 0.0          # whatever happens next, the list is stale
+        try:
+            result = await image_server_api.invoke(
+                _gallery_base(), row, params, token=SETTINGS.image_server_control_token)
+        except image_server_api.ServerError as e:
+            log.info("image studio: server option %s refused for profile %s (%s %s)",
+                     row["id"], who, e.status, e.code or "-")
+            raise _option_refusal(e) from None
+        log.info("image studio: server option %s pressed by profile %s (changed=%s)",
+                 row["id"], who, result["changed"])
+        try:
+            fresh = await _options_doc(fresh=True)
+        except HTTPException:
+            fresh = None
+        out = (_options_reply(view, request, fresh) if fresh is not None
+               else _options_reply(view, request, doc, result["rows"]))
+        out.update(ok=True, changed=bool(result["changed"]), label=row["label"])
+        return out
+
+    @router.put("/server-options/pins", dependencies=op)
+    async def server_options_pins(body: PinsIn, request: Request):
+        """Replace the caller's own pinned options. Ids only; an id the server no
+        longer offers may stay pinned (the page skips it until it is back)."""
+        _server_user(request)
+        ids = _clean_pins(body.ids)
+        if len(ids) != len(body.ids):
+            raise HTTPException(422, "That is not a list of option ids")
+        if len(ids) > PINS_MAX:
+            raise HTTPException(422, f"At most {PINS_MAX} options can be pinned")
+        try:
+            await asyncio.to_thread(_write_pins, _owner_of(request), ids)
+        except OSError:
+            raise HTTPException(503, "The pins could not be saved just now") from None
+        return {"pins": ids}
 
     @router.get("/server-access", dependencies=op)
     async def server_access(request: Request):
@@ -1383,7 +1758,7 @@ def build(ctx):
 
 def _store(blobs: list[bytes], prompt: str, provider: str, model: str, ratio: str,
            seed: int | None, optimizer: bool, reference: bool, owner: str | None,
-           currency: str | None = None) -> list[dict]:
+           currency: str | None = None, extra: dict | None = None) -> list[dict]:
     """Write the pictures into the media store and the ledger (one row each, stamped with
     ``owner_profile_id``)."""
     from app import config
@@ -1404,7 +1779,8 @@ def _store(blobs: list[bytes], prompt: str, provider: str, model: str, ratio: st
             "model": model, "ratio": ratio, "seed": seed, "optimizer": optimizer,
             "reference": reference, "batch": batch,
             "created_at": now.isoformat(timespec="seconds"), "day": _today(),
-            "owner_profile_id": owner, **({"currency": currency} if currency else {})})
+            "owner_profile_id": owner, **({"currency": currency} if currency else {}),
+            **(extra or {})})
     with _lock, _ledger().open("a", encoding="utf-8") as f:
         f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     _remember_prompt(prompt, owner)

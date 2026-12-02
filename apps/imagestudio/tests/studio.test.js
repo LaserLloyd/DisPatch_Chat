@@ -1823,7 +1823,7 @@ test('typing is saved to the server after a pause, in one request, and leaving s
   const puts = dcalls(env, 'PUT');
   assert.equal(puts.length, 1, 'one request for the whole burst');
   assert.equal(puts[0].body.prompt, 'a blue whale');
-  assert.deepEqual(Object.keys(puts[0].body).sort(), ['model', 'n', 'optimizer', 'prompt', 'provider', 'ratio', 'rev', 'seed', 'v']);
+  assert.deepEqual(Object.keys(puts[0].body).sort(), ['cfg', 'model', 'n', 'negative', 'optimizer', 'prompt', 'provider', 'ratio', 'rev', 'seed', 'steps', 'v']);
   typeIn(env, 'a blue whale, deep');
   await leave(env);
   assert.equal(dcalls(env, 'PUT').at(-1).body.prompt, 'a blue whale, deep');
@@ -2092,4 +2092,352 @@ test('an unconfirmed form older than the server\'s copy is dropped, and another 
   extra: draftRoute({ ...DRAFT_OBJ, prompt: 'newer on the server' }, 90) });
   assert.equal(env.doc.getElementById('st-prompt').value, 'newer on the server');
   assert.equal(env.win.sessionStorage.getItem(`dispatch-imagestudio-pending:${PK_B}`), null);
+});
+
+// ------------------------------------------- the image server's new API: options, ratios, finer settings
+
+const NSUP = { reference: false, optimizer: true, seed: true, negative: true, steps: true, cfg: true, max_n: 10, batch: false };
+const NWF = { ...WF, supports: { reference: false, optimizer: false, seed: false, max_n: 10, batch: false } };
+const NROWS = [
+  { name: 'wf-one', display_name: 'One', description: 'The first look.', is_default: false, state: '', stale: false, thumb: '', ratios: ['1:1', '16:9'], sizes: { '1:1': '1024x1024' }, default_size: '', steps: 20, cfg: 4 },
+  { name: 'wf-two', display_name: 'Two', description: 'The default look.', is_default: true, state: '', stale: false, thumb: '', ratios: ['9:16'], sizes: {}, default_size: '', steps: 28, cfg: 3.5 },
+  { name: 'wf-fixed', display_name: 'Fixed', description: '', is_default: false, state: '', stale: false, thumb: '', ratios: [], sizes: {}, default_size: '1096x1536', steps: null, cfg: null },
+];
+const NWPAGE = { workflows: NROWS, supports: NSUP, options: true };
+const optRow = (over) => ({ id: 'gpu.reset', group: 'gpu', label: 'Reset to normal', description: 'Usual placement.', active: false, available: true, reason: '', interrupts: false, params: [], ...over });
+const OPTS = {
+  available: true,
+  status: { can_render: true, reason: '', gpu: 'Card B' },
+  groups: [{ id: 'gpu', description: 'Where the server renders.' }, { id: 'tenancy', description: 'Sharing the server.' }],
+  rows: [
+    optRow({ id: 'gpu.pin.1x-card-a', label: 'Run on GPU A', description: 'Restart on card A.', interrupts: true }),
+    optRow({ id: 'gpu.reset', label: 'Reset to normal', active: true, available: false }),
+    optRow({ id: 'gpu.fit', label: 'Fit to workflow', available: true, params: [{ name: 'workflow', label: 'Workflow to fit.', type: 'string', required: true, choices: ['wf-one', 'wf-two'] }] }),
+    optRow({ id: 'tenancy.free', group: 'tenancy', label: 'Free memory', description: 'Frees memory.', available: false, reason: 'Nothing is loaded.' }),
+  ],
+  refresh_s: 15, can_invoke: true, invoke_note: '', pins: ['gpu.reset', 'gpu.pin.1x-card-a', 'gone'], pins_max: 3,
+};
+const OPT = '/api/apps/imagestudio/server-options';
+function npage({ opts = OPTS, optsRoute, wf = NWPAGE, state = {}, ...rest } = {}) {
+  return page({
+    state: { ...STATE, providers: structuredClone([NWF, PROVIDERS[0]]), default: 'workflows', max_in_flight: 10, ...state },
+    extra: {
+      'GET /api/apps/imagestudio/workflows': () => [200, wf],
+      [`GET ${OPT}`]: optsRoute || (() => [200, opts]),
+      ...(rest.extra || {}),
+    },
+  });
+}
+const pinBtns = (doc) => [...doc.querySelectorAll('#st-server .st-pin')];
+const optionsCalls = (env, method) => env.calls.filter((c) => c.key === `${method} ${OPT}`);
+const typeInto = (env, el, v) => { el.value = v; el.dispatchEvent(new env.win.Event('input', { bubbles: true })); };
+
+test('the image server strip: status, pinned options in pin order, and nothing for an id the server dropped', { skip: dom.skip }, async () => {
+  const { doc } = await npage();
+  const strip = doc.getElementById('st-server');
+  assert.equal(strip.hidden, false);
+  assert.match(strip.querySelector('.st-server-text').textContent, /Rendering on Card B/);
+  assert.deepEqual(pinBtns(doc).map((b) => b.textContent), ['Reset to normal', 'Run on GPU A'], 'pin order, "gone" skipped');
+  const [reset, a] = pinBtns(doc);
+  assert.equal(reset.getAttribute('aria-pressed'), 'true', 'in effect: selected');
+  assert.equal(reset.disabled, true, 'and nothing to press');
+  assert.equal(strip.querySelector('.st-pin-hint'), null, 'already so is not an error: no reason line');
+  assert.equal(a.disabled, false);
+  assert.equal(a.getAttribute('aria-pressed'), 'false');
+});
+
+test('an older server (no supports, no options) shows nothing new', { skip: dom.skip }, async () => {
+  const env = await npage({ wf: { workflows: [{ name: 'wf-a', display_name: 'Workflow A', state: '', stale: false, thumb: '' }] } });
+  const { doc } = env;
+  assert.equal(doc.getElementById('st-server').hidden, true);
+  assert.equal(optionsCalls(env, 'GET').length, 0, 'it is never asked');
+  assert.equal(doc.querySelector('.st-advanced').hidden, true);
+  assert.equal(doc.getElementById('st-seed').closest('.st-field').hidden, true);
+  assert.equal(doc.getElementById('st-ratio').disabled, false);
+  assert.equal(doc.getElementById('st-ratio').options.length, 3, 'the page keeps its own ratio list');
+  assert.equal(doc.getElementById('st-picker-desc').hidden, true);
+});
+
+test('options are asked for only while the image server is chosen', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc, win } = env;
+  assert.equal(optionsCalls(env, 'GET').length, 1);
+  const sel = doc.getElementById('st-provider');
+  sel.value = 'minimax';
+  sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await flush();
+  assert.equal(doc.getElementById('st-server').hidden, true, 'another provider: no strip');
+  sel.value = 'workflows';
+  sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await flush();
+  assert.equal(optionsCalls(env, 'GET').length, 2, 'asked again when the image server comes back');
+  assert.equal(doc.getElementById('st-server').hidden, false);
+});
+
+test('none, refused and unreachable: nothing, nothing, and one muted line', { skip: dom.skip }, async () => {
+  const none = await npage({ opts: { available: false } });
+  assert.equal(none.doc.getElementById('st-server').hidden, true);
+  const refused403 = await npage({ optsRoute: () => [403, { detail: 'no' }] });
+  assert.equal(refused403.doc.getElementById('st-server').hidden, true);
+  const down = await npage({ optsRoute: () => [502, { detail: 'down' }] });
+  const strip = down.doc.getElementById('st-server');
+  assert.equal(strip.hidden, false);
+  assert.equal(strip.querySelector('.st-server-text').textContent, EN['server.down']);
+  assert.equal(down.doc.getElementById('st-options-btn').hidden, true);
+});
+
+test('pressing a pinned option sends it once, shows busy, locks the others, and re-renders from the answer', { skip: dom.skip }, async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const answer = { ...OPTS, ok: true, changed: true, label: 'Run on GPU A', status: { can_render: true, reason: '', gpu: 'Card A' },
+    rows: OPTS.rows.map((r) => (r.id === 'gpu.pin.1x-card-a' ? { ...r, active: true, available: false } : { ...r, active: false })) };
+  const env = await npage({ extra: { [`POST ${OPT}/invoke`]: async () => { await gate; return [200, answer]; } } });
+  const { doc } = env;
+  doc.querySelector('#st-server .st-pin[aria-pressed="false"]').click();       // Run on GPU A: asks first (interrupts)
+  await flush();
+  assert.match(doc.querySelector('.st-dlg').textContent, /A render in progress will be stopped\./);
+  assert.match(doc.querySelector('.st-dlg').textContent, /Restart on card A\./);
+  [...doc.querySelectorAll('.st-dlg button')].find((b) => b.textContent === EN['options.confirm']).click();
+  await flush();
+  const posts = env.calls.filter((c) => c.key === `POST ${OPT}/invoke`);
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].body, { id: 'gpu.pin.1x-card-a' });
+  const busy = pinBtns(doc).find((b) => b.getAttribute('aria-busy') === 'true');
+  assert.ok(busy, 'the pressed button is busy');
+  assert.ok(pinBtns(doc).every((b) => b.disabled), 'every option is locked while it runs');
+  release();
+  await flush();
+  assert.equal(optionsCalls(env, 'GET').length, 1, 'no second request: the answer is the new state');
+  assert.match(doc.querySelector('.st-server-text').textContent, /Rendering on Card A/);
+  assert.match(doc.querySelector('.st-server-note').textContent, /Done: Run on GPU A/);
+  assert.equal(pinBtns(doc).find((b) => b.textContent === 'Run on GPU A').getAttribute('aria-pressed'), 'true');
+});
+
+test('an interrupting option is not sent when the person says no', { skip: dom.skip }, async () => {
+  const env = await npage({ extra: { [`POST ${OPT}/invoke`]: () => [200, { ...OPTS, changed: true, label: 'x' }] } });
+  const { doc } = env;
+  pinBtns(doc)[1].click();
+  await flush();
+  [...doc.querySelectorAll('.st-dlg button')].find((b) => b.textContent === EN['common.cancel']).click();
+  await flush();
+  assert.equal(env.calls.filter((c) => c.key === `POST ${OPT}/invoke`).length, 0);
+  assert.ok(pinBtns(doc).every((b) => b.getAttribute('aria-busy') === 'false'));
+});
+
+test('"already set" is said when nothing changed; an error shows its message and the list is reloaded', { skip: dom.skip }, async () => {
+  const same = await npage({ opts: { ...OPTS, rows: OPTS.rows.map((r) => (r.interrupts ? { ...r, interrupts: false } : r)) },
+    extra: { [`POST ${OPT}/invoke`]: () => [200, { ...OPTS, changed: false, label: 'Run on GPU A' }] } });
+  pinBtns(same.doc)[1].click();
+  await flush();
+  assert.match(same.doc.querySelector('.st-server-note').textContent, /Already set: Run on GPU A/);
+
+  const bad = await npage({ opts: { ...OPTS, rows: OPTS.rows.map((r) => (r.interrupts ? { ...r, interrupts: false } : r)) },
+    extra: { [`POST ${OPT}/invoke`]: () => [409, { detail: 'The server is busy.' }] } });
+  pinBtns(bad.doc)[1].click();
+  await flush();
+  assert.match(bad.doc.querySelector('.st-server-note').textContent, /busy/);
+  assert.equal(optionsCalls(bad, 'GET').length, 2, 'the list is reloaded after a failure');
+  assert.ok(pinBtns(bad.doc).every((b) => b.getAttribute('aria-busy') === 'false'));
+});
+
+test('a pinned option with a required value opens the panel at its row instead of running', { skip: dom.skip }, async () => {
+  const env = await npage({ opts: { ...OPTS, pins: ['gpu.fit'] } });
+  const { doc } = env;
+  assert.equal(doc.getElementById('st-server-panel').hidden, true);
+  pinBtns(doc)[0].click();
+  await flush();
+  assert.equal(doc.getElementById('st-server-panel').hidden, false);
+  assert.equal(env.calls.filter((c) => c.key === `POST ${OPT}/invoke`).length, 0);
+  const select = doc.querySelector('#st-server-panel .st-opt-row[data-id="gpu.fit"] select');
+  assert.ok(select);
+  assert.equal(select.value, 'wf-two', "the form's workflow (the server's default here) is preselected");
+});
+
+test('the panel: groups in order with their words, a reason for what cannot run, the form workflow preselected', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc } = env;
+  doc.querySelector('.st-wf-tile[data-name="wf-one"]').click();          // the form's workflow
+  doc.getElementById('st-options-btn').click();
+  await flush();
+  const panel = doc.getElementById('st-server-panel');
+  assert.equal(doc.getElementById('st-options-btn').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual([...panel.querySelectorAll('.st-opt-grouptitle')].map((h) => h.textContent), ['Where the server renders.', 'Sharing the server.']);
+  const free = panel.querySelector('[data-id="tenancy.free"]');
+  assert.match(free.querySelector('.st-opt-reason').textContent, /Nothing is loaded\./);
+  assert.equal(free.querySelector('.st-opt-act').disabled, true);
+  const fit = panel.querySelector('[data-id="gpu.fit"]');
+  const act = fit.querySelector('.st-opt-act');
+  const sel = fit.querySelector('select');
+  assert.equal(sel.value, 'wf-one', 'the workflow chosen in the form is preselected');
+  // The required value gates the button.
+  sel.value = '';
+  sel.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  assert.equal(act.disabled, true, 'a required value is missing');
+  sel.value = 'wf-two';
+  sel.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  assert.equal(act.disabled, false);
+  act.click();
+  await flush();
+  const post = env.calls.find((c) => c.key === `POST ${OPT}/invoke`);
+  assert.deepEqual(post.body, { id: 'gpu.fit', params: { workflow: 'wf-two' } });
+});
+
+test('Escape closes the panel and gives the focus back to the Options button', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc } = env;
+  doc.getElementById('st-options-btn').click();
+  const panel = doc.getElementById('st-server-panel');
+  assert.equal(panel.hidden, false);
+  key(env, panel.querySelector('.st-opt-act'), { key: 'Escape' });
+  assert.equal(panel.hidden, true);
+  assert.equal(doc.activeElement, doc.getElementById('st-options-btn'));
+});
+
+test('pinning and unpinning: the strip changes at once, the server keeps the list, and the limit is told', { skip: dom.skip }, async () => {
+  const env = await npage({ extra: { [`PUT ${OPT}/pins`]: (o) => [200, { pins: JSON.parse(o.body).ids }] } });
+  const { doc } = env;
+  doc.getElementById('st-options-btn').click();
+  const panel = doc.getElementById('st-server-panel');
+  const pinOf = (id) => panel.querySelector(`[data-id="${id}"] .st-opt-pin`);
+  assert.equal(pinOf('gpu.reset').getAttribute('aria-pressed'), 'true');
+  assert.equal(pinOf('gpu.reset').textContent, 'Unpin');
+  assert.equal(pinOf('gpu.fit').textContent, 'Pin');
+  pinOf('gpu.reset').click();
+  assert.deepEqual(pinBtns(doc).map((b) => b.textContent), ['Run on GPU A'], 'gone from the strip at once');
+  await flush();
+  assert.deepEqual(env.calls.filter((c) => c.key === `PUT ${OPT}/pins`).at(-1).body, { ids: ['gpu.pin.1x-card-a', 'gone'] });
+  // pins_max is 3: "gone" counts, so one more fits and the next is refused.
+  pinOf('gpu.fit').click();
+  await flush();
+  assert.equal(pinBtns(doc).length, 2);
+  const before = env.calls.filter((c) => c.key === `PUT ${OPT}/pins`).length;
+  pinOf('tenancy.free').click();
+  await flush();
+  assert.equal(env.calls.filter((c) => c.key === `PUT ${OPT}/pins`).length, before, 'nothing is sent past the limit');
+  assert.match(doc.querySelector('.st-server-note').textContent, /up to 3 options/);
+});
+
+test('a profile that may not press options sees the reason once, all action buttons off, pins still work', { skip: dom.skip }, async () => {
+  const env = await npage({ opts: { ...OPTS, can_invoke: false, invoke_note: 'Only the owner may change the server.', pins_max: 6 },
+    extra: { [`PUT ${OPT}/pins`]: (o) => [200, { pins: JSON.parse(o.body).ids }] } });
+  const { doc } = env;
+  assert.equal(doc.querySelectorAll('.st-server-invoke-note:not([hidden])').length, 1);
+  assert.ok(pinBtns(doc).every((b) => b.disabled));
+  doc.getElementById('st-options-btn').click();
+  assert.equal(doc.querySelector('.st-server-invoke-note').hidden, true, 'said once: the strip hands it to the panel');
+  const panel = doc.getElementById('st-server-panel');
+  assert.match(panel.querySelector('.st-opt-invoke-note').textContent, /Only the owner/);
+  assert.ok([...panel.querySelectorAll('.st-opt-act')].every((b) => b.disabled));
+  panel.querySelector('[data-id="gpu.fit"] .st-opt-pin').click();
+  await flush();
+  assert.equal(env.calls.filter((c) => c.key === `PUT ${OPT}/pins`).length, 1);
+});
+
+test('text from the server is text: markup in a label or reason never becomes elements', { skip: dom.skip }, async () => {
+  const evil = '<img src=x onerror=alert(1)>';
+  const env = await npage({ opts: { ...OPTS, rows: [optRow({ id: 'gpu.reset', label: evil, description: evil, available: false, reason: evil })], pins: ['gpu.reset'] } });
+  const { doc } = env;
+  doc.getElementById('st-options-btn').click();
+  assert.equal(doc.querySelectorAll('#st-server img, #st-server-panel img').length, 0);
+  assert.ok(doc.getElementById('st-server').textContent.includes(evil));
+});
+
+test('the default workflow is preselected; a stored one that no longer exists is replaced; badge and description show', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc } = env;
+  assert.equal(doc.getElementById('st-model').value, 'wf-two');
+  assert.match(doc.getElementById('st-picker-desc').textContent, /The default look\./);
+  const tile = doc.querySelector('.st-wf-tile[data-name="wf-two"]');
+  assert.ok(tile.querySelector('.st-wf-default'));
+  assert.equal(doc.querySelector('.st-wf-tile[data-name="wf-one"] .st-wf-default'), null);
+  assert.match(doc.querySelector('.st-wf-tile[data-name="wf-one"]').title, /The first look\./);
+  doc.querySelector('.st-wf-tile[data-name="wf-one"]').click();
+  assert.equal(doc.getElementById('st-model').value, 'wf-one', 'a person\'s choice is never overridden');
+  const stale = await page({
+    state: { ...STATE, profile_key: PK_A, providers: structuredClone([NWF, PROVIDERS[0]]), default: 'workflows' },
+    extra: { 'GET /api/apps/imagestudio/workflows': () => [200, NWPAGE], [`GET ${OPT}`]: () => [200, OPTS],
+      'GET /api/apps/imagestudio/draft': () => [200, { draft: { v: 1, provider: 'workflows', model: 'wf-gone', prompt: 'hi', ratio: '1:1', seed: '', n: 1, optimizer: false } }] },
+  });
+  assert.equal(stale.doc.getElementById('st-model').value, 'wf-two');
+  assert.equal(stale.doc.getElementById('st-prompt').value, 'hi');
+});
+
+test('the ratio control offers only what the chosen workflow supports, with sizes; a fixed workflow switches it off', { skip: dom.skip }, async () => {
+  const { doc, win } = await npage();
+  const ratio = doc.getElementById('st-ratio');
+  const choose = (name) => { doc.querySelector(`.st-wf-tile[data-name="${name}"]`).click(); };
+  assert.deepEqual([...ratio.options].map((o) => o.value), ['9:16'], 'the default workflow has one ratio');
+  choose('wf-one');
+  assert.deepEqual([...ratio.options].map((o) => o.value), ['1:1', '16:9']);
+  assert.equal(ratio.options[0].textContent, 'Square (1:1) · 1024x1024', 'labelled with its pixel size');
+  assert.equal(ratio.options[1].textContent, 'Wide (16:9)', 'no size known: the name only');
+  ratio.value = '16:9';
+  ratio.dispatchEvent(new win.Event('change', { bubbles: true }));
+  doc.getElementById('st-prompt').dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.equal(ratio.value, '16:9', 'an unrelated edit keeps the choice');
+  choose('wf-fixed');
+  assert.equal(ratio.disabled, true);
+  assert.match(doc.querySelector('.st-rationote').textContent, /one size \(1096x1536\)/);
+  choose('wf-one');
+  assert.equal(ratio.disabled, false);
+  assert.equal(doc.querySelector('.st-rationote').hidden, true);
+});
+
+test('Advanced: negative prompt, steps and CFG are sent when set, with the workflow defaults as placeholders; empty is not sent', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc } = env;
+  const adv = doc.querySelector('.st-advanced');
+  assert.equal(adv.hidden, false);
+  assert.equal(adv.open, false, 'collapsed: the form stays clean');
+  assert.equal(doc.getElementById('st-steps').placeholder, '28');
+  assert.equal(doc.getElementById('st-cfg').placeholder, '3.5');
+  typeInto(env, doc.getElementById('st-prompt'), 'a fox');
+  doc.getElementById('st-generate').click();
+  await flush();
+  const plain = gens(env)[0].body;
+  assert.deepEqual(['negative', 'steps', 'cfg'].map((k) => k in plain), [false, false, false]);
+  typeInto(env, doc.getElementById('st-negative'), 'blurry');
+  typeInto(env, doc.getElementById('st-steps'), '30');
+  typeInto(env, doc.getElementById('st-cfg'), '4.5');
+  doc.getElementById('st-generate').click();
+  await flush();
+  const body = gens(env)[1].body;
+  assert.deepEqual([body.negative, body.steps, body.cfg], ['blurry', 30, 4.5]);
+});
+
+test('a seed with a count of three: each job takes the next seed', { skip: dom.skip }, async () => {
+  const env = await npage();
+  const { doc, win } = env;
+  const count = doc.getElementById('st-count');
+  count.value = '3';
+  count.dispatchEvent(new win.Event('change', { bubbles: true }));
+  typeInto(env, doc.getElementById('st-seed'), '100');
+  typeInto(env, doc.getElementById('st-prompt'), 'a fox');
+  doc.getElementById('st-generate').click();
+  await flush();
+  assert.deepEqual(gens(env).map((j) => j.body.seed), [100, 101, 102]);
+});
+
+test('notes from a generate answer are shown once; the size rides beside the ratio', { skip: dom.skip }, async () => {
+  const row = { ...ROWS[0], id: ID('d'), url: `/media/${ID('d')}.png`, ratio: '2:3', size: '1024x1536', provider: 'workflows', model: 'wf-two', seed: 7 };
+  const env = await npage({ extra: { 'POST /api/apps/imagestudio/generate': () => [200, { images: [row], asked: 1, notes: ["size 1536x1024 rendered as the workflow's 3:2 ratio"] }] } });
+  const { doc, posted } = env;
+  typeInto(env, doc.getElementById('st-prompt'), 'a fox');
+  doc.getElementById('st-generate').click();
+  await flush();
+  const toasts = posted.map(([m]) => m).filter((m) => m.type === 'dispatch:toast' && /3:2 ratio/.test(m.text));
+  assert.equal(toasts.length, 1);
+  assert.match([...doc.querySelectorAll('.st-tilemeta .st-muted')].map((n) => n.textContent).join('|'), /2:3 · 1024x1536/);
+});
+
+test('the new fields are saved with the draft', { skip: dom.skip }, async () => {
+  const env = await npage({ state: { profile_key: PK_A } });
+  const { doc } = env;
+  typeInto(env, doc.getElementById('st-negative'), 'blurry');
+  typeInto(env, doc.getElementById('st-steps'), '30');
+  await sleep(1100);
+  await flush();
+  const put = env.calls.filter((c) => c.key === 'PUT /api/apps/imagestudio/draft' || c.key.startsWith('PUT /api/apps/imagestudio/draft')).at(-1);
+  assert.ok(put, 'a draft was saved');
+  assert.deepEqual([put.body.negative, put.body.steps], ['blurry', '30']);
 });

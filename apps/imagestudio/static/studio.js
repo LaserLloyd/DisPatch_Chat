@@ -30,7 +30,10 @@ import {
   stepIndex, wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   draftKey, serializeDraft, parseDraft, resolveDraft, inflightExtra, pollShouldContinue, INFLIGHT_POLL_MS,
   lastToDraft, lastDiffers, lastPreview, spendNotice, spendAmount,
-} from './studio-logic.js?v=16';
+  NEGATIVE_MAX, STEPS_MAX, CFG_MIN, CFG_MAX, jobSeed, ratioChoices, ratioWithSize, pickWorkflow, resultNotes,
+  normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
+  defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
+} from './studio-logic.js?v=17';
 import { installExpiredImages } from '/static/js/media-expired.js?v=1';
 
 export const API = '/api/apps/imagestudio';
@@ -55,7 +58,19 @@ const S = {
   buzz: { state: 'idle', text: '', scope: false, helpUrl: '' },   // the Buzz balance line
   buzzLoaded: false,     // the balance was fetched once for this page
   browse: { open: false, sort: 'week', query: '', rows: [], state: 'idle', error: '' },
-  workflows: { rows: [], tried: false, loading: false, error: '', sig: '' },   // the image server's gallery
+  workflows: { rows: [], tried: false, loading: false, error: '', sig: '', options: false, newKind: false, supports: null },   // the image server's gallery
+  opts: {                // the image server's options (GET /server-options)
+    on: false,           // the image server is chosen and its list says it has options
+    data: null,          // the normalised answer, or null (none, or not asked yet)
+    down: false,         // the last ask failed: the server did not answer
+    denied: false,       // this profile may not see them: no more asking
+    invoking: '',        // the id of the option that is running
+    open: false,         // the full list is open
+    pins: [],            // this profile's pinned ids, in order
+    values: {},          // id -> the values typed in its small form
+    sig: '', seq: 0, timer: null, refs: new Map(), pinSeq: 0, note: '', noteError: false,
+  },
+  noteSeen: new Set(),   // generate notes already shown for this press
   picker: { open: false, query: '', mode: '' },   // the card under the Model field
   modelMode: 'text',        // the model control on the page: 'select' or 'text'
   viewer: null,             // the picture viewer of this page (only outside the shell)
@@ -172,6 +187,7 @@ function formState() {
   return {
     prompt: R.prompt.value, provider: R.provider.value, model: modelValue(), ratio: R.ratio.value,
     n: R.count.value, optimizer: R.optimizer.checked, seed: R.seed.value, reference: S.reference ? S.reference.ref : null,
+    negative: R.negative.value, steps: R.steps.value, cfg: R.cfg.value,
     currency: isCivitai() ? normalizeCurrency(R.pay.value) : '',
   };
 }
@@ -183,6 +199,7 @@ function draftForm() {
   return {
     provider: R.provider.value, model: modelValue(), prompt: R.prompt.value, ratio: R.ratio.value,
     n: R.count.value, seed: R.seed.value, optimizer: R.optimizer.checked,
+    negative: R.negative.value, steps: R.steps.value, cfg: R.cfg.value,
   };
 }
 
@@ -359,6 +376,10 @@ function applyDraft(draft) {
   refreshForm();                         // caps (count, seed, optimizer) now match the model
   if (fit.seed && !R.seedRow.hidden) R.seed.value = fit.seed;
   if (fit.optimizer && !R.optimizerRow.hidden) R.optimizer.checked = true;
+  if (fit.negative && !R.negativeRow.hidden) R.negative.value = fit.negative;
+  if (fit.steps && !R.stepsRow.hidden) R.steps.value = fit.steps;
+  if (fit.cfg && !R.cfgRow.hidden) R.cfg.value = fit.cfg;
+  if (R.negative.value || R.steps.value || R.cfg.value) R.advanced.open = true;
   if (fit.n) R.count.value = String(clampCount(fit.n, caps().max_n));
   refreshForm();
 }
@@ -372,6 +393,8 @@ function resetForm() {
   setModelValue('');
   clearStaleModel(provider());
   R.prompt.value = ''; R.ratio.value = '1:1'; R.count.value = '1'; R.seed.value = ''; R.optimizer.checked = false;
+  R.negative.value = ''; R.steps.value = ''; R.cfg.value = '';
+  applyDefaultWorkflow();
   S.picker.query = ''; R.pickerSearch.value = '';
   setReference(null);
   S.estKey = '';
@@ -442,6 +465,7 @@ function noteLast(body, count) {
     v: 1, at: Date.now() / 1000, provider: body.provider, model: body.model, prompt: body.prompt,
     ratio: body.ratio, n: count, seed: body.seed == null ? null : body.seed,
     optimizer: !!body.optimizer, currency: body.currency || '',
+    negative: body.negative || '', steps: body.steps == null ? '' : body.steps, cfg: body.cfg == null ? '' : body.cfg,
   };
   renderLast();
 }
@@ -512,6 +536,15 @@ function refreshModelBits() {
   R.optimizerRow.hidden = !c.optimizer;
   R.h3Hint.hidden = !isH3Model(p, currentModel());
   R.seedRow.hidden = !c.seed;
+  R.negativeRow.hidden = !c.negative;
+  R.stepsRow.hidden = !c.steps;
+  R.cfgRow.hidden = !c.cfg;
+  R.stepsCfg.hidden = !(c.steps || c.cfg);
+  R.advanced.hidden = !(c.negative || c.steps || c.cfg);
+  const wf = chosenWorkflow();
+  R.steps.placeholder = wf && Number.isFinite(Number(wf.steps)) && wf.steps != null ? String(wf.steps) : '';
+  R.cfg.placeholder = wf && Number.isFinite(Number(wf.cfg)) && wf.cfg != null ? String(wf.cfg) : '';
+  renderRatioControl();
   R.refBox.hidden = !c.reference;
   R.go.disabled = !canGenerate({ prompt: R.prompt.value, busy: false, provider: p && p.configured ? p.id : '' });
 }
@@ -532,6 +565,7 @@ async function refreshModels() {
   try {
     const r = await api(`${API}/models/refresh`, { method: 'POST' });
     S.info = { ...S.info, providers: keepBrowsePicks(S.info.providers, r.providers), default: r.default };
+    teachProviderNames();
     renderProviders();
     if (S.info.providers.some((p) => p.id === chosen.provider)) R.provider.value = chosen.provider;
     setModelValue(chosen.model);
@@ -562,6 +596,7 @@ function refreshForm() {
   renderPickerMode(p);
   renderModelNote();
   refreshWorkflows();
+  syncServerOptions();
   renderPickerList();
   R.est.hidden = !(p && p.estimate) || !S.estText;
   R.est.textContent = S.estText;
@@ -667,6 +702,10 @@ function renderChosen() {
   const label = row ? (row.display_name || row.name) : name;
   R.pickerChosen.hidden = S.picker.mode !== 'workflows' || !label;
   R.pickerChosen.textContent = label ? t('picker.chosen', { name: label }) : '';
+  R.pickerChosen.title = row && row.description ? row.description : '';
+  // The workflow's own words, under the header, when there is room for them.
+  R.pickerDesc.hidden = !(S.picker.mode === 'workflows' && row && row.description);
+  R.pickerDesc.textContent = row && row.description ? row.description : '';
 }
 
 /** The rows the card lists: the image server's workflows, or a provider's models. */
@@ -798,6 +837,16 @@ function teachProviderNames() {
   p.models = S.workflows.rows.map((w) => w.name);
   p.model_names = Object.fromEntries(
     S.workflows.rows.map((w) => [w.name, w.display_name || w.name]));
+  // A server that says what it supports: the capability logic reads it from this row, so the
+  // seed, optimizer, negative, steps and CFG controls follow it. Re-applied after every /state.
+  if (S.workflows.supports) p.supports = { ...(p.supports || {}), ...S.workflows.supports };
+}
+
+/** The server's default workflow goes on the form when it has none (or one that no longer exists). */
+function applyDefaultWorkflow() {
+  if (!isServerProvider() || S.workflows.loading) return;
+  const name = pickWorkflow(S.workflows.rows, modelValue());
+  if (name && name !== modelValue()) setModelValue(name);
 }
 
 /** The gallery: what the image server can render, with the picture it made last. */
@@ -818,11 +867,17 @@ async function loadWorkflows() {
     const r = await api(`${API}/workflows`);
     S.workflows.rows = r.workflows || [];
     S.workflows.error = '';
+    // An older server answers the old shape: no `supports`, no `options`, and everything new stays hidden.
+    S.workflows.newKind = !!(r.supports && typeof r.supports === 'object');
+    S.workflows.supports = S.workflows.newKind ? r.supports : null;
+    S.workflows.options = r.options === true;
     teachProviderNames();
-    // A name the image server never heard of is of no use to it.
-    if (isServerProvider()) clearStaleModel(provider());
+    S.workflows.loading = false;
+    // A name the image server never heard of is of no use to it; the server's default takes its place.
+    if (isServerProvider()) { clearStaleModel(provider()); applyDefaultWorkflow(); }
   } catch (e) {
     S.workflows.rows = [];
+    S.workflows.options = false;
     S.workflows.error = (e && e.message) || String(e);
   } finally {
     S.workflows.loading = false;
@@ -844,7 +899,7 @@ function renderWorkflows() {
     R.pickerNote.textContent = '';
     return;
   }
-  const sig = rows.map((w) => w.name).join('|');
+  const sig = rows.map((w) => `${w.name}:${w.is_default ? 1 : 0}:${w.description || ''}`).join('|');
   if (sig !== S.workflows.sig) {
     S.workflows.sig = sig;
     R.wfList.replaceChildren(...rows.map((w) => {
@@ -855,8 +910,9 @@ function renderWorkflows() {
         : (w.thumb
           ? el('img', { src: thumbUrl(w.thumb), alt: label, loading: 'lazy' })
           : el('div', { class: 'st-noimg', text: label }));
-      const b = el('button', { type: 'button', class: 'st-wf-tile', title: label, 'aria-pressed': 'false' }, [
+      const b = el('button', { type: 'button', class: 'st-wf-tile', title: w.description ? `${label}\n${w.description}` : label, 'aria-pressed': 'false' }, [
         media, el('span', { class: 'st-wf-name', text: label }),
+        w.is_default ? el('span', { class: 'st-badge st-wf-default', text: t('picker.default') }) : null,
         el('span', { class: 'st-wf-selected', text: t('picker.selected'), hidden: '' }),
       ]);
       b.dataset.name = w.name;
@@ -869,6 +925,295 @@ function renderWorkflows() {
   // The note is in the header, so it is read whether the card is open or closed.
   R.pickerNote.hidden = !(S.workflows.loading || S.workflows.error);
   R.pickerNote.textContent = S.workflows.loading ? t('loading') : (S.workflows.error || '');
+}
+
+// ---------------------------------------------------------------- the image server's options
+//
+// Buttons that control the render server itself ("Run on card A", "Reset", ...). The
+// server's list says what exists, what is in effect now and what a press would do; this
+// page shows a status line, the profile's pinned options as buttons, and the full list in a
+// panel where each option can be pinned. Every word from the server is set as text.
+
+const rowById = (id) => ((S.opts.data && S.opts.data.rows) || []).find((r) => r.id === id) || null;
+
+/** The id of the control that has the focus inside the strip or the panel, to put it back after a rebuild. */
+function focusedKey() {
+  const a = R.server.ownerDocument.activeElement;
+  return a && a.dataset && a.dataset.fk && (R.server.contains(a) || R.serverPanel.contains(a)) ? a.dataset.fk : '';
+}
+
+function restoreFocus(fk) {
+  if (!fk) return;
+  const root = R.server.ownerDocument;
+  const again = [...root.querySelectorAll('#st-server [data-fk], #st-server-panel [data-fk]')].find((n) => n.dataset.fk === fk);
+  if (again && !again.disabled) again.focus();
+}
+
+function optionsNotice(text, isError = false) {
+  S.opts.note = text; S.opts.noteError = !!isError;
+  if (R.serverNote) {
+    R.serverNote.textContent = text;
+    R.serverNote.classList.toggle('st-error', !!isError);
+    R.serverNote.hidden = !text;
+  }
+  if (text) toast(text, !!isError);
+}
+
+function spinner() {
+  return el('span', { class: 'st-spin', 'aria-hidden': 'true', hidden: '' });
+}
+
+/** The strip: the server's state, the pinned options and the Options button. */
+function renderServer() {
+  const d = S.opts.data;
+  const show = S.opts.on && !S.opts.denied && (!!d || S.opts.down);
+  R.server.hidden = !show;
+  if (!show) { R.serverPanel.hidden = true; R.optionsBtn.setAttribute('aria-expanded', 'false'); return; }
+  const fk = focusedKey();
+  const down = S.opts.down;
+  const locked = !!S.opts.invoking || down;
+  const sl = d ? statusLine(d.status) : null;
+  R.serverDot.classList.toggle('st-ok', !down && !!sl && sl.ok);
+  R.serverDot.classList.toggle('st-bad', down || (!!sl && !sl.ok));
+  R.serverStatus.textContent = down ? t('server.down') : t(sl.key, sl.vars);
+  R.optionsBtn.hidden = !d;
+  R.optionsBtn.setAttribute('aria-expanded', S.opts.open && d ? 'true' : 'false');
+  R.optionsBtn.disabled = false;
+  const pins = d ? pinnedRows(d.rows, S.opts.pins) : [];
+  R.serverPins.hidden = !pins.length;
+  R.serverPins.replaceChildren(...pins.map((row) => {
+    const st = optionState(row, { canInvoke: d.canInvoke, busy: locked });
+    const spin = spinner();
+    spin.hidden = S.opts.invoking !== row.id;
+    const b = el('button', {
+      type: 'button', class: 'st-btn st-small st-pin', title: st.title,
+      'aria-pressed': st.selected ? 'true' : 'false', 'aria-busy': S.opts.invoking === row.id ? 'true' : 'false',
+      dataset: { fk: `pin:${row.id}` },
+    }, [el('span', { text: row.label }), spin]);
+    b.disabled = st.disabled;
+    b.addEventListener('click', () => pressOption(row, false));
+    return el('li', { class: 'st-pin-item' }, [b, st.hint ? el('span', { class: 'st-muted st-pin-hint', text: st.hint }) : null]);
+  }));
+  // The reason the profile cannot press anything is said once: in the strip while the panel is shut.
+  const note = d && !d.canInvoke && d.invokeNote && !S.opts.open ? d.invokeNote : '';
+  R.serverInvokeNote.hidden = !note;
+  R.serverInvokeNote.textContent = note;
+  R.serverPanel.hidden = !(S.opts.open && d);
+  if (d && S.opts.open) renderOptionsPanel();
+  if (R.serverNote) R.serverNote.hidden = !S.opts.note;
+  restoreFocus(fk);
+}
+
+/** One option of the panel: the button, the pin toggle, the words and the small form. */
+function buildOptionRow(row) {
+  if (!S.opts.values[row.id]) S.opts.values[row.id] = defaultParamValues(row.params, modelValue());
+  const values = S.opts.values[row.id];
+  const spin = spinner();
+  const act = el('button', { type: 'button', class: 'st-btn st-opt-act', dataset: { fk: `act:${row.id}` } }, [el('span', { text: row.label }), spin]);
+  const pin = el('button', { type: 'button', class: 'st-btn st-small st-opt-pin', dataset: { fk: `unpin:${row.id}` } });
+  const reason = el('p', { class: 'st-muted st-opt-reason', hidden: '' });
+  act.addEventListener('click', () => pressOption(row, true));
+  pin.addEventListener('click', () => togglePinFor(row.id));
+  const kids = [el('div', { class: 'st-opt-head' }, [act, pin])];
+  if (row.description) kids.push(el('p', { class: 'st-muted st-opt-desc', text: row.description }));
+  kids.push(reason);
+  if (row.params.length) {
+    kids.push(el('div', { class: 'st-opt-params' }, row.params.map((p) => {
+      const onValue = (v) => { values[p.name] = v; syncPanelButtons(); };
+      let control;
+      if (p.type === 'boolean') {
+        control = el('input', { type: 'checkbox' });
+        control.checked = values[p.name] === true;
+        control.addEventListener('change', () => onValue(control.checked));
+      } else if (p.choices.length) {
+        control = el('select', {}, [el('option', { value: '', text: t('options.choose') }),
+          ...p.choices.map((c) => el('option', { value: c, text: c }))]);
+        control.value = p.choices.includes(values[p.name]) ? values[p.name] : '';
+        control.addEventListener('change', () => onValue(control.value));
+      } else {
+        control = el('input', {
+          type: p.type === 'string' ? 'text' : 'number', autocomplete: 'off',
+          ...(p.type === 'integer' ? { step: '1', inputmode: 'numeric' } : p.type === 'number' ? { step: 'any', inputmode: 'decimal' } : {}),
+        });
+        control.value = values[p.name] == null ? '' : String(values[p.name]);
+        control.addEventListener('input', () => onValue(control.value));
+      }
+      control.dataset.fk = `param:${row.id}:${p.name}`;
+      const label = el('label', { class: `st-opt-param${p.type === 'boolean' ? ' st-opt-check' : ''}` });
+      const words = el('span', { text: p.label || p.name });
+      if (p.type === 'boolean') label.append(control, words); else label.append(words, control);
+      return label;
+    })));
+  }
+  S.opts.refs.set(row.id, { act, spin, pin, reason });
+  return el('li', { class: 'st-opt-row', dataset: { id: row.id } }, kids);
+}
+
+/** The full list: groups in the server's order, each with its description as the heading. */
+function renderOptionsPanel() {
+  const d = S.opts.data;
+  if (!d) return;
+  const sig = JSON.stringify([d.groups, d.rows, d.canInvoke, d.invokeNote]);
+  if (sig !== S.opts.sig) {
+    S.opts.sig = sig;
+    S.opts.refs = new Map();
+    const kids = [];
+    if (!d.canInvoke && d.invokeNote) kids.push(el('p', { class: 'st-muted st-opt-invoke-note', text: d.invokeNote }));
+    for (const g of groupRows(d.groups, d.rows)) {
+      kids.push(el('section', { class: 'st-opt-group' }, [
+        el('h4', { class: 'st-opt-grouptitle', text: g.description || g.id || t('options.other') }),
+        el('ul', { class: 'st-opt-list' }, g.rows.map(buildOptionRow)),
+      ]));
+    }
+    if (!d.rows.length) kids.push(el('p', { class: 'st-muted', text: t('options.none') }));
+    R.serverPanelBody.replaceChildren(...kids);
+  }
+  syncPanelButtons();
+}
+
+/** The panel's buttons follow the state without a rebuild (busy, pins, the small forms). */
+function syncPanelButtons() {
+  const d = S.opts.data;
+  if (!d) return;
+  const locked = !!S.opts.invoking || S.opts.down;
+  for (const [id, ref] of S.opts.refs) {
+    const row = rowById(id);
+    if (!row) continue;
+    const st = optionState(row, { canInvoke: d.canInvoke, busy: locked });
+    ref.act.disabled = st.disabled || !invokeBody(row, S.opts.values[id]);
+    ref.act.title = st.title;
+    ref.act.setAttribute('aria-pressed', st.selected ? 'true' : 'false');
+    ref.act.setAttribute('aria-busy', S.opts.invoking === id ? 'true' : 'false');
+    ref.spin.hidden = S.opts.invoking !== id;
+    const pinned = S.opts.pins.includes(id);
+    ref.pin.textContent = t(pinned ? 'options.unpin' : 'options.pin');
+    ref.pin.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+    ref.pin.setAttribute('aria-label', t(pinned ? 'options.unpin_label' : 'options.pin_label', { label: row.label }));
+    ref.reason.hidden = !st.hint;
+    ref.reason.textContent = st.hint;
+  }
+}
+
+function openOptionsPanel(scrollTo = '') {
+  S.opts.open = true;
+  renderServer();
+  if (!scrollTo) return;
+  const ref = S.opts.refs.get(scrollTo);
+  if (!ref) return;
+  const row = ref.act.closest('li');
+  row.scrollIntoView?.({ block: 'nearest' });
+  const first = row.querySelector('.st-opt-params select, .st-opt-params input') || ref.act;
+  first.focus();
+}
+
+function toggleOptionsPanel() {
+  if (S.opts.open) { S.opts.open = false; renderServer(); R.optionsBtn.focus(); } else openOptionsPanel();
+}
+
+/** A press on an option. A pinned button whose option needs values opens the panel at that row. */
+function pressOption(row, fromPanel) {
+  if (S.opts.invoking) return;
+  if (!fromPanel && needsParams(row)) { openOptionsPanel(row.id); return; }
+  const body = invokeBody(row, S.opts.values[row.id] || defaultParamValues(row.params, modelValue()));
+  if (!body) { openOptionsPanel(row.id); return; }
+  invokeOption(row, body);
+}
+
+async function invokeOption(row, body) {
+  if (S.opts.invoking) return;
+  if (row.interrupts) {
+    const body2 = [];
+    if (row.description) body2.push(el('p', { class: 'st-clear-msg', text: row.description }));
+    body2.push(el('p', { class: 'st-clear-msg', text: t('options.interrupts') }));
+    if (!(await confirmDialog(row.label, body2, t('options.confirm'), true))) return;
+    if (S.opts.invoking) return;
+  }
+  S.opts.invoking = row.id;
+  S.opts.seq += 1;                       // an ask still on its way is older than this press
+  clearTimeout(S.opts.timer);
+  optionsNotice('');
+  renderServer();
+  try {
+    const r = await api(`${API}/server-options/invoke`, { method: 'POST', body });
+    S.opts.down = false;
+    applyOptions(r);
+    const label = (r && typeof r.label === 'string' && r.label) || row.label;
+    optionsNotice(t(r && r.changed === false ? 'options.already' : 'options.done', { label }));
+  } catch (e) {
+    optionsNotice((e && e.message) || t('options.failed'), true);
+    S.opts.invoking = '';
+    await loadOptions();
+  } finally {
+    S.opts.invoking = '';
+    renderServer();
+    scheduleOptionsRefresh();
+  }
+}
+
+function applyOptions(r) {
+  const d = normalizeOptions(r);
+  S.opts.data = d;
+  if (d) S.opts.pins = d.pins;
+  renderServer();
+}
+
+/** Pin or unpin an option at once; the server keeps the list per profile. */
+async function togglePinFor(id) {
+  const d = S.opts.data;
+  if (!d) return;
+  const res = togglePin(S.opts.pins, id, d.pinsMax);
+  if (!res.ok) { optionsNotice(t('options.pin_max', { n: d.pinsMax }), true); return; }
+  S.opts.pins = res.pins;
+  const mine = ++S.opts.pinSeq;
+  renderServer();
+  try {
+    const saved = await api(`${API}/server-options/pins`, { method: 'PUT', body: { ids: res.pins } });
+    if (mine === S.opts.pinSeq && saved && Array.isArray(saved.pins)) { S.opts.pins = cleanPins(saved.pins); renderServer(); }
+  } catch (e) {
+    optionsNotice((e && e.message) || t('options.failed'), true);
+    if (mine === S.opts.pinSeq) await loadOptions();
+  }
+}
+
+async function loadOptions() {
+  if (!S.opts.on) return;
+  const seq = ++S.opts.seq;
+  try {
+    const r = await api(`${API}/server-options`);
+    if (seq !== S.opts.seq) return;
+    S.opts.denied = false; S.opts.down = false;
+    // Pins being saved are newer than this answer.
+    const d = normalizeOptions(r);
+    S.opts.data = d;
+    if (d) S.opts.pins = d.pins;
+    renderServer();
+  } catch (e) {
+    if (seq !== S.opts.seq) return;
+    const st = e && e.status;
+    if (st === 403 || st === 404) { S.opts.denied = true; S.opts.data = null; } else S.opts.down = true;
+    renderServer();
+  } finally {
+    if (seq === S.opts.seq) scheduleOptionsRefresh();
+  }
+}
+
+/** Reload on a timer, only while the image server is chosen, the page is visible and nothing is running. */
+function scheduleOptionsRefresh() {
+  clearTimeout(S.opts.timer);
+  S.opts.timer = null;
+  if (!optionsShouldRefresh({ on: S.opts.on, hidden: document.hidden, invoking: S.opts.invoking, denied: S.opts.denied })) return;
+  S.opts.timer = setTimeout(() => { S.opts.timer = null; if (!document.hidden) loadOptions(); }, optionsRefreshMs(S.opts.data && S.opts.data.refreshS));
+  if (S.opts.timer && S.opts.timer.unref) S.opts.timer.unref();
+}
+
+/** The options are asked for when the image server becomes the chosen provider (and its list
+ *  said it has options), and left alone when another provider is chosen. */
+function syncServerOptions() {
+  const on = isServerProvider() && !!S.workflows.options;
+  if (on === S.opts.on) return;
+  S.opts.on = on;
+  if (on) loadOptions();
+  else { clearTimeout(S.opts.timer); S.opts.timer = null; S.opts.seq += 1; renderServer(); }
 }
 
 // ---------------------------------------------------------------- Buzz balance
@@ -1042,8 +1387,44 @@ function renderProviders() {
 function renderRatios() {
   // The name says the shape ("Square", "Portrait tall"); the ratio beside it tells
   // two ratios of one name apart.
+  R.ratioSig = '';
   R.ratio.replaceChildren(...S.info.ratios.map((r) => el('option', { value: r, text: ratioText(r, t) })));
   R.ratio.value = '1:1';
+}
+
+/** The workflow row the form has chosen (image server only), or null. */
+function chosenWorkflow() {
+  if (!isServerProvider()) return null;
+  const name = modelValue();
+  return (S.workflows.rows || []).find((w) => w.name === name) || null;
+}
+
+/** The ratio control follows the chosen workflow on a server that says what each workflow
+ *  supports: only those ratios (each with its pixel size), or one fixed size. Any other
+ *  provider keeps the page's own list. The list is rebuilt only when it changes, so the
+ *  choice is never reset by an unrelated edit. */
+function renderRatioControl() {
+  if (!S.info || !R.ratio) return;
+  const server = isServerProvider() && S.workflows.newKind;
+  const ch = ratioChoices({
+    workflow: server ? chosenWorkflow() : null, newKind: server,
+    all: S.info.ratios, current: R.ratio.value,
+  });
+  const sig = JSON.stringify(ch.options);
+  if (sig !== R.ratioSig) {
+    R.ratioSig = sig;
+    R.ratio.replaceChildren(...ch.options.map((o) => el('option', {
+      value: o.value, text: o.size ? `${ratioText(o.value, t)} · ${o.size}` : ratioText(o.value, t),
+    })));
+  }
+  const values = ch.options.map((o) => o.value);
+  const want = values.includes(ch.value) ? ch.value : (values.includes('1:1') ? '1:1' : (values[0] || ''));
+  if (R.ratio.value !== want) R.ratio.value = want;
+  R.ratio.disabled = ch.fixed;
+  const wf = chosenWorkflow();
+  const size = ch.fixed && wf && wf.default_size ? wf.default_size : '';
+  R.ratioNote.hidden = !ch.fixed;
+  R.ratioNote.textContent = ch.fixed ? (size ? t('ratio.fixed_size', { size }) : t('ratio.fixed')) : '';
 }
 
 function renderRecent() {
@@ -1122,7 +1503,7 @@ async function openChatPicker() {
 // ---------------------------------------------------------------- results
 
 function tileMeta(r) {
-  const bits = [modelLabel(r, (S.info && S.info.providers) || []), r.ratio];
+  const bits = [modelLabel(r, (S.info && S.info.providers) || []), ratioWithSize(r)];
   if (r.currency && PAY_LABELS[r.currency]) bits.push(t(PAY_LABELS[r.currency]));
   if (r.seed != null) bits.push(t('tile.seed', { n: r.seed }));
   if (r.reference) bits.push(t('tile.ref_used'));
@@ -1299,9 +1680,29 @@ function useAsReference(r) {
 
 // ---------------------------------------------------------------- dialogs
 
+let dialogClosed = null;      // called once when the dialog goes away (a confirmation waits on it)
+
 function closeDialog() {
   R.dlg.hidden = true;
   R.dlg.replaceChildren();
+  const done = dialogClosed;
+  dialogClosed = null;
+  if (done) done();
+}
+
+/** A yes/no dialog: resolves true only when the confirm button was pressed (Cancel, Esc and a
+ *  click outside all resolve false). */
+function confirmDialog(title, body, goText, danger = false) {
+  return new Promise((resolve) => {
+    let yes = false;
+    const go = el('button', { type: 'button', class: `st-btn ${danger ? 'st-danger' : 'st-primary'}`, text: goText });
+    const cancel = el('button', { type: 'button', class: 'st-btn', text: t('common.cancel') });
+    cancel.addEventListener('click', closeDialog);
+    go.addEventListener('click', () => { yes = true; closeDialog(); });
+    dialog(title, body, [cancel, go]);
+    dialogClosed = () => resolve(yes);
+    cancel.focus();
+  });
 }
 
 function dialog(title, body, actions) {
@@ -1549,9 +1950,13 @@ function generate() {
       return;
     }
     const body = buildRequest(formState(), c);
+    S.noteSeen = new Set();
     noteLast(body, asked);
     for (let i = 0; i < started; i++) {
-      startJob({ key: ++S.jobSeq, body: { ...body, n: 1, count: asked } });
+      // With a seed set, each picture of the count takes the next seed, so they differ.
+      const job = { ...body, n: 1, count: asked };
+      if (body.seed != null) job.seed = jobSeed(body.seed, i);
+      startJob({ key: ++S.jobSeq, body: job });
     }
     // What the count became: the jobs that started, and the ones that did not fit.
     if (started < asked) {
@@ -1596,6 +2001,11 @@ async function startJob(job) {
     if (isCivitai()) loadBalance();          // the picture cost Buzz: show what is left
     await reloadState(false);
     renderGrid();
+    for (const note of resultNotes(r)) {
+      if (S.noteSeen.has(note)) continue;
+      S.noteSeen.add(note);
+      toast(note);
+    }
     setStatus(r.images.length < r.asked
       ? t('results.partial', { got: r.images.length, asked: r.asked })
       : t('results.done', { n: r.images.length }));
@@ -1622,6 +2032,7 @@ function renderSpend(p) {
 
 async function reloadState(rebuildProviders = true) {
   S.info = await api(`${API}/state`);
+  teachProviderNames();
   if (rebuildProviders) renderProviders();
   renderToday(); renderRecent(); refreshForm(); renderInflight();
 }
@@ -1674,11 +2085,24 @@ function build(root) {
   R.count = el('input', { type: 'number', id: 'st-count', min: '1', max: '9', value: '1', inputmode: 'numeric' });
   // The count only shows when the provider can make more than one picture.
   R.countField = field(t('count.label'), R.count);
-  R.two = el('div', { class: 'st-two' }, [field(t('ratio.label'), R.ratio), R.countField]);
+  R.ratioNote = el('p', { class: 'st-muted st-rationote', hidden: '' });
+  R.two = el('div', { class: 'st-two' }, [field(t('ratio.label'), R.ratio, R.ratioNote), R.countField]);
   R.optimizer = el('input', { type: 'checkbox', id: 'st-optimizer' });
   R.optimizerRow = el('div', { class: 'st-check' }, [R.optimizer, el('label', { for: 'st-optimizer', text: t('optimizer.label') }), el('div', { class: 'st-muted', text: t('optimizer.hint') })]);
   R.seed = el('input', { type: 'text', id: 'st-seed', inputmode: 'numeric', placeholder: t('seed.placeholder'), autocomplete: 'off' });
   R.seedRow = field(t('seed.label'), R.seed);
+  // The image server's finer settings sit in a closed disclosure, so the form stays clean.
+  R.negative = el('textarea', { id: 'st-negative', rows: '3', maxlength: String(NEGATIVE_MAX), placeholder: t('negative.placeholder'), autocomplete: 'off' });
+  R.negativeRow = field(t('negative.label'), R.negative);
+  R.negativeRow.querySelector('label').setAttribute('for', 'st-negative');
+  R.steps = el('input', { type: 'number', id: 'st-steps', min: '1', max: String(STEPS_MAX), step: '1', inputmode: 'numeric', autocomplete: 'off' });
+  R.stepsRow = field(t('steps.label'), R.steps);
+  R.stepsRow.querySelector('label').setAttribute('for', 'st-steps');
+  R.cfg = el('input', { type: 'number', id: 'st-cfg', min: String(CFG_MIN), max: String(CFG_MAX), step: '0.1', inputmode: 'decimal', autocomplete: 'off' });
+  R.cfgRow = field(t('cfg.label'), R.cfg);
+  R.cfgRow.querySelector('label').setAttribute('for', 'st-cfg');
+  R.stepsCfg = el('div', { class: 'st-two' }, [R.stepsRow, R.cfgRow]);
+  R.advanced = el('details', { class: 'st-advanced', hidden: '' }, [el('summary', { text: t('advanced.title') }), R.negativeRow, R.stepsCfg]);
   R.file = el('input', { type: 'file', accept: 'image/*', class: 'st-sr', id: 'st-file', tabindex: '-1' });
   R.refPreview = el('div', { class: 'st-refprev' });
   R.refClear = el('button', { type: 'button', class: 'st-btn', text: t('ref.remove'), hidden: '' });
@@ -1708,12 +2132,34 @@ function build(root) {
   R.pickerBody = el('div', { class: 'st-pickerbody', id: 'st-picker-body' }, [
     R.pickerSearch, R.pickerEmpty, R.wfList, R.modelList,
   ]);
+  // The chosen workflow's own description, under the header (a closed card still says what it holds).
+  R.pickerDesc = el('p', { class: 'st-muted st-picker-desc', id: 'st-picker-desc', hidden: '' });
   R.pickerCard = el('div', { class: 'st-picker st-pickercard', id: 'st-picker', hidden: '' }, [
     // The note lives in the HEADER: a closed card must not hide the reason it
     // has nothing to show (the image server is loading, or it said no).
     el('div', { class: 'st-pickerhead' }, [R.pickerTitle, R.pickerCount, R.pickerChosen, R.pickerChevron, R.pickerToggle, R.pickerNote]),
+    R.pickerDesc,
     R.pickerBody,
   ]);
+  // The image server's options: the state of the server, the pinned buttons, and the full list.
+  R.serverDot = el('span', { class: 'st-dot', 'aria-hidden': 'true' });
+  R.serverStatus = el('span', { class: 'st-server-text', role: 'status', 'aria-live': 'polite' });
+  R.optionsBtn = el('button', { type: 'button', class: 'st-btn st-small st-options-btn', id: 'st-options-btn', text: t('options.button'), hidden: '', 'aria-expanded': 'false', 'aria-controls': 'st-server-panel' });
+  R.serverPins = el('ul', { class: 'st-pins', 'aria-label': t('options.pinned'), hidden: '' });
+  R.serverInvokeNote = el('p', { class: 'st-muted st-server-invoke-note', hidden: '' });
+  R.serverNote = el('p', { class: 'st-muted st-server-note', role: 'status', 'aria-live': 'polite', hidden: '' });
+  R.server = el('div', { class: 'st-server', id: 'st-server', hidden: '' }, [
+    el('div', { class: 'st-server-line' }, [R.serverDot, R.serverStatus, R.optionsBtn]),
+    R.serverPins, R.serverInvokeNote, R.serverNote,
+  ]);
+  R.serverPanelBody = el('div', { class: 'st-server-panelbody' });
+  R.serverPanel = el('div', { class: 'st-picker st-server-panel', id: 'st-server-panel', hidden: '', role: 'region', 'aria-label': t('options.title') }, [
+    el('strong', { text: t('options.title') }), R.serverPanelBody,
+  ]);
+  R.optionsBtn.addEventListener('click', toggleOptionsPanel);
+  R.serverPanel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && S.opts.open) { e.stopPropagation(); S.opts.open = false; renderServer(); R.optionsBtn.focus(); }
+  });
   R.go = el('button', { type: 'button', class: 'st-btn st-primary st-go', id: 'st-generate', text: t('generate') });
   // Generate rides in a bar that sticks to the bottom of the form column, so
   // it is always in reach while the form scrolls.
@@ -1758,12 +2204,13 @@ function build(root) {
     el('div', { class: 'st-two st-modelrow' }, [field(t('provider.label'), R.provider),
       field(t('model.label'), R.modelBox),
       R.pickerCard]),
+    R.server, R.serverPanel,
     R.modelRefresh, R.modelNote,
     R.browseBtn, R.browsePanel,
     R.two,
     R.payRow,
     // The Generate bar is the LAST thing in the form: nothing scrolls under it.
-    R.optimizerRow, R.seedRow, R.refBox, R.h3Hint, R.cost, R.est, R.spend, R.buzzRow, R.inflight, R.goBar,
+    R.optimizerRow, R.seedRow, R.advanced, R.refBox, R.h3Hint, R.cost, R.est, R.spend, R.buzzRow, R.inflight, R.goBar,
   ]);
   R.controls.append(R.none, R.form, R.status);
   R.sort = el('select', { id: 'st-sort', class: 'st-sort' }, SORTS.map((v) => el('option', { value: v, text: t(SORT_LABELS[v]) })));
@@ -1818,8 +2265,11 @@ function build(root) {
   });
   window.addEventListener('pagehide', () => saveDraftNow({ leaving: true }));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveDraftNow({ leaving: true }); stopPolling(); S.poll.since = 0; }
-    else if (S.info && inflightExtra(S.info, running())) startPolling();
+    if (document.hidden) { saveDraftNow({ leaving: true }); stopPolling(); S.poll.since = 0; clearTimeout(S.opts.timer); S.opts.timer = null; }
+    else {
+      if (S.info && inflightExtra(S.info, running())) startPolling();
+      if (S.opts.on && !S.opts.invoking) loadOptions();      // the strip may be out of date
+    }
   });
   // Shift/Ctrl/Cmd+Enter = the Generate button, and only while it is enabled.
   R.prompt.addEventListener('keydown', (ev) => {
@@ -1839,6 +2289,7 @@ function build(root) {
     S.picker.query = '';
     R.pickerSearch.value = '';
     clearStaleModel(provider());
+    applyDefaultWorkflow();
     refreshForm();
   });
   R.count.addEventListener('change', () => { R.count.value = String(clampCount(R.count.value, caps().max_n)); scheduleEstimate(); });

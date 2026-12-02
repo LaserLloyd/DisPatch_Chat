@@ -1934,6 +1934,19 @@
       },
       "GenerateIn": {
         "properties": {
+          "cfg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cfg"
+          },
           "count": {
             "anyOf": [
               {
@@ -1964,6 +1977,12 @@
             "minimum": 1.0,
             "title": "N",
             "type": "integer"
+          },
+          "negative": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Negative",
+            "type": "string"
           },
           "optimizer": {
             "default": false,
@@ -2011,6 +2030,19 @@
               }
             ],
             "title": "Seed"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
           }
         },
         "required": [
@@ -3161,6 +3193,33 @@
         "title": "OidcConfigIn",
         "type": "object"
       },
+      "OptionIn": {
+        "properties": {
+          "id": {
+            "maxLength": 96,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OptionIn",
+        "type": "object"
+      },
       "OwnPinIn": {
         "additionalProperties": false,
         "properties": {
@@ -3504,6 +3563,20 @@
           }
         },
         "title": "PersonPatch",
+        "type": "object"
+      },
+      "PinsIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "title": "PinsIn",
         "type": "object"
       },
       "ReactionPatchIn": {
@@ -4399,6 +4472,12 @@
       "dispatch_app_imagestudio__DraftIn": {
         "description": "The Studio form as the page keeps it. Every field is bounded; unknown fields are dropped.",
         "properties": {
+          "cfg": {
+            "default": "",
+            "maxLength": 6,
+            "title": "Cfg",
+            "type": "string"
+          },
           "model": {
             "default": "",
             "maxLength": 200,
@@ -4411,6 +4490,12 @@
             "minimum": 1.0,
             "title": "N",
             "type": "integer"
+          },
+          "negative": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Negative",
+            "type": "string"
           },
           "optimizer": {
             "default": false,
@@ -4446,6 +4531,12 @@
             "default": "",
             "maxLength": 12,
             "title": "Seed",
+            "type": "string"
+          },
+          "steps": {
+            "default": "",
+            "maxLength": 4,
+            "title": "Steps",
             "type": "string"
           },
           "v": {
@@ -6109,6 +6200,97 @@
           }
         },
         "summary": "Server Access"
+      }
+    },
+    "/api/apps/imagestudio/server-options": {
+      "get": {
+        "description": "What the image server lets a client do to it, with each option's live\nstate, whether this profile may press them, and this profile's pins.",
+        "operationId": "server_options_api_apps_imagestudio_server_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Server Options"
+      }
+    },
+    "/api/apps/imagestudio/server-options/invoke": {
+      "post": {
+        "description": "Press one option. The option is looked up in the server's CURRENT list\n(never built from the request), its settings are checked against what the\nrow declares, and the answer is the fresh list.",
+        "operationId": "server_options_invoke_api_apps_imagestudio_server_options_invoke_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Server Options Invoke"
+      }
+    },
+    "/api/apps/imagestudio/server-options/pins": {
+      "put": {
+        "description": "Replace the caller's own pinned options. Ids only; an id the server no\nlonger offers may stay pinned (the page skips it until it is back).",
+        "operationId": "server_options_pins_api_apps_imagestudio_server_options_pins_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Server Options Pins"
       }
     },
     "/api/apps/imagestudio/state": {
