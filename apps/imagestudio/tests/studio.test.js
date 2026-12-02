@@ -30,7 +30,19 @@ const ROWS = [
   { id: ID('b'), url: `/media/${ID('b')}.jpg`, prompt: 'second', provider: 'minimax', model: 'image-01', ratio: '16:9', seed: 5 },
 ];
 
+// Every page() mounts a fresh copy of the module, but the earlier copies stay alive and call the
+// global fetch, which each new page re-points at its own stub. A test that left a form unsaved
+// would otherwise have its debounced draft save land in a later test's request log (a slow runner
+// is enough). So the previous page is left first, as a browser would: its pending save goes out
+// at once, to its own stub, and no timer of its draft is left to fire later.
+let lastPage = null;
+
 async function page({ nim = false, state = STATE, generate, clear, images, sort = 'oldest', pay = null, extra = {}, framed = true, store = {}, session = {} } = {}) {
+  if (lastPage) {
+    lastPage.dispatchEvent(new lastPage.Event('pagehide'));
+    lastPage = null;
+    await flush();
+  }
   const posted = [];
   const env = setupDom(PAGE, PAGE_URL, {
     'GET /apps/imagestudio/locales/en.json': () => [200, EN],
@@ -61,6 +73,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
   await mod.mount(env.win.document.getElementById('st-root'));
   await flush();
+  lastPage = env.win;
   return { ...env, posted, mod, doc: env.win.document };
 }
 
