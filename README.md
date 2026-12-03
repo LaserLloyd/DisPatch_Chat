@@ -85,6 +85,8 @@ As of December 2026, from each project's own documentation.
 
 Open WebUI and LibreChat are the better pick when you want document search over knowledge bases, more ways to extend it, or enterprise sign-in options (LDAP, OAuth2). DisPatch is the better pick when the users are one household or a small team on a box you control, and you want per-person private bots and a permissive licence.
 
+ChatGPT Business is a shared ChatGPT workspace with admin controls for users, roles and access, plus GPTs, Projects and Apps ([its overview](https://help.openai.com/en/articles/8792828-what-is-chatgpt-team)). It is the better pick when your team wants ChatGPT itself.
+
 ## License and contact
 
 MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licences; see [docs/about.md](docs/about.md#license). Report problems through [GitHub issues](https://github.com/LaserLloyd/DisPatch_Chat/issues); security reports follow [SECURITY.md](SECURITY.md).
