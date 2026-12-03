@@ -1,7 +1,7 @@
 # Accounts and lockout recovery
 
 How to add, change and remove sign-ins from a terminal, and how to get back in when nobody can sign in. The
-copy-paste version is in the README ([Accounts and lockout recovery](../README.md#accounts-and-lockout-recovery));
+copy-paste version is in [lockout-recovery.md](lockout-recovery.md);
 this page is the reference.
 
 Everything here needs access to the machine (or the container, or the data folder). None of it can be reached from

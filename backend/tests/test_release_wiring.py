@@ -77,7 +77,7 @@ def test_release_notes_cover_the_voice_split():
                    "DISPATCH_EXTENSIONS", "--group voice", "--offline", "--ws-max-size 262144",
                    "Voice chat", "dormant"):
         assert needle in section, needle
-    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    readme = (REPO / "docs" / "whats-new.md").read_text(encoding="utf-8")
     whats_new = readme.split("## What's new in 2.2", 1)[1].split("\n## ", 1)[0]
     assert "DisPatch Voice" in whats_new and "docs/extensions.md" in whats_new
     assert "Drive mode" not in whats_new
