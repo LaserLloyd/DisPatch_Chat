@@ -74,16 +74,18 @@ To reach it from outside your home, use Tailscale first (`tailscale serve --bg 8
 
 As of December 2026, from each project's own documentation.
 
-| | DisPatch Chat | Open WebUI | LibreChat |
-|---|---|---|---|
-| Self-hosted | Yes | Yes | Yes |
-| Licence | MIT-0 | BSD-3-Clause based, with a branding clause | MIT |
-| Several users with roles | Yes: Owner, Admin, User, Basic, with private chats | Yes: roles, groups, per-resource permissions | Yes: sign-in by email, OAuth2 or LDAP |
-| Any OpenAI-compatible provider | Yes | Yes | Yes |
-| Image generation | Image Studio and in-chat pictures | Yes, several providers | Yes, several providers |
-| Extensibility | Apps that run inside the server, with their own pages and bots | Python tools, functions, MCP, OpenAPI servers | Agents and MCP tools |
+| | DisPatch Chat | Open WebUI | LibreChat | Rocket.Chat |
+|---|---|---|---|---|
+| Self-hosted | Yes | Yes | Yes | Yes, also offered as cloud hosting |
+| Licence | MIT-0 | BSD-3-Clause based, with a branding clause | MIT | MIT for most of the code; its `ee` directories have their own licence |
+| Several users with roles | Yes: Owner, Admin, User, Basic, with private chats | Yes: roles, groups, per-resource permissions | Yes: sign-in by email, OAuth2 or LDAP | Yes: roles and permissions for a workspace |
+| Any OpenAI-compatible provider | Yes | Yes | Yes | Its AI app (beta, marked Premium) takes a self-hosted model with an OpenAI-compatible deployment |
+| Image generation | Image Studio and in-chat pictures | Yes, several providers | Yes, several providers | Not found in the pages we read |
+| Extensibility | Apps that run inside the server, with their own pages and bots | Python tools, functions, MCP, OpenAPI servers | Agents and MCP tools | Marketplace apps, your own apps on its Apps-Engine, a REST API |
 
 Open WebUI and LibreChat are the better pick when you want document search over knowledge bases, more ways to extend it, or enterprise sign-in options (LDAP, OAuth2). DisPatch is the better pick when the users are one household or a small team on a box you control, and you want per-person private bots and a permissive licence.
+
+[Rocket.Chat](https://github.com/RocketChat/Rocket.Chat) calls itself a communications platform, and [Mattermost](https://github.com/mattermost/mattermost) a collaboration platform that offers chat and workflow automation. They are the better pick when the main job is people messaging each other across a team; Mattermost's Agents also connect to local and cloud models through OpenAI-compatible APIs. DisPatch is built around each person's own chats with AI bots.
 
 ChatGPT Business is a shared ChatGPT workspace with admin controls for users, roles and access, plus GPTs, Projects and Apps ([its overview](https://help.openai.com/en/articles/8792828-what-is-chatgpt-team)). It is the better pick when your team wants ChatGPT itself.
 
