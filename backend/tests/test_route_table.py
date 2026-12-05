@@ -38,8 +38,18 @@ def _http_routes():
                 yield m, r.path
 
 
+def _ws_route_objects(app=None):
+    return [r for r in (app or main.app).routes if isinstance(r, APIWebSocketRoute)]
+
+
 def _ws_routes():
-    return [r.path for r in main.app.routes if isinstance(r, APIWebSocketRoute)]
+    return [r.path for r in _ws_route_objects()]
+
+
+def _undeclared_ws_routes(app=None):
+    """WebSocket routes with no declared requirement: a shell socket not in WS_ROUTES, or an
+    app socket that is not a gated route of a mounted app (route_policy.ws_route_requirement)."""
+    return [r.path for r in _ws_route_objects(app) if route_policy.ws_route_requirement(r) is None]
 
 
 def _requirement(method: str, template: str):
@@ -61,8 +71,8 @@ def test_every_http_route_declares_a_requirement():
 
 
 def test_every_websocket_route_and_action_declares_a_requirement():
-    for path in _ws_routes():
-        assert path in route_policy.WS_ROUTES, f"WebSocket {path} has no declared requirement"
+    undeclared_ws = _undeclared_ws_routes()
+    assert not undeclared_ws, f"WebSocket routes without a declared requirement: {undeclared_ws}"
     from app.main import WS_HANDLERS
     undeclared = [a for a in WS_HANDLERS if route_policy.ws_action_requirement(a) is None]
     assert not undeclared, f"WebSocket actions without a requirement: {undeclared}"
@@ -138,9 +148,11 @@ def test_every_parameterised_route_declares_owner_scoped():
             missing.append(f"{m} {t}")
         elif not _valid_owner_scoped(v):
             bad.append(f"{m} {t}: {v!r}")
-    for path in _ws_routes():
+    for r in _ws_route_objects():
+        path = r.path
         if "{" in path:
-            v = route_policy.WS_ROUTES[path].owner_scoped
+            req = route_policy.ws_route_requirement(r)
+            v = (req.owner_scoped if req is not None else "") or route_policy.owner_scoped_for(path)
             if not v:
                 missing.append(f"WS {path}")
             elif not _valid_owner_scoped(v):
