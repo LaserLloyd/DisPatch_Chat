@@ -387,11 +387,19 @@ def _permission_for(request: HTTPConnection) -> str:
     return la.manifest.permission if la is not None else "use_tools"
 
 
-def _host_app_refuses(la: LoadedApp | None, pol) -> bool:
+def _carries_machine_credential(conn: HTTPConnection) -> bool:
+    """An ``X-API-Key`` or ``Authorization`` header, whatever its value: the shapes in which
+    the machine API key travels. Only an interactive browser session reaches a host app."""
+    headers = getattr(conn, "headers", None) or {}
+    return headers.get("x-api-key") is not None or headers.get("authorization") is not None
+
+
+def _host_app_refuses(la: LoadedApp | None, pol, conn: HTTPConnection) -> bool:
     """A ``host: true`` app and a caller that is not the Owner (a machine, a second Admin,
-    any other profile, an unsigned device)."""
+    any other profile, an unsigned device), or a request that carries a machine credential
+    header, even beside a valid Owner cookie (static page, API route and socket alike)."""
     return la is not None and la.manifest.host and (
-        pol.machine or not pol.principal.is_host)
+        pol.machine or not pol.principal.is_host or _carries_machine_credential(conn))
 
 
 #: The Policy of the request whose app route is running. ``ctx.dispatch_turn`` takes no
@@ -423,7 +431,7 @@ async def _admit_socket(conn: HTTPConnection) -> None:
     headers = conn.headers
     if headers.get("origin") is None or not extensions.origin_ok(headers):
         raise _refuse(conn)
-    if headers.get("x-api-key") is not None or headers.get("authorization") is not None:
+    if _carries_machine_credential(conn):
         raise _refuse(conn)
     principal = policy.connection_principal(conn)
     if principal is None:
@@ -449,7 +457,7 @@ def require_operator(request: HTTPConnection) -> None:
     from . import policy
     pol = policy.of(request)
     _caller.set(pol)
-    if _host_app_refuses(_app_of(request), pol) or not pol.can(_permission_for(request)):
+    if _host_app_refuses(_app_of(request), pol, request) or not pol.can(_permission_for(request)):
         raise _refuse(request)
 
 
@@ -460,7 +468,7 @@ def require_access(request: HTTPConnection) -> None:
     from . import policy
     pol = policy.of(request)
     _caller.set(pol)
-    if _host_app_refuses(_app_of(request), pol):
+    if _host_app_refuses(_app_of(request), pol, request):
         raise _refuse(request)
     if pol.machine or pol.can(_permission_for(request)):
         return
@@ -488,7 +496,7 @@ def session_live(conn: HTTPConnection):
     if la is None or not la.mounted or not enabled(la.manifest.id):
         return None
     now = policy.Policy(fresh)
-    if _host_app_refuses(la, now) or not now.can(la.manifest.permission):
+    if _host_app_refuses(la, now, conn) or not now.can(la.manifest.permission):
         return None
     return fresh
 
@@ -727,7 +735,7 @@ def _gate_for(app_id: str) -> Callable[[HTTPConnection], None]:
         from . import policy
         pol = policy.of(request)
         perm = la.manifest.permission if la is not None else "use_tools"
-        if _host_app_refuses(la, pol) or (la is not None and la.manifest.host and _is_machine(request)):
+        if _host_app_refuses(la, pol, request) or (la is not None and la.manifest.host and _is_machine(request)):
             raise _refuse(request)
         if not (_is_machine(request) or pol.can(perm)):
             raise _refuse(request)
@@ -1050,7 +1058,7 @@ def app_static(request: Request, app_id: str, rel: str):
     from . import policy
     perm = la.manifest.permission if la is not None else "use_tools"
     pol = policy.of(request)
-    if _host_app_refuses(la, pol) or not pol.can(perm):
+    if _host_app_refuses(la, pol, request) or not pol.can(perm):
         return JSONResponse(FORBIDDEN_BODY, status_code=403)
     if la is None or not la.mounted or not enabled(app_id):
         return JSONResponse(NOT_FOUND, status_code=404)

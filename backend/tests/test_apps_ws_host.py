@@ -403,3 +403,30 @@ def test_host_app_frames_reach_only_the_owner(house):
     assert main.scope_frame_for_principal(frame, policy.machine_principal("api_token")) is None
     plain = {"type": "app:live-tools:update"}
     assert main.scope_frame_for_principal(plain, ann) == plain       # unchanged for other apps
+
+
+CRED_HEADERS = [{"X-API-Key": TOKEN}, {"Authorization": f"Bearer {TOKEN}"}]
+
+
+@pytest.mark.parametrize("header", CRED_HEADERS, ids=["x-api-key", "bearer"])
+def test_host_app_refuses_owner_cookie_plus_machine_credential_on_every_surface(house, header):
+    """A machine credential header beside a valid Owner cookie: the static page, every API
+    route and the socket of a host app all refuse; without the header the Owner gets in."""
+    surfaces = [("GET", "/apps/live-host/"), ("GET", "/apps/live-host/index.html")]
+    surfaces += [(meth, r.path) for r in house.apps["live-host"].routes if isinstance(r, APIRoute)
+                 for meth in sorted(r.methods - {"HEAD", "OPTIONS"})]
+    assert len(surfaces) >= 5
+    for meth, path in surfaces:
+        r = house.owner.request(meth, path, headers=header)
+        assert r.status_code == 403, (meth, path, r.status_code)
+        assert "<h1>" not in r.text and "items" not in r.text, (meth, path)
+        assert house.owner.request(meth, path).status_code == 200, (meth, path)   # control
+    _refused_before_accept(house.owner, "live-host", headers=header)
+
+
+@pytest.mark.parametrize("header", CRED_HEADERS, ids=["x-api-key", "bearer"])
+def test_ordinary_app_with_owner_cookie_plus_credential_header_is_unchanged(house, header):
+    """Non-host apps keep the shell's rule: a valid cookie wins over a key header (HTTP)."""
+    assert house.owner.get("/api/apps/live-tools/items", headers=header).status_code == 200
+    assert house.owner.post("/api/apps/live-tools/act", headers=header).status_code == 200
+    assert house.owner.get("/apps/live-tools/", headers=header).status_code == 200

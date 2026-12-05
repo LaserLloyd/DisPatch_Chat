@@ -285,6 +285,9 @@ route (you do not have to remember a per-route check):
 - **No machine surface.** None of its paths (API, legacy prefix, static page, sockets)
   accept the machine API key, whatever scopes the key holds; `machine_loopback_trust`
   does not apply either. A keyed caller is judged as an unsigned device and refused.
+  A request that carries an `X-API-Key` or `Authorization` header is refused on every
+  surface (page, API, socket) even when it also has a valid Owner cookie: only an
+  interactive browser session reaches a host app.
 - **The Owner only.** The auth gate, the router gate, `ctx.require_access`,
   `ctx.require_operator` and the static page all refuse anyone who is not the Owner
   (the protected first Admin): a second Admin gets `403 host_owner_only`, a User or
