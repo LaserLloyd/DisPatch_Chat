@@ -78,11 +78,11 @@ def _voice_block(rows: list[dict]) -> dict:
 
 
 @router.get("/api/plugins")
-def api_plugins(_=_gate):
+def api_plugins(request: Request, _=_gate):
     rows = _extension_rows(extensions.user_disabled())
     return {
         "extensions": rows,
-        "tools": tools.list_out(True),
+        "tools": tools.list_out(True, host=policy.of(request).principal.is_host),
         "livetools": {"enabled": tools.livetools_enabled(), "names": list(livetools.TOOL_NAMES)},
         "voice": _voice_block(rows),
     }

@@ -3106,6 +3106,10 @@
     }
   },
   "websocket_routes": {
+    "/api/apps/{app_id}/{path}": {
+      "authenticated": true,
+      "note": "an app's own socket, gated by apps_loader._admit_socket + _gate_for: a live session by its cookie only (never the machine key), Origin required and equal to Host, then the app manifest's permission (host: true = the Owner only); any refusal is a 1008 close before accept"
+    },
     "/ws": {
       "note": "the handshake only identifies the caller; every action is checked in WS_ACTION_PERMISSIONS",
       "public": true

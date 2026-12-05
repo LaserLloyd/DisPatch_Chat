@@ -1071,7 +1071,7 @@ def _mounted_apps() -> list:
     return []
 
 
-def list_out(operator: bool, member: bool = False, can_app=None) -> list[dict]:
+def list_out(operator: bool, member: bool = False, can_app=None, host: bool = False) -> list[dict]:
     """Builtins first, then apps by `order` (then id), then static/url tools.
 
     Three audiences: the operator (everything, with paths and refresh commands), a
@@ -1079,9 +1079,11 @@ def list_out(operator: bool, member: bool = False, can_app=None) -> list[dict]:
     apps whose manifest permission they hold) and everyone else (only the apps whose
     manifest permission they hold - Image Studio for ``use_images``; no tools: a tool panel
     is never in a User's or Basic profile's column). A tool's ``safe`` flag is legacy 3.x
-    data: kept in tools.yaml, never read."""
+    data: kept in tools.yaml, never read. An app whose manifest says ``host: true`` is listed
+    only when ``host`` is True (the caller is the Owner, ``Principal.is_host``), in every
+    audience: a second Admin, a User, a machine never see its tile."""
     manifest = load_tools()
-    apps = _mounted_apps()
+    apps = [la for la in _mounted_apps() if host or not getattr(la.manifest, "host", False)]
     if not operator:
         rows = [_app_row(la) for la in apps
                 if _app_enabled(la.manifest.id) and (can_app is None or can_app(la.manifest))]
@@ -1256,7 +1258,7 @@ def api_tools(request: Request):
     pol = policy.of(request)
     body: dict = {"tools": list_out(
         operator, member=_is_member(request),
-        can_app=lambda m: pol.can(m.permission))}
+        can_app=lambda m: pol.can(m.permission), host=pol.principal.is_host)}
     if operator:
         body["path"] = str(manifest_path())
     return body
@@ -1293,6 +1295,15 @@ def api_tools_put(request: Request, payload: dict = Body(...)):
                 cleaned.append(stored.to_manifest())
                 continue
         if row.get("kind") == "app":
+            from . import apps_loader
+            la = apps_loader.get(row.get("id")) if isinstance(row.get("id"), str) else None
+            if la is not None and la.manifest.host and not policy.of(request).principal.is_host:
+                # A host app is the Owner's: nobody else switches it (it is not listed to
+                # them; a row they do not send back is kept as stored, below).
+                return JSONResponse({"detail": policy.HOST_DETAIL,
+                                     "error": errors.envelope("host_owner_only",
+                                                              message=policy.HOST_DETAIL)},
+                                    status_code=403)
             try:
                 row = _clean_app_row(i, row, current.get(row.get("id")))
             except ToolValidationError as e:
@@ -1355,7 +1366,8 @@ def api_tools_put(request: Request, payload: dict = Body(...)):
     validated = [t for t in validated
                  if not (t.kind == "builtin" and t.id in OPT_IN and not t.enabled)]
     write_tools(validated)
-    return {"tools": list_out(True), "path": str(manifest_path())}
+    return {"tools": list_out(True, host=policy.of(request).principal.is_host),
+            "path": str(manifest_path())}
 
 
 def _clean_app_row(i: int, row: dict, stored: Tool | None) -> dict:
@@ -1409,6 +1421,8 @@ async def api_tool_status(request: Request, tool_id: str):
     if la is not None:
         visible = la.mounted and _app_enabled(tool_id) and \
             policy.of(request).can(la.manifest.permission)
+        if la.manifest.host and not policy.of(request).principal.is_host:
+            return JSONResponse(FORBIDDEN_BODY, status_code=403)
         if not operator and not visible:
             return JSONResponse(FORBIDDEN_BODY, status_code=403)
         return {"id": tool_id, "kind": "app", "enabled": _app_enabled(tool_id),

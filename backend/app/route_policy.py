@@ -468,7 +468,34 @@ MOUNTS: list[tuple[str, Requirement]] = [
 WS_ROUTES: dict[str, Requirement] = {
     "/ws": public("the handshake only identifies the caller; every action is checked in WS_ACTION_PERMISSIONS"),
     "/ws/{name}/{thread_id}": _R(P.USE_VOICE, scoped=True, note="an add-on's socket; the host also checks the thread's character"),
+    # Template for every WebSocket route a mounted app declares on its router (they are not
+    # listed one by one: an app's routes come from its package). ws_route_requirement
+    # accepts such a route only while it carries the loader's gates.
+    "/api/apps/{app_id}/{path}": Requirement(authenticated=True, note=(
+        "an app's own socket, gated by apps_loader._admit_socket + _gate_for: a live session "
+        "by its cookie only (never the machine key), Origin required and equal to Host, then "
+        "the app manifest's permission (host: true = the Owner only); any refusal is a 1008 "
+        "close before accept")),
 }
+
+#: The WS_ROUTES key that stands for every app WebSocket route.
+APP_WS_TEMPLATE = "/api/apps/{app_id}/{path}"
+
+
+def ws_route_requirement(route) -> Requirement | None:
+    """The declared requirement of one mounted WebSocket route, or None (undeclared).
+
+    A shell socket is listed in :data:`WS_ROUTES` by its path. An app's socket is declared
+    by being a route of a mounted app that still carries the loader's handshake and gate
+    dependencies (``apps_loader.gates_ws_route``); anything else - a socket mounted under an
+    app's prefix by other means, or with its gates stripped - is undeclared (fail closed)."""
+    path = getattr(route, "path", None)
+    if path in WS_ROUTES and path != APP_WS_TEMPLATE:
+        return WS_ROUTES[path]
+    from . import apps_loader
+    if apps_loader.gates_ws_route(route):
+        return WS_ROUTES[APP_WS_TEMPLATE]
+    return None
 
 #: Every action on ``/ws`` and the permission it needs. ``ping`` is liveness.
 WS_ACTION_PERMISSIONS: dict[str, Requirement] = {

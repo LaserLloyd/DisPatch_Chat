@@ -36,6 +36,15 @@ Gating, in three layers, each sufficient on its own:
   3. Per route, the app's own ``ctx.require_access`` (operator or on-box
      machine) / ``ctx.require_operator`` (a real operator session only).
 
+WebSocket routes on an app router get the same layers 2 and 3 (the gates are typed on
+``HTTPConnection``), plus the handshake checks the HTTP middleware cannot give a socket
+(:func:`_admit_socket`): an Origin that equals the Host, no API-key header, a live session
+cookie. Every refusal closes the handshake with 1008 before it is accepted.
+
+A manifest with ``host: true`` (the app acts on the computer DisPatch runs on) is the
+Owner's alone: no machine surface on any of its paths, and every layer refuses anyone
+who is not ``Principal.is_host`` (:func:`_host_app_refuses`).
+
 This module does not import ``main`` (main mounts it); main hands the few
 things an app may reach through :class:`Hooks`.
 """
@@ -57,8 +66,10 @@ from typing import Any
 from urllib.parse import quote
 
 import yaml
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, WebSocketException
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from starlette.requests import HTTPConnection
+from starlette.status import WS_1008_POLICY_VIOLATION
 
 from . import config, localview, tools
 from .contracts.permissions import is_valid_permission
@@ -92,7 +103,7 @@ DEFAULT_ORDER = 100
 DEFAULT_ICON = "🧩"
 
 TOP_KEYS = frozenset({"id", "title", "icon", "safe", "order", "api", "bot",
-                      "thread_hook", "env", "permission", "window"})
+                      "thread_hook", "env", "permission", "window", "host"})
 API_KEYS = frozenset({"legacy_prefix"})
 BOT_KEYS = frozenset({"id", "name", "emoji", "avatar", "agent", "visible"})
 
@@ -157,6 +168,9 @@ class Manifest:
     #: True when the manifest named ``window.layout`` itself (else the shell picks:
     #: docked beside the chat on a narrow screen, a float on a wide one).
     window_layout_set: bool = False
+    #: ``host: true``: the app acts on the computer DisPatch runs on. Owner only, at every
+    #: gate; never reachable with the machine API key; listed to nobody else.
+    host: bool = False
 
     @property
     def static_dir(self) -> Path:
@@ -259,6 +273,8 @@ def parse_manifest(doc: Any, app_dir: Path, source: str) -> Manifest:
             or permission == "admin_system"):
         raise ManifestError("permission", "must be a known permission (not admin_system)")
 
+    host = _bool(doc, "host", False)
+
     try:
         window = parse_window(doc.get("window"))
     except ValueError as e:
@@ -267,7 +283,7 @@ def parse_manifest(doc: Any, app_dir: Path, source: str) -> Manifest:
     return Manifest(id=app_id, title=title, icon=icon, safe=safe, order=order,
                     legacy_prefix=legacy, bot=bot, thread_hook=thread_hook,
                     env=tuple(dict.fromkeys(env)), dir=app_dir, source=source,
-                    permission=permission, window=window,
+                    permission=permission, window=window, host=host,
                     window_layout_set=isinstance(doc.get("window"), dict) and "layout" in doc["window"])
 
 
@@ -340,16 +356,42 @@ class AppForbidden(HTTPException):
         super().__init__(403, FORBIDDEN_BODY["detail"])
 
 
-def _is_machine(request: Request) -> bool:
+def _is_ws(conn: HTTPConnection) -> bool:
+    return getattr(conn, "scope", {}).get("type") == "websocket"
+
+
+def _refuse(conn: HTTPConnection, status: int = 403):
+    """The uniform refusal: 403 ``permission_denied`` / 404 over HTTP; for a WebSocket a
+    1008 close BEFORE the handshake is accepted, with no reason text (the close code is
+    all a refused socket learns)."""
+    if _is_ws(conn):
+        return WebSocketException(code=WS_1008_POLICY_VIOLATION)
+    if status == 404:
+        return HTTPException(404, NOT_FOUND["detail"])
+    return AppForbidden()
+
+
+def _is_machine(request: HTTPConnection) -> bool:
     return bool(getattr(request.state, "machine", False))
 
 
-def _permission_for(request: Request) -> str:
-    """The Permission this request's app declares in its manifest (default use_tools)."""
-    path = getattr(getattr(request, "url", None), "path", "") or ""
+def _app_of(conn: HTTPConnection) -> LoadedApp | None:
+    path = getattr(getattr(conn, "url", None), "path", "") or ""
     hit = _app_for_path(path) if path else None
-    la = _registry.get(hit[1]) if hit and hit[1] else None
+    return _registry.get(hit[1]) if hit and hit[1] else None
+
+
+def _permission_for(request: HTTPConnection) -> str:
+    """The Permission this request's app declares in its manifest (default use_tools)."""
+    la = _app_of(request)
     return la.manifest.permission if la is not None else "use_tools"
+
+
+def _host_app_refuses(la: LoadedApp | None, pol) -> bool:
+    """A ``host: true`` app and a caller that is not the Owner (a machine, a second Admin,
+    any other profile, an unsigned device)."""
+    return la is not None and la.manifest.host and (
+        pol.machine or not pol.principal.is_host)
 
 
 #: The Policy of the request whose app route is running. ``ctx.dispatch_turn`` takes no
@@ -361,8 +403,38 @@ def _permission_for(request: Request) -> str:
 _caller: contextvars.ContextVar[Any] = contextvars.ContextVar("dispatch_app_caller", default=None)
 
 
-async def _record_caller(request: Request) -> None:
-    """Every mounted app route's first dependency: remember who is asking."""
+async def _admit_socket(conn: HTTPConnection) -> None:
+    """Every mounted app route's first dependency. Nothing for HTTP (``main.auth_gate``
+    already decided who is calling). For a WebSocket, which that middleware never sees,
+    the handshake checks, all before accept:
+
+    * ``Origin`` present and equal to ``Host`` (``extensions.origin_ok``, the comparison
+      the shell's other sockets use, without its "no Origin" pass: only a browser page
+      opens an app socket);
+    * no ``X-API-Key`` / ``Authorization`` header: a socket never runs as the machine key,
+      and a request that carries one is refused even with a valid cookie;
+    * the caller from the session cookie alone (``policy.connection_principal``);
+
+    then the verdict is stamped on ``conn.state`` exactly as the HTTP gate stamps it, so
+    :func:`_gate_for` and ``ctx.require_*`` decide the same way for both."""
+    if not _is_ws(conn):
+        return
+    from . import extensions, policy
+    headers = conn.headers
+    if headers.get("origin") is None or not extensions.origin_ok(headers):
+        raise _refuse(conn)
+    if headers.get("x-api-key") is not None or headers.get("authorization") is not None:
+        raise _refuse(conn)
+    principal = policy.connection_principal(conn)
+    if principal is None:
+        raise _refuse(conn)
+    conn.state.machine = False
+    conn.state.principal = principal
+    conn.state.policy = policy.Policy(principal)
+
+
+async def _record_caller(request: HTTPConnection) -> None:
+    """Every mounted app route's second dependency: remember who is asking."""
     from . import policy
     _caller.set(policy.of(request))
 
@@ -372,24 +444,53 @@ def current_caller():
     return _caller.get()
 
 
-def require_operator(request: Request) -> None:
-    """A person holding the app's permission. Never a machine."""
+def require_operator(request: HTTPConnection) -> None:
+    """A person holding the app's permission. Never a machine. (HTTP or WebSocket.)"""
     from . import policy
     pol = policy.of(request)
     _caller.set(pol)
-    if not pol.can(_permission_for(request)):
-        raise AppForbidden
+    if _host_app_refuses(_app_of(request), pol) or not pol.can(_permission_for(request)):
+        raise _refuse(request)
 
 
-def require_access(request: Request) -> None:
+def require_access(request: HTTPConnection) -> None:
     """A person holding the app's permission OR an authenticated machine holding the
-    apps scope (the auth gate decided that and stamped ``request.state.machine``)."""
+    apps scope (the auth gate decided that and stamped ``request.state.machine``).
+    A ``host: true`` app: the Owner only, never a machine."""
     from . import policy
     pol = policy.of(request)
     _caller.set(pol)
+    if _host_app_refuses(_app_of(request), pol):
+        raise _refuse(request)
     if pol.machine or pol.can(_permission_for(request)):
         return
-    raise AppForbidden
+    raise _refuse(request)
+
+
+def session_live(conn: HTTPConnection):
+    """Re-check an open app socket: the Principal it runs as NOW, or None when it must end.
+
+    None when the session behind the cookie has ended (sign-out, lock, idle hold, revoked,
+    the profile disabled or its credentials changed), when it now belongs to someone else,
+    when the profile lost the app's permission, when a ``host: true`` app's caller is no
+    longer the Owner, or when the app was switched off or unmounted. A long-lived socket
+    loop calls it between frames (and on a timer) and closes on None."""
+    from . import policy
+    pol = getattr(conn.state, "policy", None)
+    was = pol.principal if pol is not None else None
+    if was is None or was.is_machine:
+        return None
+    fresh = policy.connection_principal(conn)
+    if fresh is None or fresh.kind != was.kind or fresh.profile_id != was.profile_id \
+            or fresh.session_token != was.session_token:
+        return None
+    la = _app_of(conn)
+    if la is None or not la.mounted or not enabled(la.manifest.id):
+        return None
+    now = policy.Policy(fresh)
+    if _host_app_refuses(la, now) or not now.can(la.manifest.permission):
+        return None
+    return fresh
 
 
 @dataclass
@@ -411,17 +512,22 @@ class AppContext:
     ``dispatch_turn`` (posting into a thread and starting the bot's turn are
     shell behaviours an app must not reimplement); ``on_startup`` (work that
     needs the connected database, e.g. the app's own tables) and
-    ``add_maintenance_step`` (the app's own nightly housekeeping).
+    ``add_maintenance_step`` (the app's own nightly housekeeping); ``session_live`` (an
+    app WebSocket's re-check: the caller now, or None once the session ended).
     """
     app_id: str
     config: Any
-    require_operator: Callable[[Request], None]
-    require_access: Callable[[Request], None]
+    require_operator: Callable[[HTTPConnection], None]
+    require_access: Callable[[HTTPConnection], None]
     bot_id: str | None
     env: dict[str, str]
     log: logging.Logger
     _hooks: Hooks = field(repr=False, default_factory=Hooks)
     _startup: list = field(repr=False, default_factory=list)
+
+    def session_live(self, conn: HTTPConnection):
+        """See :func:`session_live`: the Principal an open socket runs as now, or None."""
+        return session_live(conn)
 
     def on_startup(self, fn: Callable[[], Any]) -> None:
         """Run ``fn()`` (a coroutine function, or a plain callable) each time the server
@@ -565,7 +671,8 @@ def requirement_for(method: str, path: str):
     """The declared Requirement for a mounted app's path (None = not an app path).
 
     The permission comes from the manifest (default ``use_tools``). An app's API is also
-    on the machine surface; its static page is not."""
+    on the machine surface; its static page is not. A ``host: true`` app has no machine
+    surface at all and is host tier (the Owner only, ``policy.authorize``)."""
     from . import policy
     from .contracts.permissions import MachineScope
     hit = _app_for_path(path)
@@ -574,6 +681,8 @@ def requirement_for(method: str, path: str):
     kind, app_id = hit
     la = _registry.get(app_id) if app_id else None
     perm = la.manifest.permission if la is not None else "use_tools"
+    if la is not None and la.manifest.host:
+        return policy.Requirement(permission=perm, machine=(), host=True, note="mounted host app")
     machine = (MachineScope.APPS.value,) if (kind != "static" and app_id) else ()
     return policy.Requirement(permission=perm, machine=machine, note="mounted app")
 
@@ -612,16 +721,36 @@ def _import_backend(m: Manifest):
     return mod
 
 
-def _gate_for(app_id: str) -> Callable[[Request], None]:
-    def gate(request: Request) -> None:
+def _gate_for(app_id: str) -> Callable[[HTTPConnection], None]:
+    def gate(request: HTTPConnection) -> None:
         la = _registry.get(app_id)
         from . import policy
+        pol = policy.of(request)
         perm = la.manifest.permission if la is not None else "use_tools"
-        if not (_is_machine(request) or policy.of(request).can(perm)):
-            raise AppForbidden
+        if _host_app_refuses(la, pol) or (la is not None and la.manifest.host and _is_machine(request)):
+            raise _refuse(request)
+        if not (_is_machine(request) or pol.can(perm)):
+            raise _refuse(request)
         if la is None or not la.mounted or not enabled(app_id):
-            raise HTTPException(404, NOT_FOUND["detail"])
+            raise _refuse(request, 404)
+    gate.app_gate_for = app_id      # type: ignore[attr-defined]  (gates_ws_route)
     return gate
+
+
+def gates_ws_route(route) -> bool:
+    """Is ``route`` a WebSocket route of a mounted app that carries the loader's handshake
+    check and that app's gate? (``route_policy.ws_route_requirement``: only such a socket
+    counts as declared.)"""
+    from fastapi.routing import APIWebSocketRoute
+    if not isinstance(route, APIWebSocketRoute):
+        return False
+    owner = next((la for la in _registry.values()
+                  if la.mounted and any(r is route for r in la.routes)), None)
+    if owner is None:
+        return False
+    deps = [getattr(d, "dependency", None) for d in getattr(route, "dependencies", ()) or ()]
+    return (bool(deps) and deps[0] is _admit_socket
+            and any(getattr(d, "app_gate_for", None) == owner.manifest.id for d in deps))
 
 
 def _legacy_collides(app: FastAPI, prefix: str, own: list) -> bool:
@@ -712,7 +841,7 @@ def load_one(app: FastAPI, m: Manifest, hooks: Hooks) -> LoadedApp:
         log.exception("app %s: failed to load — app skipped", m.id)
         return la
 
-    dep = [Depends(_record_caller), Depends(_gate_for(m.id))]
+    dep = [Depends(_admit_socket), Depends(_record_caller), Depends(_gate_for(m.id))]
     before = list(app.router.routes)
     prefixes = [f"{API_PREFIX}/{m.id}"]
     try:
@@ -920,7 +1049,8 @@ def app_static(request: Request, app_id: str, rel: str):
     la = _registry.get(app_id)
     from . import policy
     perm = la.manifest.permission if la is not None else "use_tools"
-    if not policy.of(request).can(perm):
+    pol = policy.of(request)
+    if _host_app_refuses(la, pol) or not pol.can(perm):
         return JSONResponse(FORBIDDEN_BODY, status_code=403)
     if la is None or not la.mounted or not enabled(app_id):
         return JSONResponse(NOT_FOUND, status_code=404)

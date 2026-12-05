@@ -449,6 +449,22 @@ def of(request: Request) -> Policy:
     return pol
 
 
+def connection_principal(conn: Any, cfg: auth.SecurityConfig | None = None) -> Principal | None:
+    """Who a connection the HTTP gate never saw (an app's WebSocket) is: by its session
+    cookie ONLY. Never a machine (no API key is read), never the lock-target default
+    profile (a socket that acts as somebody needs that somebody's session).
+
+    On an install nobody has claimed yet: the open principal, but only for this computer by
+    a loopback Host name (``local_setup_of``, the predicate ``/ws`` uses); else None.
+    None = refuse the connection."""
+    cfg = cfg or auth.load()
+    if not claimed(cfg):
+        return open_principal() if local_setup_of(conn, method="WS") else None
+    dev_tok = conn.cookies.get(DEVICE_COOKIE)
+    device_id = auth.device_hash(dev_tok) if dev_tok and 16 <= len(dev_tok) <= 128 else None
+    return for_session(auth.get_session(conn.cookies.get(SESSION_COOKIE)), device_id)
+
+
 def require_permission(permission: Permission | str):
     """FastAPI dependency: ``Depends(require_permission(Permission.MANAGE_SETTINGS))``.
 

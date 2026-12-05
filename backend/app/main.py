@@ -2123,6 +2123,14 @@ def _frame_app_permission(t: str) -> str | None:
     return la.manifest.permission if la is not None else Permission.ADMIN_SYSTEM.value
 
 
+def _frame_app_host(t: str) -> bool:
+    """An ``app:<id>:<kind>`` frame of a ``host: true`` app: the Owner's sockets only."""
+    if not isinstance(t, str) or not t.startswith("app:") or t.count(":") < 2:
+        return False
+    la = apps_loader.get(t.split(":", 2)[1])
+    return la is not None and la.manifest.host
+
+
 #: Pool telemetry frames (``manage_characters``): every status object names its bot.
 _POOL_FRAMES = frozenset({"reaction_pool", "avatar_pool"})
 
@@ -2189,7 +2197,7 @@ def scope_frame_for_principal(frame: dict, principal, targeted: bool = False) ->
     kind = getattr(principal, "kind", "")
     if kind == "open":
         return frame
-    if t in _HOST_FRAMES and not getattr(principal, "is_host", False):
+    if (t in _HOST_FRAMES or _frame_app_host(t)) and not getattr(principal, "is_host", False):
         return None
     if kind != "machine":
         need = _FRAME_PERMISSION.get(t) or _frame_app_permission(t)
