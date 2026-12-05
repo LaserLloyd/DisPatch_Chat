@@ -8,6 +8,10 @@ The rule (4.3, issue #3; PLAN-issues-v2 section 1 row 3, tightened in v2):
 
 1. The (device, profile) bucket and the address bucket (an IPv6 address counts by its
    /64) refuse BEFORE verifying, as in 3.x/4.x.
+   An attempt is reserved before its secret is verified and counted when it is released, so
+   at most the bucket's limit of guesses is ever verified at once; parallel requests past it
+   are refused before verifying. The counts are stored (``accounts.auth_throttle``) and
+   survive a restart.
 2. At the install-wide ceiling (a distributed guesser) only two kinds of caller are
    verified at all: a *remembered device bound to that profile* (its session or device
    cookie is a live trusted entry of the profile) and *this computer* (a loopback peer
@@ -65,19 +69,27 @@ def guarded_verify(request: Request, *, scope: str, subject: str,
         subject,
         session_token=request.cookies.get(policy.SESSION_COOKIE),
         device_id=people_api.device_hash_of(request))
-    local, glob = auth.throttle_state(dev, subject, ip, skip_ip=remembered)
+    privileged = remembered or policy.is_loopback_origin(peer, policy.proxied_request(request))
+    # Check and reserve in one step (auth.throttle_reserve): attempts still being verified
+    # count against the buckets, so parallel guesses cannot all be verified before the first
+    # failure is registered. The lock is not held while ``verify()`` runs.
+    local, glob, ticket = auth.throttle_reserve(dev, subject, ip, skip_ip=remembered,
+                                                privileged=privileged)
     if local > 0:
         raise AttemptRefused(int(local) + 1)
-    privileged = remembered or policy.is_loopback_origin(peer, policy.proxied_request(request))
-    if glob > 0 and not privileged:
+    if ticket is None:
         # Refused before verifying: the credential is never looked at (scope names the
         # route for the log; the count is not charged, as nothing was tested).
         log.info("credential check refused at the global ceiling (%s)", scope)
         raise AttemptRefused(int(glob) + 1)
-    if verify():
-        auth.register_success(dev, subject, ip)
+    outcome = None
+    try:
+        ok = bool(verify())
+        outcome = "success" if ok else "failure"
+    finally:
+        auth.throttle_release(ticket, outcome)       # registers the outcome atomically
+    if ok:
         return True
-    auth.register_failure(dev, subject, ip)
     if glob > 0:
         raise AttemptRefused(int(glob) + 1)
     return False

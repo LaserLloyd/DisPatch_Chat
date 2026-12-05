@@ -312,6 +312,14 @@ or other profiles. A running server follows within a second. Commands for every 
   So your own remembered phone still gets in while someone elsewhere floods the install
   with guesses; a device that was never remembered may have to wait, and that wait is what
   stops the guessing.
+
+  Each attempt is reserved before its credential is checked and counted when the check
+  ends, so parallel requests cannot outrun the limits: with 5 guesses already being checked
+  for a device and profile, a sixth is refused (429) before it is looked at, even if it is
+  right. The counts are stored in `chats.db` (table `auth_throttle`: bucket keys, counts and
+  times, never a credential) and survive a restart; rows idle for a day are dropped. If that
+  table cannot be read at start, the install-wide ceiling is held for 10 minutes: only
+  remembered devices and this computer can sign in until it passes.
 - **Picking a profile with no PIN** is limited to 20 sign-ins per address per 10 minutes.
 - **Live sessions** are capped at 64 per profile and 2,000 for the install. The oldest
   session that is not a remembered device (never your own) makes room; when every session

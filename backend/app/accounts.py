@@ -150,6 +150,17 @@ CREATE TABLE IF NOT EXISTS oidc_links (
     PRIMARY KEY (issuer, subject)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_oidc_links_profile_issuer ON oidc_links(profile_id, issuer);
+
+-- The credential throttle's failure counts (auth.register_failure), so a restart does not
+-- clear them. One row per bucket: the (device, profile) or address bucket key as JSON, or
+-- "global" for the install-wide ceiling. Counts and times only, never a secret.
+CREATE TABLE IF NOT EXISTS auth_throttle (
+    bucket   TEXT PRIMARY KEY,
+    fails    INTEGER NOT NULL,
+    until_ts REAL NOT NULL DEFAULT 0,          -- wall clock: locked until (0 = not locked)
+    since_ts REAL NOT NULL DEFAULT 0,          -- global row: start of the counting window
+    updated  REAL NOT NULL                     -- wall clock of the last failure
+);
 """
 
 #: ALTERs for columns added to a table after it first shipped (idempotent: a duplicate
@@ -172,7 +183,7 @@ _ADDED_COLUMNS = (
 )
 
 #: Tables this module owns, in drop-safe (children first) order.
-TABLES = ("oidc_links", "sessions", "devices", "usage_daily", "activity", "profiles", "account_rev", "schema_migrations")
+TABLES = ("auth_throttle", "oidc_links", "sessions", "devices", "usage_daily", "activity", "profiles", "account_rev", "schema_migrations")
 
 _lock = threading.RLock()
 _ready: set[str] = set()
@@ -783,6 +794,42 @@ def bump_epoch(profile_id: str) -> None:
         con.execute("UPDATE profiles SET epoch = epoch + 1 WHERE id = ?", (profile_id,))
         _bump_rev(con)
     invalidate()
+
+
+# --------------------------------------------------------------------------- #
+# Credential throttle state (auth.register_failure / register_success)
+# --------------------------------------------------------------------------- #
+
+
+def throttle_rows(path: Path | None = None) -> list[tuple[str, int, float, float, float]]:
+    """Every stored throttle row: (bucket, fails, until_ts, since_ts, updated). Raises
+    ``sqlite3.Error`` when the table cannot be read (the caller decides what that means)."""
+    with connect(path) as con:
+        rows = con.execute("SELECT bucket, fails, until_ts, since_ts, updated FROM auth_throttle").fetchall()
+    return [(r["bucket"], int(r["fails"]), float(r["until_ts"]), float(r["since_ts"]), float(r["updated"]))
+            for r in rows]
+
+
+def throttle_write(upserts: list[tuple[str, int, float, float, float]], deletes: list[str] = (),
+                   *, prune_before: float | None = None, path: Path | None = None) -> None:
+    """Upsert and delete throttle rows in one transaction; optionally drop rows last updated
+    before ``prune_before`` (wall clock)."""
+    with connect(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            con.executemany(
+                "INSERT INTO auth_throttle (bucket, fails, until_ts, since_ts, updated) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(bucket) DO UPDATE SET fails=excluded.fails, until_ts=excluded.until_ts, "
+                "since_ts=excluded.since_ts, updated=excluded.updated", list(upserts))
+            if deletes:
+                con.executemany("DELETE FROM auth_throttle WHERE bucket = ?", [(k,) for k in deletes])
+            if prune_before is not None:
+                con.execute("DELETE FROM auth_throttle WHERE updated < ? AND until_ts < ?",
+                            (prune_before, prune_before))
+            con.execute("COMMIT")
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
 
 
 def drop_session(token_hash: str) -> None:

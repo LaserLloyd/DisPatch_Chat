@@ -31,6 +31,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import hmac
+import json
 import logging
 import os
 import secrets
@@ -133,6 +134,17 @@ _fail_until = 0.0
 _fail_window_start = 0.0
 #: (layer, namespace, ...) -> [consecutive failures, locked-until (monotonic)]
 _buckets: dict[tuple, list] = {}
+#: Credential checks running right now, per bucket key and install-wide: an attempt is
+#: RESERVED before its secret is verified and released (and counted) after, so a burst of
+#: parallel guesses cannot all be verified before the first failure is registered.
+_inflight: dict[tuple, int] = {}
+_g_inflight = 0
+#: The database files whose stored throttle rows were loaded into the tables above.
+_throttle_loaded: set[str] = set()
+#: Serialises the write-through of the throttle tables (never held with ``_lock``).
+_throttle_write_lock = threading.Lock()
+#: A stored row not updated (and not locked) for this long is dropped.
+_THROTTLE_ROW_TTL = 24 * 3600.0
 #: (namespace, address bucket) -> monotonic times of recent credential-less sign-ins (#4)
 _picks: dict[tuple, list[float]] = {}
 
@@ -1614,24 +1626,201 @@ def ipv6_bucket(addr: str) -> str:
     return str(ip)
 
 
+def _over(count: int, inflight: int, threshold: int, until: float, now: float) -> float:
+    """Seconds a bucket refuses a new attempt (0 = it may go on). Locked: until its cooldown
+    ends. Otherwise the attempts still being verified count as failures-to-be: when they
+    could take the bucket to its threshold, nobody else is verified until they are counted
+    (so at the threshold, after a cooldown, one attempt at a time)."""
+    if count >= threshold and now < until:
+        return until - now
+    if inflight and count + inflight >= threshold:
+        return 1.0
+    return 0.0
+
+
+def _bucket_waits(device: str, profile: str, ip: str, skip_ip: bool, now: float) -> tuple[float, float]:
+    """(local, global) waits, in-flight attempts included. Caller holds ``_lock``."""
+    window_open = now - _fail_window_start <= _GLOBAL_WINDOW
+    glob = _over(_fail_count if window_open else 0, _g_inflight, _GLOBAL_CEILING, _fail_until, now)
+    if not window_open and _fail_count >= _GLOBAL_CEILING and now < _fail_until:
+        glob = _fail_until - now                 # a cooldown outlives its window
+    local = 0.0
+    for key in _keys(device, profile, ip):
+        if skip_ip and key[0] == "ip":
+            continue
+        b = _buckets.get(key) or (0, 0.0)
+        local = max(local, _over(b[0], _inflight.get(key, 0), _threshold(key), b[1], now))
+    return local, glob
+
+
 def throttle_state(device: str = "", profile: str = "", ip: str = "", *,
                    skip_ip: bool = False) -> tuple[float, float]:
     """(local wait, global wait) in seconds before another credential attempt.
 
     The local wait comes from the (device, profile) bucket and the address bucket
     (``skip_ip`` leaves the address out: a remembered device is keyed by device, not by
-    address); the global wait is the install-wide ceiling."""
-    now = time.monotonic()
+    address); the global wait is the install-wide ceiling. Attempts being verified right
+    now count (see :func:`throttle_reserve`)."""
+    _throttle_load()
     with _lock:
-        glob = (_fail_until - now) if (_fail_count >= _GLOBAL_CEILING and now < _fail_until) else 0.0
-        local = 0.0
-        for key in _keys(device, profile, ip):
-            if skip_ip and key[0] == "ip":
+        return _bucket_waits(device, profile, ip, skip_ip, time.monotonic())
+
+
+@dataclass
+class ThrottleTicket:
+    """One reserved credential attempt (:func:`throttle_reserve`); hand it back to
+    :func:`throttle_release` exactly once."""
+    device: str
+    profile: str
+    ip: str
+    keys: tuple
+    released: bool = False
+
+
+def throttle_reserve(device: str = "", profile: str = "", ip: str = "", *, skip_ip: bool = False,
+                     privileged: bool = False) -> tuple[float, float, ThrottleTicket | None]:
+    """Check the buckets and, when the attempt may be verified, reserve it - in one step under
+    the lock, so check, verify and record cannot be outrun by parallel requests.
+
+    Returns ``(local, global, ticket)``. No ticket when the attempt must be refused: a local
+    wait, or a global wait for a caller that is not ``privileged`` (a remembered device of
+    the profile, or this computer). The lock is held only for this bookkeeping, never while
+    the secret is verified."""
+    _throttle_load()
+    global _g_inflight
+    with _lock:
+        local, glob = _bucket_waits(device, profile, ip, skip_ip, time.monotonic())
+        if local > 0 or (glob > 0 and not privileged):
+            return local, glob, None
+        keys = tuple(k for k in _keys(device, profile, ip) if not (skip_ip and k[0] == "ip"))
+        for k in keys:
+            _inflight[k] = _inflight.get(k, 0) + 1
+        _g_inflight += 1
+        return local, glob, ThrottleTicket(device, profile, ip, keys)
+
+
+def throttle_release(ticket: ThrottleTicket | None, outcome: str | None) -> None:
+    """End a reserved attempt: ``"success"`` / ``"failure"`` registers it (atomically with the
+    release, so it is never uncounted in between); ``None`` (the check itself raised) only
+    frees the reservation."""
+    global _g_inflight
+    if ticket is None or ticket.released:
+        return
+    with _lock:
+        ticket.released = True
+        for k in ticket.keys:
+            n = _inflight.get(k, 0) - 1
+            if n > 0:
+                _inflight[k] = n
+            else:
+                _inflight.pop(k, None)
+        _g_inflight = max(0, _g_inflight - 1)
+        if outcome == "success":
+            saved = register_success(ticket.device, ticket.profile, ticket.ip, _save=False)
+        elif outcome == "failure":
+            saved = register_failure(ticket.device, ticket.profile, ticket.ip, _save=False)
+        else:
+            return
+    # Stored after the lock is released (the writer takes its own lock first, then ours).
+    if saved:
+        _throttle_save(saved, cleared=(outcome == "success"))
+
+
+# ---- persistence: the counts survive a restart (accounts.auth_throttle) ---------- #
+
+_GLOBAL_ROW = "global"
+
+
+def _row_key(key: tuple) -> str:
+    """A bucket key as stored: without the namespace (the table lives in this install's own
+    database). Device hashes, profile ids and addresses only - never a secret."""
+    return json.dumps([key[0], *key[2:]], separators=(",", ":"))
+
+
+def _key_of_row(row_key: str) -> tuple | None:
+    try:
+        parts = json.loads(row_key)
+    except ValueError:
+        return None
+    if not isinstance(parts, list) or not parts or parts[0] not in ("dp", "ip") \
+            or not all(isinstance(x, str) for x in parts):
+        return None
+    return (parts[0], _ns(), *parts[1:])
+
+
+def _db_key() -> str:
+    return str(accounts.db_path())
+
+
+def _throttle_load() -> None:
+    """Load the stored counts once per database (the first credential check after a start).
+
+    Wall-clock times are turned back into this process's monotonic clock; rows whose lock
+    and last failure are older than :data:`_THROTTLE_ROW_TTL` are dropped. If the table
+    cannot be read the install-wide ceiling is engaged for one window
+    (:data:`_GLOBAL_WINDOW`): unknown devices wait, while a remembered device of the profile
+    and this computer are still verified (and counted), so nobody is locked out of their own
+    install by a damaged file, and an attacker gains no fresh start from it either."""
+    global _fail_count, _fail_until, _fail_window_start
+    dbk = _db_key()
+    if dbk in _throttle_loaded:
+        return
+    with _lock:
+        if dbk in _throttle_loaded:
+            return
+        _throttle_loaded.add(dbk)
+        mono, wall = time.monotonic(), time.time()
+        try:
+            rows = accounts.throttle_rows()
+        except Exception:
+            log.error("credential throttle: stored counts unreadable; holding the install-wide "
+                      "ceiling for %ds (remembered devices and this computer still sign in)",
+                      int(_GLOBAL_WINDOW), exc_info=True)
+            _fail_count = max(_fail_count, _GLOBAL_CEILING)
+            _fail_window_start = mono
+            _fail_until = max(_fail_until, mono + _GLOBAL_WINDOW)
+            return
+        for bucket, fails, until_ts, since_ts, updated in rows:
+            if max(updated, until_ts) + _THROTTLE_ROW_TTL < wall or fails <= 0:
                 continue
-            b = _buckets.get(key)
-            if b and b[0] >= _threshold(key) and now < b[1]:
-                local = max(local, b[1] - now)
-        return local, glob
+            until = mono + (until_ts - wall) if until_ts > wall else 0.0
+            if bucket == _GLOBAL_ROW:
+                if wall - since_ts <= _GLOBAL_WINDOW or until_ts > wall:
+                    _fail_count = max(_fail_count, fails)
+                    _fail_window_start = mono - max(0.0, wall - since_ts)
+                    _fail_until = max(_fail_until, until)
+                continue
+            key = _key_of_row(bucket)
+            if key is None:
+                continue
+            b = _buckets.setdefault(key, [0, 0.0])
+            b[0] = max(b[0], fails)
+            b[1] = max(b[1], until)
+
+
+def _throttle_save(keys: list[tuple], *, cleared: bool = False) -> None:
+    """Write the current state of ``keys`` (and the global row) through to the database.
+    Snapshot under ``_lock``, write under its own lock, so the last write always carries
+    the newest counts. A failed write is logged; the in-memory throttle still holds."""
+    with _throttle_write_lock:
+        mono, wall = time.monotonic(), time.time()
+        with _lock:
+            def wall_of(t: float) -> float:
+                return wall + (t - mono) if t > mono else 0.0
+            ups, dels = [], []
+            for k in keys:
+                b = _buckets.get(k)
+                if b is None or cleared:
+                    dels.append(_row_key(k))
+                else:
+                    ups.append((_row_key(k), int(b[0]), wall_of(b[1]), 0.0, wall))
+            if not cleared:
+                ups.append((_GLOBAL_ROW, int(_fail_count), wall_of(_fail_until),
+                            wall - max(0.0, mono - _fail_window_start), wall))
+        try:
+            accounts.throttle_write(ups, dels, prune_before=wall - _THROTTLE_ROW_TTL)
+        except Exception:
+            log.warning("credential throttle: could not store the counts", exc_info=True)
 
 
 def throttle_wait(device: str = "", profile: str = "", ip: str = "") -> float:
@@ -1671,8 +1860,10 @@ def register_pick(ip: str) -> None:
                 _picks.pop(k, None)
 
 
-def register_failure(device: str = "", profile: str = "", ip: str = "") -> None:
+def register_failure(device: str = "", profile: str = "", ip: str = "", *,
+                     _save: bool = True) -> list[tuple]:
     global _fail_count, _fail_until, _fail_window_start
+    _throttle_load()
     now = time.monotonic()
     with _lock:
         for key in _keys(device, profile, ip):
@@ -1692,14 +1883,25 @@ def register_failure(device: str = "", profile: str = "", ip: str = "") -> None:
         if len(_buckets) > 4096:                      # bound the table
             for k in [k for k, v in _buckets.items() if v[1] < now][:2048]:
                 _buckets.pop(k, None)
+    keys = _keys(device, profile, ip)
+    if _save:
+        _throttle_save(keys)
+    return keys
 
 
-def register_success(device: str = "", profile: str = "", ip: str = "") -> None:
+def register_success(device: str = "", profile: str = "", ip: str = "", *,
+                     _save: bool = True) -> list[tuple]:
+    _throttle_load()
+    keys = _keys(device, profile, ip)
     with _lock:
-        for key in _keys(device, profile, ip):
+        had = [k for k in keys if k in _buckets]
+        for key in keys:
             _buckets.pop(key, None)
         # A correct credential does NOT clear the global counter: an attacker must
         # not be able to reset it by logging in as themselves.
+    if had and _save:
+        _throttle_save(had, cleared=True)
+    return had
 
 
 # --------------------------------------------------------------------------- #
