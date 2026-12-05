@@ -66,6 +66,7 @@ id: tracker                    # [a-z0-9-]{1,40}; must equal the directory name
 title: Tracker                 # rail label (default: the id)
 icon: clipboard                 # a shell line-icon name, or an emoji (≤16 chars)
 permission: use_tools           # the permission a profile needs (default use_tools = Admin only)
+host: false                     # true = the app acts on this computer: the Owner only (see "Host apps")
 safe: false                     # legacy 3.x key: accepted, never read
 order: 50                       # rail order among apps (default 100)
 api:
@@ -107,6 +108,7 @@ refuses the manifest, so a typo never silently means "default". Other rules:
   `GET /api/tools` always carries the normalized block on the app's row.
 - `env` is a list of up to 32 `UPPER_CASE` names; only those reach
   `ctx.env`.
+- `host` is `true` or `false` (default `false`); see [Host apps](#host-apps-host-true).
 
 ## The backend: `build(ctx)`
 
@@ -156,6 +158,7 @@ Everything an app gets from the shell, and all of it:
 
 | `on_startup(fn)` | register `fn()` (async or plain) to run each time the server starts, **after** the database is connected and before requests are served |
 | `add_maintenance_step(name, fn)` | register `fn(mctx) -> (rows, bytes)` with the nightly maintenance run, as `app:<id>:<name>` |
+| `session_live(ws)` | an app WebSocket's re-check: the `Principal` the socket runs as **now**, or `None` once it must end (see [WebSocket routes](#websocket-routes)) |
 
 `broadcast_message` and `dispatch_turn` exist because posting into a thread and
 starting a bot's turn are shell behaviours an app must not reimplement. `require_operator` / `require_access` refuse with the same
@@ -224,6 +227,74 @@ Three layers, each sufficient on its own to keep out a profile that lacks the ap
 Image Studio, for example, names `use_images`, so every profile holding it can open the
 app; an app naming `manage_agents` (a personal tracker, say) is Admin-only. The 3.x
 `safe: true` key is legacy data and is never read.
+
+### WebSocket routes
+
+An app's router may declare WebSocket routes the usual FastAPI way. The loader's
+gates run on the handshake (they are typed on `HTTPConnection`, so `ctx.require_access`
+and `ctx.require_operator` work on a `WebSocket` too), and the shell's HTTP auth gate,
+which never sees a socket, is replaced by these handshake checks:
+
+- `Origin` is **required** and must equal the `Host` the client used (the comparison
+  the shell's own sockets use). A socket is for the app's own page only.
+- The caller comes from the **session cookie only**. A socket never runs as the machine
+  API key, and a handshake that carries an `X-API-Key` or `Authorization` header is
+  refused even when it also has a valid cookie. An unsigned device is never the
+  lock-target default profile here: no session, no socket.
+- Then the app's permission, `host: true`, and the `tools.yaml` switch, as for HTTP.
+- Every refusal closes the handshake with **1008 before it is accepted**, with no reason
+  text: a refused caller learns nothing about why.
+
+```python
+from fastapi import WebSocket, WebSocketDisconnect
+
+def build(ctx):
+    @router.websocket("/live")
+    async def live(ws: WebSocket):
+        await ws.accept()
+        try:
+            while True:
+                msg = await ws.receive_text()
+                if ctx.session_live(ws) is None:     # signed out, revoked, permission gone
+                    await ws.close(code=4001)
+                    return
+                await ws.send_text(msg)
+        except WebSocketDisconnect:
+            return
+    return router
+```
+
+A socket can stay open for hours, so the handshake verdict is not enough: call
+`ctx.session_live(ws)` between frames, and on a timer if the socket mostly sends. It
+returns `None` once the session ended (sign-out, lock, idle hold, revoked, the profile
+disabled or changed), the profile lost the app's permission, a host app's caller is no
+longer the Owner, or the app was switched off; close the socket then. The page opens the
+socket with a relative URL (`new WebSocket(location.origin.replace(/^http/, "ws") +
+"/api/apps/<id>/live")`); the browser sends the cookie and the `Origin` itself.
+
+There is nothing to declare in `route_policy.py`: an app socket counts as declared
+because it is a route of a mounted app that carries the loader's gates.
+`tests/test_route_table.py` fails a WebSocket route under `/api/apps/` that does not.
+
+### Host apps (`host: true`)
+
+An app that runs programs, reads files or otherwise acts on the computer DisPatch runs
+on sets `host: true`. It then gets the shell's host tier, enforced centrally on every
+route (you do not have to remember a per-route check):
+
+- **No machine surface.** None of its paths (API, legacy prefix, static page, sockets)
+  accept the machine API key, whatever scopes the key holds; `machine_loopback_trust`
+  does not apply either. A keyed caller is judged as an unsigned device and refused.
+- **The Owner only.** The auth gate, the router gate, `ctx.require_access`,
+  `ctx.require_operator` and the static page all refuse anyone who is not the Owner
+  (the protected first Admin): a second Admin gets `403 host_owner_only`, a User or
+  Basic profile `403`, a socket 1008. The manifest `permission` still applies on top.
+- **Listed to the Owner only.** Its tile is left out of `GET /api/tools` and the
+  plugins list for every other profile and for a machine caller, `GET
+  /api/tools/<id>/status` is `403` for them, a second Admin cannot switch it on or off
+  in Settings, and its `app:<id>:*` live frames reach only the Owner's sockets.
+
+The default is `false`; an app without the key behaves exactly as before.
 
 ## Static serving
 
