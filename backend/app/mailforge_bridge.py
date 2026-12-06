@@ -35,6 +35,7 @@ use_tools:mail may learn the port, let alone the key.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import httpx
 
@@ -44,14 +45,30 @@ _PROBE_TTL = 15.0
 _PROBE_TIMEOUT = 3.0
 
 
+def runtime_path(data_dir: Path, name: str) -> Path:
+    """Where MailForge keeps ``ui_port`` and ``ui_launcher_key``: in ``private/``
+    since MailForge 0.9 (a folder a deployment can hide from other local
+    processes), directly in the data folder before that. Once ``private/`` holds
+    a copy, the old path is never read: a file there could be stale or planted,
+    and a planted port would send the launcher key to someone else's listener."""
+    p = data_dir / "private" / name
+    if p.exists():
+        return p
+    return data_dir / name
+
+
+def launcher_key_path(data_dir: Path) -> Path:
+    return runtime_path(data_dir, "ui_launcher_key")
+
+
 def installed(settings: Settings) -> bool:
     """MailForge's UI runtime files are present on disk."""
     d = settings.mail_data_dir
-    return (d / "ui_port").exists() and (d / "ui_launcher_key").exists()
+    return runtime_path(d, "ui_port").exists() and launcher_key_path(d).exists()
 
 
 def read_port(settings: Settings) -> int | None:
-    p = settings.mail_data_dir / "ui_port"
+    p = runtime_path(settings.mail_data_dir, "ui_port")
     try:
         return int(p.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
@@ -59,7 +76,7 @@ def read_port(settings: Settings) -> int | None:
 
 
 def _read_launcher_key(settings: Settings) -> str | None:
-    p = settings.mail_data_dir / "ui_launcher_key"
+    p = launcher_key_path(settings.mail_data_dir)
     try:
         key = p.read_text(encoding="utf-8").strip()
     except OSError:

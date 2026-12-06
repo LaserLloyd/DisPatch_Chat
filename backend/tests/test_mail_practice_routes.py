@@ -138,6 +138,40 @@ def test_mail_status_installed_and_reachable(route_client, monkeypatch):
     assert body["host_only"] is False
 
 
+def test_mailforge_bridge_private_key_path(route_client, monkeypatch):
+    """MailForge 0.9 keeps its launcher key in <data>/private/ (a folder a deployment
+    can hide from other local processes). The Emails tab reads it there; a file at
+    the old path is never preferred over it (it could be stale or planted), and an
+    older MailForge with only the old path still works."""
+    _unlock(route_client)
+    data_dir = main.SETTINGS.mail_data_dir
+    (data_dir / "private").mkdir(parents=True)
+    (data_dir / "private" / "ui_port").write_text("54321")
+    (data_dir / "ui_port").write_text("40404")  # planted: would send the key to another listener
+    (data_dir / "private" / "ui_launcher_key").write_text("NEWKEY456")
+    (data_dir / "ui_launcher_key").write_text("OLDKEY123")
+
+    async def fake_reachable(settings):
+        return True
+
+    monkeypatch.setattr(mailforge_bridge, "reachable", fake_reachable)
+    body = route_client.get("/api/mail/status", headers={"Host": "127.0.0.1:8765"}).json()
+    assert body["installed"] is True
+    assert body["launch_url"] == "http://127.0.0.1:54321/launch?k=NEWKEY456"
+
+    (data_dir / "ui_launcher_key").unlink()
+    (data_dir / "ui_port").unlink()
+    assert config._mail_default("auto", data_dir) is True
+    assert mailforge_bridge.installed(main.SETTINGS) is True
+
+    (data_dir / "private" / "ui_launcher_key").unlink()
+    (data_dir / "private" / "ui_port").unlink()
+    (data_dir / "ui_launcher_key").write_text("OLDKEY123")
+    (data_dir / "ui_port").write_text("54321")
+    body = route_client.get("/api/mail/status", headers={"Host": "127.0.0.1:8765"}).json()
+    assert body["launch_url"] == "http://127.0.0.1:54321/launch?k=OLDKEY123"
+
+
 def test_mail_status_installed_but_unreachable_never_returns_launch_url(route_client, monkeypatch):
     """A launch URL for a dead service is worse than none — the pane must not
     hand the browser a key it can't use."""

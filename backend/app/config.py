@@ -136,7 +136,10 @@ def _mail_default(flag: str, data_dir: Path) -> bool:
         return False
     if f != "auto":
         return True
-    return (data_dir / "ui_port").exists() and (data_dir / "ui_launcher_key").exists()
+    def found(name: str) -> bool:  # MailForge 0.9+ keeps them in private/; older: in data_dir
+        return (data_dir / "private" / name).exists() or (data_dir / name).exists()
+
+    return found("ui_port") and found("ui_launcher_key")
 
 
 def _practice_default(flag: str, pin_file: Path) -> bool:
@@ -516,7 +519,7 @@ class Settings:
     mirror_kinds: str = env("MIRROR_KINDS", "webchat,main")
     # Emails tab: embeds MailForge's own NiceGUI dashboard for the local
     # mailboxes. "auto" (default) = on iff MailForge's runtime files
-    # (ui_port + ui_launcher_key under ~/.local/share/mailforge) exist —
+    # (private/ui_port + private/ui_launcher_key under ~/.local/share/mailforge) exist —
     # an install with no MailForge never grows a stray tab. DISPATCH_MAIL=1
     # forces it on (the pane then reports "not running"), =0 disables +
     # 404s the routes. Needs a signed-in profile with the mail
