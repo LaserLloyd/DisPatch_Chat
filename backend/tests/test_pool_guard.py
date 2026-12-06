@@ -806,3 +806,59 @@ def test_lease_read_without_a_key_sends_no_header(monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     assert pool_guard._fetch_leases("http://rig:1234/api/leases") == {}
     assert seen["auth"] is None
+
+
+# --------------------------------------------------------------------------- #
+# 2026-12-06: the benchmark gate looks at CARDS. The rig is shared by card
+# group (the 3090 pair released for pictures while the 5090 pair keeps
+# testing); a benchmark lease on cards the image service does not use must not
+# stand the picture pools down. Unknown cards on either side keep the old,
+# blocking answer.
+# --------------------------------------------------------------------------- #
+
+
+def _bench_on(*devices):
+    lease = {"holder": "crucibleforge-k2", "kind": "benchmark", "state": "active"}
+    if devices:
+        lease["devices"] = list(devices)
+    return lease
+
+
+def test_a_benchmark_on_other_cards_does_not_block(monkeypatch):
+    monkeypatch.setattr(pool_guard, "lease_url", lambda: "http://rig/api/leases")
+    monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on(0, 1)))
+    assert pool_guard.rig_lease_holder(frozenset({2, 3})) is None
+    assert pool_guard.rig_lease_holder(frozenset({1, 2})) == "crucibleforge-k2"
+
+
+def test_unknown_cards_on_either_side_still_block(monkeypatch):
+    monkeypatch.setattr(pool_guard, "lease_url", lambda: "http://rig/api/leases")
+    monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on(0, 1)))
+    assert pool_guard.rig_lease_holder(None) == "crucibleforge-k2"
+    monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on()))
+    assert pool_guard.rig_lease_holder(frozenset({2})) == "crucibleforge-k2"
+
+
+def test_image_cards_come_from_the_setting_then_the_cli_status(monkeypatch):
+    monkeypatch.delenv("DISPATCH_IMAGE_GPU_DEVICES", raising=False)
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_devices": [2, 3], "gpu_selected": 2}}) == {2, 3}
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": 2}}) == {2}
+    assert pool_guard.image_gpu_devices({"comfy": {}}) is None
+    assert pool_guard.image_gpu_devices(None) is None
+    monkeypatch.setenv("DISPATCH_IMAGE_GPU_DEVICES", "3")
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": 2}}) == {3}
+    monkeypatch.setenv("DISPATCH_IMAGE_GPU_DEVICES", "two")
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": 2}}) is None
+
+
+def test_the_refill_is_not_blocked_by_a_benchmark_on_the_5090s(monkeypatch):
+    """The 2026-12-05 refill that stood down: pictures on GPU 2, the bench on GPUs 0-1."""
+    monkeypatch.delenv("DISPATCH_IMAGE_GPU_DEVICES", raising=False)
+    monkeypatch.setattr(pool_guard, "lease_url", lambda: "http://rig/api/leases")
+    monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on(0, 1)))
+    monkeypatch.setattr(pool_guard, "_image_cli_status", lambda: {"comfy": {"running": True, "gpu_selected": 2}})
+    v = pool_guard.free_vram_before_mint(dry_run=True)
+    assert v.get("backend") != "leased"
+    monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on(2)))
+    v = pool_guard.free_vram_before_mint(dry_run=True)
+    assert v["ok"] is False and v["backend"] == "leased"

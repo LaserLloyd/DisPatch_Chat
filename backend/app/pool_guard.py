@@ -275,8 +275,54 @@ def lease_url() -> str | None:
 _STAND_DOWN_LEASE_KINDS = frozenset({"benchmark"})
 
 
-def rig_lease_holder() -> str | None:
+def image_gpu_devices(status: dict | None = None) -> frozenset[int] | None:
+    """The GPU indices the image service renders on, or None when unknown.
+
+    ``DISPATCH_IMAGE_GPU_DEVICES`` (comma list, e.g. ``2`` or ``2,3``) wins;
+    else the image CLI's own status (``comfy.gpu_devices``, else
+    ``comfy.gpu_selected``). None = unknown, and an unknown set never narrows
+    the benchmark gate (``rig_lease_holder`` then blocks on any live benchmark
+    lease, as before 2026-12-06)."""
+    raw = os.environ.get("DISPATCH_IMAGE_GPU_DEVICES", "").strip()
+    if raw:
+        try:
+            got = frozenset(int(x) for x in raw.split(",") if x.strip())
+        except ValueError:
+            return None
+        return got or None
+    comfy = status.get("comfy") if isinstance(status, dict) else None
+    if not isinstance(comfy, dict):
+        return None
+    devs = comfy.get("gpu_devices")
+    if isinstance(devs, list) and devs:
+        try:
+            return frozenset(int(x) for x in devs)
+        except (TypeError, ValueError):
+            return None
+    try:
+        return frozenset({int(comfy.get("gpu_selected"))})
+    except (TypeError, ValueError):
+        return None
+
+
+def _lease_devices(lease: dict) -> frozenset[int] | None:
+    devs = lease.get("devices")
+    if not isinstance(devs, list) or not devs:
+        return None
+    try:
+        return frozenset(int(x) for x in devs)
+    except (TypeError, ValueError):
+        return None
+
+
+def rig_lease_holder(image_devices: frozenset[int] | None = None) -> str | None:
     """Who holds a `benchmark` lease on the image host's GPUs, or None.
+
+    2026-12-06 (owner: share the rig between testing and pictures by card
+    group): a benchmark lease blocks only when it shares a card with the image
+    service. ``image_devices`` = the cards the image service renders on; when
+    that set or a lease's own ``devices`` is unknown, the lease blocks as it
+    always did (a narrower gate only on two known, disjoint sets).
 
     Branching on `kind` makes the old self-holder exclusion unnecessary and
     it is gone: a `render`/`agent`/`other` lease is never a stand-down
@@ -305,6 +351,9 @@ def rig_lease_holder() -> str | None:
             continue
         if not _lease_is_live(lease):
             continue
+        ldevs = _lease_devices(lease)
+        if image_devices and ldevs is not None and not (ldevs & image_devices):
+            continue                    # a benchmark on other cards: not ours to stand down for
         return holder[:80]
     return None
 
@@ -487,7 +536,11 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     # BEFORE anything else, including the headroom probe: a leased rig is
     # off-limits no matter how much VRAM happens to be free, because the
     # holder booked the cards, not the spare bytes.
-    holder = rig_lease_holder()
+    # The image CLI's status is read first only to learn WHICH cards the image
+    # service renders on (no rig action); a benchmark on other cards no longer
+    # stands the pools down (2026-12-06).
+    cli_status = _image_cli_status()
+    holder = rig_lease_holder(image_gpu_devices(cli_status))
     if holder:
         # `rig_lease_holder()` only ever returns non-None for a `benchmark`
         # lease now (§12.5) — say so, rather than a bare holder name that
@@ -504,7 +557,6 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     # and whether it is warm. It is NOT what decides whether the backend can
     # render right now — that question goes to the rig's own `can_render`,
     # not to this CLI's `comfy.running`/`last_error`.
-    cli_status = _image_cli_status()
     backend = image_backend_state(cli_status)
     # Gate on `can_render` ONLY (rig contract §12.6). Never `comfy.running` —
     # the image server unloads ComfyUI's models when idle and starts it on the next
