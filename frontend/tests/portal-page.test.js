@@ -130,11 +130,27 @@ test('portal: the PIN goes to the existing login route, then on to the return pa
 
 test('portal: signed in here already (the cookie did not travel with the link): straight to the page, once', { skip: dom.skip }, async () => {
   const storage = memStore();
-  const { doc, calls, went, mod } = await boot({}, { signed_in: true, profile: { id: 'o1', name: 'Boss' } }, { storage });
-  assert.deepEqual(went, ['/apps/board/?view=2'], 'this same-origin page can open it: no PIN asked');
+  const { doc, calls, went, mod } = await boot({ next: '/apps/board/' }, { signed_in: true, profile: { id: 'o1', name: 'Boss' } }, { storage });
+  assert.deepEqual(went, ['/apps/board/'], 'this same-origin page can open it: no PIN asked');
   assert.deepEqual(calls, []);
   assert.equal(doc.querySelectorAll('.signin-tile').length, 0);
-  assert.equal(storage.getItem(mod.TRIED_KEY), '/apps/board/?view=2', 'remembered, so a refusal cannot loop');
+  assert.equal(storage.getItem(mod.TRIED_KEY), '/apps/board/', 'remembered, so a refusal cannot loop');
+});
+
+test('portal: signed in here, but the link carries a query string: it waits for a press', { skip: dom.skip }, async () => {
+  // SameSite=Strict keeps another site from loading a signed-in page with input it chose.
+  // The portal must not hand that back: a query string only travels after a real click.
+  const storage = memStore();
+  const { doc, calls, went } = await boot({ next: '/apps/board/?do=something' },
+    { signed_in: true, profile: { id: 'o1', name: 'Boss' } }, { storage });
+  assert.deepEqual(went, [], 'nothing opens by itself');
+  assert.equal(doc.querySelectorAll('.signin-tile').length, 0);
+  assert.equal(doc.getElementById('portal-sub').textContent, EN.portal.signed_in_as.replace('{name}', 'Boss'));
+  const cont = doc.getElementById('portal-continue');
+  assert.equal(cont.textContent, EN.portal.continue_page);
+  cont.click();
+  assert.deepEqual(went, ['/apps/board/?do=something']);
+  assert.deepEqual(calls, [], 'no credential was asked for or sent');
 });
 
 test('portal: a browser already signed in here as someone who may not open the page SWITCHES', { skip: dom.skip }, async () => {

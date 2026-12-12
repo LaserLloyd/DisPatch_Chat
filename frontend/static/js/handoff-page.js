@@ -26,9 +26,16 @@ export function ticketFrom(hash) {
   try { return decodeURIComponent(m[1]); } catch { return ''; }
 }
 
+/** How long the "Continue as" button stays dead after it appears. A page that opened this
+ *  one in a popup can ask for "one more click" or "press Enter" and time it to land here;
+ *  a button that is not focused and not live yet takes neither. */
+export const ARM_DELAY_MS = 700;
+
 /** Redeem and move on. Resolves 'page' | 'portal' (where the tab was sent); with a
  *  confirmation pending it resolves once the person has chosen. */
-export async function run({ doc = globalThis.document, win = globalThis.window, fetchImpl = null, i18n = initI18n } = {}) {
+export async function run({
+  doc = globalThis.document, win = globalThis.window, fetchImpl = null, i18n = initI18n, armDelayMs = ARM_DELAY_MS,
+} = {}) {
   const root = doc.getElementById('handoff');
   const next = (root && root.dataset.next) || '';
   const portal = (root && root.dataset.portal) || '/auth/portal';
@@ -71,11 +78,15 @@ export async function run({ doc = globalThis.document, win = globalThis.window, 
   other.id = 'handoff-other';
   other.href = portal;
   other.textContent = t('portal.other_profile');
+  // Not focused, and dead for a moment: only a deliberate press on a button the person
+  // has had time to read says yes.
+  yes.disabled = true;
   actions.replaceChildren(yes, other);
   actions.hidden = false;
-  try { yes.focus(); } catch { /* not attached */ }
+  setTimeout(() => { yes.disabled = false; }, armDelayMs);
   return new Promise((resolve) => {
     yes.addEventListener('click', async () => {
+      if (yes.disabled) return;
       yes.disabled = true;
       const second = await redeem(true);
       if (second && second.ok === true && second.next === next) { go(next); resolve('page'); return; }

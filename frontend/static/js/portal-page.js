@@ -17,7 +17,10 @@
 //   - the browser IS signed in here, but the link came from another site, so
 //     the Strict session cookie was not sent with that first request. From
 //     this page (same origin) it is: try the page once, and only show the
-//     tiles if the gate still refuses.
+//     tiles if the gate still refuses. A plain page path is opened at once; a
+//     link that carries a query string waits for a press on "Continue to the
+//     page", because SameSite=Strict exists so that another site cannot make
+//     this browser load a signed-in page with input of that site's choosing.
 //   - the page is inside a frame (DisPatch's own pane on a browser that sends
 //     no fetch metadata). A frame never gets a sign-in: it gets the short
 //     note and a link that opens the page in a tab of its own.
@@ -112,9 +115,17 @@ export async function start({
   // the gate still refuses, the tiles below are for switching profile.
   const current = status.signed_in && status.profile ? status.profile.id : null;
   if (current && page && tried() !== next) {
-    setTried(next);
-    if (sub) sub.textContent = t('portal.going');
-    go(next);
+    const onward = () => { setTried(next); if (sub) sub.textContent = t('portal.going'); go(next); };
+    if (!next.includes('?')) { onward(); return null; }
+    const name = (status.profile && status.profile.name) || '';
+    if (sub) sub.textContent = t('portal.signed_in_as', { name });
+    const cont = doc.createElement('button');
+    cont.type = 'button';
+    cont.id = 'portal-continue';
+    cont.className = 'btn-primary portal-continue';
+    cont.textContent = t('portal.continue_page');
+    cont.addEventListener('click', () => { cont.disabled = true; onward(); }, { once: true });
+    if (host) host.replaceChildren(cont);
     return null;
   }
   setTried(null);

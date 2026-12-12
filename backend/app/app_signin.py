@@ -241,11 +241,8 @@ def note_session_origin(token: str | None, request: Request) -> None:
     if origin is None:
         return
     with _seen_lock:
-        if len(_seen) >= _SEEN_MAX:
-            for k in [k for k in _seen if auth.get_session(k) is None and auth.get_held(k) is None]:
-                _seen.pop(k, None)
-            while len(_seen) >= _SEEN_MAX:
-                _seen.pop(next(iter(_seen)))
+        while len(_seen) >= _SEEN_MAX:                 # oldest first; never any lookup on this path
+            _seen.pop(next(iter(_seen)))
         _seen[token] = origin
 
 
@@ -254,11 +251,41 @@ def _signed_in_there(origin: str, profile_id: str) -> bool:
     used at ``origin``?"""
     with _seen_lock:
         tokens = [t for t, o in _seen.items() if o == origin]
+    found = False
+    dead = []
     for t in tokens:
         pr = policy.for_session(auth.get_session(t) or auth.get_held(t))
-        if pr is not None and pr.profile_id == profile_id:
-            return True
-    return False
+        if pr is None:
+            dead.append(t)                             # ended since: forget it
+        elif pr.profile_id == profile_id:
+            found = True
+            break
+    if dead:
+        with _seen_lock:
+            for t in dead:
+                _seen.pop(t, None)
+    return found
+
+
+def _asked_over_https(request: Request) -> bool:
+    """Is the asking tab on https? The proxy's word (``request_is_https``) or the browser's
+    own: the Origin header it sends with every POST, which the gate's CSRF check has already
+    required to equal the Host. Either saying https is enough to refuse a downgrade."""
+    if policy.request_is_https(request):
+        return True
+    return (request.headers.get("origin") or "").strip().lower().startswith("https://")
+
+
+def _browser_on_host(request: Request) -> bool:
+    """Is the browser on the DisPatch computer itself? A direct loopback connection, or one
+    through our proxy from an address that is this machine's own. Only then does
+    ``localhost`` in that browser mean this install: on a phone it is the phone."""
+    client = getattr(request, "client", None)
+    peer = client.host if client else ""
+    if policy.is_loopback_origin(peer, policy.proxied_request(request)):
+        return True
+    ip = (policy.request_quota_ip(request) or "").strip()
+    return bool(ip) and (policy.ip_is_loopback(ip) or policy.host_is_exactly_ours(ip))
 
 
 def origin_known(origin: str, request: Request, profile_id: str) -> bool:
@@ -266,7 +293,8 @@ def origin_known(origin: str, request: Request, profile_id: str) -> bool:
     credential, so "this name might be us" is not enough (the Host allow-list's patterns,
     the hostname under any tailnet and ``*.suffix``, are NOT used here). Exactly:
 
-    * loopback, over http, on the port this server listens on;
+    * loopback, over http, on the port this server listens on, and only for a browser
+      that is on this computer (elsewhere ``localhost`` is that device, not us);
     * an exact name or address of this machine (hostname, interface address, the public
       URL's host, an exact ``allowed_hosts`` entry): over https on the default port, or over
       plain http on our own port when the asking session is itself on plain http (a ticket
@@ -285,12 +313,13 @@ def origin_known(origin: str, request: Request, profile_id: str) -> bool:
         return False
     listen = _listen_port(request)
     if host == "localhost" or policy.ip_is_loopback(host):
-        return u.scheme == "http" and listen is not None and (port or 80) == listen
+        return (u.scheme == "http" and listen is not None and (port or 80) == listen
+                and _browser_on_host(request))
     if policy.host_is_exactly_ours(host):
         if u.scheme == "https":
             return port is None
         return (listen is not None and (port or 80) == listen
-                and not policy.request_is_https(request))
+                and not _asked_over_https(request))
     if origin in _configured_page_origins():
         return True
     return _signed_in_there(origin, profile_id)
@@ -623,13 +652,19 @@ class RedeemIn(BaseModel):
     confirmed: bool = False
 
 
+class _AskFirst(Exception):
+    """The ticket is good but the person has not said yes yet. Raised out of the throttled
+    check so the attempt counts as neither a success (which would clear the address's
+    failure count for PIN guesses) nor a failure."""
+
+
 def _check_ticket(request: Request, payload: RedeemIn, out: dict) -> bool:
     """Everything a ticket must still be when it is presented, and who this browser is on
     the target origin. On success ``out`` gets the record, the profile and ``state``:
 
     ``already``  the browser has a live session of the same profile here: nothing to mint;
     ``confirm``  the browser is not known as this profile's: the person must say yes first
-                 (the ticket is NOT spent yet);
+                 (the ticket is NOT spent yet; signalled by raising :class:`_AskFirst`);
     ``mint``     sign this browser in.
 
     A ticket that fails any check is spent by that attempt. ``out["reason"]`` is for the
@@ -647,6 +682,9 @@ def _check_ticket(request: Request, payload: RedeemIn, out: dict) -> bool:
     origin = norm_origin(request.headers.get("origin"))
     if origin is None or origin != rec.origin or not _host_is(request, rec.origin):
         return refuse("wrong_origin")
+    bound_host = urlsplit(rec.origin).hostname or ""
+    if (bound_host == "localhost" or policy.ip_is_loopback(bound_host)) and not _browser_on_host(request):
+        return refuse("wrong_origin")                # "localhost" claimed from another device
     if payload.next != rec.next:
         return refuse("wrong_page")
     prof = accounts.get_profile(rec.profile_id)
@@ -677,7 +715,7 @@ def _check_ticket(request: Request, payload: RedeemIn, out: dict) -> bool:
         prof.id, session_token=cookie, device_id=people_api.device_hash_of(request))
     if not vouched and not payload.confirmed:
         out.update(rec=rec, profile=prof, state="confirm")
-        return True
+        raise _AskFirst()
     if not _spend(payload.ticket):
         out["reason"] = "unknown_used_or_expired"
         return False
@@ -706,6 +744,8 @@ async def handoff_redeem(request: Request, payload: RedeemIn):
                                           verify=lambda: _check_ticket(request, payload, out))
     except auth_attempts.AttemptRefused as e:
         return auth_attempts.refusal_response(e)
+    except _AskFirst:
+        ok = True
     ip = policy.request_quota_ip(request)
     if not ok:
         log.info("handoff: ticket refused (%s)", out.get("reason", "?"))

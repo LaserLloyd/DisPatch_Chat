@@ -370,15 +370,52 @@ def test_this_machines_exact_names_get_tickets(site):
 def test_a_ticket_never_moves_a_session_from_tls_to_a_plain_http_name(site):
     """Signed in over https (through the proxy), a plain-http LAN name is not a place to
     send a credential: whoever answers to that name on the LAN would read it."""
+    # (through the proxy, from a browser on the DisPatch computer itself)
     tls = {"Host": OTHER_HOST, "Origin": OTHER, "Sec-Fetch-Site": "same-origin",
-           "X-Forwarded-Proto": "https", "X-Forwarded-For": "198.51.100.9"}
+           "X-Forwarded-Proto": "https", "X-Forwarded-For": "203.0.113.44"}
     r = site.owner.post("/api/auth/handoff", json={"url": "http://chatbox/apps/board/"}, headers=tls)
+    assert r.status_code == 403 and r.json()["reason"] == "origin_unknown", r.text
+    # The browser's own word is enough: a proxy that does not say X-Forwarded-Proto changes nothing.
+    bare = {"Host": OTHER_HOST, "Origin": OTHER, "Sec-Fetch-Site": "same-origin"}
+    r = site.owner.post("/api/auth/handoff", json={"url": "http://203.0.113.44/apps/board/"}, headers=bare)
     assert r.status_code == 403 and r.json()["reason"] == "origin_unknown", r.text
     # ...while loopback (this machine itself) and an https name stay fine.
     assert site.owner.post("/api/auth/handoff", json={"url": "http://localhost/apps/board/"},
                            headers=tls).status_code == 200
     assert site.owner.post("/api/auth/handoff", json={"url": "https://chatbox/apps/board/"},
                            headers=tls).status_code == 200
+
+
+def test_localhost_is_this_install_only_for_a_browser_on_this_computer(site):
+    """On a phone, ``localhost`` is the phone: a ticket sent there would be read by whatever
+    listens on the phone, and could then be presented to us under the name localhost."""
+    phone = _fresh(site, ("203.0.113.60", 51030))
+    assert site.login(phone, profile_id=site.user["id"], pin="4321").status_code == 200
+    for url in ("http://localhost/apps/board/", "http://127.0.0.1/apps/board/"):
+        r = _mint(phone, url, headers=_at(HERE))
+        assert r.status_code == 403 and r.json()["reason"] == "origin_unknown", url
+    # The same through our proxy (loopback peer, the phone's address forwarded).
+    via_proxy = site.client(origin=False)                      # a loopback peer
+    assert site.login(via_proxy, profile_id=site.user["id"], pin="4321").status_code == 200
+    fwd = {**_at(HERE), "X-Forwarded-For": "203.0.113.60"}
+    assert _mint(via_proxy, "http://localhost/apps/board/", headers=fwd).json()["reason"] == "origin_unknown"
+    # A browser on this computer: directly, or through the proxy from one of our own addresses.
+    assert _mint(via_proxy, "http://localhost/apps/board/", headers=_at(HERE)).status_code == 200
+    own = {**_at(HERE), "X-Forwarded-For": "203.0.113.44"}
+    assert _mint(via_proxy, "http://localhost/apps/board/", headers=own).status_code == 200
+
+
+def test_a_localhost_ticket_is_not_redeemable_from_another_device(site):
+    t = _mint(site.owner, "http://localhost/apps/board/").json()["ticket"]
+    remote = _fresh(site, ("203.0.113.61", 51031))
+    r = remote.post("/api/auth/handoff/redeem", json={"ticket": t, "next": "/apps/board/", "confirmed": True},
+                    headers={"Host": "localhost", "Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"})
+    assert r.status_code == 401 and "set-cookie" not in r.headers
+    t = _mint(site.owner, "http://localhost/apps/board/").json()["ticket"]
+    local = site.client(origin=False)                          # the DisPatch computer's own browser
+    r = local.post("/api/auth/handoff/redeem", json={"ticket": t, "next": "/apps/board/", "confirmed": True},
+                   headers={"Host": "localhost", "Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"})
+    assert r.status_code == 200 and "lc_session=" in r.headers["set-cookie"]
 
 
 def test_an_address_where_the_same_profile_is_signed_in_is_known_to_that_profile_only(site):
@@ -668,6 +705,18 @@ def test_redeeming_is_throttled_like_a_credential(site):
     r = _redeem(tab, good, "/apps/board/")
     assert r.status_code == 429 and r.headers.get("retry-after") and "set-cookie" not in r.headers
     assert app_signin._hash(good) in app_signin._tickets              # refused unseen: not even spent
+
+
+def test_being_asked_first_does_not_wipe_the_failure_count(site):
+    """The question is neither a right nor a wrong credential. Were it a "success", a ticket
+    holder could clear their address's count between PIN guesses, again and again."""
+    tab = _fresh(site, ("203.0.113.78", 52001))
+    t = _ticket(site)
+    codes = [_redeem(tab, "y" * 43, "/apps/board/").status_code for _ in range(3)]
+    assert codes == [401, 401, 401]
+    assert _redeem(tab, t, "/apps/board/", confirmed=False).json()["confirm"] is True
+    later = [_redeem(tab, "y" * 43, "/apps/board/").status_code for _ in range(4)]
+    assert 429 in later, later                                   # the three failures still counted
 
 
 def test_redeem_refuses_another_origins_page(site):

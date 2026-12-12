@@ -1432,7 +1432,9 @@
     "continue_sub": "Du hast diese Seite aus DisPatch geöffnet. Unter dieser Adresse als dieses Profil fortfahren?",
     "other_profile": "Anderes Profil verwenden",
     "framed": "Diese Seite braucht ein anderes Profil. Öffne sie in einem eigenen Tab, um dich anzumelden.",
-    "open_tab": "In neuem Tab öffnen"
+    "open_tab": "In neuem Tab öffnen",
+    "continue_page": "Weiter zur Seite",
+    "signed_in_as": "Du bist hier als {name} angemeldet."
   },
   "setup": {
     "default_name": "Admin",

@@ -326,12 +326,21 @@ test('landing: a browser nobody vouched for is ASKED, and only a click signs it 
       ? { ok: true, next: '/apps/board/' }
       : { ok: false, confirm: true, next: '/apps/board/', profile: { id: 'p1', name: 'Sam' } }) };
   };
-  const done = run({ doc, win, fetchImpl, i18n: noI18n });
+  const done = run({ doc, win, fetchImpl, i18n: noI18n, armDelayMs: 30 });
   await settle();
   assert.deepEqual(went, [], 'nothing happens until the person answers');
   assert.deepEqual(bodies, [{ ticket: TICKET, next: '/apps/board/' }]);
   const yes = doc.getElementById('handoff-continue');
   assert.ok(yes, 'the question is on the page');
+  // A keystroke or a second click timed to land on a fresh popup must not say yes:
+  // the button is not focused and is dead for a moment.
+  assert.notEqual(doc.activeElement, yes, 'never focused for the person');
+  assert.equal(yes.disabled, true);
+  yes.click();
+  await settle();
+  assert.equal(bodies.length, 1, 'a press before the button is live does nothing');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(yes.disabled, false);
   assert.match(yes.textContent, /Sam/, 'it names the ticket\'s own profile, as the server said');
   assert.equal(doc.getElementById('handoff-actions').hidden, false);
   assert.equal(doc.getElementById('handoff-other').getAttribute('href'), '/auth/portal?next=%2Fapps%2Fboard%2F&profile=p1');
@@ -346,8 +355,9 @@ test('landing: a "yes" the server then refuses ends on the portal', { skip: dom.
   const fetchImpl = async (_u, opts) => (JSON.parse(opts.body).confirmed
     ? { ok: false, json: async () => ({}) }
     : { ok: true, json: async () => ({ ok: false, confirm: true, next: '/apps/board/', profile: { name: 'Sam' } }) });
-  const done = run({ doc, win, fetchImpl, i18n: noI18n });
+  const done = run({ doc, win, fetchImpl, i18n: noI18n, armDelayMs: 0 });
   await settle();
+  await new Promise((r) => setTimeout(r, 10));
   doc.getElementById('handoff-continue').click();
   assert.equal(await done, 'portal');
   assert.deepEqual(went, ['/auth/portal?next=%2Fapps%2Fboard%2F&profile=p1']);

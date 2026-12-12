@@ -1409,7 +1409,9 @@
     "continue_sub": "You opened this page from DisPatch. Continue as this profile on this address?",
     "other_profile": "Use another profile",
     "framed": "This page needs another profile. Open it in its own tab to sign in.",
-    "open_tab": "Open in a new tab"
+    "open_tab": "Open in a new tab",
+    "continue_page": "Continue to the page",
+    "signed_in_as": "You are signed in here as {name}."
   },
   "setup": {
     "default_name": "Admin",

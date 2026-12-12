@@ -350,7 +350,9 @@ their old answers (the JSON refusal, the short "needs another profile" note).
 
 If the browser *is* signed in on that address and only the cookie did not travel (a link
 clicked on another site never carries a `SameSite=Strict` cookie), the portal page notices
-and opens the page itself, with nothing to type.
+and opens the page itself, with nothing to type. A link that carries a query string waits
+for one press on "Continue to the page" instead, so another site cannot make your browser
+load a signed-in page with input of its choosing.
 
 **Launch tickets.** Opening such a link *from a signed-in DisPatch tab* (a link button on
 the rail, a URL tool set to `open: window`) needs no PIN at all. The tab asks the server for
@@ -362,7 +364,8 @@ target origin. It is only given
 - to a live, unlocked session that could open the page right now;
 - for an app or tool page (never DisPatch's home, never another site);
 - towards an address that is **exactly** this install:
-  - `localhost` / `127.0.0.1` on DisPatch's own port;
+  - `localhost` / `127.0.0.1` on DisPatch's own port, for a browser on the DisPatch computer
+    itself (on a phone, `localhost` is the phone);
   - the machine's own hostname or one of its IP addresses, over https, or over plain http
     on DisPatch's own port when the tab asking is itself on plain http;
   - a name listed exactly under Settings > System > Network, "Other addresses for DisPatch"

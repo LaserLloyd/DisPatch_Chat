@@ -1458,7 +1458,9 @@
     "continue_sub": "Abriste esta página desde DisPatch. ¿Continuar con este perfil en esta dirección?",
     "other_profile": "Usar otro perfil",
     "framed": "Esta página necesita otro perfil. Ábrela en su propia pestaña para iniciar sesión.",
-    "open_tab": "Abrir en una pestaña nueva"
+    "open_tab": "Abrir en una pestaña nueva",
+    "continue_page": "Continuar a la página",
+    "signed_in_as": "Has iniciado sesión aquí como {name}."
   },
   "setup": {
     "default_name": "Admin",

@@ -1405,7 +1405,9 @@
     "continue_sub": "你是从 DisPatch 打开此页面的。要在此地址以该个人资料继续吗？",
     "other_profile": "使用其他个人资料",
     "framed": "此页面需要其他个人资料。请在单独的标签页中打开以登录。",
-    "open_tab": "在新标签页中打开"
+    "open_tab": "在新标签页中打开",
+    "continue_page": "继续前往页面",
+    "signed_in_as": "你在此处以 {name} 的身份登录。"
   },
   "setup": {
     "default_name": "管理员",
