@@ -491,7 +491,11 @@ name of DisPatch is nobody under another. Two mechanisms pay it without weakenin
   control character, a `..` segment and every percent-encoded spelling of those are refused,
   and the page then signs in to DisPatch's home instead. A profile hint in the link
   (`?dp_profile=`) preselects a tile; it is never a credential and never picks a profile that
-  has no PIN. The page cannot be framed and runs no inline script.
+  has no PIN. The page runs no inline script and can be framed only by its own origin, where
+  it shows a note and never a sign-in. When the browser is already signed in on the origin
+  (a cross-site link does not carry a Strict cookie, the portal's own requests do), the page
+  goes on by itself only to a plain path; a target with a query string needs a press on
+  "Continue to the page", so `SameSite=Strict` keeps its meaning for app pages.
 - **Launch tickets** (`POST /api/auth/handoff`, `GET /auth/handoff`,
   `POST /api/auth/handoff/redeem`). A signed-in tab may hand its profile to another address
   of the same install.
@@ -502,7 +506,8 @@ name of DisPatch is nobody under another. Two mechanisms pay it without weakenin
   - *Where it may go:* only to an origin that is **exactly** this install. The Host
     allow-list judges an incoming name loosely on purpose (the machine's name under any tailnet,
     `*.name` entries, any port); none of those patterns is used here, because a ticket is a
-    credential being sent somewhere. Accepted: loopback over http on DisPatch's own port; an
+    credential being sent somewhere. Accepted: loopback over http on DisPatch's own port, for a
+    browser on the DisPatch computer itself (elsewhere `localhost` is that device); an
     exact name or address of the machine (hostname, interface address, the public URL's host,
     an exact `allowed_hosts` entry) over https on the default port, or over plain http on
     DisPatch's own port when the asking session is itself on plain http (a ticket never moves
@@ -526,7 +531,10 @@ name of DisPatch is nobody under another. Two mechanisms pay it without weakenin
     that profile there gets no new session (nothing is replaced). A browser that holds that
     profile's locked session, or is its remembered device, is signed in directly. Any other
     browser is asked "Continue as <name>?" first, with the name taken from the ticket, and
-    the ticket is spent only by the answer.
+    the ticket is spent only by the answer. The button is not focused and stays dead for a
+    moment after it appears, so a keystroke or click timed by the page that opened the tab
+    cannot answer for the person; the question counts as neither a right nor a wrong
+    credential in the throttle.
   - *Any failure* ends on the portal with the profile preselected.
 
   Limits to know:
