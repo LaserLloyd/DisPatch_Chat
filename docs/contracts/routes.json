@@ -586,8 +586,8 @@
       "method": "POST",
       "path": "/api/auth/handoff",
       "requirement": {
-        "authenticated": true,
-        "note": "a launch ticket for a page this live session could open now, towards an origin this install answers to (checked in the handler; a locked session is nobody)"
+        "note": "a launch ticket: any profile's own LIVE session (the handler refuses the unsigned default profile and a locked session), for a page that session could open now, towards an origin that is exactly this install",
+        "permission": "use_chat"
       }
     },
     {

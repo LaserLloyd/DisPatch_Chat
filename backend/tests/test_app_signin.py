@@ -63,8 +63,25 @@ def _write_app(root: Path, app_id: str, manifest: dict | None = None) -> None:
     (d / "static" / "app.js").write_text("export const x = 1;")
 
 
+@pytest.fixture(scope="module")
+def _two_apps(tmp_path_factory):
+    """``board`` and ``ops``, mounted once for this module. (Every ``include_router`` nests
+    the application's lifespan one level deeper and nothing un-nests it, so mounting two
+    apps per test, over a hundred tests, pushed later start-ups in the same session past the
+    recursion limit.)"""
+    from app import main
+    repo = tmp_path_factory.mktemp("signin-apps")
+    _write_app(repo, "board", {"permission": "use_chat"})
+    _write_app(repo, "ops")
+    loaded = [la.manifest.id for la in apps_loader.load_all(main.app, repo_dir=repo, hooks=main.APP_HOOKS)]
+    assert set(loaded) >= {"board", "ops"}
+    yield
+    for app_id in loaded:
+        apps_loader.unload(main.app, app_id)
+
+
 @pytest.fixture
-def site(world, tmp_path, monkeypatch):
+def site(world, _two_apps, monkeypatch):
     """An install with an Owner, a User with a PIN, and two apps: ``board`` (every profile
     that may chat) and ``ops`` (use_tools: Admins only). This machine also answers to OTHER_HOST."""
     monkeypatch.setattr(policy, "_hostnames", lambda: {"chatbox"})
@@ -80,18 +97,10 @@ def site(world, tmp_path, monkeypatch):
     app_signin.reset_for_tests()
     auth_attempts.reset_for_tests()
     tools._reset_state()
-    repo = tmp_path / "apps"
-    repo.mkdir()
-    _write_app(repo, "board", {"permission": "use_chat"})
-    _write_app(repo, "ops")
-    loaded = [la.manifest.id for la in
-              apps_loader.load_all(world.main.app, repo_dir=repo, hooks=world.main.APP_HOOKS)]
     owner = world.create_owner()
     user = world.person(owner, "Robin", "user", pin="4321")
     world.owner, world.user = owner, user
     yield world
-    for app_id in loaded:
-        apps_loader.unload(world.main.app, app_id)
     tools._reset_state()
     app_signin.reset_for_tests()
     policy.reset_host_check_state()
@@ -737,7 +746,7 @@ def test_the_new_routes_are_in_the_route_table():
     assert d[("GET", "/auth/portal")].public and d[("GET", "/auth/handoff")].public
     assert d[("POST", "/api/auth/handoff/redeem")].public
     mint = d[("POST", "/api/auth/handoff")]
-    assert mint.authenticated and not mint.public and not mint.machine   # a browser session, never a machine
+    assert mint.permission == "use_chat" and not mint.public and not mint.machine   # a profile, never a machine
     registered = {(m, r.path) for r in app_signin.router.routes for m in r.methods}
     for key in (("GET", "/auth/portal"), ("GET", "/auth/handoff"), ("POST", "/api/auth/handoff"),
                 ("POST", "/api/auth/handoff/redeem")):

@@ -57,7 +57,7 @@ _r("POST", "/api/auth/switch", public("quick profile switch; stepping up needs t
 _r("POST", "/api/auth/lock", public("locking (holding) your own session needs no permission"))
 _r("GET", "/auth/portal", public("the sign-in page of this origin for an app or tool page (app_signin); carries no data, the return target is validated"))
 _r("GET", "/auth/handoff", public("where a launch ticket lands; the ticket is in the URL fragment and never reaches this route"))
-_r("POST", "/api/auth/handoff", Requirement(authenticated=True, note="a launch ticket for a page this live session could open now, towards an origin this install answers to (checked in the handler; a locked session is nobody)"))
+_r("POST", "/api/auth/handoff", _R(P.USE_CHAT, note="a launch ticket: any profile's own LIVE session (the handler refuses the unsigned default profile and a locked session), for a page that session could open now, towards an origin that is exactly this install"))
 _r("POST", "/api/auth/handoff/redeem", public("the single-use launch ticket is the credential: throttled like a PIN, bound to profile, page and origin"))
 _r("POST", "/api/auth/resume", public("credential check for this browser's own held session; throttled in its own bucket, never names the profile"))
 _r("POST", "/api/auth/keep-unlocked", _R(P.USE_CHAT, note="YOUR OWN device's idle-lock exemption; turning it on for a non-remembered session needs your credential (throttled); refused for Basic"))
