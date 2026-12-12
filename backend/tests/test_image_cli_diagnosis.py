@@ -202,7 +202,8 @@ def test_leased_rig_blocks_the_mint_without_touching_a_gpu(monkeypatch):
     models, so a top-up during a benchmark lease could evict the very model the
     lease exists to protect. The lease is checked BEFORE the headroom probe --
     a leased rig is off-limits however much VRAM happens to be free."""
-    monkeypatch.setattr(pool_guard, "rig_lease_holder", lambda: "gauntlet")
+    # (takes the image service's cards since the lease check became per card)
+    monkeypatch.setattr(pool_guard, "rig_lease_holder", lambda _devices=None: "gauntlet")
     probed: list[str] = []
     monkeypatch.setattr(pool_guard, "mint_gpu_free_gb",
                         lambda: probed.append("probe") or (999.0, "gpu0"))
