@@ -1417,6 +1417,23 @@
     "pick_wait": "Sehr viele schnelle Wechsel von diesem Gerät. Warte {time} und versuche es dann erneut, oder wähle ein Profil mit PIN.",
     "role_shared": "Gemeinsam · keine PIN"
   },
+  "portal": {
+    "title": "Melde dich an, um diese Seite zu öffnen",
+    "sub": "Wähle dein Profil. Nach der Anmeldung geht es direkt zur Seite.",
+    "sub_denied": "Das hier angemeldete Profil darf diese Seite nicht öffnen. Wähle eines, das es darf.",
+    "title_home": "Bei DisPatch anmelden",
+    "sub_home": "Wähle dein Profil, um fortzufahren.",
+    "open_dispatch": "DisPatch öffnen",
+    "doc_title": "DisPatch: Anmeldung",
+    "unreachable": "DisPatch hat nicht geantwortet. Prüfe die Verbindung und lade diese Seite neu.",
+    "no_profiles": "Hier gibt es noch kein Profil zur Auswahl. Öffne DisPatch, um die Einrichtung abzuschließen.",
+    "going": "Angemeldet. Die Seite wird geöffnet…",
+    "continue_as": "Weiter als {name}",
+    "continue_sub": "Du hast diese Seite aus DisPatch geöffnet. Unter dieser Adresse als dieses Profil fortfahren?",
+    "other_profile": "Anderes Profil verwenden",
+    "framed": "Diese Seite braucht ein anderes Profil. Öffne sie in einem eigenen Tab, um dich anzumelden.",
+    "open_tab": "In neuem Tab öffnen"
+  },
   "setup": {
     "default_name": "Admin",
     "title": "Willkommen bei DisPatch Chat",

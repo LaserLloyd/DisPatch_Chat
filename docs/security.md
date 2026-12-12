@@ -474,6 +474,72 @@ guarantees:
   password where one is asked for, and removing the Owner's last local credential while a
   link exists is refused (422 `oidc_last_credential`, invariant I11).
 
+## Signing in on another address (the portal and launch tickets)
+
+The session cookie has no `Domain` and is `SameSite=Strict`, so it belongs to one exact
+address. That is deliberate and stays: a cookie scoped to a whole tailnet domain would be
+sent to every machine and service under it. The price is that a browser signed in under one
+name of DisPatch is nobody under another. Two mechanisms pay it without weakening the cookie
+(`backend/app/app_signin.py`; how to use them: [apps.md](apps.md)).
+
+- **The portal** (`GET /auth/portal`). A person's navigation to an app or tool page that the
+  gate refuses is sent to a sign-in page on the same origin. It has **no credential path of
+  its own**: the page posts to `POST /api/auth/login` (or `/api/auth/switch` when the browser
+  already has a session there), so the throttle, the lock rules and the audit lines are the
+  ones every sign-in has. The return target is validated on the server: a path on this origin
+  under `/apps/<id>/` or `/tools/<id>/`. A scheme, a host (`//host`, `/\host`), a backslash, a
+  control character, a `..` segment and every percent-encoded spelling of those are refused,
+  and the page then signs in to DisPatch's home instead. A profile hint in the link
+  (`?dp_profile=`) preselects a tile; it is never a credential and never picks a profile that
+  has no PIN. The page cannot be framed and runs no inline script.
+- **Launch tickets** (`POST /api/auth/handoff`, `GET /auth/handoff`,
+  `POST /api/auth/handoff/redeem`). A signed-in tab may hand its profile to another address
+  of the same install.
+  - *Who gets one:* a live, unlocked profile session (a locked, held or idle-locked session
+    is nobody to the gate, and a machine caller is never offered one), for a page that
+    session could open at that moment, at most 30 a minute per session and 8 unspent per
+    profile.
+  - *Where it may go:* only to an origin that is **exactly** this install. The Host
+    allow-list judges an incoming name loosely on purpose (the machine's name under any tailnet,
+    `*.name` entries, any port); none of those patterns is used here, because a ticket is a
+    credential being sent somewhere. Accepted: loopback over http on DisPatch's own port; an
+    exact name or address of the machine (hostname, interface address, the public URL's host,
+    an exact `allowed_hosts` entry) over https on the default port, or over plain http on
+    DisPatch's own port when the asking session is itself on plain http (a ticket never moves
+    a session from TLS to an unencrypted LAN name); the origin of a URL tool an Admin pointed
+    at a DisPatch page; an origin where the same profile already has a session.
+  - *What it is:* 256 random bits, stored only as a SHA-256 hash, valid 60 seconds, single
+    use (a ticket that fails any check is spent by that attempt), bound to the profile, the
+    page and the exact origin. It is carried in the URL fragment, so it never reaches a
+    server log, a proxy log or a `Referer`, and the landing page removes it from the address
+    bar before using it.
+  - *Redeeming:* the request must carry an `Origin` equal to the bound origin and a matching
+    `Host`; the profile must be unchanged and the session that asked must still be live; the
+    page permission is checked again. The call goes through the credential throttle like a
+    PIN (wrong tickets close the device and address buckets). Success mints a normal session
+    through the same function as every sign-in: host-only `SameSite=Strict` cookie, the
+    remember flag of the session that asked, the per-profile session cap, a `login` audit line
+    with detail `handoff`.
+  - *Whose browser it lands in (login CSRF):* a ticket link can be passed to someone else.
+    A browser signed in on the target origin as **another** profile (live or locked) is
+    refused; switching profile takes that profile's credential. A browser that is already
+    that profile there gets no new session (nothing is replaced). A browser that holds that
+    profile's locked session, or is its remembered device, is signed in directly. Any other
+    browser is asked "Continue as <name>?" first, with the name taken from the ticket, and
+    the ticket is spent only by the answer.
+  - *Any failure* ends on the portal with the profile preselected.
+
+  Limits to know:
+  - The origin binding is enforced by browsers (they set `Origin`); a program that holds a
+    ticket can send the same headers. So for its 60 seconds a ticket is a bearer credential
+    for one page-bound sign-in, and a script running on the DisPatch origin (an app page, an
+    XSS) can ask for one and carry it out of the browser, which the `HttpOnly` cookie alone
+    does not allow. Keep app code trusted, as before.
+  - "A name of this machine" is judged by host and port as above, not by who is listening:
+    another program on the DisPatch computer that took over DisPatch's port could imitate
+    `/auth/handoff`. It runs on the same computer and could already do worse.
+  - The ticket is in the tab's URL for the moment before the landing script runs.
+
 ## Image generation hard lines
 
 DisPatch does not filter what you ask for in general. It includes a check for

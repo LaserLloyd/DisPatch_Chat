@@ -1240,3 +1240,66 @@ test('an app may ask for Settings on a section (Image Studio\'s "Set up"), and n
   assert.deepEqual(rec.settings, ['connections#images']);
   assert.ok(mod.SETTINGS_TARGET_RE.test('people#key:people.lock_timeout_seconds'));
 });
+
+// ---- a tool that opens in its own tab at another address of this install -------
+// (launch tickets: static/js/handoff.js, tests/handoff.test.js; server half
+// backend/tests/test_app_signin.py)
+
+const TAB_TOOL = {
+  id: 'board-tab', title: 'Board', kind: 'url', enabled: true, open: 'window',
+  url: 'http://127.0.0.1:8765/apps/board/', remote_url: 'https://chatbox.example.ts.net/apps/board/',
+};
+
+function recordOpens(win) {
+  const opens = [];
+  const tab = { opener: 'x', replaced: [], location: { replace(h) { tab.replaced.push(h); } }, close() {} };
+  win.open = (url, target, features) => { opens.push({ url, target, features }); return url === 'about:blank' ? tab : null; };
+  win.fetch = (...a) => globalThis.fetch(...a);
+  return { opens, tab };
+}
+
+test('launchWindow: a DisPatch page at another address opens inside the click and arrives with a ticket', dom, async () => {
+  const win = setup('http://192.0.2.10:8765/');            // a browser that is not on the host: remote_url applies
+  routes['POST /api/auth/handoff'] = () => [200, { ok: true, ticket: 'tk_' + 'b'.repeat(40), profile_id: 'p1',
+    handoff_url: 'https://chatbox.example.ts.net/auth/handoff?next=%2Fapps%2Fboard%2F&profile=p1' }];
+  const mod = await freshTools();
+  const { opens, tab } = recordOpens(win);
+  assert.equal(mod.openMode(TAB_TOOL), 'window');          // drawing the tool is what fetches handoff.js
+  for (let i = 0; i < 12; i += 1) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(mod.launchWindow(TAB_TOOL), true);
+  assert.deepEqual(opens, [{ url: 'about:blank', target: '_blank', features: undefined }], 'the tab exists before any request answers');
+  assert.equal(tab.opener, null);
+  for (let i = 0; i < 12; i += 1) await new Promise((r) => setTimeout(r, 0));
+  assert.match(tab.replaced[0], /^https:\/\/chatbox\.example\.ts\.net\/auth\/handoff\?next=%2Fapps%2Fboard%2F&profile=p1#ticket=tk_b+$/);
+  assert.equal(calls.filter((c) => c.key === 'POST /api/auth/handoff').length, 1);
+});
+
+test('launchWindow: when no ticket can be had, the same tab opens the page (which offers the sign-in portal)', dom, async () => {
+  const win = setup('http://192.0.2.10:8765/');
+  routes['POST /api/auth/handoff'] = () => [403, { profile_id: 'p1' }];   // this install's address, no ticket to be had
+  const mod = await freshTools();
+  const { opens, tab } = recordOpens(win);
+  mod.openMode(TAB_TOOL);
+  for (let i = 0; i < 12; i += 1) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(mod.launchWindow(TAB_TOOL), true);
+  for (let i = 0; i < 12; i += 1) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(opens.length, 1);
+  assert.deepEqual(tab.replaced, ['https://chatbox.example.ts.net/apps/board/?dp_profile=p1']);
+});
+
+test('launchWindow: any other address, and a click before handoff.js has arrived, open the plain way', dom, async () => {
+  const win = setup('http://192.0.2.10:8765/');
+  const mod = await freshTools();
+  const { opens } = recordOpens(win);
+  // Before the module is there (no openMode call yet, so nothing was fetched).
+  assert.equal(mod.launchWindow(TAB_TOOL), true);
+  assert.deepEqual(opens, [{ url: TAB_TOOL.remote_url, target: '_blank', features: 'noopener,noreferrer' }]);
+  // With the module: someone else's page is never taken over.
+  mod.openMode(TAB_TOOL);
+  for (let i = 0; i < 12; i += 1) await new Promise((r) => setTimeout(r, 0));
+  opens.length = 0;
+  const other = { ...TAB_TOOL, id: 'panel', url: 'https://panel.example.net/status/', remote_url: null };
+  assert.equal(mod.launchWindow(other), true);
+  assert.deepEqual(opens, [{ url: 'https://panel.example.net/status/', target: '_blank', features: 'noopener,noreferrer' }]);
+  assert.equal(calls.filter((c) => c.key === 'POST /api/auth/handoff').length, 0);
+});

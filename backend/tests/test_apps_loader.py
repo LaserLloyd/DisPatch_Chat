@@ -737,10 +737,15 @@ def test_a_denied_app_page_opened_in_a_browser_gets_a_readable_page(env):
     load()
     c = make_client(REMOTE)
     auth.set_pin("1234")
-    r = c.get("/apps/page-test/", headers={"Accept": "text/html,application/xhtml+xml"})
+    # Framed (DisPatch's own pane): the readable note, as before.
+    r = c.get("/apps/page-test/", headers={"Accept": "text/html,application/xhtml+xml", "Sec-Fetch-Dest": "iframe"})
     assert r.status_code in (401, 403) and r.headers["content-type"].startswith("text/html")
     assert "Open DisPatch" in r.text and 'href="/"' in r.text and "{msg}" not in r.text
     assert r.headers.get("cache-control") == "no-store"
+    # In a tab of its own: on to the sign-in portal of this origin, which remembers the page
+    # (2026-12-12; tests/test_app_signin.py covers the portal itself).
+    tab = c.get("/apps/page-test/", headers={"Accept": "text/html,application/xhtml+xml"}, follow_redirects=False)
+    assert tab.status_code == 303 and tab.headers["location"].startswith("/auth/portal?next=%2Fapps%2Fpage-test%2F")
     j = c.get("/apps/page-test/", headers={"Accept": "application/json"})          # scripts keep the envelope
     assert j.status_code == r.status_code and j.json()["error"]["code"]
     a = c.get("/apps/page-test/app.js", headers={"Accept": "text/html"})            # assets keep the envelope

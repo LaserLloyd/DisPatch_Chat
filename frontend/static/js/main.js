@@ -94,11 +94,11 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=33';
+} from './tools.js?v=34';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=9';
-import { renderLinkRail, linksSection } from './links.js?v=12';
+import { renderLinkRail, linksSection } from './links.js?v=13';
 import {
   createGallery, createChrome, keyDirection, overMedia, swipeDirection, normalizeGalleryRequest,
   ZOOM_MIN, ZOOM_MAX, ZOOM_STEP, zoomAt, clampPan, zoomLabel, detailRows, itemPrompt, generatedInfo,

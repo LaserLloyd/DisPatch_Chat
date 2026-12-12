@@ -1390,6 +1390,23 @@
     "pick_wait": "此设备切换得太频繁了。请等 {time} 后再试，或选择一个设有 PIN 的个人资料。",
     "role_shared": "共享 · 无 PIN"
   },
+  "portal": {
+    "title": "登录后才能打开此页面",
+    "sub": "选择你的个人资料。登录后会直接进入该页面。",
+    "sub_denied": "此处已登录的个人资料无法打开此页面。请选择一个可以打开的。",
+    "title_home": "登录 DisPatch",
+    "sub_home": "选择你的个人资料以继续。",
+    "open_dispatch": "打开 DisPatch",
+    "doc_title": "DisPatch：登录",
+    "unreachable": "DisPatch 没有响应。请检查连接，然后重新加载此页面。",
+    "no_profiles": "这里还没有可选的个人资料。请打开 DisPatch 完成设置。",
+    "going": "已登录。正在打开页面…",
+    "continue_as": "以 {name} 的身份继续",
+    "continue_sub": "你是从 DisPatch 打开此页面的。要在此地址以该个人资料继续吗？",
+    "other_profile": "使用其他个人资料",
+    "framed": "此页面需要其他个人资料。请在单独的标签页中打开以登录。",
+    "open_tab": "在新标签页中打开"
+  },
   "setup": {
     "default_name": "管理员",
     "title": "欢迎使用 DisPatch Chat",

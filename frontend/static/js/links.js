@@ -29,6 +29,16 @@ import { card, row, check, button, actions } from './settings-ui.js?v=1';
 
 const KEY = 'dispatch-custom-links';
 
+// Launch tickets are not needed for the first screen: handoff.js is fetched the
+// first time a link button is drawn (never part of the startup graph).
+let handoffMod = null;
+let handoffAsked = false;
+function warmHandoff() {
+  if (handoffAsked) return;
+  handoffAsked = true;
+  import('./handoff.js?v=1').then((m) => { handoffMod = m; }, () => { handoffAsked = false; });
+}
+
 // http(s) only. javascript:, data:, file: and friends have no business on a
 // button the app itself draws; refusing here (and again on every READ, so a
 // hand-edited storage entry cannot smuggle one in) keeps the whole feature
@@ -189,6 +199,21 @@ export function renderLinkRail(container, { openViewer = null } = {}) {
         ),
       })
       : el('a', { ...attrs, href: target.value, target: '_blank', rel: 'noopener noreferrer' });
+    if (!viewer) {
+      // A DisPatch app or tool page at another address of this install: a plain
+      // click opens it through a launch ticket, so the tab arrives signed in
+      // (handoff.js). Middle-click, ctrl-click and "copy link address" keep
+      // the real href, as does every other address and a click that arrives
+      // before the module has; that page offers the sign-in portal instead.
+      warmHandoff();
+      node.addEventListener('click', (ev) => {
+        const h = handoffMod;
+        const here = typeof location !== 'undefined' ? location.href : '';
+        if (!h || !h.plainClick(ev) || !h.handoffCandidate(target.value, here)) return;
+        ev.preventDefault();
+        h.openWithHandoff(target.value);
+      });
+    }
     if (entry.glyph) node.textContent = entry.glyph;
     else node.append(railIcon(RAIL_ICONS.link));
     place(node);

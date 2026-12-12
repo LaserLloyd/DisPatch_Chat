@@ -1443,6 +1443,23 @@
     "pick_wait": "Demasiados cambios rápidos desde este dispositivo. Espera {time} y vuelve a intentarlo, o elige un perfil que tenga PIN.",
     "role_shared": "Compartido · sin PIN"
   },
+  "portal": {
+    "title": "Inicia sesión para abrir esta página",
+    "sub": "Elige tu perfil. Después de iniciar sesión irás directamente a la página.",
+    "sub_denied": "El perfil con sesión iniciada aquí no puede abrir esta página. Elige uno que sí pueda.",
+    "title_home": "Inicia sesión en DisPatch",
+    "sub_home": "Elige tu perfil para continuar.",
+    "open_dispatch": "Abrir DisPatch",
+    "doc_title": "DisPatch: iniciar sesión",
+    "unreachable": "DisPatch no respondió. Revisa la conexión y vuelve a cargar esta página.",
+    "no_profiles": "Aquí todavía no hay ningún perfil para elegir. Abre DisPatch para terminar la configuración.",
+    "going": "Sesión iniciada. Abriendo la página…",
+    "continue_as": "Continuar como {name}",
+    "continue_sub": "Abriste esta página desde DisPatch. ¿Continuar con este perfil en esta dirección?",
+    "other_profile": "Usar otro perfil",
+    "framed": "Esta página necesita otro perfil. Ábrela en su propia pestaña para iniciar sesión.",
+    "open_tab": "Abrir en una pestaña nueva"
+  },
   "setup": {
     "default_name": "Admin",
     "title": "Te damos la bienvenida a DisPatch Chat",

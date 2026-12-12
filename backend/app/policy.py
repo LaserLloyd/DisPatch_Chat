@@ -1046,6 +1046,20 @@ def host_allowed(host_header: str | None) -> bool:
     return False
 
 
+def host_is_exactly_ours(host: str | None) -> bool:
+    """Is ``host`` (no port) EXACTLY a name or address of this machine: its hostname (short,
+    FQDN, ``.local``), an interface address, the public URL / callback host, or an exact
+    ``allowed_hosts`` entry? Unlike :func:`host_allowed` there is no pattern here: no
+    ``*.name`` suffix and no ``<hostname>.<any tailnet>`` match, and loopback is the caller's
+    own question. For decisions that SEND something to the name (a launch ticket), where
+    "might be us" is not good enough."""
+    name = (host or "").strip().strip("[]").lower().rstrip(".")
+    if not name or len(name) > _HOST_MAX_LEN:
+        return False
+    rules = _host_rules()
+    return (_canon_ip(name) or name) in rules.names and name != "localhost"
+
+
 _unexpected_lock = threading.Lock()
 _unexpected: OrderedDict = OrderedDict()   # name -> {"count", "last_seen", "logged"}
 

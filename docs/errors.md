@@ -140,6 +140,8 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`guide_force_signin`](#guide_force_signin) | 403 | force needs a signed-in session |
 | [`guide_needs_atlas`](#guide_needs_atlas) | 404 | The guide needs the Atlas bot |
 | [`guide_unknown`](#guide_unknown) | 404 | Unknown guide |
+| [`handoff_invalid`](#handoff_invalid) | 401 | That launch ticket is not valid any more. |
+| [`handoff_refused`](#handoff_refused) | 403 | This page cannot be opened with a launch ticket from here. |
 | [`hidden_flag_invalid`](#hidden_flag_invalid) | 400 | hidden must be a boolean |
 | [`host_not_allowed`](#host_not_allowed) | 421 | This DisPatch does not answer to that address. |
 | [`host_owner_only`](#host_owner_only) | 403 | Only the Owner can do this, because it runs programs or reads files on the DisPatch computer. |
@@ -1338,6 +1340,22 @@ HTTP **404** - The guide needs the Atlas bot
 HTTP **404** - Unknown guide
 
 **Fix:** The thing you asked for does not exist; reload and pick it again.
+
+## handoff_invalid
+
+<a id="handoff_invalid"></a>
+
+HTTP **401** - That launch ticket is not valid any more.
+
+**Fix:** Sign in on this address with your PIN or password, or open the page again from DisPatch.
+
+## handoff_refused
+
+<a id="handoff_refused"></a>
+
+HTTP **403** - This page cannot be opened with a launch ticket from here.
+
+**Fix:** Open the page's own address and sign in there; DisPatch asks for your PIN or password on that address.
 
 ## hidden_flag_invalid
 

@@ -584,6 +584,22 @@
     },
     {
       "method": "POST",
+      "path": "/api/auth/handoff",
+      "requirement": {
+        "authenticated": true,
+        "note": "a launch ticket for a page this live session could open now, towards an origin this install answers to (checked in the handler; a locked session is nobody)"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/handoff/redeem",
+      "requirement": {
+        "note": "the single-use launch ticket is the credential: throttled like a PIN, bound to profile, page and origin",
+        "public": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/auth/keep-unlocked",
       "requirement": {
         "note": "YOUR OWN device's idle-lock exemption; turning it on for a non-remembered session needs your credential (throttled); refused for Basic",
@@ -2998,6 +3014,22 @@
         "note": "mounted app",
         "owner_scoped": "none: an app's static files (its manifest permission)",
         "permission": "use_tools"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/auth/handoff",
+      "requirement": {
+        "note": "where a launch ticket lands; the ticket is in the URL fragment and never reaches this route",
+        "public": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/auth/portal",
+      "requirement": {
+        "note": "the sign-in page of this origin for an app or tool page (app_signin); carries no data, the return target is validated",
+        "public": true
       }
     },
     {

@@ -2008,6 +2008,22 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HandoffIn": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "HandoffIn",
+        "type": "object"
+      },
       "HouseholdIn": {
         "additionalProperties": false,
         "properties": {
@@ -3412,6 +3428,34 @@
           }
         },
         "title": "ReactionSettingsIn",
+        "type": "object"
+      },
+      "RedeemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "next": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Next",
+            "type": "string"
+          },
+          "ticket": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "next"
+        ],
+        "title": "RedeemIn",
         "type": "object"
       },
       "RevealIn": {
@@ -6004,6 +6048,80 @@
           }
         },
         "summary": "Auth Forget Devices"
+      }
+    },
+    "/api/auth/handoff": {
+      "post": {
+        "description": "A launch ticket for one app or tool page at another address of this install.\n\nOnly for a live, unlocked profile session (a locked, held or idle-locked one is nobody\nto the gate and gets nothing here), only for a page that session could open right now,\nand only towards an origin that is exactly this install (:func:`origin_known`).\n\nA refusal that names a ``reason`` (not a page, this same origin, an unknown origin)\nmeans the address is not ours to sign in to; the launcher then opens it untouched.",
+        "operationId": "handoff_mint_api_auth_handoff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Handoff Mint"
+      }
+    },
+    "/api/auth/handoff/redeem": {
+      "post": {
+        "description": "Turn a launch ticket into a session on THIS origin (the one it was minted for).\n\nThe ticket is the credential, so the call goes through the credential throttle like a\nPIN does, and a session is minted the way every sign-in mints one\n(``people_api.session_response``: host-only Strict cookie, the remember flag of the\nsession that asked for the ticket, the per-profile session cap).\n\nThree good answers: ``{\"ok\": true}`` with a new session; ``{\"ok\": true, \"already\": true}``\nwhen this browser is that profile here already (no new session, nothing replaced); and\n``{\"ok\": false, \"confirm\": true, \"profile\": ...}`` when the browser is not known as that\nprofile's: the landing page asks \"Continue as <name>?\" and sends ``confirmed``. A browser\nsigned in here as ANOTHER profile is refused: switching profile takes that profile's\ncredential (the portal), never a link.",
+        "operationId": "handoff_redeem_api_auth_handoff_redeem_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Handoff Redeem"
       }
     },
     "/api/auth/keep-unlocked": {

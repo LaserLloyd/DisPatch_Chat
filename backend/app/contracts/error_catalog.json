@@ -3648,6 +3648,28 @@
    "docs": "pool_test_busy",
    "patterns": [],
    "seeded": false
+  },
+  {
+   "code": "handoff_refused",
+   "status": 403,
+   "message": "This page cannot be opened with a launch ticket from here.",
+   "fix": "Open the page's own address and sign in there; DisPatch asks for your PIN or password on that address.",
+   "docs": "handoff_refused",
+   "patterns": [
+    "This page cannot be opened with a launch ticket from here."
+   ],
+   "seeded": false
+  },
+  {
+   "code": "handoff_invalid",
+   "status": 401,
+   "message": "That launch ticket is not valid any more.",
+   "fix": "Sign in on this address with your PIN or password, or open the page again from DisPatch.",
+   "docs": "handoff_invalid",
+   "patterns": [
+    "That launch ticket is not valid any more."
+   ],
+   "seeded": false
   }
  ]
 }

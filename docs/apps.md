@@ -322,6 +322,75 @@ Headers:
   assets is the app's business — bump it when a file changes (the deploy
   tool refuses a changed asset whose `?v=` did not move).
 
+## An app in its own tab, at any address
+
+An app page is a normal page of DisPatch (`/apps/<id>/`), so it can be opened in a tab of
+its own: a link button, a bookmark, or a URL tool that points at it
+([custom-tools.md](custom-tools.md)). DisPatch's session cookie is host-only and
+`SameSite=Strict`, which means a browser is signed in **per address**: signed in on
+`http://localhost:8765`, it carries no session to `https://dispatch-host.example.ts.net`, to the
+machine's IP, or from http to https. Two things make such a link land in the app anyway.
+Both are generic: they live in DisPatch's gate and launcher, an app does nothing for them.
+
+**The sign-in portal.** When a person opens an app or tool page in a tab and the gate
+refuses it (no session on this address, or a profile that may not open the page), the
+browser goes to `/auth/portal` **on the same address**: the profile tiles, then the PIN or
+password, then straight on to the page. It is DisPatch's own sign-in (the same routes, the
+same throttle), and the page it returns to is checked by the server: a path under `/apps/<id>/`
+or `/tools/<id>/` on that address, nothing else. A link may name the profile to preselect, so
+only the PIN is typed:
+
+```text
+https://dispatch-host.example.ts.net/apps/board/?dp_profile=<profile id or name>
+```
+
+The hint only picks a tile. It is never a credential, and a profile without a PIN is never
+picked by a link. Scripts, asset requests and a page framed inside DisPatch's own pane keep
+their old answers (the JSON refusal, the short "needs another profile" note).
+
+If the browser *is* signed in on that address and only the cookie did not travel (a link
+clicked on another site never carries a `SameSite=Strict` cookie), the portal page notices
+and opens the page itself, with nothing to type.
+
+**Launch tickets.** Opening such a link *from a signed-in DisPatch tab* (a link button on
+the rail, a URL tool set to `open: window`) needs no PIN at all. The tab asks the server for
+a ticket and opens the page through `/auth/handoff` on the target address, which signs that
+address in as the same profile and moves on to the page. A ticket is 256 random bits, kept
+hashed, single use, valid 60 seconds, and bound to the profile, the page and the exact
+target origin. It is only given
+
+- to a live, unlocked session that could open the page right now;
+- for an app or tool page (never DisPatch's home, never another site);
+- towards an address that is **exactly** this install:
+  - `localhost` / `127.0.0.1` on DisPatch's own port;
+  - the machine's own hostname or one of its IP addresses, over https, or over plain http
+    on DisPatch's own port when the tab asking is itself on plain http;
+  - a name listed exactly under Settings > System > Network, "Other addresses for DisPatch"
+    (`allowed_hosts`; a `*.name` pattern does not count), or the public URL;
+  - the origin of a URL tool an Admin pointed at a DisPatch page;
+  - any address where the same profile is already signed in (it proved itself there).
+
+  A Tailscale name (`dispatch-host.example.ts.net`) is not guessed from the machine's name:
+  another tailnet can hold a machine with the same name. It counts once you have signed in
+  there, or when it is listed under "Other addresses for DisPatch".
+
+On the target address the landing page then does one of three things:
+
+- the browser is already that profile there: straight to the page;
+- the browser holds that profile's locked session there, or is its remembered device: it is
+  signed in and goes to the page;
+- otherwise it asks **"Continue as <name>?"** once. A ticket is a link, and a link can be
+  passed on: without the question, opening someone else's ticket link would sign you in as
+  them. A browser signed in there as a *different* profile is never switched by a ticket.
+
+The ticket travels in the URL fragment, which no server or proxy log records. If anything
+fails (expired, already used, another address), the tab ends on the portal with the profile
+preselected: a failed ticket never does worse than asking for the PIN.
+
+What this does not cover: a page served by **another program** (a URL tool pointing at some
+other server, even on the same machine). DisPatch cannot sign a browser in to a server that
+is not DisPatch.
+
 ## The bot
 
 If the manifest has `bot:`, DisPatch makes sure the roster has that id on

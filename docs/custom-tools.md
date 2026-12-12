@@ -66,6 +66,22 @@ tools:
   tab (set `open: window` to make that the default).
 - The page is somebody else's. What it does with what you type is up to that
   site.
+- A URL tool may also point at one of DisPatch's **own** pages under another
+  address, to open an app in its own tab from every device:
+
+  ```yaml
+    - id: board-tab
+      title: Board
+      kind: url
+      open: window
+      url: http://127.0.0.1:8765/apps/board/
+      remote_url: https://dispatch-host.example.ts.net/apps/board/
+  ```
+
+  Opened from a signed-in DisPatch tab it arrives signed in as the same profile
+  (a launch ticket); opened any other way it asks for the PIN on that address
+  and then goes to the page. See [apps.md](apps.md), "An app in its own tab, at
+  any address".
 
 ### A page folder (`static`)
 

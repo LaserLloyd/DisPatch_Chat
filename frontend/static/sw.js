@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v238';  // v238: 4.4.0 - APP_VERSION 4.4.0: about.js?v=27->28 and its importers ext-sdk.js?v=29->30, voice-absent.js?v=25->26, plugins.js?v=32->33, tools.js?v=32->33, main.js?v=200->201, index.html.
+const CACHE = 'local-chat-v239';  // v239: an app or tool page opened in its own tab at another address of this install arrives signed in - new js/handoff.js (launch tickets, fetched on demand, not a startup module), js/portal-page.js and js/handoff-page.js join SHELL, tools.js?v=33->34, links.js?v=12->13, main.js?v=201->202, index.html; the sign-in portal (/auth/portal: js/portal-page.js, portal.css) and the ticket landing page (/auth/handoff: js/handoff-page.js) are pages of their own, not shell.
+// v238: 4.4.0 - APP_VERSION 4.4.0: about.js?v=27->28 and its importers ext-sdk.js?v=29->30, voice-absent.js?v=25->26, plugins.js?v=32->33, tools.js?v=32->33, main.js?v=200->201, index.html.
 // v237: Settings follow one standard - one row, switch, checkbox and title look on every page (new settings.css and js/settings-ui.js join SHELL), What is set up shows each job and its service, reaction and avatar pictures from any picture service with a named confirmation before a set bills (new js/pool-setup.js joins SHELL), web search providers, Tailscale first in Help; dead CSS and legacy looks removed; every module whose content changed since v236 moved its own ?v= and every importer's (main.js?v=199->200, api.js?v=38->39, app.css?v=133->134 and 42 more), index.html, locales.
 // v236: app-neutral wording - the shell no longer names a specific app (util.js?v=23->24, api.js?v=37->38, main.js?v=198->199 comments, index.html comment) and every importer's ?v= moved with them (50 modules, app-sdk.js?v=8->9 and Image Studio studio.js?v=33->34, studio.css?v=19->20).
 // v235: settings overhaul - Connections cards, overview and Access for programs (new js/cxn-overview.js, js/machine-access.js join SHELL), People list first, Tools and Help tabs, Characters Clone/Move and Who gets which; settings-nav.js?v=17->18, connections.js?v=8->9, wizard.js?v=9->10, integrations.js?v=11->12, llm.js?v=21->22, settings_schema.js?v=11->12, people.js?v=19->20, people-perms.js?v=9->10, bot-kits.js?v=10->11, characters-page.js?v=11->12, plugins.js?v=29->30, tools.js?v=29->30, pins.js?v=30->31, railmenu.js?v=5->6, account-reset.js?v=6->7, backup.js?v=6->7, main.js?v=197->198, app.css?v=132->133, w5.css?v=4->5, profiles.css?v=12->13, index.html, locales.
@@ -362,7 +363,7 @@ const SHELL = [
   '/static/js/reactions.js', '/static/js/i18n.js',
   '/static/js/dashboard.js', '/static/js/privacy.js', '/static/js/llm.js',
   '/static/js/nim.js', '/static/js/about.js', '/static/js/pins.js',
-  '/static/js/imagejobs.js', '/static/js/advisor.js', '/static/js/links.js', '/static/js/viewer.js',
+  '/static/js/imagejobs.js', '/static/js/advisor.js', '/static/js/links.js', '/static/js/handoff.js', '/static/js/handoff-page.js', '/static/js/portal-page.js', '/static/js/viewer.js',
   '/static/js/menubots.js', '/static/js/integrations.js',
   // The app SDK (2026-09-25): statically imported by main.js, so a cold
   // offline start needs it. The apps themselves (/apps/*) are never cached.
@@ -495,16 +496,17 @@ const VERSIONS = {
   '/static/js/ext-sdk.js': '30',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
+  '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '8',
   '/static/js/i18n.js': '5',
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
   '/static/js/lightbox-nav.js': '6',
-  '/static/js/links.js': '12',
+  '/static/js/links.js': '13',
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '201',
+  '/static/js/main.js': '202',
   '/static/js/markdown.js': '38',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -539,7 +541,7 @@ const VERSIONS = {
   '/static/js/theme.js': '26',
   '/static/js/thread-pager.js': '3',
   '/static/js/thread-sections.js': '3',
-  '/static/js/tools.js': '33',
+  '/static/js/tools.js': '34',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '13',
   '/static/js/voice-absent.js': '26',

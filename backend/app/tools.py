@@ -1496,6 +1496,18 @@ def _will_be_framed(request: Request) -> bool:
     return dest is None or dest.lower() in ("iframe", "frame")
 
 
+def page_allowed(tool_id: str, pol) -> bool:
+    """Would :func:`tool_file` serve this static tool's page to ``pol``? An operator: any
+    enabled static tool; a holder of ``use_tools``: the ones a member may see.
+    (``app_signin`` asks before it mints or redeems a launch ticket.)"""
+    t = get_tool(tool_id)
+    if t is None or t.kind != "static" or not t.enabled:
+        return False
+    if pol.can(Permission.MANAGE_PLUGINS):
+        return True
+    return pol.can(Permission.USE_TOOLS) and _member_visible(t)
+
+
 @router.get("/tools/{tool_id}")
 def tool_bare(tool_id: str):
     return RedirectResponse(f"/tools/{quote(tool_id)}/", status_code=307)
@@ -1511,7 +1523,10 @@ def tool_file(request: Request, tool_id: str, rel: str):
         # A holder of use_tools: any enabled static tool. Everything else answers the
         # same 403 whether or not it exists.
         if t is None or t.kind != "static" or not member or not _member_visible(t):
-            return JSONResponse(FORBIDDEN_BODY, status_code=403)
+            # A person's own tab on the page: the sign-in portal of this origin (app_signin).
+            from . import app_signin
+            portal = app_signin.portal_redirect(request, "permission_denied")
+            return portal if portal is not None else JSONResponse(FORBIDDEN_BODY, status_code=403)
     elif t is None or t.kind != "static" or not t.enabled:
         return JSONResponse(NOT_FOUND, status_code=404)
     try:

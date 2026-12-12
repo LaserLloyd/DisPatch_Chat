@@ -1226,6 +1226,26 @@
       "status": 404
     },
     {
+      "code": "handoff_invalid",
+      "docs": "handoff_invalid",
+      "fix": "Sign in on this address with your PIN or password, or open the page again from DisPatch.",
+      "message": "That launch ticket is not valid any more.",
+      "patterns": [
+        "That launch ticket is not valid any more."
+      ],
+      "status": 401
+    },
+    {
+      "code": "handoff_refused",
+      "docs": "handoff_refused",
+      "fix": "Open the page's own address and sign in there; DisPatch asks for your PIN or password on that address.",
+      "message": "This page cannot be opened with a launch ticket from here.",
+      "patterns": [
+        "This page cannot be opened with a launch ticket from here."
+      ],
+      "status": 403
+    },
+    {
       "code": "hidden_flag_invalid",
       "docs": "hidden_flag_invalid",
       "fix": "Check the request and resend it.",

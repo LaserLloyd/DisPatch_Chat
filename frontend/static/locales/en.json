@@ -1394,6 +1394,23 @@
     "pick_wait": "Lots of quick switches from this device. Wait {time}, then try again, or pick a profile that has a PIN.",
     "role_shared": "Shared · no PIN"
   },
+  "portal": {
+    "title": "Sign in to open this page",
+    "sub": "Pick your profile. You go straight to the page after signing in.",
+    "sub_denied": "The profile signed in here cannot open this page. Pick one that can.",
+    "title_home": "Sign in to DisPatch",
+    "sub_home": "Pick your profile to continue.",
+    "open_dispatch": "Open DisPatch",
+    "doc_title": "DisPatch: sign in",
+    "unreachable": "DisPatch did not answer. Check the connection and reload this page.",
+    "no_profiles": "There is no profile to pick here yet. Open DisPatch to finish setting it up.",
+    "going": "Signed in. Opening the page…",
+    "continue_as": "Continue as {name}",
+    "continue_sub": "You opened this page from DisPatch. Continue as this profile on this address?",
+    "other_profile": "Use another profile",
+    "framed": "This page needs another profile. Open it in its own tab to sign in.",
+    "open_tab": "Open in a new tab"
+  },
   "setup": {
     "default_name": "Admin",
     "title": "Welcome to DisPatch Chat",

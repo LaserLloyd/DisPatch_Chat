@@ -1,0 +1,33 @@
+/* The sign-in portal and the launch-ticket landing page (/auth/portal,
+   /auth/handoff: backend/app/app_signin.py). Both reuse the lock screen's card,
+   tiles and form from app.css / profiles.css; this file only lays the page out,
+   because those pages have no app shell around them. */
+
+html, body.portal-body { height: auto; min-height: 100%; }
+body.portal-body {
+  margin: 0;
+  overflow: auto;
+  background: var(--bg-primary, #16181d);
+  color: var(--text-primary, #e8e8ea);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.portal {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.portal-card { max-width: min(460px, 100%); width: 100%; }
+.portal-title { font-size: 21px; margin: 0 0 4px; text-align: center; }
+.portal .lock-sub { text-align: center; }
+.portal-tiles { width: 100%; margin-top: 8px; }
+.portal-links { margin: 16px 0 0; font-size: 13px; }
+.portal-home { color: var(--text-secondary, #a0a4ad); }
+.portal-home:hover { color: var(--accent, #6ea8fe); }
+.portal-actions { display: flex; flex-direction: column; gap: 10px; width: min(300px, 100%); margin-top: 12px; align-items: stretch; }
+.portal-actions[hidden] { display: none; }
+.portal-actions a { text-align: center; font-size: 13px; color: var(--text-secondary, #a0a4ad); }
+.portal-who { font-weight: 600; font-size: 17px; text-align: center; margin: 6px 0 0; }

@@ -1,0 +1,91 @@
+// The page a launch ticket lands on (GET /auth/handoff, backend/app/app_signin.py).
+//
+// The ticket is in the URL fragment. This script takes it out of the address
+// bar at once (so a reload or the history never presents it twice), posts it to
+// the redeem route of THIS origin, and then, as the server says:
+//
+//   ok              this browser is (now) that profile here: on to the page;
+//   confirm         this browser is not known as that profile's, so the person
+//                   is asked "Continue as <name>?" first. A ticket is a link
+//                   somebody could pass on: without the question, opening one
+//                   would sign you in as whoever made it;
+//   anything else   (expired, used, another origin, a browser signed in here
+//                   as someone else) the sign-in portal, profile preselected.
+//
+// `next` and the portal address come from the server-rendered data attributes:
+// the server validated them, this script never builds a destination from the URL.
+
+import { init as initI18n, t } from './i18n.js?v=5';
+
+const TICKET_RE = /(?:^#|&)ticket=([A-Za-z0-9_%-]{20,300})(?:&|$)/;
+
+/** The ticket in a location hash, or ''. */
+export function ticketFrom(hash) {
+  const m = TICKET_RE.exec(String(hash || ''));
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]); } catch { return ''; }
+}
+
+/** Redeem and move on. Resolves 'page' | 'portal' (where the tab was sent); with a
+ *  confirmation pending it resolves once the person has chosen. */
+export async function run({ doc = globalThis.document, win = globalThis.window, fetchImpl = null, i18n = initI18n } = {}) {
+  const root = doc.getElementById('handoff');
+  const next = (root && root.dataset.next) || '';
+  const portal = (root && root.dataset.portal) || '/auth/portal';
+  const go = (href) => win.location.replace(href);
+  const ticket = ticketFrom(win.location.hash);
+  try { win.history.replaceState(null, '', win.location.pathname + win.location.search); } catch { /* not vital */ }
+  if (!next || !ticket) { go(portal); return 'portal'; }
+  const send = fetchImpl || win.fetch.bind(win);
+  const redeem = async (confirmed) => {
+    try {
+      const res = await send('/api/auth/handoff/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify(confirmed ? { ticket, next, confirmed: true } : { ticket, next }),
+      });
+      return res.ok ? await res.json() : null;
+    } catch { return null; }
+  };
+  const first = await redeem(false);
+  if (first && first.ok === true && first.next === next) { go(next); return 'page'; }
+  const name = first && first.confirm === true && first.next === next && first.profile
+    && typeof first.profile.name === 'string' ? first.profile.name : '';
+  const actions = doc.getElementById('handoff-actions');
+  if (!name || !actions) { go(portal); return 'portal'; }
+
+  // Ask. The name is the server's (the ticket's own profile), never the link's.
+  try { await i18n(); } catch { /* the shipped English stays */ }
+  const note = doc.getElementById('handoff-note');
+  if (note) note.textContent = t('portal.continue_sub');
+  const yes = doc.createElement('button');
+  yes.type = 'button';
+  yes.className = 'btn-primary portal-continue';
+  yes.id = 'handoff-continue';
+  // The name must be on the button even when no locale file could be loaded.
+  const label = t('portal.continue_as', { name });
+  yes.textContent = label.includes(name) ? label : `${label} ${name}`;
+  const other = doc.createElement('a');
+  other.id = 'handoff-other';
+  other.href = portal;
+  other.textContent = t('portal.other_profile');
+  actions.replaceChildren(yes, other);
+  actions.hidden = false;
+  try { yes.focus(); } catch { /* not attached */ }
+  return new Promise((resolve) => {
+    yes.addEventListener('click', async () => {
+      yes.disabled = true;
+      const second = await redeem(true);
+      if (second && second.ok === true && second.next === next) { go(next); resolve('page'); return; }
+      go(portal);
+      resolve('portal');
+    }, { once: true });
+  });
+}
+
+if (typeof document !== 'undefined' && document.getElementById('handoff')
+    && !globalThis.__DISPATCH_TEST__) {
+  run();
+}

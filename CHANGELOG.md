@@ -7,6 +7,37 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **An app or tool page opened in its own tab lands in the page, at any address.** DisPatch's session cookie
+  belongs to one exact address, so a link to `/apps/<id>/` under another name of the same install (the tailnet
+  name instead of `localhost`, an IP, https instead of http) used to end on a "needs another profile" page whose
+  only exit was DisPatch's home. Now a refused page navigation goes to a sign-in page **on that address**
+  (`/auth/portal`): profile tiles, PIN or password through the existing sign-in, then straight to the page. A
+  link can preselect the profile with `?dp_profile=<id or name>`, so only the PIN is typed.
+- **No PIN when you are already signed in.** A link button or a URL tool that opens a DisPatch page at another
+  address of this install from a signed-in tab arrives signed in as the same profile, through a launch ticket
+  (single use, 60 seconds, bound to profile, page and origin, carried in the URL fragment). The first time on an
+  address the page asks "Continue as <name>?" once; a browser signed in there as someone else is never switched
+  by a ticket. If the ticket cannot be had or used, the tab falls back to the sign-in page with your profile
+  preselected. Details and limits:
+  [docs/apps.md](docs/apps.md), "An app in its own tab, at any address".
+
+### Security
+
+- The new routes (`GET /auth/portal`, `GET /auth/handoff`, `POST /api/auth/handoff`,
+  `POST /api/auth/handoff/redeem`) add no second credential path, set no cookie `Domain` and keep
+  `SameSite=Strict`. The portal's return target is validated on the server (an app or tool path on the same
+  origin); tickets are minted only for a live, unlocked session that could open the page, only towards an
+  origin that is exactly this install (no look-alike name, other port or downgrade to plain http), and redeeming
+  one is throttled like a PIN. See
+  [docs/security.md](docs/security.md), "Signing in on another address".
+
+### Changed
+
+- A refused navigation to an app or tool **page** in a tab of its own answers `303` to `/auth/portal` instead of
+  the `401`/`403` HTML note. Scripts, assets and a page framed in DisPatch's pane answer as before.
+
 ## [4.4.0] - 2026-12-03
 
 Settings rebuilt to one layout standard with a "What is set up" overview, reaction and avatar pictures from any

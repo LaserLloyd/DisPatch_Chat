@@ -321,9 +321,23 @@ function parseHttpUrl(u) {
  *  own code behind the message bridge), a native builtin never does. */
 export function openMode(tool) {
   if (!tool || tool.open !== 'window') return 'frame';
-  if (tool.kind === 'static' || tool.kind === 'url') return 'window';
+  if (tool.kind === 'static' || tool.kind === 'url') { warmHandoff(); return 'window'; }
   if (tool.kind === 'builtin' && Object.prototype.hasOwnProperty.call(tool, 'open_url')) return 'window';
   return 'frame';
+}
+
+// Launch tickets (handoff.js) are not needed for the first screen, so the module
+// stays out of the startup graph: it is fetched once, the first time a tool that
+// opens in a tab is drawn, and used from then on. A click must open its tab
+// synchronously, so a click that arrives before the module has (first paint,
+// offline) opens the address the plain way; that page then offers the sign-in
+// portal instead of arriving signed in.
+let handoffMod = null;
+let handoffAsked = false;
+export function warmHandoff() {
+  if (handoffAsked) return;
+  handoffAsked = true;
+  import('./handoff.js?v=1').then((m) => { handoffMod = m; }, () => { handoffAsked = false; });
 }
 
 /** The address this tool opens at in a tab from THIS browser, or '' when it
@@ -350,11 +364,18 @@ function hasGesture() {
 
 /** Open `tool` in its own tab. noopener: the page never gets a handle on
  *  DisPatch's window (so it cannot navigate it). False when there is no
- *  usable address from this browser. */
+ *  usable address from this browser. A DisPatch app or tool page at ANOTHER
+ *  address of this install (a url tool pointed at `/apps/<id>/` under the
+ *  tailnet name, say) goes through a launch ticket, so the tab arrives signed
+ *  in (handoff.js); every other address opens exactly as before. */
 export function launchWindow(tool) {
   const url = windowUrl(tool);
   if (!url) return false;
-  try { window.open(url, '_blank', 'noopener,noreferrer'); } catch { return false; }
+  if (handoffMod) {
+    if (handoffMod.openWithHandoff(url) === 'failed') return false;
+  } else {
+    try { window.open(url, '_blank', 'noopener,noreferrer'); } catch { return false; }
+  }
   if (deps && typeof deps.toast === 'function') deps.toast(t('tools.opened_window', { name: toolTitle(tool) }));
   return true;
 }

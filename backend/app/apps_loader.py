@@ -1046,6 +1046,16 @@ def static_headers(resolved_name: str, *, entry: bool) -> dict[str, str]:
 static_router = APIRouter()
 
 
+def page_allowed(app_id: str, pol, conn: HTTPConnection) -> bool:
+    """Would :func:`app_static` serve this app's page to ``pol``? The same three questions:
+    mounted and switched on, not a host app refusing this caller, the manifest's permission.
+    (``app_signin`` asks before it mints or redeems a launch ticket.)"""
+    la = _registry.get(app_id)
+    if la is None or not la.mounted or not enabled(app_id):
+        return False
+    return not _host_app_refuses(la, pol, conn) and pol.can(la.manifest.permission)
+
+
 @static_router.get("/apps/{app_id}", include_in_schema=False)
 def app_static_bare(app_id: str):
     return RedirectResponse(f"/apps/{quote(app_id)}/", status_code=307)
@@ -1055,11 +1065,13 @@ def app_static_bare(app_id: str):
                          include_in_schema=False)
 def app_static(request: Request, app_id: str, rel: str):
     la = _registry.get(app_id)
-    from . import policy
+    from . import app_signin, policy
     perm = la.manifest.permission if la is not None else "use_tools"
     pol = policy.of(request)
     if _host_app_refuses(la, pol, request) or not pol.can(perm):
-        return JSONResponse(FORBIDDEN_BODY, status_code=403)
+        # A person's own tab on the page: the sign-in portal of this origin (app_signin).
+        portal = app_signin.portal_redirect(request, "permission_denied")
+        return portal if portal is not None else JSONResponse(FORBIDDEN_BODY, status_code=403)
     if la is None or not la.mounted or not enabled(app_id):
         return JSONResponse(NOT_FOUND, status_code=404)
     try:

@@ -70,6 +70,7 @@ from . import (
     agents_service,
     agents_ws,
     api_common,
+    app_signin,
     apps_loader,
     auth,
     avatar_pool,
@@ -676,6 +677,7 @@ app.include_router(agents_api.router)         # agents, tasks, approvals (3.0; r
 app.include_router(agents_routes_api.router)  # 4.3 GET /api/agents/claude/routes
 app.include_router(agents_schedules_api.router)  # 4.3 agent schedules + CLI presets
 app.include_router(oidc_api.router)           # 4.3 OIDC sign-in (off until the Owner configures it)
+app.include_router(app_signin.router)         # sign-in on an app's own address, launch tickets
 
 
 def _error_body(status: int, detail, exc: BaseException | None = None) -> dict:
@@ -1117,6 +1119,7 @@ async def auth_gate(request: Request, call_next):
     principal = policy.for_session(sess, device_id)
     if principal is not None:
         request.state.session = sess
+        app_signin.note_session_origin(sess.token, request)   # where this profile is signed in
     elif req is not None and req.machine and not _browser_request(request):
         if req.public and method == "POST":
             # The image rig's completion callback carries its own credential - the
@@ -1377,6 +1380,12 @@ def _gate_denial(request: Request, decision: policy.Decision, req,
     if _wants_problem_json(request):
         return JSONResponse(problem.body(decision.status, decision.detail, code=decision.code) | {
             "error": body["error"]}, status_code=decision.status, media_type=problem.MEDIA_TYPE)
+    if decision.status in (401, 403) and decision.code in _PORTAL_DENIALS:
+        # A person opening an app or tool page in its own tab: the sign-in portal of THIS
+        # origin, which remembers the page (app_signin). A framed page keeps the note below.
+        portal = app_signin.portal_redirect(request, decision.code)
+        if portal is not None:
+            return portal
     if _app_page_navigation(request) and decision.status in (401, 403):
         return HTMLResponse(_APP_DENIED_PAGE.replace("{msg}", _APP_DENIED_MSG.get(
             decision.code, _APP_DENIED_MSG["permission_denied"])), status_code=decision.status,
@@ -1394,6 +1403,9 @@ def _app_page_navigation(request: Request) -> bool:
         return False
     return "text/html" in (request.headers.get("accept") or "")
 
+
+#: Refusals of a page navigation that a sign-in (as someone else, or at all) can cure.
+_PORTAL_DENIALS = frozenset({"signin_required", "permission_denied", "host_owner_only"})
 
 _APP_DENIED_MSG = {
     "signin_required": "Sign in to DisPatch first, then open this page again.",
