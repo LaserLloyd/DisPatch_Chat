@@ -524,3 +524,16 @@
   :where(#botmanager .settings-pane) label.ui-check { min-height: 44px; align-content: center; }
   :where(#botmanager .settings-pane) button.set-mark { min-width: 44px; }
 }
+/* The rule above is a floor at zero specificity, so it loses to every sized rule
+   with an id in it: buttons (min-height: var(--control-h-md)) and fields (height)
+   stayed 36px on a phone. The pane's control height IS the touch size there; the
+   few controls outside that token (the section search, filter chips, the link-look
+   "N more" button and the Other choices disclosure) are named. */
+@media (pointer: coarse) {
+  #botmanager .settings-pane { --control-h-md: 44px; }
+  #botmanager #settings-search,
+  #botmanager .settings-pane .cp-chip,
+  #botmanager .settings-pane button.cxn-mx-more,
+  #botmanager .settings-pane .cxn-mxn-job > .set-more > summary { min-height: 44px; }
+  #botmanager .settings-pane .cp-chip { min-width: 44px; }
+}

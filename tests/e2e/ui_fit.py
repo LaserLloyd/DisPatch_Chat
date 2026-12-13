@@ -14,6 +14,17 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
                 are the download link, a finger high on a phone; preview stays its own link
     code        a code block's Wrap and Copy are >= 44 px on a phone
     tabs        on a phone an open chat marks Chats as current, never the New chat action
+    settings    Settings controls are >= 44 px on a touch screen (the section search, Edit
+                buttons, filter chips, "N more", Other choices, actions) and keep their
+                desktop size with a mouse
+    profile-menu  the profile menu opens beside its chip: inside the viewport, over neither
+                the chip, Switch, Sign out nor the phone tab bar; Escape returns focus
+    bot-names   every desktop rail bot shows its name on hover (native title), and the
+                clipped styled tip is gone
+    scroll-button  the jump-to-bottom button stays above the composer with an empty
+                composer, a long draft and a pending attachment
+    small-actions  "Delete this & older" in Files and a stopped reply's Retry are >= 44 px
+                on a phone
 
 Run it against this checkout, or against another static tree to see it fail there
 (``git archive <base> frontend/static | tar -x -C DIR``, then ``--static DIR/frontend/static``):
@@ -290,7 +301,7 @@ def c_code(browser, s, fails):
     p.wait(400)
     for sel in (".code-block-wrap", ".code-block-copy"):
         r = p.pg.eval_on_selector(f"#messages {sel}", RECT)
-        check(r["w"] >= 44 and r["h"] >= 44, f"code/phone: {sel} is {r['w']:.0f}x{r['h']:.0f} (< 44)", fails)
+        check(round(r["w"]) >= 44 and round(r["h"]) >= 44, f"code/phone: {sel} is {r['w']:.0f}x{r['h']:.0f} (< 44)", fails)
     over = p.pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
     check(over <= 0, f"code/phone: the page scrolls sideways by {over}px", fails)
     p.close()
@@ -311,8 +322,137 @@ def c_tabs(browser, s, fails):
     p.close()
 
 
+def c_settings(browser, s, fails):
+    sizes = """(sel) => [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })
+        .map(e => [Math.round(e.getBoundingClientRect().height), (e.innerText || e.getAttribute('aria-label') || e.id).trim().slice(0, 30)])"""
+    probes = [(None, "#settings-search"), ("people", "#spane-people .btn-secondary"),
+              ("characters", "#spane-characters .cp-chip"), ("connections", "#spane-connections button.cxn-mx-more"),
+              ("connections", "#spane-connections .cxn-mxn-job > .set-more > summary"),
+              ("system", "#spane-system :is(.btn-primary, .btn-secondary)")]
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.bots_view()
+        p.pg.locator("#manage-bots").click()
+        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.wait(800)
+        seen = 0
+        for sec, sel in probes:
+            if sec:
+                if p.phone:
+                    p.click_if("#settings-back")
+                p.pg.locator(f"#stab-{sec}").click()
+                p.wait(1200)
+            got = p.pg.evaluate(sizes, sel)
+            seen += len(got)
+            for h, what in got:
+                if kind == "phone":
+                    check(h >= 44, f"settings/phone: {sel} '{what}' is {h}px high (< 44)", fails)
+                else:
+                    check(h <= 40, f"settings/desktop: {sel} '{what}' grew to {h}px (desktop keeps its size)", fails)
+        check(seen >= 8, f"settings/{kind}: only {seen} controls found to measure", fails)
+        p.close()
+
+
+def c_profile_menu(browser, s, fails):
+    for kind, size in (("phone", None), ("desktop", None), ("desktop", (1000, 420))):
+        p = Page(browser, s, kind)
+        if size:
+            p.pg.set_viewport_size({"width": size[0], "height": size[1]})
+            p.wait(400)
+        p.bots_view()
+        p.pg.locator("#profile-chip").click()
+        p.wait(500)
+        m = p.pg.evaluate("""() => { const R = (id) => { const e = document.getElementById(id); if (!e || e.hidden) return null;
+                const s = getComputedStyle(e); if (s.display === 'none') return null; const r = e.getBoundingClientRect();
+                return r.width ? {l: r.left, t: r.top, r: r.right, b: r.bottom} : null; };
+            return {menu: R('profile-menu'), chip: R('profile-chip'), sw: R('switch-profile'), lock: R('lock-now'),
+                    tabs: R('mobile-tabs'), vw: innerWidth, vh: innerHeight}; }""")
+        tag = f"profile-menu/{kind}{'-short' if size else ''}"
+        mn = m["menu"]
+        if not mn:
+            fails.append(f"{tag}: the menu did not open")
+            p.close()
+            continue
+        inter = lambda a, b: bool(a and b and a["l"] < b["r"] - 1 and b["l"] < a["r"] - 1 and a["t"] < b["b"] - 1 and b["t"] < a["b"] - 1)
+        check(mn["l"] >= 7 and mn["t"] >= 7 and mn["r"] <= m["vw"] - 7 and mn["b"] <= m["vh"] - 7, f"{tag}: the menu leaves the viewport {mn}", fails)
+        for name in ("chip", "sw", "lock", "tabs"):
+            check(not inter(mn, m[name]), f"{tag}: the menu covers {name}", fails)
+        p.pg.keyboard.press("Escape")
+        p.wait(300)
+        check(p.pg.evaluate("() => document.activeElement && document.activeElement.id") == "profile-chip",
+              f"{tag}: Escape does not return focus to the chip", fails)
+        p.close()
+
+
+def c_bot_names(browser, s, fails):
+    p = Page(browser, s, "desktop")
+    btns = p.pg.evaluate("""() => [...document.querySelectorAll('#bot-list .bot-btn')].map(b =>
+        ({name: b.getAttribute('aria-label'), title: b.getAttribute('title'), tip: !!b.querySelector('.bot-name-tip')}))""")
+    check(len(btns) >= 3, f"bot-names: only {len(btns)} bots on the rail", fails)
+    for b in btns:
+        check(bool(b["name"]) and b["title"] == b["name"], f"bot-names: {b['name']!r} has no hover name (title {b['title']!r})", fails)
+        check(not b["tip"], f"bot-names: {b['name']!r} still carries the clipped styled tip", fails)
+    over = p.pg.evaluate("() => { const l = document.getElementById('bot-list'); return l.scrollWidth - l.clientWidth; }")
+    check(over <= 0, f"bot-names: the rail's content overflows it sideways by {over}px", fails)
+    p.close()
+
+
+def c_scroll_button(browser, s, fails):
+    place = """() => { const sb = document.getElementById('scroll-bottom'), c = document.getElementById('composer');
+        return {shown: !sb.classList.contains('hidden'), gap: c.getBoundingClientRect().top - sb.getBoundingClientRect().bottom}; }"""
+    mid = "() => { const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight / 3; }"
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.open_thread("Atlas", "Trail notes")
+        for state in ("empty", "long draft", "attachment"):
+            if state == "long draft":
+                p.pg.fill("#input", "line\n" * 8 + "end")
+                p.pg.locator("#input").dispatch_event("input")
+            if state == "attachment":
+                p.pg.fill("#input", "")
+                p.pg.locator("#input").dispatch_event("input")
+                p.pg.set_input_files("#file-input", files=[{"name": "note.txt", "mimeType": "text/plain", "buffer": b"a note"}])
+            p.wait(700)
+            p.pg.evaluate(mid)
+            p.wait(600)
+            m = p.pg.evaluate(place)
+            check(m["shown"], f"scroll-button/{kind}/{state}: not shown while scrolled up", fails)
+            check(m["gap"] >= 8, f"scroll-button/{kind}/{state}: {-m['gap']:.0f}px over the composer (gap {m['gap']:.0f})", fails)
+        p.close()
+
+
+def c_small_actions(browser, s, fails):
+    p = Page(browser, s, "phone")
+    p.bots_view()
+    p.pg.locator("#tools-menu-btn").click()
+    p.wait(400)
+    p.pg.locator("#tools-menu #fs-chip, #tools-menu .tools-item:has-text('Files')").first.click()
+    p.pg.wait_for_selector(".fs-wipe-btn", state="visible")
+    r = p.pg.eval_on_selector(".fs-wipe-btn", RECT)
+    check(round(r["h"]) >= 44, f"small-actions: 'Delete this & older' is {r['h']:.0f}px high (< 44)", fails)
+    p.close()
+    s.stub._srv.delay = 30.0
+    p = Page(browser, s, "phone")
+    try:
+        p.open_thread("Atlas", "Quick question")
+        p.pg.fill("#input", "And one more?")
+        p.pg.locator("#input").dispatch_event("input")
+        p.pg.locator("#send").click()
+        p.pg.wait_for_selector("#stop:not(.hidden)", state="visible")
+        p.wait(800)
+    finally:
+        s.stub._srv.delay = 0.0
+    p.pg.locator("#stop").click()
+    p.pg.wait_for_selector("#messages .retry-btn", state="visible", timeout=40000)
+    r = p.pg.eval_on_selector("#messages .retry-btn", RECT)
+    check(round(r["h"]) >= 44, f"small-actions: Retry is {r['h']:.0f}px high (< 44)", fails)
+    p.close()
+
+
 CHECKS = {"search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
-          "code": c_code, "tabs": c_tabs}
+          "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
+          "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions}
 
 
 def main() -> int:

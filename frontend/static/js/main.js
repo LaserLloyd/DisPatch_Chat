@@ -94,7 +94,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=34';
+} from './tools.js?v=35';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=9';
@@ -114,7 +114,7 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=11';
+} from './signin.js?v=12';
 import { mountPeopleSettings } from './people.js?v=22';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
@@ -977,15 +977,16 @@ function renderSidebarInner() {
       //   id  — lets repaintPreserving restore keyboard focus across a repaint
       //   idx — the drag-reorder index
       dataset: { id: bot.id, idx },
-      // aria-label only — a native title here doubles up with the styled
-      // .bot-name-tip hover tip on desktop.
+      // The name, for a desktop rail of pictures without names: the native
+      // tooltip on hover. (A styled tip lived inside the button and was clipped
+      // by the rail's overflow: it never showed a single pixel, so it is gone.)
       'aria-label': bot.name,
+      title: bot.name,
       // 4.3: your own bots' order is yours (any signed-in profile); unclaimed = the Admin's.
       draggable: railDragAllowed(bot, railAuth()) ? 'true' : 'false',
       onclick: () => selectBot(bot.id),
     });
     btn.append(avatarNode(bot, 'bot-avatar'));
-    btn.append(el('span', { class: 'bot-name-tip', text: bot.name }));
     btn.append(nameSpan('bot-name-label', bot.name, bot));
     const dotClass = thinkingBots.has(bot.id) ? ' thinking' : unreadDotClass(unreadBots[bot.id]);
     const dot = el('span', { class: 'bot-status-dot' + dotClass });
@@ -2857,6 +2858,25 @@ function updateScrollBadge() {
 }
 function bumpUnseen() { unseenCount += 1; updateScrollBadge(); }
 function resetUnseen() { unseenCount = 0; updateScrollBadge(); }
+// The jump-to-bottom button floats just above the composer, wherever its top is.
+// A fixed offset (96px, 110px on a phone) assumed an empty one-line composer: a
+// long draft, a pending attachment or a reply chip grew the composer up and over
+// the button. The offset is measured instead, as the minimised-tool tray does.
+function trackComposerForScrollButton() {
+  const sb = dom['scroll-bottom'];
+  const comp = dom['composer'];
+  const box = sb && sb.offsetParent;
+  if (!sb || !comp || typeof ResizeObserver !== 'function') return;
+  const place = () => {
+    const host = sb.offsetParent || box;
+    if (!host || comp.offsetParent === null) return;
+    const gap = host.getBoundingClientRect().bottom - comp.getBoundingClientRect().top;
+    if (gap > 0) sb.style.setProperty('--sb-bottom', `${Math.round(gap + 12)}px`);
+  };
+  new ResizeObserver(place).observe(comp);
+  window.addEventListener('resize', place);
+  place();
+}
 function showScrollButton(show) {
   dom['scroll-bottom'].classList.toggle('hidden', !show);
   if (!show) resetUnseen();
@@ -8233,6 +8253,7 @@ function wireEvents() {
 
   dom['back-btn'].addEventListener('click', () => navigate('threads'));
   dom['scroll-bottom'].addEventListener('click', () => scrollToBottom());
+  trackComposerForScrollButton();
   dom['messages'].addEventListener('scroll', () => {
     showScrollButton(!isNearBottom());
     if (dom['messages'].scrollTop < 80) loadOlderMessages();

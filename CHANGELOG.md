@@ -45,6 +45,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Send; System notice rows, a code block's Wrap and Copy, and document cards are a finger high; a document card's
   icon and edges download the file, its preview eye shows again, and a document-only message no longer draws an
   empty bubble under the card. An open chat marks **Chats** in the phone tab bar instead of New chat.
+- **Controls and navigation.** On a touch screen, Settings buttons, fields, filter chips and disclosures are 44px
+  high (a rule meant to do this lost to more specific ones and left them at 36px). The profile menu opens next to
+  its chip (above it on a phone) instead of over it, the Switch and Sign out buttons and the tab bar. On the
+  desktop rail, a bot's name shows on hover again (the styled tip was clipped by the rail and never appeared).
+  The jump-to-bottom button stays above the composer however tall a draft or attachment makes it. In Files,
+  "Delete this & older", and Retry on a stopped reply, are a finger high on a phone.
 
 ## [4.4.0] - 2026-12-03
 

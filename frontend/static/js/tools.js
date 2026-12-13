@@ -590,6 +590,9 @@ function menuButton(entries, bots, mode) {
     // ("Tools and more — open the menu") left the visible "Tools & more" out of the name, so a
     // speech-input user's "Tools & more" missed it (axe label-content-name-mismatch).
     'aria-label': label,
+    // On the desktop rail the button is an icon: its name on hover is the native
+    // tooltip (the styled tip it carried was clipped and never showed).
+    title: label,
     'aria-description': mode === 'tools' ? (moreCount() ? t('nav.tools_more_aria') : t('tools.menu_aria')) : t('tools.more_bots_aria'),
     'aria-haspopup': 'menu',
     'aria-controls': 'tools-menu',
@@ -609,7 +612,6 @@ function menuButton(entries, bots, mode) {
     }
   });
   btn.append(el('span', { class: 'bot-avatar tool-avatar tool-avatar-icon', 'aria-hidden': 'true' }, [railIcon(APPS_ICON)]));
-  btn.append(el('span', { class: 'bot-name-tip', text: label }));
   btn.append(el('span', { class: 'bot-name-label', text: label }));
   btn.append(el('span', { class: groupDotClass(mode, bots) }));
   // Phone row only (CSS hides it on the rail): the "opens more" affordance.

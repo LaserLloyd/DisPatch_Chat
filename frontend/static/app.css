@@ -46,12 +46,9 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   gap: 12px;
 }
 /* overflow-x is explicit because `overflow-y: auto` alone makes the x axis
-   compute to `auto` too, and .bot-name-tip is absolutely positioned at
-   inset-inline-start: 64px — past the 71px rail — so it extended the
-   scrollable area and produced a horizontal scrollbar under the avatars.
-   Nothing is lost by clipping: measured live, the tip renders at left 72px
-   against a list ending at 71px, i.e. 0 visible pixels, and it is display:none
-   in the mobile bots view — it has never been visible anywhere. */
+   compute to `auto` too: anything that pokes past the 71px rail (a hover tip
+   once did) would add a horizontal scrollbar under the avatars. A bot's name on
+   hover is the button's native title (main.js), which no overflow can clip. */
 .bot-list { display: flex; flex-direction: column; gap: 12px; flex: 1; align-items: center; overflow-y: auto; overflow-x: hidden; width: 100%; }
 /* NOT `overflow-x: clip`: paired with `overflow-y: auto` it is invalid and
    computes back to `hidden` (verified live — computed overflowX stayed
@@ -70,13 +67,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .bot-avatar:hover { transform: scale(1.07); opacity: 1; }
 .bot-btn { position: relative; background: none; border: none; padding: 0; line-height: 0; }
-.bot-btn .bot-name-tip {
-  position: absolute; inset-inline-start: 64px; top: 50%; transform: translateY(-50%);
-  background: #000; color: #fff; padding: 4px 8px; border-radius: 6px;
-  font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none;
-  transition: opacity .12s ease; z-index: 50;
-}
-.bot-btn:hover .bot-name-tip, .bot-btn:focus-visible .bot-name-tip { opacity: 0.92; }
 .bot-btn.active .bot-avatar {
   opacity: 1; border: 2px solid var(--accent);
   box-shadow: 0 0 0 2px var(--accent-wash), 0 0 14px color-mix(in oklab, var(--accent) 50%, transparent);
@@ -534,7 +524,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.35 } }
 
 .scroll-bottom {
-  position: absolute; inset-inline-end: 18px; bottom: 96px; width: 38px; height: 38px; border-radius: 50%;
+  position: absolute; inset-inline-end: 18px; bottom: var(--sb-bottom, 96px); width: 38px; height: 38px; border-radius: 50%;
   background: var(--bg-tertiary); border: 1px solid var(--border-light); color: var(--text-primary);
   font-size: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.4); z-index: 20;
 }
@@ -1178,6 +1168,15 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .fs-wipe-btn .rail-icon { width: 12px; height: 12px; flex: none; }
 .fs-wipe-btn:hover { background: color-mix(in srgb, var(--danger) 15%, transparent); }
+/* Phone: "Delete this & older" (147x22) and a stopped reply's Retry (65x25) were
+   the smallest targets on their screens for the most consequential actions. Real
+   button height, not a hit area spilling over the neighbouring file rows. */
+@media (max-width: 768px), (pointer: coarse) {
+  .fs-wipe-btn, .retry-btn { min-height: 44px; padding-inline: 12px; }
+  .retry-btn { display: inline-flex; align-items: center; }
+  .fs-wipe-btn { font-size: 13px; }
+  .fs-day { flex-wrap: wrap; }
+}
 .fs-row {
   display: flex; align-items: center; gap: 12px; padding: 8px;
   border-radius: var(--radius-md); transition: background .1s ease;
@@ -1261,7 +1260,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   }
   .app[data-view="bots"] .bot-avatar { width: 84px; height: 84px; opacity: 1; border-radius: 20px; }
   .app[data-view="bots"] .bot-btn.active .bot-avatar { border-width: 2px; }
-  .app[data-view="bots"] .bot-name-tip { display: none; }
   .app[data-view="bots"] .bot-name-label {
     display: block; font-size: 13px; font-weight: 600; color: var(--text-primary);
     max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1344,7 +1342,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
   /* --- Touch targets: comfortable finger sizes on phones/tablets --- */
   .back-btn { width: 44px; height: 44px; }
-  .scroll-bottom { bottom: 110px; width: 44px; height: 44px; }
+  .scroll-bottom { bottom: var(--sb-bottom, 110px); width: 44px; height: 44px; }
   .btn-primary, .btn-secondary { min-height: 44px; }
   .lock-submit { min-height: 46px; }
   .fs-act-btn, .fs-del-btn { width: 42px; height: 42px; }
@@ -2676,7 +2674,6 @@ body.tool-full #collapse-threads { display: none; }
     background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent);
   }
   /* The hover tooltip is redundant once the name is always visible. */
-  :root[data-avatar-style="minimal"] .bot-name-tip { display: none; }
   :root[data-avatar-style="minimal"] .bot-name-label {
     display: block; font-size: 14px; font-weight: 600;
     color: light-dark(hsl(var(--name-hue, 265) 60% 33%), hsl(var(--name-hue, 265) 72% 70%));
@@ -4263,7 +4260,6 @@ body.tools-sheet-open::after {
 :root[data-contrast-profile="night"] .boot-logo .bl-home { fill: var(--text-primary); }
 
 /* Fixed-dark overlays and chips. */
-:root[data-contrast-profile="night"] .bot-btn .bot-name-tip { background: var(--surface-3); color: var(--text-primary); }
 :root[data-contrast-profile="night"] .lightbox-close { background: var(--surface-2); color: var(--text-primary); }
 :root[data-contrast-profile="night"] .lightbox-close:hover { background: var(--accent); color: var(--on-accent); }
 :root[data-contrast-profile="night"] .scroll-bottom:hover { color: var(--on-accent); }

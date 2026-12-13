@@ -366,6 +366,28 @@ export function paintChip(btn, profile, role) {
 
 // ---- Rail chip menu --------------------------------------------------------------------------
 
+/** Where the chip's menu opens: next to the chip, never on top of it. Pinned at the
+ *  chip's own corner it covered the chip, the Switch and Sign out buttons beside it and,
+ *  on a phone, ran into the tab bar. Phone: above the chip row (the tab bar is below
+ *  it). Desktop: beside the rail, as the Tools menu opens. Both kept 8px inside the
+ *  viewport. CSSOM writes, not a style="" attribute: the page's CSP blocks those. */
+function placeChipMenu(menu, btn) {
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 180;
+  const mh = menu.offsetHeight || 120;
+  const vw = window.innerWidth || 1024;
+  const vh = window.innerHeight || 768;
+  const rtl = document.documentElement.dir === 'rtl';
+  const clampX = (x) => Math.max(8, Math.min(x, vw - mw - 8));
+  const clampY = (y) => Math.max(8, Math.min(y, vh - mh - 8));
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+  const left = phone ? clampX(rtl ? r.right - mw : r.left) : clampX(rtl ? r.left - mw - 8 : r.right + 8);
+  const top = phone ? clampY(r.top - mh - 8) : clampY(r.top);
+  menu.style.insetInlineStart = '';
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+}
+
 /** A small popup anchored to the chip. Returns { open(), close(), isOpen() }.
  *  Items: [{label, onSelect}]. Escape closes and returns focus to the chip. */
 export function attachChipMenu(btn, menu, { header, items }) {
@@ -380,9 +402,7 @@ export function attachChipMenu(btn, menu, { header, items }) {
     );
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
-    const r = btn.getBoundingClientRect();
-    menu.style.insetInlineStart = `${Math.max(8, Math.round(r.left))}px`;
-    menu.style.top = `${Math.max(8, Math.round(r.top))}px`;
+    placeChipMenu(menu, btn);
     const first = menu.querySelector('button');
     if (first) first.focus();
   };

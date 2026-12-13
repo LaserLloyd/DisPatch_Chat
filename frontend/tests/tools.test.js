@@ -763,7 +763,8 @@ test('desktop rail: one Tools button, no tiles; its popup lists every enabled to
   assert.equal(btn.getAttribute('aria-label'), 'Tools');
   assert.ok(btn.getAttribute('aria-label').includes(btn.querySelector('.bot-name-label').textContent), 'name contains the visible label');
   assert.equal(btn.getAttribute('aria-description'), 'Tools — open the tools menu');
-  assert.equal(btn.querySelector('.bot-name-tip').textContent, 'Tools');
+  assert.equal(btn.title, 'Tools', 'the name on hover is the native tooltip');
+  assert.equal(btn.querySelector('.bot-name-tip'), null, 'no clipped styled tip');
   assert.ok(btn.querySelector('.tool-avatar-icon svg.rail-icon'), 'a line icon, not a glyph');
   assert.ok(btn.querySelector('.bot-status-dot.tools-sidedot.running'), 'worst-of dot from groupState');
   const menu = doc.getElementById('tools-menu');
