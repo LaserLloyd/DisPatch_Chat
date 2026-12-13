@@ -51,6 +51,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   desktop rail, a bot's name shows on hover again (the styled tip was clipped by the rail and never appeared).
   The jump-to-bottom button stays above the composer however tall a draft or attachment makes it. In Files,
   "Delete this & older", and Retry on a stopped reply, are a finger high on a phone.
+- **Local refinements.** Message search excerpts show the words, not the markdown around them (`**`, table
+  pipes), with the match still highlighted. The search field is named by its heading for screen readers and is
+  16px on a phone, so iOS no longer zooms the page. The phone tab bar and account row captions are 12px, and
+  server paths in Settings 13px. The sign-in card says what to do on the step on screen: no repeated "Choose a
+  profile" under "Pick your profile", and "Enter your PIN" (or password) on the credential step; tiles in a row
+  end together. On a phone, message menu rows and Forgot PIN / Cancel are 44px, and the System health bar's
+  "updated" line gets a line of its own. On the desktop, first-run cards start under the chat header. In Arabic,
+  the mirrored buttons no longer show Back on the desktop or the list collapse button on a phone.
 
 ## [4.4.0] - 2026-12-03
 

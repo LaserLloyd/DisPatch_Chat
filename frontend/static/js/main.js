@@ -114,7 +114,7 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=12';
+} from './signin.js?v=13';
 import { mountPeopleSettings } from './people.js?v=22';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
@@ -9754,6 +9754,11 @@ function showSignInOverlay() {
       },
       onSubmit: signInWith,
       oidc: state.auth.oidc,
+      // The card's sub-heading names the step on screen: "Pick your profile" over the
+      // tiles (no second prompt line), the credential once a profile is picked.
+      prompt: false,
+      onStep: (step, mode) => setI18nText(dom['lock-sub'],
+        step === 'tiles' ? 'signin.sub' : (mode === 'password' ? 'signin.enter_password' : 'lock.enter_pin')),
     });
   }
   // Focus and inert are NOT set here. initModalFocusGuard watches this element
@@ -10774,7 +10779,10 @@ function renderSearchResults(q) {
         el('span', { class: 'sh-bot', text: (bot && bot.name) || h.bot_id }),
         el('span', { text: t('search.hit_meta', { title: h.title || t('cmdk.sub_chat'), when: relTime(h.created_at) }) }),
       ]),
-      el('div', { class: 'sh-snip' }, [highlightSnippet(h.snippet)]),
+      // The excerpt is a fragment of the stored markdown: shown raw it read
+      // "**Valley trail**" and "| 24 km |". The thread-list reducer drops the
+      // syntax and keeps the words (and the match markers) in order.
+      el('div', { class: 'sh-snip' }, [highlightSnippet(toPlainPreview(h.snippet))]),
     ]);
     row.addEventListener('click', () => openSearchHit(h));
     row.addEventListener('keydown', (e) => {

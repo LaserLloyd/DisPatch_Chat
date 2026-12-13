@@ -1382,6 +1382,7 @@
     "back": "Back",
     "pin_for": "PIN for {name}",
     "password_for": "Password for {name}",
+    "enter_password": "Enter your password",
     "use_password": "Use password instead",
     "use_pin": "Use PIN instead",
     "wrong": "That PIN or password is not right.",

@@ -25,6 +25,18 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
                 composer, a long draft and a pending attachment
     small-actions  "Delete this & older" in Files and a stopped reply's Retry are >= 44 px
                 on a phone
+    search-text search excerpts show words, not markdown, with the match highlighted; the
+                field is named "Search messages" and is 16px on a phone
+    captions    the phone tab-bar and account-row captions are >= 12px, in English and German,
+                inside their tabs, and the tab bar stays 56px
+    paths       server paths in Settings (recovery note, tools pointer) are readable size
+    signin      the sign-in card says the step on screen (no repeated prompt; "Enter your PIN"
+                on the PIN step, kept after a wrong PIN, back after Back); tiles in a row end
+                together; Forgot PIN and Cancel are >= 44px on a phone
+    health-bar  Settings -> System on a phone: "updated ..." gets its own line
+    menus       message ⋯ menu rows are >= 44px on a phone and the menu fits the screen
+    cards       a first-run card on a fresh desktop browser does not cover the chat header
+    rtl         in Arabic the same navigation buttons show as in English, mirrored
 
 Run it against this checkout, or against another static tree to see it fail there
 (``git archive <base> frontend/static | tar -x -C DIR``, then ``--static DIR/frontend/static``):
@@ -124,16 +136,17 @@ def seed_content(s: Scratch) -> dict:
 # --------------------------------------------------------------------------- #
 
 class Page:
-    def __init__(self, browser, s: Scratch, kind: str, *, width: int | None = None, profile: str = "Owner"):
+    def __init__(self, browser, s: Scratch, kind: str, *, width: int | None = None, profile: str | None = "Owner",
+                 lang: str = "en"):
         opts = dict(PHONE if kind == "phone" else DESKTOP)
         if width:
             opts["viewport"] = {"width": width, "height": opts["viewport"]["height"]}
         self.phone = kind == "phone"
         self.ctx = browser.new_context(**opts)
         self.ctx.add_init_script(INIT_JS)
-        self.ctx.add_init_script("try{localStorage.setItem('dispatch-lang','en')}catch(e){}")
-        api = s.api(profile)
-        self.ctx.add_cookies(api.cookies_for_playwright(s.base))
+        self.ctx.add_init_script(f"try{{localStorage.setItem('dispatch-lang','{lang}')}}catch(e){{}}")
+        if profile:     # None: a fresh browser, which lands on the shared default profile
+            self.ctx.add_cookies(s.api(profile).cookies_for_playwright(s.base))
         self.pg = self.ctx.new_page()
         self.pg.set_default_timeout(15000)
         self.errors: list[str] = []
@@ -142,6 +155,8 @@ class Page:
         self.pg.wait_for_function("() => document.readyState === 'complete'")
         self.pg.wait_for_selector("#bot-list .bot-btn", state="attached")
         self.wait(1000)
+        if profile is None:
+            return      # the first-run cards stay up: c_cards measures them
         for _ in range(5):
             if not self.click_if(".privacy-card-ok, .privacy-card-later"):
                 break
@@ -355,8 +370,9 @@ def c_settings(browser, s, fails):
 
 
 def c_profile_menu(browser, s, fails):
-    for kind, size in (("phone", None), ("desktop", None), ("desktop", (1000, 420))):
-        p = Page(browser, s, kind)
+    for kind, size, lang in (("phone", None, "en"), ("desktop", None, "en"), ("desktop", (1000, 420), "en"),
+                             ("phone", None, "ar"), ("desktop", None, "ar")):
+        p = Page(browser, s, kind, lang=lang)
         if size:
             p.pg.set_viewport_size({"width": size[0], "height": size[1]})
             p.wait(400)
@@ -368,7 +384,7 @@ def c_profile_menu(browser, s, fails):
                 return r.width ? {l: r.left, t: r.top, r: r.right, b: r.bottom} : null; };
             return {menu: R('profile-menu'), chip: R('profile-chip'), sw: R('switch-profile'), lock: R('lock-now'),
                     tabs: R('mobile-tabs'), vw: innerWidth, vh: innerHeight}; }""")
-        tag = f"profile-menu/{kind}{'-short' if size else ''}"
+        tag = f"profile-menu/{kind}{'-short' if size else ''}/{lang}"
         mn = m["menu"]
         if not mn:
             fails.append(f"{tag}: the menu did not open")
@@ -450,9 +466,187 @@ def c_small_actions(browser, s, fails):
     p.close()
 
 
+def c_search_text(browser, s, fails):
+    p = Page(browser, s, "desktop")
+    p.open_bot("Atlas")
+    p.pg.locator("#search-btn").click()
+    p.pg.wait_for_selector("#search-input", state="visible")
+    named = p.pg.get_by_role("textbox", name="Search messages", exact=True).count()
+    check(named == 1, "search-text: the search field's accessible name is not 'Search messages' (it leaned on the placeholder)", fails)
+    p.pg.fill("#search-input", "river")
+    p.wait(1200)
+    snips = p.pg.eval_on_selector_all("#search-results .sh-snip", "es => es.map(e => [e.innerText, e.querySelectorAll('mark').length])")
+    check(len(snips) > 0, "search-text: no hits for 'river'", fails)
+    for text, marks in snips:
+        check("**" not in text and "|" not in text, f"search-text: raw markdown in an excerpt: {text[:80]!r}", fails)
+        check(marks > 0, f"search-text: the match is not highlighted in {text[:60]!r}", fails)
+    check(p.pg.locator("#search-input").get_attribute("aria-labelledby") == "search-title", "search-text: no aria-labelledby", fails)
+    p.close()
+    p = Page(browser, s, "phone")
+    p.open_bot("Atlas")
+    p.pg.locator("#search-btn").click()
+    fs = p.pg.eval_on_selector("#search-input", "e => parseFloat(getComputedStyle(e).fontSize)")
+    check(fs >= 16, f"search-text/phone: the field's text is {fs}px (iOS zooms the page below 16px)", fails)
+    p.close()
+
+
+def c_captions(browser, s, fails):
+    for width in (320, 390):
+        for lang in ("en", "de"):
+            p = Page(browser, s, "phone", width=width, lang=lang)
+            p.bots_view()
+            m = p.pg.evaluate("""() => ({
+                tabs: [...document.querySelectorAll('#mobile-tabs .tab')].map(t => parseFloat(getComputedStyle(t.querySelector('.tab-label')).fontSize)),
+                gear: [...document.querySelectorAll('.app[data-view="bots"] .gear-btn[data-label]')].filter(b => b.getBoundingClientRect().width > 0)
+                        .map(b => parseFloat(getComputedStyle(b, '::after').fontSize)),
+                bar: document.getElementById('mobile-tabs').getBoundingClientRect().height,
+                labels: [...document.querySelectorAll('#mobile-tabs .tab-label')].map(l => { const r = l.getBoundingClientRect(), t = l.closest('.tab').getBoundingClientRect(); return r.left >= t.left - 1 && r.right <= t.right + 1; })})""")
+            tag = f"captions/{lang}/{width}"
+            check(min(m["tabs"]) >= 12, f"{tag}: tab-bar captions are {min(m['tabs'])}px (< 12)", fails)
+            check(bool(m["gear"]) and min(m["gear"]) >= 12, f"{tag}: account-row captions are {min(m['gear'] or [0])}px (< 12)", fails)
+            check(abs(m["bar"] - 56) <= 1, f"{tag}: the tab bar is {m['bar']}px high (56 expected)", fails)
+            check(all(m["labels"]), f"{tag}: a tab caption runs outside its tab", fails)
+            p.close()
+
+
+def c_paths(browser, s, fails):
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.bots_view()
+        p.pg.locator("#manage-bots").click()
+        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.wait(600)
+        found = 0
+        for sec in ("account", "plugins"):
+            if p.phone:
+                p.click_if("#settings-back")
+            p.pg.locator(f"#stab-{sec}").click()
+            p.wait(1200)
+            sizes = p.pg.evaluate("""() => [...document.querySelectorAll('#sec-note .sec-path, .tools-path-note .tools-path')]
+                .filter(e => e.getBoundingClientRect().width > 0).map(e => parseFloat(getComputedStyle(e).fontSize))""")
+            found += len(sizes)
+            for fs in sizes:
+                check(fs >= 12.5, f"paths/{kind}/{sec}: a server path is set at {fs}px", fails)
+            over = p.pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+            check(over <= 0, f"paths/{kind}/{sec}: the page scrolls sideways by {over}px", fails)
+        check(found >= 2, f"paths/{kind}: found {found} server paths to measure", fails)
+        p.close()
+
+
+def c_signin(browser, s, fails):
+    owner = s.seed()["profiles"]["Owner"]
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind, profile=None)
+        for _ in range(5):
+            if not p.click_if(".privacy-card-ok, .privacy-card-later"):
+                break
+        p.bots_view()
+        p.pg.locator("#switch-profile").click()
+        p.pg.wait_for_selector("#lock-tiles .signin-tile", state="visible")
+        p.wait(400)
+        say = """() => ({sub: document.getElementById('lock-sub').innerText.trim(),
+                         prompts: document.querySelectorAll('#lock-tiles .signin-prompt').length})"""
+        picker = p.pg.evaluate(say)
+        check(picker["prompts"] == 0 and picker["sub"] == "Pick your profile to continue.",
+              f"signin/{kind}: the picker repeats its instruction or lost it ({picker})", fails)
+        rows = p.pg.evaluate("""() => { const by = {}; for (const b of document.querySelectorAll('#lock-tiles .signin-tile')) {
+                const r = b.getBoundingClientRect(); (by[Math.round(r.top)] = by[Math.round(r.top)] || []).push(Math.round(r.bottom)); }
+            return Object.values(by).map(v => Math.max(...v) - Math.min(...v)); }""")
+        check(max(rows or [0]) <= 1, f"signin/{kind}: tiles in one row end {max(rows or [0])}px apart", fails)
+        p.pg.locator(f".signin-tile[data-profile='{owner['id']}']").click()
+        p.pg.wait_for_selector("#signin-secret", state="visible")
+        cred = p.pg.evaluate(say)
+        check(cred["sub"] == "Enter your PIN", f"signin/{kind}: the PIN step still says {cred['sub']!r}", fails)
+        p.pg.fill("#signin-secret", "0000")
+        p.pg.locator(".signin-go").click()
+        p.pg.wait_for_selector("#signin-cred-error:not([hidden])", state="visible")
+        check(p.pg.evaluate(say)["sub"] == "Enter your PIN", f"signin/{kind}: a wrong PIN changed the step's instruction", fails)
+        if kind == "phone":
+            for bid in ("lock-forgot", "lock-cancel"):
+                h = p.pg.eval_on_selector(f"#{bid}", "e => e.getBoundingClientRect().height")
+                check(round(h) >= 44, f"signin/phone: #{bid} is {h:.0f}px high (< 44)", fails)
+        p.pg.locator(".signin-back").click()
+        p.wait(400)
+        back = p.pg.evaluate(say)
+        check(back["sub"] == "Pick your profile to continue.", f"signin/{kind}: Back left the instruction at {back['sub']!r}", fails)
+        p.close()
+
+
+def c_health_bar(browser, s, fails):
+    for width in (320, 390):
+        p = Page(browser, s, "phone", width=width)
+        p.bots_view()
+        p.pg.locator("#manage-bots").click()
+        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.click_if("#settings-back")
+        p.pg.locator("#stab-system").click()
+        p.pg.wait_for_selector(".sys-health-bar .dash-updated", state="attached")
+        p.wait(1500)
+        m = p.pg.evaluate("""() => { const u = document.querySelector('.sys-health-bar .dash-updated'), bar = u.parentElement;
+            return {w: u.getBoundingClientRect().width, h: u.getBoundingClientRect().height, bar: bar.getBoundingClientRect().width, text: u.innerText}; }""")
+        check(m["w"] >= m["bar"] * 0.9 and m["h"] <= 20, f"health-bar/{width}: the timestamp is squeezed to {m['w']:.0f}x{m['h']:.0f} ({m['text']!r})", fails)
+        p.close()
+
+
+def c_menus(browser, s, fails):
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Trail notes")
+    p.pg.evaluate("() => { const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight; }")
+    p.wait(500)
+    for who in ("assistant", "user"):
+        p.pg.locator(f"#messages .msg.{who}").last.locator(".msg-more-btn").click()
+        p.wait(400)
+        m = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu:not([hidden])'); if (!m) return null; const r = m.getBoundingClientRect();
+            return {top: r.top, bottom: r.bottom, vh: innerHeight, rows: [...m.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)}; }""")
+        if not m:
+            fails.append(f"menus/{who}: the ⋯ menu did not open")
+            continue
+        check(min(m["rows"]) >= 43.5, f"menus/{who}: menu rows {min(m['rows']):.0f}px high (< 44)", fails)
+        check(m["top"] >= 0 and m["bottom"] <= m["vh"], f"menus/{who}: the menu leaves the viewport ({m['top']:.0f}-{m['bottom']:.0f})", fails)
+        p.pg.keyboard.press("Escape")
+        p.wait(300)
+    p.close()
+
+
+def c_cards(browser, s, fails):
+    p = Page(browser, s, "desktop", profile=None)
+    p.wait(800)
+    m = p.pg.evaluate("""() => { const st = document.querySelector('.notice-stack'), h = document.querySelector('#chatview .chat-header');
+        if (!st || !st.children.length || !h) return null; const a = st.getBoundingClientRect(), b = h.getBoundingClientRect();
+        return {cards: st.children.length, overlap: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, top: a.top, hb: b.bottom}; }""")
+    if not m:
+        fails.append("cards: no first-run card on a fresh desktop browser to measure")
+    else:
+        check(not m["overlap"], f"cards: a first-run card covers the chat header (stack top {m['top']:.0f}, header bottom {m['hb']:.0f})", fails)
+    p.close()
+
+
+def c_rtl(browser, s, fails):
+    shown = """() => Object.fromEntries(['back-btn', 'collapse-btn', 'expand-btn'].map(c => { const e = document.querySelector('.' + c);
+        return [c, !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0]; }))"""
+    for kind in ("phone", "desktop"):
+        seen = {}
+        for lang in ("en", "ar"):
+            p = Page(browser, s, kind, lang=lang)
+            p.open_bot("Atlas")
+            seen[lang] = {"list": p.pg.evaluate(shown)}
+            p.pg.locator("#threads .thread-item", has_text="Quick question").first.click()
+            p.wait(900)
+            seen[lang]["chat"] = p.pg.evaluate(shown)
+            if lang == "ar":
+                flips = p.pg.evaluate("""() => [...document.querySelectorAll('.back-btn, .collapse-btn')]
+                    .filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0)
+                    .map(e => getComputedStyle(e).transform)""")
+                check(all(f.startswith("matrix(-1") for f in flips), f"rtl/{kind}: a visible directional button is not mirrored ({flips})", fails)
+            p.close()
+        check(seen["en"] == seen["ar"], f"rtl/{kind}: Arabic shows other navigation buttons than English ({seen})", fails)
+
+
 CHECKS = {"search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
-          "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions}
+          "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
+          "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,
+          "health-bar": c_health_bar, "menus": c_menus, "cards": c_cards, "rtl": c_rtl}
 
 
 def main() -> int:

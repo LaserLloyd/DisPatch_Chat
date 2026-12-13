@@ -76,6 +76,21 @@ test('toPlainPreview leaves ordinary prose alone', () => {
                               'see snake_case_name in main_module.py');
 });
 
+// Message search shows its excerpts through toPlainPreview (main.js renderSearchResults):
+// the server's snippet is a fragment of the raw markdown, with each match wrapped in
+// U+E000/U+E001. The reducer must drop the syntax and keep those markers where they are.
+test('toPlainPreview cleans a search excerpt and keeps its match markers', () => {
+  const O = '\ue000', C = '\ue001';
+  assert.equal(toPlainPreview(`…| Valley trail | 24 km | ${O}River${C} Cabin |\n\nThe **Valley trail** follows the ${O}river${C}.`),
+    `… Valley trail 24 km ${O}River${C} Cabin The Valley trail follows the ${O}river${C}.`);
+  assert.equal(toPlainPreview(`The **${O}river${C} crossing** at km 9`), `The ${O}river${C} crossing at km 9`);
+  assert.equal(toPlainPreview(`|---|---:|\n| Lakeside | ${O}river${C} |`), `Lakeside ${O}river${C}`);
+  // Literal text survives: spaced asterisks, a URL, HTML-like text (it lands in a text node).
+  assert.equal(toPlainPreview(`5 * 3 = 15 by the ${O}river${C}`), `5 * 3 = 15 by the ${O}river${C}`);
+  assert.equal(toPlainPreview(`see https://example.org/${O}river${C}-map`), `see https://example.org/${O}river${C}-map`);
+  assert.equal(toPlainPreview(`<b>${O}river${C}</b>`), `<b>${O}river${C}</b>`);
+});
+
 test('toPlainPreview never returns null/undefined', () => {
   assert.equal(toPlainPreview(null), '');
   assert.equal(toPlainPreview(undefined), '');

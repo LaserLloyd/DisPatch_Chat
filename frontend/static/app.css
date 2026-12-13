@@ -1295,7 +1295,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
      without a `content:` rule of their own. */
   .app[data-view="bots"] .gear-btn[data-label]::after {
     content: attr(data-label);
-    font-size: 10px; line-height: 1.15;
+    font-size: 12px; line-height: 1.2;   /* primary navigation labels: 12px floor (was 10px) */
     padding-inline-start: 0;      /* the label sits UNDER the glyph now */
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-weight: 500; letter-spacing: .01em;
@@ -1376,7 +1376,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   .mobile-tabs .tab {
     flex: 1; background: none; border: none; color: var(--text-secondary);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font-size: 11px;
+    gap: 2px; font-size: 12px;   /* the three main captions: 12px floor (was 11px) */
   }
   .mobile-tabs .tab span { font-size: 19px; }
   .mobile-tabs .tab.active { color: var(--accent-text); }
@@ -2112,6 +2112,8 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   padding: 11px 13px; color: var(--text-primary); font-size: 15px; font-family: inherit;
 }
 .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+/* 16px, like the composer: below that iOS Safari zooms the page when the field is focused. */
+@media (max-width: 768px) { .search-box input { font-size: 16px; } }
 /* The results area keeps one height from the moment the dialog opens. Sized by
    its content, the dialog grew and re-centred as results arrived, so the field
    being typed into jumped about 200px up (and back down on "no results"). It
@@ -2165,6 +2167,11 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   .retry-chip button { padding: 9px 16px; }
   .lock-forgot { padding: 10px 6px; }
   .bm-safe-btn { padding: 8px 10px; }
+}
+/* The padding above leaves the message ⋯ menu rows at 38px and Forgot PIN / Cancel on the
+   sign-in card at 35px: the floor supplies the missing pixels (desktop density unchanged). */
+@media (max-width: 768px), (pointer: coarse) {
+  .msg-menu button, .lock-forgot { min-height: 44px; }
 }
 
 /* ===================== Operator tool panes (shared chrome) ===================== */
@@ -3233,12 +3240,14 @@ a.markdown-file-link > code,
 /* F14 · Bot-visibility toggle knob travels toward the RTL "on" side. */
 
 /* F52 · Directional glyphs hard-coded in index.html. Each button contains
-   nothing but the glyph, so an optical flip is safe and complete. */
+   nothing but the glyph, so an optical flip is safe and complete. No `display`
+   here: buttons are never inline boxes (scaleX applies as is), and a display
+   value at this specificity overrode the responsive rules that hide Back on a
+   desktop and the list collapse/expand buttons on a phone, in Arabic only. */
 [dir="rtl"] .back-btn,
 [dir="rtl"] .collapse-btn,
 [dir="rtl"] .expand-btn,
 [dir="rtl"] .keypad button[data-k="back"] {
-  display: inline-block;      /* scaleX needs a non-inline box */
   transform: scaleX(-1);
 }
 /* Preserve the existing press feedback on the keypad key while mirrored. */
@@ -4605,7 +4614,9 @@ body.tools-sheet-open::after {
    wrap anywhere instead of pushing a phone screen sideways. */
 #sec-note .sec-path,
 .tools-path-note .tools-path {
-  font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5;
+  /* Exact strings people read back or type in: the theme's small text size (13px),
+     not 10.5px. */
+  font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5;
   overflow-wrap: anywhere; word-break: normal;
 }
 .tools-path-note { font-size: 12px; margin: 0; }
@@ -4808,6 +4819,12 @@ body.tools-sheet-open::after {
   .notice-stack { top: calc(12px + env(safe-area-inset-top)); width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
+/* Desktop, the app itself on screen (no sign-in or setup screen up): the cards start under
+   the 56px chat header instead of covering its title and buttons. Over a sign-in screen the
+   stack keeps the top, where the "you were signed out" banner explains it. */
+@media (min-width: 769px) {
+  body:has(#lock-screen.hidden):has(#setup-screen.hidden) .notice-stack { top: 64px; max-height: calc(100dvh - 80px); }
+}
 
 /* ---------------------------------------------------------------------------
    Rail buttons moved into the Tools & more popup (js/railmenu.js). They are the
@@ -4949,6 +4966,11 @@ body.tools-sheet-open::after {
 .sys-health:not(.open) :is(.dash-cards, .dash-h3, .dash-findings, .dash-log-head, .dash-log) { display: none; }
 .sys-health-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .sys-health-bar .dash-updated { font-size: 12px; }
+/* A narrow Settings pane: "updated just now · 8ms" gets a line of its own under the two
+   buttons instead of the leftover sliver beside them (it wrapped one word per line). */
+@container smodal (max-width: 599px) {
+  .sys-health-bar .dash-updated { flex: 1 0 100%; margin-inline-start: 0; text-align: start; }
+}
 
 /* ---- AI & Connections / Agents ---- */
 .agents-backend .task-pill { align-self: flex-start; }

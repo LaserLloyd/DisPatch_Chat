@@ -205,6 +205,10 @@
 /* Sign-in tiles centre when they wrap, so a lone last tile is not stranded at the start. */
 .signin-tiles { display: flex; flex-wrap: wrap; justify-content: center; }
 .signin-tiles > li { flex: 0 0 min(124px, calc(50% - 5px)); min-width: 0; }
+/* The items of a row already share its height; the tile fills its item, so a tile with an
+   extra line (the Owner badge) no longer hangs 16px below the others. Content stays at the top. */
+.signin-tiles > li { display: flex; }
+.signin-tiles > li > .signin-tile { flex: 1; justify-content: flex-start; }
 
 /* Arrange the bar: both move buttons the same width so the columns line up. */
 .rail-arrange-row > .rail-arrange-btn:last-child { min-width: 7.5rem; }

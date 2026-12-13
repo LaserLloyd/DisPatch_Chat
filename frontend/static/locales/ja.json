@@ -1378,6 +1378,7 @@
     "back": "戻る",
     "pin_for": "{name} の PIN",
     "password_for": "{name} のパスワード",
+    "enter_password": "パスワードを入力してください",
     "use_password": "パスワードを使う",
     "use_pin": "PIN を使う",
     "wrong": "PIN またはパスワードが正しくありません。",

@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v241';  // v241: controls and navigation fit fixes - Settings controls are 44px on a touch screen, the profile menu opens beside its chip (above it on a phone), desktop rail bots and the Tools button name themselves on hover (native title; the clipped styled tip is gone), the jump-to-bottom button follows the composer's height, Delete this & older and Retry are 44px on a phone; app.css?v=135->136, settings.css?v=1->2, signin.js?v=11->12 (and portal-page.js's import), tools.js?v=34->35, main.js?v=203->204, index.html.
+const CACHE = 'local-chat-v242';  // v242: local fit fixes - search excerpts show words, not markdown; 12px phone navigation captions; 13px server paths; the sign-in card names the step on screen (no repeated prompt, Enter your PIN / password on the credential step) and tiles in a row end together; System health's updated line gets its own line on a narrow pane; 44px message-menu rows and Forgot PIN / Cancel on a phone; the search field is named by its heading and 16px on a phone; first-run cards start under the desktop chat header; RTL mirroring no longer shows Back on a desktop or the list collapse button on a phone; app.css?v=136->137, profiles.css?v=14->15, signin.js?v=12->13 (and portal-page.js's import), main.js?v=204->205, index.html, locales signin.enter_password.
+// v241: controls and navigation fit fixes - Settings controls are 44px on a touch screen, the profile menu opens beside its chip (above it on a phone), desktop rail bots and the Tools button name themselves on hover (native title; the clipped styled tip is gone), the jump-to-bottom button follows the composer's height, Delete this & older and Retry are 44px on a phone; app.css?v=135->136, settings.css?v=1->2, signin.js?v=11->12 (and portal-page.js's import), tools.js?v=34->35, main.js?v=203->204, index.html.
 // v240: daily-chat fit fixes - the message search dialog keeps one height, the phone composer hint fits beside Stop, System notices and code-block Wrap/Copy are finger-sized on a phone, a document card is one download target with no empty bubble under it, an open chat marks Chats in the phone tab bar; app.css?v=134->135, markdown.js?v=38->39 and its importers checklist.js?v=18->19, viewer.js?v=13->14, main.js?v=202->203, index.html.
 // v239: an app or tool page opened in its own tab at another address of this install arrives signed in - new js/handoff.js (launch tickets, fetched on demand, not a startup module), js/portal-page.js and js/handoff-page.js join SHELL, tools.js?v=33->34, links.js?v=12->13, main.js?v=201->202, index.html; the sign-in portal (/auth/portal: js/portal-page.js, portal.css) and the ticket landing page (/auth/handoff: js/handoff-page.js) are pages of their own, not shell.
 // v238: 4.4.0 - APP_VERSION 4.4.0: about.js?v=27->28 and its importers ext-sdk.js?v=29->30, voice-absent.js?v=25->26, plugins.js?v=32->33, tools.js?v=32->33, main.js?v=200->201, index.html.
@@ -470,7 +471,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '136',
+  '/static/app.css': '137',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -508,7 +509,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '204',
+  '/static/js/main.js': '205',
   '/static/js/markdown.js': '39',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -535,7 +536,7 @@ const VERSIONS = {
   '/static/js/settings-resize.js': '2',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '14',
-  '/static/js/signin.js': '12',
+  '/static/js/signin.js': '13',
   '/static/js/storage-card.js': '3',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
@@ -551,7 +552,7 @@ const VERSIONS = {
   '/static/js/w5-api.js': '6',
   '/static/js/wizard.js': '12',
   '/static/js/ws.js': '10',
-  '/static/profiles.css': '14',
+  '/static/profiles.css': '15',
   '/static/settings.css': '2',
   '/static/tasks.css': '5',
   '/static/theme.css': '8',

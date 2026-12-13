@@ -1431,6 +1431,7 @@
     "back": "Retour",
     "pin_for": "PIN de {name}",
     "password_for": "Mot de passe de {name}",
+    "enter_password": "Saisis ton mot de passe",
     "use_password": "Utiliser un mot de passe",
     "use_pin": "Utiliser un PIN",
     "wrong": "PIN ou mot de passe incorrect.",

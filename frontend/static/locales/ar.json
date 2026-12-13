@@ -1513,6 +1513,7 @@
     "back": "رجوع",
     "pin_for": "رمز PIN لـ {name}",
     "password_for": "كلمة مرور {name}",
+    "enter_password": "أدخل كلمة المرور",
     "use_password": "استخدم كلمة المرور بدلًا منه",
     "use_pin": "استخدم رمز PIN بدلًا منها",
     "wrong": "رمز PIN أو كلمة المرور غير صحيحة.",

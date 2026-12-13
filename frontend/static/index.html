@@ -160,11 +160,11 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=8" />
-  <link rel="stylesheet" href="/static/app.css?v=136" />
+  <link rel="stylesheet" href="/static/app.css?v=137" />
   <link rel="stylesheet" href="/static/dashboard.css?v=7" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=6" />
-  <link rel="stylesheet" href="/static/profiles.css?v=14" />
+  <link rel="stylesheet" href="/static/profiles.css?v=15" />
   <link rel="stylesheet" href="/static/settings.css?v=2" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
@@ -1227,11 +1227,11 @@
   <div class="modal-backdrop hidden" id="search-backdrop">
     <div class="modal search-modal" role="dialog" aria-modal="true" aria-label="Search messages" data-i18n-attr="aria-label=search.aria">
       <header class="modal-header">
-        <h2><span class="icn" data-icon="search" aria-hidden="true"></span><span data-i18n="search.title">Search messages</span></h2>
+        <h2 id="search-title"><span class="icn" data-icon="search" aria-hidden="true"></span><span data-i18n="search.title">Search messages</span></h2>
         <button class="icon-btn ghost" id="search-close" title="Close" aria-label="Close" data-i18n-attr="title=common.close;aria-label=common.close"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#x"/></svg></button>
       </header>
       <div class="search-box">
-        <input id="search-input" type="text" placeholder="Search all conversations…" data-i18n-attr="placeholder=search.placeholder" autocomplete="off" spellcheck="false" />
+        <input id="search-input" type="text" aria-labelledby="search-title" placeholder="Search all conversations…" data-i18n-attr="placeholder=search.placeholder" autocomplete="off" spellcheck="false" />
       </div>
       <div class="search-results" id="search-results"></div>
     </div>
@@ -1388,6 +1388,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=204"></script>
+  <script type="module" src="/static/js/main.js?v=205"></script>
 </body>
 </html>

@@ -1378,6 +1378,7 @@
     "back": "返回",
     "pin_for": "{name} 的 PIN",
     "password_for": "{name} 的密码",
+    "enter_password": "输入你的密码",
     "use_password": "改用密码",
     "use_pin": "改用 PIN",
     "wrong": "PIN 或密码不正确。",

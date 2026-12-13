@@ -81,7 +81,11 @@ export function oidcButton(oidc, { remember = () => false, navigate } = {}) {
   return b;
 }
 
-export function renderSignIn(host, { profiles, currentId = null, onSubmit, remember = () => false, oidc = null, navigate = null }) {
+//   prompt   show the "Choose a profile" line above the tiles. The lock screen passes false:
+//            its own sub-heading already says it, and said it twice.
+//   onStep   (step, mode) => void, told 'tiles' or 'credential' (mode 'pin' | 'password',
+//            again when the mode is toggled), so a host heading can describe the step on screen.
+export function renderSignIn(host, { profiles, currentId = null, onSubmit, remember = () => false, oidc = null, navigate = null, prompt = true, onStep = null }) {
   let countdown = null;
   let busy = false;
   let picked = null;              // the tile whose credential form is up (null on the tile list)
@@ -108,12 +112,13 @@ export function renderSignIn(host, { profiles, currentId = null, onSubmit, remem
     const err = el('div', { class: 'lock-error signin-error', id: 'signin-tiles-error', role: 'alert', 'aria-live': 'assertive', hidden: '' });
     const outside = oidcButton(oidc, { remember, navigate });
     host.replaceChildren(...[
-      el('p', { class: 'signin-prompt', text: t('signin.who') }),
+      prompt ? el('p', { class: 'signin-prompt', text: t('signin.who') }) : null,
       list,
       outside ? el('div', { class: 'signin-oidc-row' }, [outside]) : null,
       err,
     ].filter(Boolean));
     host._err = err;
+    if (onStep) onStep('tiles');
     const first = list.querySelector('button');
     if (first) { try { first.focus(); } catch { /* not attached yet */ } }
   }
@@ -179,6 +184,7 @@ export function renderSignIn(host, { profiles, currentId = null, onSubmit, remem
       input.setAttribute('autocomplete', pin ? 'one-time-code' : 'current-password');
       if (toggle) toggle.textContent = t(pin ? 'signin.use_password' : 'signin.use_pin');
       input.value = '';
+      if (onStep) onStep('credential', mode);
     };
     applyMode();
     if (toggle) toggle.addEventListener('click', () => {
