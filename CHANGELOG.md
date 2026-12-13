@@ -38,6 +38,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A refused navigation to an app or tool **page** in a tab of its own answers `303` to `/auth/portal` instead of
   the `401`/`403` HTML note. Scripts, assets and a page framed in DisPatch's pane answer as before.
 
+### Fixed
+
+- **Daily chat, small fit fixes.** The message search dialog keeps one height, so the field you type in no longer
+  jumps when results arrive or run out. On a phone, the composer's hint fits on one line while Stop sits beside
+  Send; System notice rows, a code block's Wrap and Copy, and document cards are a finger high; a document card's
+  icon and edges download the file, its preview eye shows again, and a document-only message no longer draws an
+  empty bubble under the card. An open chat marks **Chats** in the phone tab bar instead of New chat.
+
 ## [4.4.0] - 2026-12-03
 
 Settings rebuilt to one layout standard with a "What is set up" overview, reaction and avatar pictures from any

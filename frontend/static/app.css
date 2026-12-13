@@ -341,6 +341,20 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .doc-card .doc-link:hover { text-decoration: underline; }
 .doc-card .doc-preview-link { color: var(--text-muted); text-decoration: none; flex-shrink: 0; padding: 0 2px; display: inline-flex; align-items: center; }
 .doc-card .doc-preview-link:hover { color: var(--text-primary); }
+/* A file card's download link holds its icon and name and carries the card's
+   padding, so the whole card face is the target (the card itself drops its
+   padding to keep the same size). The icon keeps the card's ink, not the
+   link's accent. Preview stays a separate link at the end, as tall as the card. */
+.doc-card:has(> .doc-target) { padding: 0; }
+.doc-card .doc-target { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-block: 6px; padding-inline: 12px 0; }
+.doc-card .doc-target > :is(.doc-icon, .md-doc-icon) { color: var(--text-primary); }
+.doc-card .doc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-card:has(> .doc-target) .doc-preview-link { align-self: stretch; padding-inline: 4px 12px; }
+.doc-card .doc-preview-link > .rail-icon { width: 16px; height: 16px; display: block; }
+@media (max-width: 768px), (pointer: coarse) {
+  .doc-card .doc-target { min-height: 44px; }
+  .doc-card:has(> .doc-target) .doc-preview-link { min-width: 44px; justify-content: center; padding-inline: 0; }
+}
 
 /* Markdown content */
 .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
@@ -534,7 +548,11 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   flex: 1; resize: none; background: var(--bg-input); border: 1px solid var(--border-strong);
   border-radius: var(--radius-md); padding: 10px 12px; color: var(--text-primary);
   font-size: 14.5px; font-family: inherit; line-height: 1.4; max-height: 150px; min-height: 42px;
+  min-width: 0;   /* a flex item: may narrow below its placeholder's width when Stop joins Send */
 }
+/* While Stop narrows the field, its hint stays on one line (cut at the edge on
+   the narrowest phones) rather than wrapping into a line the field does not show. */
+.composer-row:has(> #stop:not(.hidden)) #input::placeholder { white-space: nowrap; overflow: hidden; }
 #input:focus { outline: none; border-color: var(--accent); }
 #input:disabled { opacity: 0.6; cursor: not-allowed; }
 /* dir="auto" on the composer (index.html) reads the direction off what you have
@@ -998,6 +1016,9 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   border: 1px solid var(--border-strong); display: block; cursor: zoom-in; background: #000;
 }
 .bubble .media-only, .bubble.media-only { padding: 0; background: none; border: none; }
+/* An attachments-only message with no text at all: no bubble. The user-bubble
+   colour and border outrank the rule above and left a stray shape under the card. */
+.bubble.media-only:empty { display: none; }
 
 /* ===================== Lightbox v2 (zoom / pan / video) ===================== */
 .lightbox img, .lightbox video {
@@ -2086,14 +2107,18 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* ========================================================================= *
  * Search · Recovery & Export · Transcript viewer  (new feature surfaces)
  * ========================================================================= */
-.search-modal { width: min(620px, 94vw); }
+.search-modal { width: min(620px, 94vw); max-height: 86dvh; }
 .search-box { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-strong); }
 .search-box input {
   flex: 1; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   padding: 11px 13px; color: var(--text-primary); font-size: 15px; font-family: inherit;
 }
 .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
-.search-results { overflow-y: auto; max-height: 60vh; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+/* The results area keeps one height from the moment the dialog opens. Sized by
+   its content, the dialog grew and re-centred as results arrived, so the field
+   being typed into jumped about 200px up (and back down on "no results"). It
+   may still shrink on a short viewport (flex-shrink), never grow. */
+.search-results { overflow-y: auto; height: 60dvh; max-height: 60dvh; min-height: 0; flex: 0 1 60dvh; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .search-hit { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; }
 .search-hit:hover, .search-hit.sel { background: var(--bg-hover); }
 .search-hit .sh-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
@@ -2754,6 +2779,14 @@ body.tool-full #collapse-threads { display: none; }
 /* The toggle itself. `overflow-wrap: anywhere` as well as pre-wrap, because a
    base64 blob or a 400-character URL has no whitespace to break at and would
    otherwise still push the block sideways. */
+/* Phone: Wrap and Copy were 28x22 and 46x26, the smallest targets in a chat.
+   Full finger size; the header loses its own padding so the bar grows only to
+   the buttons' height. */
+@media (max-width: 768px), (pointer: coarse) {
+  .code-block-actions > :is(.code-block-wrap, .code-block-copy) { min-width: 44px; min-height: 44px; }
+  .code-block-copy, .code-block-lang { font-size: 12px; }
+  .code-block-header { padding-block: 0; }
+}
 .code-block-wrapper.wrapped pre code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -4271,6 +4304,12 @@ body.tools-sheet-open::after {
   display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer;
   padding: 3px 8px; border-radius: var(--radius-sm);
   font-size: 12px; color: var(--text-muted); min-width: 0;
+}
+/* A phone gets a full finger-height row: at 20px tall and 2px apart, a tap
+   opened the neighbouring notice as often as the intended one. The row itself
+   grows (not an invisible hit area that would overlap the next row). */
+@media (max-width: 768px), (pointer: coarse) {
+  .notice-summary { min-height: 44px; padding-block: 8px; }
 }
 .notice-summary::-webkit-details-marker { display: none; }
 .notice-summary::after {

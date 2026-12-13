@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Headless-Chromium measurements that pin the 2026-12 UI fit fixes.
+
+Each check below is a geometry or state claim about one screen, measured in a real
+browser on a scratch instance (``_scratch.Scratch``) seeded with invented content:
+
+    search      the message-search dialog does not move while results arrive, change
+                to "no results" or clear (the field stays put; no layout shift)
+    composer    while a reply runs (Stop beside Send) the phone composer's hint fits
+                the field on one line, at 320 and 390 px; the normal hint returns after
+    notices     System-thread notice rows are a finger high on a phone (>= 44 px) and
+                stay compact on a desktop
+    doc         a document-only message draws no empty bubble; the card's icon and edges
+                are the download link, a finger high on a phone; preview stays its own link
+    code        a code block's Wrap and Copy are >= 44 px on a phone
+    tabs        on a phone an open chat marks Chats as current, never the New chat action
+
+Run it against this checkout, or against another static tree to see it fail there
+(``git archive <base> frontend/static | tar -x -C DIR``, then ``--static DIR/frontend/static``):
+
+    cd backend && uv run --with playwright python ../tests/e2e/ui_fit.py --fresh
+    cd backend && uv run --with playwright python ../tests/e2e/ui_fit.py --fresh --only search,tabs
+
+Exit 1 when any check fails. No screenshots (see mobile_layout.py for why). Fixed argv
+only; no shell=True. Data goes under DISPATCH_E2E_DATA (default ~/.cache/dispatch-e2e).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _scratch import DEFAULT_DATA_ROOT, LLMStub, Scratch, find_headless_shell, free_port  # noqa: E402
+
+PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
+DESKTOP = dict(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+
+# Cumulative layout shift, summed by the page itself; read and reset by cls().
+INIT_JS = """
+(() => {
+  window.__cls = 0;
+  try {
+    new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
+      .observe({type: 'layout-shift', buffered: true});
+  } catch (e) {}
+})();
+"""
+RECT = "e => { const r = e.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height}; }"
+
+TABLE = ("| Route | Distance | Hut |\n|---|---:|---|\n| Lakeside loop | 28 km | Pine Hut |\n"
+         "| Valley trail | 24 km | River Cabin |\n\nThe **Valley trail** follows the river.")
+CODE = "A small script:\n\n```python\nfor km in (5.0, 5.2):\n    print(f'{km:>4} km')\n```\n"
+
+
+class Fail(Exception):
+    pass
+
+
+def check(cond: bool, msg: str, fails: list[str]) -> None:
+    if not cond:
+        fails.append(msg)
+
+
+# --------------------------------------------------------------------------- #
+# seeding (through the API, as a person or the test machine key would)
+# --------------------------------------------------------------------------- #
+
+def upload(api, name: str, data: bytes, ctype: str) -> dict:
+    b = "----uifit" + uuid.uuid4().hex
+    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+            f"Content-Type: {ctype}\r\n\r\n").encode() + data + f"\r\n--{b}--\r\n".encode()
+    return api.ok("POST", "/api/upload", raw=body, headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+
+
+def seed_content(s: Scratch) -> dict:
+    o = s.api("Owner")
+    bots = o.ok("GET", "/api/bots")
+    bots = bots.get("bots", bots) if isinstance(bots, dict) else bots
+    ids = {b["name"]: b["id"] for b in bots}
+    atlas = ids["Atlas"]
+
+    def thread(title):
+        return o.ok("POST", "/api/threads", {"bot_id": atlas, "title": title})["id"]
+
+    def post(tid, role, content):
+        o.ok("POST", f"/api/threads/{tid}/messages", {"role": role, "content": content})
+
+    t = thread("Trail notes")
+    for i in range(12):
+        post(t, "user", f"Question {i} about the river trail?")
+        post(t, "assistant", TABLE if i % 2 else CODE)
+    doc = upload(o, "soup-recipe.txt", b"Lentil soup: onion, carrots, lentils, stock.\n", "text/plain")
+    d = thread("Soup recipe")
+    post(d, "user", "Can you turn this into a shopping list?")
+    post(d, "user", f"[[doc:{doc['id']}|{doc['name']}]]")
+    post(d, "assistant", "Shopping list:\n\n- onion\n- carrots\n- lentils")
+    q = thread("Quick question")
+    post(q, "user", "How many grams in a cup of flour?")
+    post(q, "assistant", "About 125 g for plain flour.")
+    m = s.machine()
+    for level in ("info", "ok", "warn", "error", "info"):
+        m.ok("POST", "/api/inject", {"channel": "system", "content": f"A {level} notice.\n\nDetails here.",
+                                     "metadata": {"notice": {"level": level}}})
+    return {"atlas": atlas, "names": ids}
+
+
+# --------------------------------------------------------------------------- #
+# browser helpers
+# --------------------------------------------------------------------------- #
+
+class Page:
+    def __init__(self, browser, s: Scratch, kind: str, *, width: int | None = None, profile: str = "Owner"):
+        opts = dict(PHONE if kind == "phone" else DESKTOP)
+        if width:
+            opts["viewport"] = {"width": width, "height": opts["viewport"]["height"]}
+        self.phone = kind == "phone"
+        self.ctx = browser.new_context(**opts)
+        self.ctx.add_init_script(INIT_JS)
+        self.ctx.add_init_script("try{localStorage.setItem('dispatch-lang','en')}catch(e){}")
+        api = s.api(profile)
+        self.ctx.add_cookies(api.cookies_for_playwright(s.base))
+        self.pg = self.ctx.new_page()
+        self.pg.set_default_timeout(15000)
+        self.errors: list[str] = []
+        self.pg.on("pageerror", lambda e: self.errors.append(str(e)[:200]))
+        self.pg.goto(s.base + "/")
+        self.pg.wait_for_function("() => document.readyState === 'complete'")
+        self.pg.wait_for_selector("#bot-list .bot-btn", state="attached")
+        self.wait(1000)
+        for _ in range(5):
+            if not self.click_if(".privacy-card-ok, .privacy-card-later"):
+                break
+
+    def wait(self, ms: int = 300) -> None:
+        self.pg.wait_for_timeout(ms)
+
+    def visible(self, sel: str) -> bool:
+        try:
+            return self.pg.locator(sel).first.is_visible()
+        except Exception:
+            return False
+
+    def click_if(self, sel: str) -> bool:
+        if self.visible(sel):
+            self.pg.locator(sel).first.click()
+            self.wait(300)
+            return True
+        return False
+
+    def bots_view(self) -> None:
+        if self.phone:
+            self.click_if("#mobile-tabs .tab[data-view=bots]")
+            if not self.visible("#bot-list") and self.visible("#back-btn"):
+                self.pg.locator("#back-btn").click()
+                self.wait(300)
+                self.click_if("#mobile-tabs .tab[data-view=bots]")
+
+    def open_bot(self, name: str) -> None:
+        self.bots_view()
+        self.pg.locator(f"#bot-list .bot-btn[aria-label='{name}']").first.click()
+        self.wait(700)
+        if self.phone and not self.visible("#threads .thread-item"):
+            self.click_if("#mobile-tabs .tab[data-view=threads]")
+
+    def open_thread(self, bot: str, title: str) -> None:
+        self.open_bot(bot)
+        self.pg.locator("#threads .thread-item", has_text=title).first.click()
+        self.pg.wait_for_selector("#messages .msg", state="visible")
+        self.wait(900)
+
+    def cls(self) -> float:
+        return self.pg.evaluate("() => { const v = window.__cls || 0; window.__cls = 0; return v; }")
+
+    def close(self) -> None:
+        self.ctx.close()
+
+
+# --------------------------------------------------------------------------- #
+# the checks
+# --------------------------------------------------------------------------- #
+
+def c_search(browser, s, fails):
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.open_bot("Atlas")
+        p.pg.locator("#search-btn").click()
+        p.pg.wait_for_selector("#search-input", state="visible")
+        p.wait(700)
+        p.cls()
+        tops, shift = [], 0.0
+        for q in (None, "river", "zebra crossing violin", ""):
+            if q is not None:
+                p.pg.fill("#search-input", q)
+                p.wait(1200)
+            tops.append(p.pg.eval_on_selector("#search-input", RECT)["y"])
+            shift += p.cls()
+        hits = p.pg.locator("#search-results .search-hit").count()
+        check(max(tops) - min(tops) <= 1, f"search/{kind}: the field moved {max(tops) - min(tops):.0f}px while typing ({tops})", fails)
+        check(shift < 0.01, f"search/{kind}: layout shift {shift:.3f} while results changed", fails)
+        p.pg.fill("#search-input", "river")
+        p.wait(1200)
+        hits = p.pg.locator("#search-results .search-hit").count()
+        check(hits > 0, f"search/{kind}: no hits for 'river' (the seed has them)", fails)
+        p.close()
+
+
+def c_composer(browser, s, fails):
+    for width in (320, 390):
+        s.stub._srv.delay = 30.0
+        p = Page(browser, s, "phone", width=width)
+        try:
+            p.open_thread("Atlas", "Quick question")
+            p.pg.fill("#input", "One more thing")
+            p.pg.locator("#input").dispatch_event("input")
+            p.pg.locator("#send").click()
+            p.pg.wait_for_selector("#stop:not(.hidden)", state="visible")
+            p.wait(600)
+            m = p.pg.evaluate("""() => { const ta = document.getElementById('input');
+                return {ph: ta.getAttribute('placeholder'), client: ta.clientHeight, scroll: ta.scrollHeight,
+                        h: ta.getBoundingClientRect().height, value: ta.value}; }""")
+            check(m["value"] == "", f"composer/{width}: the field was not cleared after Send", fails)
+            # An empty textarea's scrollHeight is its placeholder's height in Chromium: a hint
+            # that wraps either grows the field to two lines or is cut off inside one.
+            check(m["h"] <= 46, f"composer/{width}: the field grew to {m['h']:.0f}px for its hint ({m['ph']!r})", fails)
+            check(m["scroll"] <= m["client"] + 1,
+                  f"composer/{width}: the hint {m['ph']!r} needs {m['scroll']}px in a {m['client']}px field", fails)
+            check(p.visible("#send") and p.visible("#stop"), f"composer/{width}: Stop and Send are not both shown", fails)
+        finally:
+            s.stub._srv.delay = 0.0
+        p.click_if("#stop")
+        p.pg.wait_for_selector("#stop.hidden", state="attached", timeout=40000)
+        p.wait(500)
+        ph = p.pg.eval_on_selector("#input", "e => e.getAttribute('placeholder')")
+        check(ph == "Type a message…", f"composer/{width}: the normal hint did not return after the reply ({ph!r})", fails)
+        p.close()
+
+
+def c_notices(browser, s, fails):
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.open_thread("Nova", "System")
+        rows = p.pg.eval_on_selector_all("summary.notice-summary", "es => es.map(e => e.getBoundingClientRect().height)")
+        check(len(rows) >= 5, f"notices/{kind}: expected 5 notice rows, saw {len(rows)}", fails)
+        if kind == "phone":
+            check(min(rows or [0]) >= 44, f"notices/phone: rows {min(rows or [0]):.0f}px high (< 44)", fails)
+        else:
+            check(max(rows or [99]) < 30, f"notices/desktop: rows grew to {max(rows or [99]):.0f}px (desktop stays compact)", fails)
+        p.close()
+
+
+def c_doc(browser, s, fails):
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.open_thread("Atlas", "Soup recipe")
+        m = p.pg.evaluate("""() => {
+            const msg = [...document.querySelectorAll('#messages .msg.user')].find(x => x.querySelector('.doc-card'));
+            if (!msg) return null;
+            const b = msg.querySelector('.bubble').getBoundingClientRect();
+            const card = msg.querySelector('.doc-card'), r = card.getBoundingClientRect();
+            const link = card.querySelector('a[href$="/download"]'), prev = card.querySelector('a[href$="/raw"]');
+            const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest('a'); };
+            return {bubble: b.width * b.height, link_h: link.getBoundingClientRect().height,
+                    prev_h: prev.getBoundingClientRect().height, prev_w: prev.getBoundingClientRect().width,
+                    icon_hits_link: at(r.left + 18, r.top + r.height / 2) === link,
+                    edge_hits_link: at(r.left + 30, r.top + 2) === link,
+                    end_hits_preview: at(r.right - 8, r.top + r.height / 2) === prev}; }""")
+        if not m:
+            fails.append(f"doc/{kind}: the document message did not render")
+            p.close()
+            continue
+        check(m["bubble"] == 0, f"doc/{kind}: an empty bubble ({m['bubble']:.0f} px^2) under the document card", fails)
+        check(m["icon_hits_link"], f"doc/{kind}: a tap on the card's icon does not reach the download link", fails)
+        check(m["edge_hits_link"], f"doc/{kind}: a tap on the card's top edge does not reach the download link", fails)
+        check(m["end_hits_preview"], f"doc/{kind}: the card's end is not the preview link", fails)
+        check(m["prev_w"] >= 16 and m["prev_h"] >= 16, f"doc/{kind}: the preview link is {m['prev_w']:.0f}x{m['prev_h']:.0f}", fails)
+        if kind == "phone":
+            check(m["link_h"] >= 44, f"doc/phone: the download link is {m['link_h']:.0f}px high (< 44)", fails)
+            check(m["prev_h"] >= 44, f"doc/phone: the preview link is {m['prev_h']:.0f}px high (< 44)", fails)
+        p.close()
+
+
+def c_code(browser, s, fails):
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Trail notes")
+    p.pg.evaluate("() => document.querySelector('#messages .code-block-wrapper').scrollIntoView({block: 'center'})")
+    p.wait(400)
+    for sel in (".code-block-wrap", ".code-block-copy"):
+        r = p.pg.eval_on_selector(f"#messages {sel}", RECT)
+        check(r["w"] >= 44 and r["h"] >= 44, f"code/phone: {sel} is {r['w']:.0f}x{r['h']:.0f} (< 44)", fails)
+    over = p.pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+    check(over <= 0, f"code/phone: the page scrolls sideways by {over}px", fails)
+    p.close()
+
+
+def c_tabs(browser, s, fails):
+    p = Page(browser, s, "phone")
+    cur = "() => [...document.querySelectorAll('#mobile-tabs .tab.active')].map(t => t.dataset.view || t.dataset.action)"
+    aria = "() => [...document.querySelectorAll('#mobile-tabs .tab[aria-current]')].map(t => t.dataset.view || t.dataset.action)"
+    p.bots_view()
+    check(p.pg.evaluate(cur) == ["bots"], f"tabs: on the roster {p.pg.evaluate(cur)} is current, not bots", fails)
+    p.open_thread("Atlas", "Quick question")
+    check(p.pg.evaluate(cur) == ["threads"] and p.pg.evaluate(aria) == ["threads"],
+          f"tabs: in an open chat {p.pg.evaluate(cur)} is current, not Chats", fails)
+    p.pg.locator("#tab-new-chat").click()
+    p.wait(900)
+    check("new-chat" not in p.pg.evaluate(cur), "tabs: the New chat action is marked current", fails)
+    p.close()
+
+
+CHECKS = {"search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+          "code": c_code, "tabs": c_tabs}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=0, help="a free loopback port (default: one is picked)")
+    ap.add_argument("--data", default=str(DEFAULT_DATA_ROOT / "ui-fit"))
+    ap.add_argument("--fresh", action="store_true", help="delete the data dir first")
+    ap.add_argument("--static", default=None, help="serve this frontend/static tree instead of the checkout's")
+    ap.add_argument("--only", default="", help="comma list of checks: " + ",".join(CHECKS))
+    a = ap.parse_args()
+    from playwright.sync_api import sync_playwright
+
+    names = [n for n in (a.only.split(",") if a.only else CHECKS) if n]
+    unknown = [n for n in names if n not in CHECKS]
+    if unknown:
+        ap.error(f"unknown check(s): {unknown}")
+    stub = LLMStub().start()
+    fails: list[str] = []
+    try:
+        with Scratch(a.port or free_port(), a.data, fresh=a.fresh, stub=stub, fake_voice=False,
+                     static_dir=a.static) as s:
+            s.seed()
+            seed_content(s)
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=find_headless_shell())
+                for n in names:
+                    before = len(fails)
+                    t0 = time.monotonic()
+                    try:
+                        CHECKS[n](browser, s, fails)
+                    except Exception as e:     # a screen that could not be reached is a failure too
+                        fails.append(f"{n}: {type(e).__name__}: {str(e).splitlines()[0][:200]}")
+                    print(f"{'ok  ' if len(fails) == before else 'FAIL'} {n} ({time.monotonic() - t0:.0f}s)", flush=True)
+                browser.close()
+    finally:
+        stub.stop()
+    for f in fails:
+        print("  -", f)
+    print(f"{len(names)} checks, {len(fails)} failure(s)")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

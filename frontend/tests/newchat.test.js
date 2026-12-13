@@ -112,13 +112,15 @@ test('wiring: index.html tab is an action, main.js routes and hides it', () => {
   assert.match(main, /from '\.\/newchat\.js\?v=4'/);
   assert.ok(read('sw.js').includes("'/static/js/newchat.js'"));
   // review fixes: usability from the roster, the rail only for the fallback; the
-  // active tab in the chat view; the last-used key is wiped by privacy mode.
+  // last-used key is wiped by privacy mode. An open chat marks Chats as current,
+  // never the New chat action (a lit New chat read as "you are in a new chat").
   assert.match(main, /usableIds = state\.bots\.filter/);
-  assert.match(main, /new-chat' && view === 'chat'/);
+  assert.match(main, /t\.dataset\.view === \(view === 'chat' \? 'threads' : view\)/);
+  assert.doesNotMatch(main, /new-chat' && view === 'chat'/);
   assert.match(main, /rememberCharacter\(/);
   assert.match(main, /reusableEmptyThread\(/);
   assert.ok(read('js/privacy.js').includes("'dispatch-last-character'"));
-  assert.match(read('index.html'), /main\.js\?v=202/);
+  assert.match(read('index.html'), /main\.js\?v=203/);
   assert.match(readFileSync(join(STATIC, '..', '..', 'docs', 'gallery.md'), 'utf8'), /Bots, Chats and New chat/);
 });
 

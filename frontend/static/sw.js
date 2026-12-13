@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v239';  // v239: an app or tool page opened in its own tab at another address of this install arrives signed in - new js/handoff.js (launch tickets, fetched on demand, not a startup module), js/portal-page.js and js/handoff-page.js join SHELL, tools.js?v=33->34, links.js?v=12->13, main.js?v=201->202, index.html; the sign-in portal (/auth/portal: js/portal-page.js, portal.css) and the ticket landing page (/auth/handoff: js/handoff-page.js) are pages of their own, not shell.
+const CACHE = 'local-chat-v240';  // v240: daily-chat fit fixes - the message search dialog keeps one height, the phone composer hint fits beside Stop, System notices and code-block Wrap/Copy are finger-sized on a phone, a document card is one download target with no empty bubble under it, an open chat marks Chats in the phone tab bar; app.css?v=134->135, markdown.js?v=38->39 and its importers checklist.js?v=18->19, viewer.js?v=13->14, main.js?v=202->203, index.html.
+// v239: an app or tool page opened in its own tab at another address of this install arrives signed in - new js/handoff.js (launch tickets, fetched on demand, not a startup module), js/portal-page.js and js/handoff-page.js join SHELL, tools.js?v=33->34, links.js?v=12->13, main.js?v=201->202, index.html; the sign-in portal (/auth/portal: js/portal-page.js, portal.css) and the ticket landing page (/auth/handoff: js/handoff-page.js) are pages of their own, not shell.
 // v238: 4.4.0 - APP_VERSION 4.4.0: about.js?v=27->28 and its importers ext-sdk.js?v=29->30, voice-absent.js?v=25->26, plugins.js?v=32->33, tools.js?v=32->33, main.js?v=200->201, index.html.
 // v237: Settings follow one standard - one row, switch, checkbox and title look on every page (new settings.css and js/settings-ui.js join SHELL), What is set up shows each job and its service, reaction and avatar pictures from any picture service with a named confirmation before a set bills (new js/pool-setup.js joins SHELL), web search providers, Tailscale first in Help; dead CSS and legacy looks removed; every module whose content changed since v236 moved its own ?v= and every importer's (main.js?v=199->200, api.js?v=38->39, app.css?v=133->134 and 42 more), index.html, locales.
 // v236: app-neutral wording - the shell no longer names a specific app (util.js?v=23->24, api.js?v=37->38, main.js?v=198->199 comments, index.html comment) and every importer's ?v= moved with them (50 modules, app-sdk.js?v=8->9 and Image Studio studio.js?v=33->34, studio.css?v=19->20).
@@ -468,7 +469,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '134',
+  '/static/app.css': '135',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -488,7 +489,7 @@ const VERSIONS = {
   '/static/js/bots-edit.js': '10',
   '/static/js/characters-page.js': '14',
   '/static/js/chatdrop.js': '5',
-  '/static/js/checklist.js': '18',
+  '/static/js/checklist.js': '19',
   '/static/js/clients.js': '18',
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
@@ -506,8 +507,8 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '202',
-  '/static/js/markdown.js': '38',
+  '/static/js/main.js': '203',
+  '/static/js/markdown.js': '39',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
   '/static/js/modelchip.js': '2',
@@ -543,7 +544,7 @@ const VERSIONS = {
   '/static/js/thread-sections.js': '3',
   '/static/js/tools.js': '34',
   '/static/js/util.js': '24',
-  '/static/js/viewer.js': '13',
+  '/static/js/viewer.js': '14',
   '/static/js/voice-absent.js': '26',
   '/static/js/voice-heard.js': '1',
   '/static/js/w5-api.js': '6',

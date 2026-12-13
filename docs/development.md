@@ -139,6 +139,9 @@ binary, `DISPATCH_E2E_AXE` another `axe.min.js`, `DISPATCH_E2E_DATA` the scratch
 (default `~/.cache/dispatch-e2e`). `--sw-upgrade` checks that one reload after an upgrade
 loads only the new files. `python tests/e2e/_scratch.py up --fresh` starts a seeded scratch
 instance by hand (five profiles, a fake model; it prints the PINs and the address).
+`tests/e2e/ui_fit.py` measures the phone and desktop fit of a few screens (the search dialog
+holding still, finger-sized controls, the composer hint beside Stop) and exits 1 on a regression;
+`--static <tree>` runs it against an older `frontend/static` to see it fail there.
 `tests/perf/bench.py` measures p50/p95 for sign-in, the hello frame, thread pages, the
 roster and a 20-socket broadcast (thresholds only warn). `tests/smoke/openclaw_smoke.py`
 drives the OpenClaw transport against a fake gateway. CI runs the browser suite in

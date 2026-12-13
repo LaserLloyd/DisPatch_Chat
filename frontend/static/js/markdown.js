@@ -579,7 +579,7 @@ function expandDocDirectives(text, parker) {
     const eid = attrEscape(encodeURIComponent(fid));
     const dlUrl = `/api/files/${eid}/download`;
     const rawUrl = `/api/files/${eid}/raw`;
-    return `\n\n${parker.park(`<div class="doc-card"><span class="md-doc-icon" aria-hidden="true"></span><a href="${dlUrl}" download="${attrEscape(fname)}" target="_blank" class="doc-link">${attrEscape(fname)}</a><a href="${rawUrl}" target="_blank" class="doc-preview-link" title="${attrEscape(t('msg.view_raw'))}" aria-label="${attrEscape(t('msg.view_raw'))}"><span class="md-doc-icon eye-icon" aria-hidden="true"></span></a></div>`)}\n\n`;
+    return `\n\n${parker.park(`<div class="doc-card"><a href="${dlUrl}" download="${attrEscape(fname)}" target="_blank" class="doc-link doc-target"><span class="md-doc-icon" aria-hidden="true"></span><span class="doc-name">${attrEscape(fname)}</span></a><a href="${rawUrl}" target="_blank" class="doc-preview-link" title="${attrEscape(t('msg.view_raw'))}" aria-label="${attrEscape(t('msg.view_raw'))}"><span class="md-doc-icon eye-icon" aria-hidden="true"></span></a></div>`)}\n\n`;
   }));
 }
 

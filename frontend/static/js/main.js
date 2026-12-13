@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
 import { ChatSocket } from './ws.js?v=10';
-import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=38';
-import { installChecklists, applyChecklistState } from './checklist.js?v=18';
+import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=39';
+import { installChecklists, applyChecklistState } from './checklist.js?v=19';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
 import { row as setRow } from './settings-ui.js?v=1';
@@ -106,7 +106,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=13';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=14';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -769,8 +769,10 @@ function announceMessage(msg) {
 function setView(view) {
   dom.app.dataset.view = view;
   dom['mobile-tabs'].querySelectorAll('.tab').forEach((t) => {
-    // The New chat tab is an action, not a view: it lights up while a chat is open.
-    const on = t.dataset.view === view || (t.dataset.action === 'new-chat' && view === 'chat');
+    // The New chat tab is an action, not a view, so it is never "current": lit
+    // while an existing chat was open, it told people they were in a new one.
+    // An open chat belongs to Chats, where it was picked from.
+    const on = t.dataset.view === (view === 'chat' ? 'threads' : view);
     t.classList.toggle('active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -2203,7 +2205,9 @@ function messageEl(msg) {
     retargetLinks(bubble);
     markSpeech(bubble);
     markParens(bubble);
-    if (!text && media.length) bubble.classList.add('media-only');
+    // A message that is only attachments has no text to frame: without this a
+    // document-only message drew an empty bubble under its card.
+    if (!text && (media.length || (docs && docs.length))) bubble.classList.add('media-only');
     // Render document cards below the bubble.
     for (const doc of (docs || [])) {
       const name = doc.name || doc.id || t('common.file');
@@ -2212,9 +2216,14 @@ function messageEl(msg) {
       // whose "download" link walked out of /api/files/ and fetched a full
       // chat export instead. Same fix as markdown.js's expandDocDirectives.
       const did = encodeURIComponent(doc.id);
+      // The icon and the name are one download link, padded to the card's
+      // height: a finger on the card's icon or edge opens the file, not just
+      // one on the 15px line of text. Preview stays its own sibling link.
       const card = el('div', { class: 'doc-card' }, [
-        el('span', { class: 'doc-icon' }, [fileIcon()]),
-        el('a', { class: 'doc-link', href: `/api/files/${did}/download`, text: name, download: name, target: '_blank' }),
+        el('a', { class: 'doc-link doc-target', href: `/api/files/${did}/download`, download: name, target: '_blank' }, [
+          el('span', { class: 'doc-icon' }, [fileIcon()]),
+          el('span', { class: 'doc-name', text: name }),
+        ]),
         el('a', { class: 'doc-preview-link', href: `/api/files/${did}/raw`, target: '_blank', title: t('msg.view_raw'), 'aria-label': t('msg.view_raw') }, [railIcon(RAIL_ICONS.eye)]),
       ]);
       col.append(card);
@@ -2868,10 +2877,7 @@ function reflectComposerState() {
   // sendMessage() would refuse it anyway.
   dom['composer'].classList.toggle('no-thread', noThread);
   dom['attach-btn'].disabled = noThread;
-  dom['input'].setAttribute(
-    'placeholder',
-    (!noThread && quickPlaceholder()) || t(noThread ? 'composer.placeholder_no_thread' : 'composer.placeholder'),
-  );
+  reflectPlaceholder();
   syncQuickAllowed();
   dom['quick-btn'].disabled = noThread;
   dom['waiting'].hidden = !thinking && !offline;
@@ -2907,11 +2913,28 @@ function stopReply() {
   reflectStopButton();
 }
 
+// The composer's hint. While Stop sits beside Send on a phone the field is
+// about half as wide, and "Type a message…" wrapped onto a second line that the
+// one-line field cut off; the short form (the field's own accessible name)
+// fits. A picked quick action keeps its own hint.
+function reflectPlaceholder() {
+  const noThread = !state.activeThreadId;
+  const short = !noThread && canStopReply() && isMobile();
+  const text = (!noThread && quickPlaceholder())
+    || t(noThread ? 'composer.placeholder_no_thread' : (short ? 'composer.aria' : 'composer.placeholder'));
+  if (dom['input'].getAttribute('placeholder') === text) return;
+  dom['input'].setAttribute('placeholder', text);
+  // The field's height follows its content, and an empty field's scrollHeight
+  // is the placeholder's: measure again or it keeps the old hint's height.
+  if (!dom['input'].value) autosize();
+}
+
 function reflectStopButton() {
   const btn = dom['stop'];
   if (!btn) return;
   const show = canStopReply();
   btn.classList.toggle('hidden', !show);
+  reflectPlaceholder();
   if (!show) { btn.disabled = false; return; }
   // Disabled until the turn actually ends (or the server refuses, which comes
   // back as an 'error' frame and releases it) — a second click would only
