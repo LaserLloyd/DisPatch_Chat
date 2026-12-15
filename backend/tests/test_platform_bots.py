@@ -539,8 +539,9 @@ def test_connect_carries_the_minimax_thinking_switch(env):
     c2 = c.post("/api/llm/connect", json={"provider": "minimax", "api_key": "k"})
     assert c2.status_code == 200, c2.text
     (e,) = config.get_bot("atlas").advisor["providers"]
-    assert e["model"] == "MiniMax-M3"
-    assert e["extra_body"] == {"thinking": {"type": "disabled"}, "reasoning_split": True}
+    assert e["model"] == "MiniMax-M3.1-Flash"
+    # M3.1-Flash and M4 answer 400 to `thinking: disabled`: never written.
+    assert e["extra_body"] == {"reasoning_split": True}
 
 
 def test_connect_anthropic_makes_an_entry_the_advisor_accepts(env):
@@ -551,7 +552,7 @@ def test_connect_anthropic_makes_an_entry_the_advisor_accepts(env):
     bot = config.get_bot("atlas")
     cfg = advisor.AdvisorConfig.from_bot(bot)
     res = llm_api.resolve_api(cfg.providers[0], bot.name, bot.id)
-    assert res.provider.kind == "anthropic" and res.model == "claude-opus-5"
+    assert res.provider.kind == "anthropic" and res.model == "claude-opus-5-5"
     assert bot.advisor["tools"] is False
 
 

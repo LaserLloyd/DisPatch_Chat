@@ -28,7 +28,7 @@ provider offers and tests each one once:
 
 | Provider | Chat (on Atlas) | Pictures | Knowledge search (embeddings) | Voice |
 |---|---|---|---|---|
-| **MiniMax** | `MiniMax-M3`, thinking off | `image-01` | — (not in MiniMax's current API reference) | — (see below) |
+| **MiniMax** | `MiniMax-M3.1-Flash`, reasoning kept out of the reply | `image-01` | — (not in MiniMax's current API reference) | — (see below) |
 | **OpenAI** | `gpt-4o-mini` | `gpt-image-1` | `text-embedding-3-small` | — |
 | **xAI** | `grok-4.7` | `grok-imagine-image` | — (no embeddings API) | — |
 
@@ -89,7 +89,7 @@ OpenAI-compatible host. Details, key storage and troubleshooting:
 
 | Provider | Base URL | Suggested model | Key from |
 |---|---|---|---|
-| MiniMax | `https://api.minimax.io/v1` | `MiniMax-M3` | [platform.minimax.io](https://platform.minimax.io/) |
+| MiniMax | `https://api.minimax.io/v1` | `MiniMax-M3.1-Flash` (also `MiniMax-M4`, `DeepSeek-Flash`) | [platform.minimax.io](https://platform.minimax.io/) |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com/api-keys) |
 | xAI Grok | `https://api.x.ai/v1` | `grok-4.7` | [console.x.ai](https://console.x.ai/) |
 | OpenRouter | `https://openrouter.ai/api/v1` | any listed | [openrouter.ai/keys](https://openrouter.ai/keys) |

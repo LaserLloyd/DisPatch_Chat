@@ -140,12 +140,12 @@ PROVIDERS: tuple[Provider, ...] = (
         id="anthropic", label="Anthropic (Claude)", bot_name="Claude", base_url="https://api.anthropic.com",
         kind="anthropic", key_env="ANTHROPIC_API_KEY",
         docs="https://console.anthropic.com/settings/keys",
-        models=("claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5"),
+        models=("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"),
     ),
     Provider(
         id="deepseek", label="DeepSeek", bot_name="DeepSeek", base_url="https://api.deepseek.com/v1",
         key_env="DEEPSEEK_API_KEY", docs="https://platform.deepseek.com/api_keys",
-        models=("deepseek-v4-flash", "deepseek-v4-pro"),
+        models=("deepseek-flash",),
     ),
     Provider(
         id="groq", label="Groq", bot_name="Groq", base_url="https://api.groq.com/openai/v1",
@@ -173,8 +173,13 @@ PROVIDERS: tuple[Provider, ...] = (
     Provider(
         id="minimax", label="MiniMax", bot_name="MiniMax", base_url="https://api.minimax.io/v1",
         key_env="MINIMAX_API_KEY", docs="https://platform.minimax.io/",
-        models=("MiniMax-M3",),
-        extra_body={"thinking": {"type": "disabled"}, "reasoning_split": True},
+        # Checked against GET /v1/models on 2026-12-15. The plan also serves
+        # DeepSeek-Flash (DeepSeek V4.1-Flash-1214). MiniMax-M3.1-Flash and M4
+        # refuse `thinking: disabled` (400 "requires adaptive thinking"), so
+        # the preset only asks for the reasoning to come back separately
+        # (`reasoning_content`), which the reply path never shows.
+        models=("MiniMax-M3.1-Flash", "MiniMax-M4", "DeepSeek-Flash"),
+        extra_body={"reasoning_split": True},
     ),
     Provider(
         # No docs link: the panel's link is worded "Where do I get a key?", and

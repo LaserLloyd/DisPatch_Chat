@@ -49,7 +49,7 @@ class Plan:
 #: Verified 2026-10-14 against each vendor's docs (see docs/integrations.md).
 PLANS: dict[str, Plan] = {
     "minimax": Plan(
-        provider="minimax", label="MiniMax", chat_model="MiniMax-M3",
+        provider="minimax", label="MiniMax", chat_model="MiniMax-M3.1-Flash",
         image_preset="minimax",
         notes={
             "embeddings": "MiniMax's embeddings endpoint is not in its current "

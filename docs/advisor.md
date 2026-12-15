@@ -176,7 +176,7 @@ no lookups. The lookups are read-only and the fetch cannot reach the box or the 
 locked list any more (the 3.x `tools_locked` key is gone).
 Switching a bot's lookups off in its Details in Settings → Characters (or `PATCH /api/bots/{id}`
 `tools: false`) while `tools:` is a list parks that list under `tools_picked`
-and restores it when the switch goes back on. Both MiniMax-M3 and
+and restores it when the switch goes back on. Both MiniMax-M3.1-Flash and
 a llama.cpp-style server (StudioForge) make tool calls; a provider that
 refuses the tools request is tried once more without them, so a fallback model
 without tool support still answers. The Anthropic path takes no tools.

@@ -165,7 +165,7 @@ def test_one_minimax_key_sets_up_chat_and_pictures(env, monkeypatch):
                         "embeddings": "absent", "voice": "absent"}
     atlas = config.get_bot("atlas")
     (entry,) = atlas.advisor["providers"]
-    assert entry["provider"] == "minimax" and entry["model"] == "MiniMax-M3"
+    assert entry["provider"] == "minimax" and entry["model"] == "MiniMax-M3.1-Flash"
     assert entry["api_key"] == "mm-one"
     # Stored ONCE: the image config has no key of its own and borrows Atlas's.
     img = image_providers.load_config()

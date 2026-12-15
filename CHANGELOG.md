@@ -9,6 +9,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **MiniMax setup offers the models the plan serves today.** The MiniMax preset (Connect an AI, one-key setup and
+  the connection card) suggests `MiniMax-M3.1-Flash`, `MiniMax-M4` and `DeepSeek-Flash` (DeepSeek V4.1-Flash-1214 on
+  the same subscription) instead of the old `MiniMax-M3`. It no longer sends `thinking: disabled`, which M3.1-Flash
+  and M4 refuse with a 400; the reasoning comes back separately (`reasoning_split`) and is never shown in a reply.
+  DeepSeek suggests `deepseek-flash` (the id its model list shows; `deepseek-v4-pro` is no longer suggested) and
+  Anthropic the 5.5 generation (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`).
 - **An app or tool page opened in its own tab lands in the page, at any address.** DisPatch's session cookie
   belongs to one exact address, so a link to `/apps/<id>/` under another name of the same install (the tailnet
   name instead of `localhost`, an IP, https instead of http) used to end on a "needs another profile" page whose

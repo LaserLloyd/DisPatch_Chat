@@ -109,16 +109,20 @@ def test_preset_extra_body_is_sent_and_the_bots_own_wins(monkeypatch):
     _mock_http(monkeypatch, lambda req: (bodies.append(json.loads(req.content))
                                          or _sse_response(_sse("ok"))))
     _stream(_cfg("minimax"))
-    assert bodies[0]["thinking"] == {"type": "disabled"}
+    # MiniMax-M3.1-Flash and M4 answer 400 "requires adaptive thinking" to
+    # `thinking: disabled`, so the preset must never send it (2026-12-15).
+    assert "thinking" not in bodies[0]
     assert bodies[0]["reasoning_split"] is True
     _stream(_cfg("minimax"), extra_body={"reasoning_split": False, "x": 1})
     assert bodies[1]["reasoning_split"] is False and bodies[1]["x"] == 1
-    assert bodies[1]["thinking"] == {"type": "disabled"}
+    assert "thinking" not in bodies[1]
 
 
 def test_the_minimax_preset_is_a_plain_preset():
     p = llm_api.PROVIDER_BY_ID["minimax"]
-    assert p.kind == "openai" and p.key_required and p.models[0] == "MiniMax-M3"
+    assert p.kind == "openai" and p.key_required and p.models[0] == "MiniMax-M3.1-Flash"
+    # Newest MiniMax models only, plus DeepSeek V4.1-Flash-1214 on the same plan.
+    assert p.models == ("MiniMax-M3.1-Flash", "MiniMax-M4", "DeepSeek-Flash")
     # The public table (the setup panel) gets no new field.
     pub = next(x for x in llm_api.providers_public() if x["id"] == "minimax")
     assert "extra_body" not in pub
@@ -355,3 +359,30 @@ def test_a_non_streamed_reply_with_tool_calls_is_read_too(monkeypatch):
     assert res.streamed is False
     assert res.tool_calls == [{"id": "z", "name": "calculator",
                                "arguments": '{"expression": "2*3"}'}]
+
+
+def test_separate_reasoning_never_reaches_the_reply(monkeypatch):
+    """DeepSeek-Flash on MiniMax streams its thinking as `reasoning_content`
+    deltas before the answer: only `content` may reach the bubble or the text."""
+    chunks = [
+        {"model": "DeepSeek-Flash", "choices": [{"delta": {"reasoning_content": "We need to answer. "}}]},
+        {"model": "DeepSeek-Flash", "choices": [{"delta": {"reasoning_content": "Say pong."}}]},
+        {"model": "DeepSeek-Flash", "choices": [{"delta": {"content": "pong"}}]},
+        {"model": "DeepSeek-Flash", "choices": [{"delta": {}, "finish_reason": "stop"}]},
+    ]
+    body = "".join("data: " + json.dumps(c) + "\n\n" for c in chunks) + "data: [DONE]\n\n"
+    _mock_http(monkeypatch, lambda req: _sse_response(body.encode()))
+    res, seen = _stream(_cfg("minimax", model="DeepSeek-Flash"))
+    assert res.text == "pong" and res.model == "DeepSeek-Flash"
+    assert all("answer" not in s and "Say" not in s for s in seen)
+
+
+def test_deepseek_and_anthropic_presets_suggest_current_models():
+    # GET /v1/models on 2026-12-15: DeepSeek lists `deepseek-flash`; v4-pro is
+    # not suggested. Anthropic's current line is the 5.5 generation.
+    assert llm_api.PROVIDER_BY_ID["deepseek"].models == ("deepseek-flash",)
+    assert llm_api.PROVIDER_BY_ID["anthropic"].models[0] == "claude-opus-5-5"
+    from app import connections
+    assert connections.TYPES["minimax"].models == llm_api.PROVIDER_BY_ID["minimax"].models
+    assert connections.TYPES["deepseek"].models == ("deepseek-flash",)
+    assert connections.TYPES["anthropic"].models == llm_api.PROVIDER_BY_ID["anthropic"].models

@@ -174,8 +174,8 @@ def test_presets_never_leak_a_key():
 def test_anthropic_preset_uses_the_official_sdk_shape():
     a = llm_api.PROVIDER_BY_ID["anthropic"]
     assert a.kind == "anthropic"
-    assert a.models[0] == "claude-opus-5"
-    assert set(a.models) == {"claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5"}
+    assert a.models[0] == "claude-opus-5-5"
+    assert set(a.models) == {"claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"}
 
 
 # --------------------------------------------------------------------------- #
