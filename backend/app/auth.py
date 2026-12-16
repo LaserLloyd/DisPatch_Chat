@@ -383,7 +383,7 @@ def _hold_hours(v) -> int:
     return n if HOLD_HOURS_MIN <= n <= HOLD_HOURS_MAX else DEFAULT_HOLD_HOURS
 
 
-def hold_seconds(cfg: "SecurityConfig | None" = None) -> int:
+def hold_seconds(cfg: SecurityConfig | None = None) -> int:
     """The one place the hold setting becomes seconds."""
     cfg = cfg or load()
     return _hold_hours(cfg.resume_hold_hours) * 3600
