@@ -164,8 +164,20 @@ def test_mailforge_bridge_private_key_path(route_client, monkeypatch):
     assert config._mail_default("auto", data_dir) is True
     assert mailforge_bridge.installed(main.SETTINGS) is True
 
-    (data_dir / "private" / "ui_launcher_key").unlink()
+    # The layout decides, not each file: the key in private/ and no private/ui_port
+    # (MailForge pinned by MAILFORGE_UI_PORT writes none) never takes a port planted at the
+    # old path, which would send the key to someone else's listener.
     (data_dir / "private" / "ui_port").unlink()
+    (data_dir / "ui_port").write_text("40404")
+    assert mailforge_bridge.read_port(main.SETTINGS) is None
+    assert mailforge_bridge.installed(main.SETTINGS) is False
+    assert config._mail_default("auto", data_dir) is False
+    body = route_client.get("/api/mail/status", headers={"Host": "127.0.0.1:8765"}).json()
+    assert "40404" not in str(body) and not body.get("launch_url")
+
+    # An older MailForge (no private/ folder at all) still works from the old path.
+    (data_dir / "private" / "ui_launcher_key").unlink()
+    (data_dir / "private").rmdir()
     (data_dir / "ui_launcher_key").write_text("OLDKEY123")
     (data_dir / "ui_port").write_text("54321")
     body = route_client.get("/api/mail/status", headers={"Host": "127.0.0.1:8765"}).json()

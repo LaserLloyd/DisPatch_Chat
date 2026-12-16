@@ -137,7 +137,8 @@ def _mail_default(flag: str, data_dir: Path) -> bool:
     if f != "auto":
         return True
     def found(name: str) -> bool:  # MailForge 0.9+ keeps them in private/; older: in data_dir
-        return (data_dir / "private" / name).exists() or (data_dir / name).exists()
+        private = data_dir / "private"         # by layout, as mailforge_bridge.runtime_path
+        return (private / name if private.is_dir() else data_dir / name).exists()
 
     return found("ui_port") and found("ui_launcher_key")
 

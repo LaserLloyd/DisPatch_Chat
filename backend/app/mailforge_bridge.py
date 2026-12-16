@@ -48,12 +48,17 @@ _PROBE_TIMEOUT = 3.0
 def runtime_path(data_dir: Path, name: str) -> Path:
     """Where MailForge keeps ``ui_port`` and ``ui_launcher_key``: in ``private/``
     since MailForge 0.9 (a folder a deployment can hide from other local
-    processes), directly in the data folder before that. Once ``private/`` holds
-    a copy, the old path is never read: a file there could be stale or planted,
-    and a planted port would send the launcher key to someone else's listener."""
-    p = data_dir / "private" / name
-    if p.exists():
-        return p
+    processes), directly in the data folder before that.
+
+    Decided by LAYOUT, not file by file: once ``private/`` exists, the old paths are
+    never read. A per-file fallback mixed the two, so with the key in ``private/``
+    and no ``private/ui_port`` (MailForge does not write it when its port is pinned
+    by MAILFORGE_UI_PORT) the port came from the old path, which any process that
+    can write the data folder but not ``private/`` could plant: the launcher key
+    would then go to that process's listener."""
+    private = data_dir / "private"
+    if private.is_dir():
+        return private / name
     return data_dir / name
 
 
