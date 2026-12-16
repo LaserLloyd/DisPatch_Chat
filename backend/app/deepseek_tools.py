@@ -42,7 +42,7 @@ log = logging.getLogger("local-chat.deepseek")
 
 TYPE = "deepseek"
 CONN_ID = "deepseek"
-CHAT_MODEL = "deepseek-v4-flash"
+CHAT_MODEL = "deepseek-flash"
 SETTING = "tools.web_search_provider"
 SEARCH_PATH = "/v1/tools/search"
 BALANCE_PATH = "/user/balance"

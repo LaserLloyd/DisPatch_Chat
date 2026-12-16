@@ -41,6 +41,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **DeepSeek's flash model is called `deepseek-flash`.** DeepSeek's model list shows only that id; `deepseek-v4-flash`
+  is now an alias of the same model at the same price. The DeepSeek box (Atlas's chat and a new DeepSeek connection)
+  and the DeepSeek Harness pane's default catalog use `deepseek-flash`, as dsh's own catalog does. A character or
+  connection that still names `deepseek-v4-flash` on DeepSeek's API keeps working: the request is sent as
+  `deepseek-flash` and the stored setting is left as it is. Other hosts' ids (OpenRouter's `deepseek/...`) are
+  not touched.
 - A refused navigation to an app or tool **page** in a tab of its own answers `303` to `/auth/portal` instead of
   the `401`/`403` HTML note. Scripts, assets and a page framed in DisPatch's pane answer as before.
 

@@ -1769,3 +1769,45 @@ def test_an_adopting_turn_leaves_feedback_notes_pending(db_env, monkeypatch):
     adopted, still, fresh, after = asyncio.run(go())
     assert adopted == "hi" and still is True
     assert "[[feedback]]" in fresh and after is False
+
+
+# --------------------------------------------------------------------------- #
+# Renamed model ids (DeepSeek, 2026-12-16)
+# --------------------------------------------------------------------------- #
+
+
+def test_a_stored_old_deepseek_id_is_sent_under_the_current_name(monkeypatch):
+    """A character's chain written before DeepSeek renamed its flash model
+    (``deepseek-v4-flash`` -> ``deepseek-flash``) still resolves, and the
+    request goes out under the name DeepSeek's model list shows."""
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={
+            "model": "deepseek-flash",
+            "choices": [{"message": {"role": "assistant", "content": "ok"}}]})
+
+    _mock_http(monkeypatch, handler)
+    stored = {"provider": "custom", "base_url": "https://api.deepseek.com/v1",
+              "model": "deepseek-v4-flash", "api_key": "sk-test-0000000000"}
+    cfg = llm_api.resolve_api(stored, "Sage", "sage")
+    assert cfg.model == "deepseek-flash"
+    asyncio.run(llm_api.complete(cfg, [{"role": "user", "content": "hi"}]))
+    assert seen and seen[0]["model"] == "deepseek-flash"
+    # The DeepSeek preset (no base_url of its own) maps the same way.
+    preset = {"provider": "deepseek", "model": "deepseek-v4-flash", "api_key": "sk-test-0000000000"}
+    assert llm_api.resolve_api(preset, "Atlas").model == "deepseek-flash"
+    assert stored["model"] == "deepseek-v4-flash"          # the stored setting is not rewritten
+
+
+@pytest.mark.parametrize("block", [
+    # Another host's id for the same family is its own name, not DeepSeek's.
+    {"provider": "openrouter", "model": "deepseek/deepseek-v4-flash", "api_key": "sk-or-0000000000"},
+    {"provider": "custom", "base_url": "http://127.0.0.1:9/v1", "model": "deepseek-v4-flash"},
+    # A current id and an unrelated one pass through unchanged.
+    {"provider": "deepseek", "model": "deepseek-flash", "api_key": "sk-test-0000000000"},
+    {"provider": "deepseek", "model": "deepseek-v4-pro", "api_key": "sk-test-0000000000"},
+])
+def test_only_deepseeks_own_api_renames_the_old_id(block):
+    assert llm_api.resolve_api(block, "X").model == block["model"]

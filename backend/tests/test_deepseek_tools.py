@@ -140,7 +140,7 @@ def test_chat_on_points_atlas_at_the_deepseek_connection(world, stub):
     cid = r.json()["connection"]
     atlas = config.resolve_bot("atlas")
     first = atlas.advisor["providers"][0]
-    assert first["connection"] == cid and first["model"] == "deepseek-v4-flash"
+    assert first["connection"] == cid and first["model"] == "deepseek-flash"
     assert r.json()["chat"] is True
     # The Owner's own Atlas copy chats through it too (the household default rule).
     mine = [b for b in characters.personal_bots(owner_id(owner)) if b.pack == firstrun.ATLAS_PACK]

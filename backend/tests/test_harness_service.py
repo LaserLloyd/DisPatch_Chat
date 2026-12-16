@@ -25,7 +25,7 @@ def test_discover_models_missing_file_yields_shipped_defaults(tmp_path):
     assert out["current"] is None
     ds = out["providers"][0]
     assert ds["id"] == "deepseek-official"
-    assert [m["id"] for m in ds["models"]] == ["deepseek-v4-flash", "deepseek-v4-pro"]
+    assert [m["id"] for m in ds["models"]] == ["deepseek-flash", "deepseek-v4-pro"]
 
 
 def test_discover_models_reads_deepseek_and_pi_ai_routes(tmp_path):

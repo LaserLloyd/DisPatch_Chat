@@ -52,7 +52,7 @@ is a possible add-on feature, not part of DisPatch today.
 **Settings → AI & Connections → DeepSeek: chat and web search.** Paste one DeepSeek API key
 and tick what it is for:
 
-- **Chat**: Atlas answers with `deepseek-v4-flash` (any other character can pick the same
+- **Chat**: Atlas answers with `deepseek-flash` (any other character can pick the same
   connection in Characters).
 - **Web search**: the built-in `web_search` and `news_search` lookups ask DeepSeek's search API
   instead of DuckDuckGo, for every bot that has them, whatever model the bot chats with.

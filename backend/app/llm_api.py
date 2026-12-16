@@ -642,6 +642,23 @@ def _anthropic_text(resp: Any) -> str:
 # --------------------------------------------------------------------------- #
 
 
+#: Model ids a provider has retired in favour of a new name for the same model,
+#: by API host. A stored setting (a character's provider chain, a connection's
+#: default model) written before the rename keeps working and is sent under the
+#: current name. DeepSeek, 2026-12-16: its model list shows only
+#: ``deepseek-flash``; ``deepseek-v4-flash`` is an alias of the same model at
+#: the same price.
+RENAMED_MODELS: dict[str, dict[str, str]] = {
+    "api.deepseek.com": {"deepseek-v4-flash": "deepseek-flash"},
+}
+
+
+def current_model_id(base_url: str, model: str) -> str:
+    """``model`` under the name the provider at ``base_url`` uses today."""
+    host = (urlparse(base_url).hostname or "").lower()
+    return RENAMED_MODELS.get(host, {}).get(model, model)
+
+
 @dataclass(frozen=True)
 class Resolved:
     """A bot's `api` block after defaults, presets and the environment."""
@@ -712,6 +729,7 @@ def resolve_api(api: dict, name: str, bot_id: str = "") -> Resolved:
     if not model:
         raise ApiError("This bot has no model configured",
                        f"Set a model for {bot.name} in the Connect an AI panel.")
+    model = current_model_id(base_url, model)
     api_key = resolve_key(api)
     if provider.key_required and not api_key:
         env_hint = (f" Set {api['api_key_env']} in the environment, or "

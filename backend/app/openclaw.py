@@ -19,7 +19,7 @@ The JSON contract (observed on OpenClaw 2026.6.1, re-verified on 2026.6.6):
           "finalAssistantRawText": "...",
           "agentMeta": {
             "provider": "deepseek",
-            "model": "deepseek-v4-flash",
+            "model": "deepseek-flash",
             "sessionId": "...",
             "usage": { "total": 15934, "input": 15000, "output": 934 },
             "contextBudgetStatus": { "estimatedPromptTokens": 15000, ... }

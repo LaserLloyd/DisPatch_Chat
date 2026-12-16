@@ -88,11 +88,13 @@ DEFAULT_PORT = 3080
 DSH_FALLBACK = os.environ.get("DISPATCH_DSH_BIN", "")
 
 # dsh's own catalog defaults when `llm-deepseek.models` is not configured
-# (see @deepseek-ai/dsh-llm-deepseek README: "Omitting `models` advertises
-# deepseek-v4-flash and deepseek-v4-pro").
+# (see @deepseek-ai/dsh-llm-deepseek README: "Omitted `models` advertises
+# ... `deepseek-flash` alongside ... `deepseek-v4-pro`"; dsh 0.2.2-rc.5).
+# `deepseek-flash` replaced the id `deepseek-v4-flash` (2026-12-16); dsh passes
+# an unlisted id through, so a setting naming the old one still works.
 DEEPSEEK_PROVIDER = "deepseek-official"
 DEEPSEEK_DEFAULT_MODELS = [
-    {"id": "deepseek-v4-flash", "name": "DeepSeek-V4-Flash"},
+    {"id": "deepseek-flash", "name": "DeepSeek-V4.1-Flash"},
     {"id": "deepseek-v4-pro", "name": "DeepSeek-V4-Pro"},
 ]
 
