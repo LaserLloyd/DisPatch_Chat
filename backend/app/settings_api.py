@@ -90,6 +90,15 @@ def searxng_base(raw: str) -> str:
     return connections.check_target(base, allow_private=False)
 
 
+def _host_app_keys(keys: set[str]) -> list[str]:
+    """The keys among ``keys`` that are a ``host: true`` app's own settings (``tools.<id>.*``,
+    the values it receives as ``ctx.env``)."""
+    from . import apps_loader
+    host_ids = {la.manifest.id for la in apps_loader.loaded() if la.manifest.host}
+    return sorted(k for k in keys
+                  if k.startswith("tools.") and k.split(".", 2)[1] in host_ids)
+
+
 def _with_plugins() -> None:
     """Make sure every plugin's settings fragment (tools.<id>.*) is in the schema before it is read."""
     tool_manifests.register_fragments()
@@ -129,6 +138,10 @@ async def settings_patch(request: Request, payload: dict[str, Any] = Body(...)):
     if overlap:
         raise fail(422, "settings_invalid", f"{sorted(overlap)[0]} cannot be set and reset together")
     is_owner = policy.of(request).can(Permission.ADMIN_SYSTEM)
+    if not policy.of(request).principal.is_host and _host_app_keys({*changes, *reset}):
+        # A ``host: true`` app is the Owner's alone on every surface, so are the values it
+        # receives as ``ctx.env`` (a command, an address, a path): never a second Admin's.
+        raise fail(403, "host_owner_only", policy.HOST_DETAIL)
     if is_owner and not policy.of(request).principal.is_host:
         # 4.3 host tier: a setting that names a program DisPatch runs or a host file it reads
         # or writes is the Owner's alone, like the harness and the local file viewer.

@@ -89,10 +89,19 @@ def api_plugins(request: Request, _=_gate):
 
 
 @router.get("/api/plugins/manifests")
-def api_plugin_manifests(_=_gate):
-    """Every plugin as a Tool manifest, with the permissions it requests and whether they were approved."""
-    return {"manifests": tool_manifests.list_manifests(),
-            "permission_labels": tool_manifests.PERMISSION_LABELS}
+def api_plugin_manifests(request: Request, _=_gate):
+    """Every plugin as a Tool manifest, with the permissions it requests and whether they were approved.
+    A ``host: true`` app is listed to the Owner only, as on every other surface (its tile, its
+    status, its frames): a second Admin does not learn it exists, nor the names of its env."""
+    rows = tool_manifests.list_manifests()
+    if not policy.of(request).principal.is_host:
+        from . import apps_loader
+        try:
+            host_ids = {m.id for m in apps_loader.discover() if m.host}
+        except Exception:
+            host_ids = {la.manifest.id for la in apps_loader.loaded() if la.manifest.host}
+        rows = [r for r in rows if r["manifest"]["id"] not in host_ids]
+    return {"manifests": rows, "permission_labels": tool_manifests.PERMISSION_LABELS}
 
 
 def _enabled_flag(payload) -> bool:

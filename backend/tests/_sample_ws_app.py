@@ -68,6 +68,8 @@ def write_app(root: Path, app_id: str, permission: str, host: bool) -> Path:
     manifest = {"id": app_id, "title": app_id.title(), "icon": "chart", "permission": permission}
     if host:
         manifest["host"] = True
+        # A value the Owner-only app receives as ctx.env (Settings key tools.<id>.live_host_target).
+        manifest["env"] = ["LIVE_HOST_TARGET"]
     (d / "app.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False))
     (d / "backend.py").write_text(textwrap.dedent(BACKEND))
     (d / "static" / "index.html").write_text("<h1>sample</h1>")

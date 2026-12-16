@@ -365,7 +365,7 @@ def test_machine_key_is_refused_on_every_http_route_of_a_host_app(house, bearer,
         assert "items" not in r.text and "<h1>" not in r.text, (meth, path)
 
 
-def test_host_app_is_listed_only_to_the_owner(house):
+def test_host_app_is_listed_only_to_the_owner(house, monkeypatch):
     def ids(c, path="/api/tools"):
         return {t["id"] for t in c.get(path).json()["tools"]}
     assert "live-host" in ids(house.owner)
@@ -374,6 +374,14 @@ def test_host_app_is_listed_only_to_the_owner(house):
     assert "live-host" not in ids(house.uma)
     assert "live-host" in ids(house.owner, "/api/plugins")
     assert "live-host" not in ids(house.ann, "/api/plugins")
+    # the manifests list reads the app folders; here the sample apps are the installed ones
+    monkeypatch.setattr(apps_loader, "discover", lambda *a, **k: [la.manifest for la in apps_loader.loaded()])
+
+    def manifest_ids(c):
+        return {r["manifest"]["id"] for r in c.get("/api/plugins/manifests").json()["manifests"]}
+    assert "live-host" in manifest_ids(house.owner)
+    assert "live-tools" in manifest_ids(house.ann)
+    assert "live-host" not in manifest_ids(house.ann)
     m = _machine(house.world)
     r = m.get("/api/tools")
     if r.status_code == 200:
@@ -392,6 +400,19 @@ def test_a_second_admin_cannot_switch_a_host_app(house):
     assert r.status_code == 200
     assert "live-host" not in {t["id"] for t in r.json()["tools"]}
     assert apps_loader.enabled("live-host")
+
+
+def test_a_second_admin_cannot_set_a_host_apps_env_values(house):
+    """What a host app receives as ``ctx.env`` (a command, an address, a path) is the Owner's
+    alone, like the app itself: a second Admin with manage_settings may not set or reset it."""
+    from app import tool_manifests
+    tool_manifests.app_env(house.apps["live-host"].manifest)        # registers tools.live-host.*
+    key = "tools.live-host.live_host_target"
+    for body in ({"set": {key: "/usr/bin/true"}}, {"reset": [key]}):
+        r = house.ann.patch("/api/settings", json=body)
+        assert r.status_code == 403 and r.json()["error"]["code"] == "host_owner_only", r.text
+    r = house.owner.patch("/api/settings", json={"set": {key: "/usr/bin/true"}})
+    assert r.status_code == 200, r.text
 
 
 def test_host_app_frames_reach_only_the_owner(house):
