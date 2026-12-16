@@ -192,7 +192,14 @@ def _host_is(request: Request, origin: str) -> bool:
 
 def _configured_page_origins() -> set[str]:
     """Origins an Admin wrote down as DisPatch pages: a URL tool whose address (``url`` or
-    ``remote_url``) is itself an app or tool page."""
+    ``remote_url``) is itself an app or tool page ON ONE OF THIS MACHINE'S OWN NAMES.
+
+    The name must be exactly ours (:func:`policy.host_is_exactly_ours`); only the port is
+    taken from the tool (DisPatch behind a second Serve port, say). A URL tool is an Admin's
+    to write, but the names this install answers to are the Owner's (``allowed_hosts`` is a
+    host setting): a tool pointed at another server must never make that server a place an
+    Owner's ticket goes, or a second Admin could collect an Owner session there, and a tool
+    pointed at another DisPatch would hand this install's tickets to that install's owner."""
     from . import tools
     out: set[str] = set()
     try:
@@ -211,7 +218,7 @@ def _configured_page_origins() -> set[str]:
                 continue
             if _PAGE_RE.match(u.path or ""):
                 o = norm_origin(f"{u.scheme}://{u.netloc}")
-                if o:
+                if o and policy.host_is_exactly_ours(urlsplit(o).hostname):
                     out.add(o)
     return out
 
@@ -316,12 +323,16 @@ def origin_known(origin: str, request: Request, profile_id: str) -> bool:
         return (u.scheme == "http" and listen is not None and (port or 80) == listen
                 and _browser_on_host(request))
     if policy.host_is_exactly_ours(host):
-        if u.scheme == "https":
-            return port is None
-        return (listen is not None and (port or 80) == listen
-                and not _asked_over_https(request))
-    if origin in _configured_page_origins():
-        return True
+        if u.scheme == "https" and port is None:
+            return True
+        if (u.scheme == "http" and listen is not None and (port or 80) == listen
+                and not _asked_over_https(request)):
+            return True
+        # Another port on one of our own names: only where an Admin pointed a URL tool at a
+        # DisPatch page there (DisPatch behind a second Serve port), and never a downgrade
+        # from TLS to plain http. (_configured_page_origins keeps our own names only.)
+        return origin in _configured_page_origins() and (
+            u.scheme == "https" or not _asked_over_https(request))
     return _signed_in_there(origin, profile_id)
 
 

@@ -444,20 +444,56 @@ def test_an_address_where_the_same_profile_is_signed_in_is_known_to_that_profile
 
 
 def test_a_url_tool_an_admin_pointed_at_a_dispatch_page_makes_its_origin_known(site, monkeypatch):
-    """The tool's configured url / remote_url is the other way an origin is known."""
+    """The tool's configured url / remote_url is the other way an origin is known: one of
+    this machine's own names on another port (DisPatch behind a second Serve port)."""
     from app import config
-    named = "https://dispatch.other-name.example"
-    assert _mint(site.owner, f"{named}/apps/board/").json()["reason"] == "origin_unknown"
+    second_port = f"{OTHER}:8443"
+    assert _mint(site.owner, f"{second_port}/apps/board/").json()["reason"] == "origin_unknown"
     (config.DATA_DIR / "tools.yaml").write_text(yaml.safe_dump({"tools": [
         {"id": "board-tab", "title": "Board", "kind": "url", "open": "window",
-         "url": "http://127.0.0.1:8765/apps/board/", "remote_url": f"{named}/apps/board/"},
+         "url": "http://127.0.0.1:8765/apps/board/", "remote_url": f"{second_port}/apps/board/"},
         {"id": "elsewhere", "title": "Elsewhere", "kind": "url", "url": "https://panel.elsewhere.example/status/"},
     ]}))
     tools._reset_state()
-    assert _mint(site.owner, f"{named}/apps/board/").status_code == 200
+    r = _mint(site.owner, f"{second_port}/apps/board/")
+    assert r.status_code == 200, r.json()
     # A URL tool that is NOT a DisPatch page vouches for nothing: that server is someone else's.
     r = _mint(site.owner, "https://panel.elsewhere.example/apps/board/")
     assert r.status_code == 403 and r.json()["reason"] == "origin_unknown"
+
+
+def test_a_url_tool_pointed_at_another_server_never_receives_a_ticket(site):
+    """A URL tool is an Admin's to write; the names this install answers to are the Owner's.
+    A tool whose address LOOKS like a DisPatch page on a host that is not one of this
+    machine's names (a second Admin's own server, or another DisPatch) must not make that
+    host a place the Owner's ticket goes: whoever serves it reads the ticket from the URL
+    fragment and redeems it for an Owner session with forged Host and Origin headers."""
+    from app import config
+    for foreign in ("https://dispatch.other-name.example", EVIL, "https://evil.example:8443"):
+        (config.DATA_DIR / "tools.yaml").write_text(yaml.safe_dump({"tools": [
+            {"id": "board-tab", "title": "Board", "kind": "url", "open": "window",
+             "url": f"{foreign}/apps/board/", "remote_url": f"{foreign}/tools/board-tab/"},
+        ]}))
+        tools._reset_state()
+        r = _mint(site.owner, f"{foreign}/apps/board/")
+        assert r.status_code == 403 and r.json()["reason"] == "origin_unknown", foreign
+
+
+def test_a_url_tool_on_our_name_over_plain_http_is_no_downgrade_from_tls(site):
+    """The URL-tool origin keeps the no-downgrade rule: a tab on https never sends its ticket
+    to a plain-http address, even one of our own names on a port an Admin wrote down."""
+    from app import config
+    plain = f"http://{OTHER_HOST}:8080"
+    (config.DATA_DIR / "tools.yaml").write_text(yaml.safe_dump({"tools": [
+        {"id": "board-tab", "title": "Board", "kind": "url", "open": "window",
+         "url": f"{plain}/apps/board/"},
+    ]}))
+    tools._reset_state()
+    bare = {"Host": OTHER_HOST, "Origin": OTHER, "Sec-Fetch-Site": "same-origin"}   # a tab on https
+    r = site.owner.post("/api/auth/handoff", json={"url": f"{plain}/apps/board/"}, headers=bare)
+    assert r.status_code == 403 and r.json()["reason"] == "origin_unknown", r.text
+    # ...while a tab on plain http may go there: no downgrade is involved.
+    assert _mint(site.owner, f"{plain}/apps/board/").status_code == 200
 
 
 def test_one_profile_can_only_push_out_its_own_tickets(site):

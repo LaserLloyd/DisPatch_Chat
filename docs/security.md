@@ -511,8 +511,9 @@ name of DisPatch is nobody under another. Two mechanisms pay it without weakenin
     exact name or address of the machine (hostname, interface address, the public URL's host,
     an exact `allowed_hosts` entry) over https on the default port, or over plain http on
     DisPatch's own port when the asking session is itself on plain http (a ticket never moves
-    a session from TLS to an unencrypted LAN name); the origin of a URL tool an Admin pointed
-    at a DisPatch page; an origin where the same profile already has a session.
+    a session from TLS to an unencrypted LAN name); another port on one of those exact
+    names where an Admin pointed a URL tool at a DisPatch page (the name itself is never
+    taken from a URL tool: those are an Admin's to write, the names are the Owner's); an origin where the same profile already has a session.
   - *What it is:* 256 random bits, stored only as a SHA-256 hash, valid 60 seconds, single
     use (a ticket that fails any check is spent by that attempt), bound to the profile, the
     page and the exact origin. It is carried in the URL fragment, so it never reaches a

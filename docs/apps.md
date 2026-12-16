@@ -370,7 +370,8 @@ target origin. It is only given
     on DisPatch's own port when the tab asking is itself on plain http;
   - a name listed exactly under Settings > System > Network, "Other addresses for DisPatch"
     (`allowed_hosts`; a `*.name` pattern does not count), or the public URL;
-  - the origin of a URL tool an Admin pointed at a DisPatch page;
+  - another port on one of those names, where an Admin pointed a URL tool at a DisPatch page
+    there (a URL tool never adds a name: a tool pointed at another server gets no ticket);
   - any address where the same profile is already signed in (it proved itself there).
 
   A Tailscale name (`dispatch-host.example.ts.net`) is not guessed from the machine's name:
