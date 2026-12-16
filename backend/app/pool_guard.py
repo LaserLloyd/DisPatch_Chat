@@ -299,10 +299,16 @@ def image_gpu_devices(status: dict | None = None) -> frozenset[int] | None:
             return frozenset(int(x) for x in devs)
         except (TypeError, ValueError):
             return None
-    try:
-        return frozenset({int(comfy.get("gpu_selected"))})
-    except (TypeError, ValueError):
+    # ``gpu_selected`` is a CUDA_VISIBLE_DEVICES value: one index (``2`` or ``"2"``) or, for a
+    # pin over two cards, a comma string (``"2,3"``), which int() alone read as "unknown".
+    sel = comfy.get("gpu_selected")
+    if isinstance(sel, bool) or sel is None:
         return None
+    try:
+        got = frozenset(int(x) for x in str(sel).replace(";", ",").split(",") if x.strip())
+    except ValueError:
+        return None
+    return got or None
 
 
 def _lease_devices(lease: dict) -> frozenset[int] | None:

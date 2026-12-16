@@ -843,6 +843,11 @@ def test_image_cards_come_from_the_setting_then_the_cli_status(monkeypatch):
     monkeypatch.delenv("DISPATCH_IMAGE_GPU_DEVICES", raising=False)
     assert pool_guard.image_gpu_devices({"comfy": {"gpu_devices": [2, 3], "gpu_selected": 2}}) == {2, 3}
     assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": 2}}) == {2}
+    # a two-card pin, as an older image CLI reports it (no gpu_devices list)
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": "2,3"}}) == {2, 3}
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": "2"}}) == {2}
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": ""}}) is None
+    assert pool_guard.image_gpu_devices({"comfy": {"gpu_selected": "2,x"}}) is None
     assert pool_guard.image_gpu_devices({"comfy": {}}) is None
     assert pool_guard.image_gpu_devices(None) is None
     monkeypatch.setenv("DISPATCH_IMAGE_GPU_DEVICES", "3")
