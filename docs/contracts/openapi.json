@@ -15684,7 +15684,7 @@
     },
     "/api/plugins/manifests": {
       "get": {
-        "description": "Every plugin as a Tool manifest, with the permissions it requests and whether they were approved.",
+        "description": "Every plugin as a Tool manifest, with the permissions it requests and whether they were approved.\nA ``host: true`` app is listed to the Owner only, as on every other surface (its tile, its\nstatus, its frames): a second Admin does not learn it exists, nor the names of its env.",
         "operationId": "api_plugin_manifests_api_plugins_manifests_get",
         "responses": {
           "200": {
