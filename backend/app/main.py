@@ -1120,7 +1120,8 @@ async def auth_gate(request: Request, call_next):
     if principal is not None:
         request.state.session = sess
         app_signin.note_session_origin(sess.token, request)   # where this profile is signed in
-    elif req is not None and req.machine and not _browser_request(request):
+    elif req is not None and not _browser_request(request) and (
+            req.machine or _keyed_write_off_the_machine_surface(request, req, method)):
         if req.public and method == "POST":
             # The image rig's completion callback carries its own credential - the
             # per-job token DisPatch handed it at submit time - and arrives from
@@ -1304,6 +1305,17 @@ def _cross_origin(request: Request) -> bool:
     if not extensions.origin_ok(request.headers):
         return True
     return request.headers.get("sec-fetch-site", "").lower() in ("cross-site", "same-site")
+
+
+def _keyed_write_off_the_machine_surface(request: Request, req, method: str) -> bool:
+    """A script presenting the API key (``X-API-Key`` / ``Bearer``) to a CHANGE on a route that
+    has no machine scope. Such a caller is a machine and is judged as one (an invalid key is a
+    401, a valid one ``machine_scope_denied``), never quietly as an unsigned device: that ran
+    it as the lock-target default profile, so ``POST /api/files`` with the key "worked" and the
+    file landed in the shared DisPatch profile, where the Owner never saw it and anyone on a
+    family device did. Reads keep their old answer; a browser never reaches this check."""
+    return (method not in _SAFE_METHODS and not req.public
+            and bool(request.headers.get("x-api-key") or _bearer(request)))
 
 
 def _opportunistic_machine(request: Request, cfg) -> policy.Principal | None:

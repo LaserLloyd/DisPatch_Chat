@@ -179,18 +179,19 @@ def test_a_task_with_a_repo_path_needs_the_owner(aw, ada, tmp_path):
 # machine callers are unchanged ---------------------------------------------- #
 
 def test_a_machine_key_is_refused_on_agent_routes_as_before(aw):
-    # No MachineScope reaches the agent routes, so a keyed caller is judged as a person with no
-    # session: refused (401 signin_required on P0 and after this WP), never let in, and no new
-    # gate is reached. The plan text said "403"; the unchanged pre-4.3 answer is 401.
+    # No MachineScope reaches the agent routes, so a keyed caller is refused, never let in, and
+    # no new gate is reached. A keyed CHANGE is judged as the machine it is (403
+    # machine_scope_denied, since a keyed write off the machine surface stopped running as the
+    # lock-target profile); a keyed read keeps the pre-4.3 answer, 401 signin_required.
     token = aw.owner.post("/api/auth/api-token", json={"rotate": True}).json()["api_token"]
     machine = aw.world.client(("203.0.113.90", 1), origin=False)
     machine.headers.update({"X-API-Key": token})
-    for method, url, body in (("POST", "/api/agents", {"name": "M", "spec": _plain()}),
-                              ("POST", "/api/agents", {"name": "M2", "spec": spec()}),
-                              ("GET", "/api/agents", None)):
+    for method, url, body, want in (
+            ("POST", "/api/agents", {"name": "M", "spec": _plain()}, (403, "machine_scope_denied")),
+            ("POST", "/api/agents", {"name": "M2", "spec": spec()}, (403, "machine_scope_denied")),
+            ("GET", "/api/agents", None, (401, "signin_required"))):
         r = machine.request(method, url, json=body)
-        assert r.status_code == 401, (method, url, r.status_code, r.text)
-        assert r.json()["error"]["code"] == "signin_required"
+        assert (r.status_code, r.json()["error"]["code"]) == want, (method, url, r.status_code, r.text)
     names = {a["name"] for a in aw.owner.get("/api/agents").json()["agents"]}
     assert not {"M", "M2"} & names
 

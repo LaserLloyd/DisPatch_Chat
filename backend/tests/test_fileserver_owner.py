@@ -203,3 +203,26 @@ def test_a_machine_cannot_hand_on_a_file_it_cannot_read(house):
                                                    "content": f"[[doc:{theirs['id']}|x]]"})
     assert r.status_code == 200, r.text
     assert uma.get(f"/api/files/{theirs['id']}/download").status_code == 404
+
+
+def test_the_api_key_on_a_file_server_upload_is_refused_not_run_as_the_default_profile(house):
+    """``POST /api/files`` has no machine scope. A script presenting the API key there used to
+    be judged as an unsigned device: the lock-target default profile, so the upload "worked"
+    and the file landed where the Owner never saw it and anyone on a family device did. A keyed
+    change off the machine surface is a machine's and is refused as one."""
+    r = house["machine"].post("/api/files", files={"file": ("KEYED-DROP.txt", b"x", "text/plain")})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "machine_scope_denied", r.text
+    bearer = house["world"].client(house["world"].LOOPBACK, origin=False)
+    bearer.headers.update({"Authorization": f"Bearer {TOKEN}"})
+    r = bearer.post("/api/files", files={"file": ("KEYED-DROP.txt", b"x", "text/plain")})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "machine_scope_denied", r.text
+    wrong = house["world"].client(house["world"].LOOPBACK, origin=False)
+    wrong.headers.update({"X-API-Key": "not-the-key"})
+    r = wrong.post("/api/files", files={"file": ("KEYED-DROP.txt", b"x", "text/plain")})
+    assert r.status_code == 401, r.text
+    assert "KEYED-DROP" not in house["owner"].get("/api/files").text
+    # The machine's own upload route is unchanged, and a person's File Server drop too.
+    assert house["machine"].post("/api/upload", files={"file": ("a.pdf", b"%PDF-1.4 x",
+                                                                "application/pdf")}).status_code == 200
+    uma, _ = house["people"]["Uma"]
+    _drop(uma, "PERSON-DROP.txt")

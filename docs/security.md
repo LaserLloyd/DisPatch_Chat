@@ -443,7 +443,10 @@ as a config file on a pipe so it never appears in a process list. Give your own
 crons the same file. An agent hands a document back with `POST /api/upload`,
 which needs `machine:upload` and shares one daily byte guard (`DISPATCH_MACHINE_UPLOAD_QUOTA`,
 200 MB a day), so a looping agent cannot fill the disk. A keyless upload is never a
-machine's: it is judged as the unsigned device it is (the lock-target profile, or refused). The API key itself is stored in `security.yaml` (mode 0600, written atomically) in
+machine's: it is judged as the unsigned device it is (the lock-target profile, or refused). The reverse holds
+too: a script that presents the key to a change on a route with no machine scope (`POST /api/files`, say) is a
+machine and is refused as one (`machine_scope_denied`, or 401 for a wrong key), never run as the lock-target
+profile. The API key itself is stored in `security.yaml` (mode 0600, written atomically) in
 plain text, as before; it is shown once when generated and never returned by the API again. Anything that passed through a reverse proxy (`X-Forwarded-*`,
 `Tailscale-*` headers) is never treated as on-box. The image server's completion
 callback is the one other machine route; it carries its own per-job token.
