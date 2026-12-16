@@ -566,3 +566,29 @@ def test_idle_session_is_dropped_only_after_timeout_plus_the_configured_hold(wor
     assert auth._dead(s, cfg, now) is True
     s.last_seen = now - (3600 + 11 * 3600)
     assert auth._dead(s, cfg, now) is False
+
+
+def test_idle_drop_on_a_request_follows_the_setting(world, owner):
+    assert settings_store.set_many({"people.session_timeout_user": 3600}).ok
+    _set_hold_hours(72)
+    mia = _mia(world, owner)
+    c = world.client()
+    world.login(c, profile_id=mia["id"], pin="1357")
+    _idle(mia["id"], 3600 + 30 * 3600)           # past 12 h of hold, inside 72 h
+    assert _st(c)["resumable"] is True
+
+
+def test_idle_drop_after_a_restart_follows_the_setting(world, owner):
+    assert settings_store.set_many({"people.session_timeout_user": 3600}).ok
+    _set_hold_hours(72)
+    mia = _mia(world, owner)
+    c = world.client()
+    world.login(c, profile_id=mia["id"], pin="1357")
+    s = _sess(mia["id"])
+    assert auth._persist_row(s, last_seen=auth._iso(time.time() - 31 * 3600))
+    _restart()
+    assert _st(c)["resumable"] is True
+    s = _sess(mia["id"])
+    assert auth._persist_row(s, locked_at=None, last_seen=auth._iso(time.time() - 74 * 3600))
+    _restart()
+    assert _st(c)["resumable"] is False

@@ -1116,8 +1116,8 @@ def _wall(iso: str | None) -> float | None:
         return None
 
 
-def _held_live(s: _Session) -> bool:
-    return s.locked_at is not None and (time.time() - s.locked_at) <= hold_seconds()
+def _held_live(s: _Session, cfg: SecurityConfig) -> bool:
+    return s.locked_at is not None and (time.time() - s.locked_at) <= hold_seconds(cfg)
 
 
 def _dead(s: _Session, cfg: SecurityConfig, now: float) -> bool:
@@ -1126,7 +1126,7 @@ def _dead(s: _Session, cfg: SecurityConfig, now: float) -> bool:
     if not _session_valid(s):
         return True
     if s.locked_at is not None:
-        return not _held_live(s)
+        return not _held_live(s, cfg)
     if _exempt(s) or (s.persistent and cfg.remember_days > 0):
         return False                      # a remembered device: the trust store decides
     return (now - s.last_seen) > _session_timeout(s, cfg) + hold_seconds(cfg)
@@ -1323,7 +1323,7 @@ def _resolve(token: str | None) -> _Session | None:
                 _drop(token)                   # trust revoked/expired
                 return None
         if s.locked_at is not None:
-            if not _held_live(s):
+            if not _held_live(s, cfg):
                 revoke(token)                  # the hold ran out: gone, with its trust
                 return None
             return s

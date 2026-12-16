@@ -18,6 +18,6 @@ A tidier Settings, pictures from the service you choose, apps in their own windo
 
 **Image Studio.** Your form is saved for your profile and comes back on any device; **Reset** clears it and **Reload last** brings back the settings of your last pictures. With an image server that offers them, you get its workflow descriptions, the shapes each workflow really makes, and extra settings under **Advanced**.
 
-**Lock and come back.** Locking now keeps your session for a while (12 hours unless your install sets longer): while DisPatch is locked, **Resume previous session** sits under the main profile. On a remembered device you can choose **Keep this device unlocked** (Settings → Account → This device).
+**Lock and come back.** Locking now keeps your session for a limited time (12 hours unless the install sets another value): while DisPatch is locked, **Resume previous session** sits under the main profile. On a remembered device you can choose **Keep this device unlocked** (Settings → Account → This device).
 
 **After this update:** reload any DisPatch tab that was already open, once.

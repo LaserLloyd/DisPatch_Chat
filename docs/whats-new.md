@@ -22,7 +22,7 @@ moved out of DisPatch. The full list, with the upgrade notes, is in the
 - **Image Studio** speaks the image server's web API (render settings, server options with
   per-profile pins), keeps your form per profile, and adds Civitai.
 - **Tool windows:** apps and tools float, dock beside the chat or fill the screen, and shrink
-  to pills. **Lock and resume:** a lock keeps the session for 12 hours unless the install sets a longer window (`resume_hold_hours`, up to 7 days).
+  to pills. **Lock and resume:** a lock keeps the session for a limited time (12 hours unless the install sets another value).
 - **For app authors:** `ctx.on_startup` and `ctx.add_maintenance_step` ([docs/apps.md](apps.md)).
   The Job Board is no longer shipped with DisPatch.
 

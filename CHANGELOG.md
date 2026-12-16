@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **How long a locked session can be resumed is an install setting.** `resume_hold_hours` in `security.yaml`
+  (whole hours, 1 to 168; default 12, also used when the value is missing or invalid) sets how long **Resume
+  previous session** stays available after a lock or an idle lock. Resuming still needs the profile's own PIN or
+  password, with its own throttle and the drop after five wrong tries; past the window the session is dropped with
+  its remembered device, as before.
 - **MiniMax setup offers the models the plan serves today.** The MiniMax preset (Connect an AI, one-key setup and
   the connection card) suggests `MiniMax-M3.1-Flash`, `MiniMax-M4` and `DeepSeek-Flash` (DeepSeek V4.1-Flash-1214 on
   the same subscription) instead of the old `MiniMax-M3`. It no longer sends `thinking: disabled`, which M3.1-Flash
