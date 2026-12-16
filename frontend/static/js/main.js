@@ -10678,6 +10678,18 @@ function authRecheckSoon(delayMs = 3000) {
     let s;
     try { s = await api.authStatus(); } catch { authRecheckSoon(8000); return; }
     applyAuthStatus(s, { keepFeatures: true });
+    // The first check of this page load failed (a phone's cold start: its radio or VPN was not up
+    // yet) and the real answer says this browser holds a locked session: the split lock screen,
+    // exactly as the boot path shows it. Without this the page settled on the main profile and the
+    // way back to "Resume previous session" was hidden behind Switch profile.
+    if (state.auth.resumable && !state.auth.signedIn) {
+      forgetHeldTraces();
+      if (gateActive()) { closeAllOverlays(); dismissBootVeil(); showLockSplit(); return; }
+      hideSignInOverlay({ force: true });
+      await reboot();
+      showLockSplit();
+      return;
+    }
     if (gateActive()) { showSignInScreen({ gate: true }); return; }   // repaint with the real tiles
     hideSignInOverlay({ force: true });
     await reboot();

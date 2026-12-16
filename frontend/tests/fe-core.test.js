@@ -35,6 +35,19 @@ test('no decoy / Restricted / device-binding / companions code is left in the sh
   }
 });
 
+test('a page load whose first status check failed still ends on the split lock screen when a session is held', () => {
+  // A phone's cold start: the radio or VPN is not up, the first check fails, the page starts as "nobody" and
+  // authRecheckSoon() gets the real answer a few seconds later. It must take the same path as the boot.
+  const fn = MAIN.slice(MAIN.indexOf('function authRecheckSoon('), MAIN.indexOf('async function refreshAuthAndBoot('));
+  const split = fn.indexOf('if (state.auth.resumable && !state.auth.signedIn) {');
+  assert.ok(split > 0, 'authRecheckSoon looks at resumable');
+  assert.ok(split < fn.indexOf('if (gateActive()) { showSignInScreen({ gate: true }); return; }'), 'before the gate repaint');
+  const body = fn.slice(split, fn.indexOf('if (gateActive()) { showSignInScreen({ gate: true }); return; }'));
+  assert.match(body, /forgetHeldTraces\(\);/);
+  assert.match(body, /if \(gateActive\(\)\) \{ closeAllOverlays\(\); dismissBootVeil\(\); showLockSplit\(\); return; \}/);
+  assert.match(body, /await reboot\(\);\s*showLockSplit\(\);\s*return;/);
+});
+
 test('lock lands on the lock target: sign out, re-read the status, reboot (gate or shared landing)', () => {
   const fn = MAIN.slice(MAIN.indexOf('async function lockToTarget('), MAIN.indexOf('async function lockNow('));
   // 4.4: the lock HOLDS the session (resumable), it does not end it; an idle lock asks first.
