@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { domSkip } from './_require-dom.js';
-import { pushSupport, pushRow, urlBase64ToUint8Array } from '../static/js/push.js';
+import { pushSupport, pushRow, rebindPushAfterResume, urlBase64ToUint8Array } from '../static/js/push.js';
 
 const require = createRequire(import.meta.url);
 let jsdom = null;
@@ -132,4 +132,54 @@ test('main.js mounts the Notifications row for every profile', () => {
   // 4.3 Fable: the card shows whenever the row is built (every profile that may use notifications).
   assert.match(MAIN, /notifyGroup\.hidden = !pushEl/);
   assert.match(MAIN, /pushRow\(t, \{\s*onToast: toast,/);
+});
+
+// ---- after a lock-screen resume (docs/design/lock-resume.md, Push) ----------------------
+
+function resumeWin({ perm = 'granted', sub = { endpoint: 'https://push.example/e', toJSON() { return { endpoint: this.endpoint }; } },
+  status = 200 } = {}) {
+  const calls = [];
+  const win = {
+    isSecureContext: true,
+    PushManager: function PushManager() {},
+    Notification: { permission: perm, requestPermission: async () => { calls.push('prompt'); return perm; } },
+    navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: {
+      getSubscription: async () => sub,
+      subscribe: async () => { calls.push('subscribe'); return sub; } } }) } },
+    fetch: async (url, opts = {}) => {
+      calls.push(`${opts.method || 'GET'} ${url}`);
+      return { ok: status === 200, status, statusText: '', json: async () => ({ public_key: 'AQ', detail: 'refused' }) };
+    },
+  };
+  return { win, calls };
+}
+
+test('a resume hands the existing subscription back: no prompt, no new subscription', async () => {
+  const { win, calls } = resumeWin();
+  assert.equal(await rebindPushAfterResume(win), true);
+  assert.ok(calls.includes('POST /api/push/subscribe'));
+  assert.ok(!calls.includes('subscribe'), 'never creates a subscription');
+});
+
+test('a resume does nothing without permission or without a subscription', async () => {
+  for (const o of [{ perm: 'default' }, { perm: 'denied' }, { sub: null }]) {
+    const { win, calls } = resumeWin(o);
+    assert.equal(await rebindPushAfterResume(win), false);
+    assert.deepEqual(calls, [], 'no request, no prompt');
+  }
+});
+
+test('a server refusal (a session that is not remembered) is silent', async () => {
+  const { win } = resumeWin({ status: 403 });
+  assert.equal(await rebindPushAfterResume(win), false);
+});
+
+test('main.js calls it on a successful resume only, behind the new version numbers', () => {
+  const MAIN = readFileSync(join(HERE, '..', 'static', 'js', 'main.js'), 'utf8');
+  const fn = MAIN.slice(MAIN.indexOf('async function resumeWith'));
+  const body = fn.slice(0, fn.indexOf('\n}\n'));
+  assert.ok(body.indexOf('rebindPushAfterResume') > body.indexOf('refreshAuthQuiet();\n  armSignIn'));
+  assert.ok(body.indexOf('rebindPushAfterResume') > body.indexOf("return false;"), 'after the failure path');
+  assert.match(MAIN, /import \{ pushRow, rebindPushAfterResume \} from '\.\/push\.js\?v=6'/);
+  assert.match(SW, /'\/static\/js\/push\.js': '6'/);
 });

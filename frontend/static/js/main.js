@@ -129,7 +129,7 @@ import { initAccountReset } from './account-reset.js?v=9';
 import { initProfilePicture } from './profile-picture.js?v=9';
 import { initPeoplePerms } from './people-perms.js?v=12';
 import { mountAgentsSettings } from './agents.js?v=8';
-import { pushRow } from './push.js?v=5';
+import { pushRow, rebindPushAfterResume } from './push.js?v=6';
 import { imageJobMessageEl } from './imagejobs.js?v=9';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=6';
 import {
@@ -9591,6 +9591,7 @@ async function resumeWith(secret) {
   wipeStudioKeys();
   await refreshAuthQuiet();
   armSignInNotice();     // only dismisses the landing banner and any popup (it shows nothing)
+  rebindPushAfterResume().catch(() => {});   // a lock unbound this device's pings: hand them back (best effort)
   landHome();
   await reboot({ resumed: true });
   armIdleTimer();

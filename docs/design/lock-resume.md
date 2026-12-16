@@ -136,7 +136,11 @@ layouts (`dispatch-appwin:v1:<profile id>`) exist for every profile that ever us
 device. 4.4 wipes them (`dispatch-appwin:*`, `dispatch-last-character`) on every lock and
 when a held browser boots, so nothing in storage points at the held profile.
 Push: a hold unbinds the device's Web Push subscription (a locked phone gets no pings for
-that profile); a resume does not rebind it (the next Settings visit does). A held token
+that profile); a successful resume hands the browser's existing subscription back (`rebindPushAfterResume` in
+`push.js`, called by `resumeWith`): only when notification permission is already granted and a
+subscription already exists, never a prompt or a new subscription, silent on any failure. The
+server rules are unchanged: `POST /api/push/subscribe` answers 403 to a session that is not a
+remembered one, so such a device stays without pings. A held token
 earns no remembered-device throttle privilege and is never `touch`ed.
 
 ### Notices on resume

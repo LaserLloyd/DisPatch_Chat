@@ -87,6 +87,23 @@ export async function enablePush(win = globalThis) {
   return sub;
 }
 
+/** After a lock-screen resume: a lock unbinds this device's subscription on the server, so
+ *  hand the browser's EXISTING subscription back (docs/design/lock-resume.md, Push). Only when
+ *  notifications are already allowed and a subscription already exists: it never asks, never
+ *  creates one, and a refusal (a session that is not a remembered one) or any failure is
+ *  silent and changes nothing. Returns true when the server took it. */
+export async function rebindPushAfterResume(win = globalThis) {
+  try {
+    if (!pushSupport(win).ok || win.Notification.permission !== 'granted') return false;
+    const sub = await (await registration(win)).pushManager.getSubscription();
+    if (!sub) return false;
+    await enablePush(win);        // permission is granted (no prompt) and the subscription exists
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Forget this device's subscription on both ends. */
 export async function disablePush(win = globalThis) {
   let sub = null;
