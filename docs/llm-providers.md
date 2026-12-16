@@ -175,7 +175,7 @@ Everything the `api` block accepts:
 | `api_key_env` | no | Name of an environment variable holding the key. Wins over `api_key` |
 | `system_prompt` | no | Replaces the default ("You are `<name>`, a friendly assistant in a family chat app called DisPatch Chat…") |
 | `max_history_chars` | no | Context budget, default `24000` |
-| `extra_body` | no | Extra fields merged into every chat-completions request (OpenAI-shape providers), e.g. `{thinking: {type: disabled}}`. Applied after the preset's own (the `minimax` preset sends `thinking: {type: disabled}` and `reasoning_split: true`) |
+| `extra_body` | no | Extra fields merged into every chat-completions request (OpenAI-shape providers), e.g. `{thinking: {type: disabled}}`. Applied after the preset's own (the `minimax` preset sends `reasoning_split: true` only: MiniMax-M3.1-Flash and M4 answer HTTP 400 to `thinking: {type: disabled}`) |
 | `max_tokens` | no | Output cap sent with each request (OpenAI-shape providers) |
 | `read_timeout_s` | no | Seconds to wait for the provider between bytes, default `120` |
 
