@@ -25,8 +25,11 @@ A session has three independent properties:
 * **held** (new): the session is LOCKED. It identifies nobody on any route
   (`auth.get_session` returns None, so the device is the lock-target default profile or the
   sign-in screen). It can be resumed with that profile's own credential for
-  `HOLD_SECONDS = 12 h` from the moment it locked, then it is dropped (with its remembered
-  trust) and the profile signs in normally.
+  `resume_hold_hours` (security.yaml; whole hours 1..168; default 12; a missing or invalid
+  value is 12) from the moment it locked, then it is dropped (with its remembered trust) and
+  the profile signs in normally. `auth.hold_seconds()` is the one place the setting becomes
+  seconds. A longer window changes nothing else: the credential, the `resume` throttle bucket
+  and the drop after 5 wrong attempts are the same.
 
 `keep unlocked` defaults: ON for a remembered device of the Owner, Admins and Users (that is
 today's behaviour: a remembered device never idle-locks); OFF and unavailable for Basic
@@ -165,7 +168,7 @@ everywhere" also moves the profile's epoch, so a row a failed delete left behind
 never be re-minted. Wrong resumes are counted in the row (a restart gives no fresh
 guesses). A remembered device that is not keep-unlocked keeps its idle clock across a
 restart. There is no separate "sign out and forget this device" button: Lock holds for
-12 h; an Admin's "Sign out everywhere" (People) ends it at once.
+the hold window (`resume_hold_hours`, 12 h by default); an Admin's "Sign out everywhere" (People) ends it at once.
 
 ## 7. Keep-unlocked and the idle timeouts
 

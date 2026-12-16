@@ -454,3 +454,115 @@ def test_a_restart_keeps_the_idle_clock_of_a_remembered_device_that_locks(world,
     _restart()
     st = _st(c)
     assert st["signed_in"] is False and st["resumable"] is True
+
+
+# ----------------------------------------------------------- the hold window setting
+
+
+def _set_hold_hours(hours):
+    """Write ``resume_hold_hours`` into security.yaml the way an install owner would."""
+    cfg = auth.load()
+    auth._write(cfg)
+    text = auth.SECURITY_PATH.read_text()
+    text = "\n".join(ln for ln in text.splitlines() if not ln.startswith("resume_hold_hours"))
+    auth.SECURITY_PATH.write_text(text + f"\nresume_hold_hours: {hours}\n")
+    auth._bust_cache()
+
+
+def _held(world, owner, remember=False):
+    mia = _mia(world, owner)
+    c = world.client()
+    if remember:
+        auth.set_remember_days(30)
+        c.post("/api/auth/login", json={"profile_id": mia["id"], "pin": "1357", "remember": True})
+    else:
+        world.login(c, profile_id=mia["id"], pin="1357")
+    c.post("/api/auth/lock")
+    return mia, c
+
+
+def _age_hold(mia, hours):
+    _sess(mia["id"]).locked_at = time.time() - hours * 3600
+
+
+def test_default_hold_is_twelve_hours(world, owner):
+    assert auth.load().resume_hold_hours == 12 and auth.hold_seconds() == 12 * 3600
+    mia, c = _held(world, owner)
+    _age_hold(mia, 11 + 59 / 60)
+    assert _st(c)["resumable"] is True
+    _age_hold(mia, 12 + 1 / 60)
+    assert _st(c)["resumable"] is False
+    assert c.post("/api/auth/resume", json={"secret": "1357"}).status_code == 401
+
+
+def test_a_longer_hold_keeps_the_session_and_its_trust_until_the_end(world, owner):
+    _set_hold_hours(72)
+    assert auth.hold_seconds() == 72 * 3600
+    mia, c = _held(world, owner, remember=True)
+    _age_hold(mia, 71)
+    assert _st(c)["resumable"] is True
+    _age_hold(mia, 73)
+    assert _st(c)["resumable"] is False
+    assert c.post("/api/auth/resume", json={"secret": "1357"}).status_code == 401
+    assert not any(s.profile_id == mia["id"] for s in auth._sessions.values())
+
+
+def test_a_restart_inside_the_longer_hold_brings_it_back_held(world, owner):
+    _set_hold_hours(72)
+    mia, c = _held(world, owner)
+    _age_hold(mia, 50)
+    auth._persist_row(_sess(mia["id"]), locked_at=auth._iso(_sess(mia["id"]).locked_at))
+    _restart()
+    assert _st(c)["signed_in"] is False and _st(c)["resumable"] is True
+    assert c.post("/api/auth/resume", json={"secret": "1357"}).status_code == 200
+
+
+def test_a_restart_past_the_longer_hold_does_not(world, owner):
+    _set_hold_hours(72)
+    mia, c = _held(world, owner)
+    _age_hold(mia, 80)
+    auth._persist_row(_sess(mia["id"]), locked_at=auth._iso(_sess(mia["id"]).locked_at))
+    _restart()
+    assert _st(c)["resumable"] is False
+    assert c.post("/api/auth/resume", json={"secret": "1357"}).status_code == 401
+
+
+@pytest.mark.parametrize("bad", ['"abc"', "0", "-3", "500", "12.5", "true", "169", "null", "[1]"])
+def test_bad_hold_values_fall_back_to_twelve(world, owner, bad):
+    _set_hold_hours(bad)
+    assert auth.load().resume_hold_hours == 12
+    assert auth.hold_seconds() == 12 * 3600
+
+
+def test_good_hold_values_are_read(world, owner):
+    for good, want in (("1", 1), ("168", 168), ('"48"', 48), ("72", 72)):
+        _set_hold_hours(good)
+        assert auth.load().resume_hold_hours == want
+
+
+def test_the_setting_survives_a_rewrite_of_the_file(world, owner):
+    _set_hold_hours(72)
+    auth.set_remember_days(10)            # rewrites security.yaml from the config
+    assert auth.load().resume_hold_hours == 72
+
+
+def test_idle_session_is_dropped_only_after_timeout_plus_the_configured_hold(world, owner):
+    assert settings_store.set_many({"people.session_timeout_user": 3600}).ok
+    _set_hold_hours(72)
+    mia = _mia(world, owner)
+    c = world.client()
+    world.login(c, profile_id=mia["id"], pin="1357")
+    cfg = auth.load()
+    s = _sess(mia["id"])
+    now = time.monotonic()
+    s.last_seen = now - (3600 + 71 * 3600)
+    assert auth._dead(s, cfg, now) is False
+    s.last_seen = now - (3600 + 73 * 3600)
+    assert auth._dead(s, cfg, now) is True
+    # and the default window still ends at 12 h
+    _set_hold_hours(12)
+    cfg = auth.load()
+    s.last_seen = now - (3600 + 13 * 3600)
+    assert auth._dead(s, cfg, now) is True
+    s.last_seen = now - (3600 + 11 * 3600)
+    assert auth._dead(s, cfg, now) is False

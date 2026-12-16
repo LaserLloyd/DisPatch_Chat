@@ -42,6 +42,7 @@ NON_DEFAULT = {
     # 4.3 Fable: the Host allow-list (policy.host_allowed) and its mode.
     "allowed_hosts": ["chat.example.net", "*.example.org"],
     "host_check": "enforce",
+    "resume_hold_hours": 72,
 }
 
 FIELDS = [f.name for f in dataclasses.fields(auth.SecurityConfig)]

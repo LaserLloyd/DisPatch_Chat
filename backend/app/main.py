@@ -8741,7 +8741,7 @@ async def auth_lock(request: Request):
 
     4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody
     on every route, and only POST /api/auth/resume with its profile's credential brings it
-    back (for auth.HOLD_SECONDS). The cookie stays so the browser can resume. The push
+    back (for auth.hold_seconds(), the resume_hold_hours setting). The cookie stays so the browser can resume. The push
     subscription goes (a locked device pings nobody). ``{"reason": "idle"}`` (a tab's idle
     timer) is refused while the session was used inside its idle window, by another tab or
     window of the same browser for instance, or keeps this device unlocked; a manual lock is

@@ -556,6 +556,7 @@ _SECRETISH = re.compile(r"(key|token|secret|password|passwd|pin|hash|salt|creden
 _SECURITY_INTERNAL = frozenset({"pin", "pin_hash", "salt", "iterations", "recovery_hash",
                                 "recovery_salt", "api_token"})
 _SECURITY_MAPPED = frozenset({"lock_timeout_seconds", "remember_device_days", "machine_loopback_trust",
+                              "resume_hold_hours",
                               "session_timeout_user", "session_timeout_basic",
                               "lock_target", "default_profile",
                               "host_check", "allowed_hosts",

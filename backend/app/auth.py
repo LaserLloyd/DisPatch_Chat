@@ -124,8 +124,11 @@ _lock = threading.RLock()
 # within its idle window (or hold window) and the profile's epoch still matches.
 _sessions: dict[str, _Session] = {}
 #: 4.4: a LOCKED (held) session stays resumable with its profile's own credential this long
-#: after it locked; then it is dropped (with its remembered-device trust).
-HOLD_SECONDS = 12 * 3600
+#: after it locked; then it is dropped (with its remembered-device trust). The install sets the
+#: window with ``resume_hold_hours`` in security.yaml; this is the default and the fallback.
+DEFAULT_HOLD_HOURS = 12
+HOLD_HOURS_MIN, HOLD_HOURS_MAX = 1, 168
+HOLD_SECONDS = DEFAULT_HOLD_HOURS * 3600      # the default window (do not use it for decisions)
 #: 4.4: write a session's last use to its row at most this often (seconds).
 _ROW_TOUCH_MIN = 60.0
 # GLOBAL ceiling state (layer 3). Tests reset these two to zero between cases.
@@ -199,6 +202,11 @@ lock_timeout_seconds: {lock_timeout}
 # Changing the PIN also forgets them all.
 remember_device_days: {remember_days}
 
+# How long a LOCKED session stays resumable ("Resume previous session" on the lock screen)
+# with its profile's own credential, in hours (1..168; default 12). After that it is dropped
+# with its remembered device. A missing or invalid value means 12.
+resume_hold_hours: {hold_hours}
+
 # API key for OpenClaw's inbound endpoints (/api/inject, /api/daily,
 # POST /api/threads/<id>/messages). Remote (LAN/tailnet) callers must send
 # X-API-Key: <value>; with api_token null, remote calls to these endpoints are
@@ -271,6 +279,7 @@ class SecurityConfig:
     recovery_hash: str | None = None
     recovery_salt: str | None = None
     remember_days: int = 0
+    resume_hold_hours: int = DEFAULT_HOLD_HOURS
     machine_loopback_trust: bool = True
     anonymous_access: str = "restricted"          # LEGACY 3.x key (restricted | none), kept only so migration 010 can read it
     machine_scopes: list[str] | None = None
@@ -362,6 +371,24 @@ def _nonneg_int(v, default: int) -> int:
         return default
 
 
+def _hold_hours(v) -> int:
+    """``resume_hold_hours``: a whole number of hours, 1..168; anything else is the default.
+    Never raises (a bool or a fractional number is not a whole number of hours)."""
+    if isinstance(v, bool) or isinstance(v, float):
+        return DEFAULT_HOLD_HOURS
+    try:
+        n = int(str(v).strip()) if isinstance(v, str) else int(v)
+    except (TypeError, ValueError, OverflowError):
+        return DEFAULT_HOLD_HOURS
+    return n if HOLD_HOURS_MIN <= n <= HOLD_HOURS_MAX else DEFAULT_HOLD_HOURS
+
+
+def hold_seconds(cfg: "SecurityConfig | None" = None) -> int:
+    """The one place the hold setting becomes seconds."""
+    cfg = cfg or load()
+    return _hold_hours(cfg.resume_hold_hours) * 3600
+
+
 def _flag(v, default: bool) -> bool:
     if isinstance(v, bool):
         return v
@@ -408,6 +435,7 @@ def _write(cfg: SecurityConfig, plaintext_pin: str | None = None) -> None:
         recovery_salt=_y(cfg.recovery_salt),
         lock_timeout=cfg.lock_timeout,
         remember_days=cfg.remember_days,
+        hold_hours=_hold_hours(cfg.resume_hold_hours),
         api_token=_y(cfg.api_token),
         machine_loopback_trust=_y(bool(cfg.machine_loopback_trust)),
         anonymous_access=_y(cfg.anonymous_access if cfg.anonymous_access in ("restricted", "none")
@@ -570,6 +598,7 @@ def load() -> SecurityConfig:
             recovery_hash=_clean(raw.get("recovery_hash")),
             recovery_salt=_clean(raw.get("recovery_salt")),
             remember_days=_nonneg_int(raw.get("remember_device_days"), 0),
+            resume_hold_hours=_hold_hours(raw.get("resume_hold_hours")),
             machine_loopback_trust=_flag(raw.get("machine_loopback_trust"), True),
             anonymous_access=("none" if str(raw.get("anonymous_access") or "").strip().lower() == "none"
                               else "restricted"),
@@ -1088,7 +1117,7 @@ def _wall(iso: str | None) -> float | None:
 
 
 def _held_live(s: _Session) -> bool:
-    return s.locked_at is not None and (time.time() - s.locked_at) <= HOLD_SECONDS
+    return s.locked_at is not None and (time.time() - s.locked_at) <= hold_seconds()
 
 
 def _dead(s: _Session, cfg: SecurityConfig, now: float) -> bool:
@@ -1100,7 +1129,7 @@ def _dead(s: _Session, cfg: SecurityConfig, now: float) -> bool:
         return not _held_live(s)
     if _exempt(s) or (s.persistent and cfg.remember_days > 0):
         return False                      # a remembered device: the trust store decides
-    return (now - s.last_seen) > _session_timeout(s, cfg) + HOLD_SECONDS
+    return (now - s.last_seen) > _session_timeout(s, cfg) + hold_seconds(cfg)
 
 
 def _db_retry(fn, *args, **kw) -> bool:
@@ -1246,7 +1275,7 @@ def get_session(token: str | None) -> _Session | None:
 
     None also for a held (locked) session: a locked device is nobody on every route until
     POST /api/auth/resume (see :func:`get_held`). 4.4: a session that idles past its window
-    is HELD, not dropped, and stays resumable for :data:`HOLD_SECONDS`.
+    is HELD, not dropped, and stays resumable for :func:`hold_seconds`.
 
     Remembered devices: a persistent session is validated against the trusted store, and
     an unknown token is re-minted from the store or from its durable row (that is how a
@@ -1302,7 +1331,7 @@ def _resolve(token: str | None) -> _Session | None:
             idle = time.monotonic() - s.last_seen
             limit = _session_timeout(s, cfg)
             if idle > limit:
-                if idle > limit + HOLD_SECONDS:
+                if idle > limit + hold_seconds(cfg):
                     revoke(token)
                     return None
                 # Idle: LOCK it (resumable with its credential), never just drop it.
@@ -1363,7 +1392,7 @@ def _remint(token: str, cfg: SecurityConfig) -> _Session | None:
                  profile_id=prof.id, device_id=row.get("device_id"), epoch=prof.epoch,
                  locked_at=_wall(row.get("locked_at")), row_seen=now_wall,
                  resume_fails=int(row.get("resume_fails") or 0))
-    if s.locked_at is None and idle > _session_timeout(s, cfg) + HOLD_SECONDS:
+    if s.locked_at is None and idle > _session_timeout(s, cfg) + hold_seconds(cfg):
         return None
     _sessions[token] = s
     return s
