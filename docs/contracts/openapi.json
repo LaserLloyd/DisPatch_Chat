@@ -6143,7 +6143,7 @@
     },
     "/api/auth/lock": {
       "post": {
-        "description": "Lock this device and land on the lock target (4.0, BUILD-PLAN-v2 §1.4): the default\nprofile (``lock_target: default_profile``) or the profile list.\n\n4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody\non every route, and only POST /api/auth/resume with its profile's credential brings it\nback (for auth.HOLD_SECONDS). The cookie stays so the browser can resume. The push\nsubscription goes (a locked device pings nobody). ``{\"reason\": \"idle\"}`` (a tab's idle\ntimer) is refused while the session was used inside its idle window, by another tab or\nwindow of the same browser for instance, or keeps this device unlocked; a manual lock is\nnever refused.",
+        "description": "Lock this device and land on the lock target (4.0, BUILD-PLAN-v2 §1.4): the default\nprofile (``lock_target: default_profile``) or the profile list.\n\n4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody\non every route, and only POST /api/auth/resume with its profile's credential brings it\nback (for auth.hold_seconds(), the resume_hold_hours setting). The cookie stays so the browser can resume. The push\nsubscription goes (a locked device pings nobody). ``{\"reason\": \"idle\"}`` (a tab's idle\ntimer) is refused while the session was used inside its idle window, by another tab or\nwindow of the same browser for instance, or keeps this device unlocked; a manual lock is\nnever refused.",
         "operationId": "auth_lock_api_auth_lock_post",
         "responses": {
           "200": {
