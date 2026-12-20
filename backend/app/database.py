@@ -315,6 +315,16 @@ _MONTH_NAMES: tuple[str, ...] = (
 OWNER_INDEX_DDL = ("CREATE INDEX IF NOT EXISTS idx_threads_owner_bot_updated "
                    "ON threads(owner_profile_id, bot_id, updated_at DESC)")
 
+#: The few messages that need a person (server-stamped ``attention`` or an error notice).
+#: Partial, so it holds only those rows: ``attention_since`` runs once per listed thread and
+#: is a seek here instead of a walk over the thread's messages. The WHERE below must stay
+#: textually identical to the predicate inside ``Database._ATTENTION_SQL`` or SQLite
+#: will not use it (tests/test_system_notices.py checks the plan).
+ATTENTION_PREDICATE = ("(json_extract(metadata, '$.attention') IN (1, 'true') "
+                       "OR json_extract(metadata, '$.notice.level') = 'error')")
+ATTENTION_INDEX_DDL = ("CREATE INDEX IF NOT EXISTS idx_messages_attention "
+                       "ON messages(thread_id, created_at) WHERE " + ATTENTION_PREDICATE)
+
 
 # --------------------------------------------------------------------------- #
 # 4.0 scale and retention (migration 011_scale, BUILD-PLAN-v2 §1.13): the design target is
@@ -753,6 +763,8 @@ PINNED_MAX = 200
 #: Thread kinds. A "system" thread is made by a machine (run reports, the weekly
 #: System thread): it never draws from the avatar pool and never fires a reaction.
 THREAD_KINDS = ("chat", "system")
+#: The recorded migration that marks pre-existing weekly System threads (once).
+THREAD_KIND_MIGRATION = "012_thread_kind"
 
 
 class CursorError(ValueError):
@@ -912,13 +924,34 @@ class Database:
                 await self._db.commit()
             except Exception:
                 pass  # column already present
-        # One-time, idempotent: the weekly System threads predate the kind
-        # column. Their deterministic server-made id (system-<bot>-<date>) is
-        # the marker; every other thread keeps the default 'chat'.
-        await self._db.execute(
-            "UPDATE threads SET kind = 'system' WHERE kind = 'chat' AND id GLOB "
-            "'system-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'")
-        await self._db.commit()
+        # Recorded, run-once migration (012_thread_kind): the weekly System threads
+        # predate the kind column, and their deterministic server-made id
+        # (system-<bot>-<date>) is the marker. Once only, so a program that later sets
+        # one of them back to 'chat' is never overruled at the next start. The marking
+        # and its record commit together; a failure leaves both undone and the app up.
+        try:
+            await self._db.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                "id TEXT PRIMARY KEY, applied_at TEXT NOT NULL, "
+                "app_version TEXT NOT NULL DEFAULT '')")
+            cur = await self._db.execute(
+                "SELECT 1 FROM schema_migrations WHERE id = ?", (THREAD_KIND_MIGRATION,))
+            if await cur.fetchone() is None:
+                await self._db.execute("BEGIN")
+                try:
+                    await self._db.execute(
+                        "UPDATE threads SET kind = 'system' WHERE kind = 'chat' AND id GLOB "
+                        "'system-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'")
+                    await self._db.execute(
+                        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+                        (THREAD_KIND_MIGRATION, now_iso()))
+                    await self._db.execute("COMMIT")
+                except Exception:
+                    await self._db.execute("ROLLBACK")
+                    raise
+        except Exception:
+            log.warning("could not mark the weekly System threads (%s); retried at the "
+                        "next start", THREAD_KIND_MIGRATION, exc_info=True)
         try:
             await self._db.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_source_id "
@@ -933,6 +966,7 @@ class Database:
         # database. The per-profile thread list reads this index.
         for ddl in (
             OWNER_INDEX_DDL,
+            ATTENTION_INDEX_DDL,
         ):
             await self._db.execute(ddl)
         await self._db.commit()
@@ -1459,11 +1493,14 @@ class Database:
     # Collapsing it keeps the thread calm; hiding it from the dot as well
     # would turn a failure into silence, and a failure that reports nothing
     # is exactly the defect this box keeps suffering. info/ok/warn stay quiet.
+    # The same goes for a row the server stamped `attention` (a post that pushed, or a
+    # critical/fatal notice): it asked for a person, so it lights the dot at any level.
     _UNREAD_SQL = """
                    (SELECT MIN(m.created_at) FROM messages m WHERE m.thread_id = t.id
                       AND m.role != 'user'
                       AND (COALESCE(json_extract(m.metadata, '$.sub'), 0) NOT IN (1, 'true')
-                           OR json_extract(m.metadata, '$.notice.level') = 'error')
+                           OR json_extract(m.metadata, '$.notice.level') = 'error'
+                           OR json_extract(m.metadata, '$.attention') IN (1, 'true'))
                       AND COALESCE(json_extract(m.metadata, '$.kind'), '') != 'reaction'
                       AND TRIM(COALESCE(m.content, '')) != ''
                       AND m.created_at > COALESCE(t.last_read_at, '')) AS unread_since
@@ -1474,10 +1511,9 @@ class Database:
     _ATTENTION_SQL = """
                    (SELECT MIN(m.created_at) FROM messages m WHERE m.thread_id = t.id
                       AND m.role != 'user'
-                      AND (json_extract(m.metadata, '$.attention') IN (1, 'true')
-                           OR json_extract(m.metadata, '$.notice.level') = 'error')
+                      AND {pred}
                       AND m.created_at > COALESCE(t.last_read_at, '')) AS attention_since
-    """
+    """.replace("{pred}", ATTENTION_PREDICATE)
 
     async def get_thread(self, thread_id: str) -> ThreadOut | None:
         cur = await self.db.execute(
@@ -1826,7 +1862,7 @@ class Database:
             {"thread_id": r["thread_id"], "bot_id": r["bot_id"], "kind": r["kind"],
              "unread_since": r["unread_since"],
              "attention_since": r["attention_since"]}
-            for r in rows if r["unread_since"]
+            for r in rows if r["unread_since"] or r["attention_since"]
         ]
 
     async def find_or_create_daily_thread(

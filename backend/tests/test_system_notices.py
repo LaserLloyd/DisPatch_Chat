@@ -301,3 +301,147 @@ def test_unread_rows_carry_kind_and_attention_since(house):
     row = next(x for x in rows if x["thread_id"] == tid)
     assert row["kind"] == "system"
     assert row["attention_since"]
+
+
+# --------------------------------------------------------------------------- #
+# Review round: a notice that needs a person is impossible to miss
+# --------------------------------------------------------------------------- #
+
+def _unread_row(client, tid):
+    rows = client.get("/api/unread").json()["unread"]
+    return next((x for x in rows if x["thread_id"] == tid), None)
+
+
+@pytest.mark.parametrize("level", ["info", "warn", "error", "critical", "fatal"])
+def test_notify_on_a_notice_row_is_unread_and_listed(house, level):
+    """A `notify` title on a notice row (the documented way to post a notice) pushes,
+    so the thread must also carry the unread dot and appear in /api/unread."""
+    r = house["machine"].post("/api/inject", json={
+        "channel": "system", "content": f"Disk nearly full ({level})",
+        "notify": "Disk nearly full", "metadata": {"notice": {"level": level}}})
+    assert r.status_code == 200, r.text
+    assert r.json()["push"]["sent"] is True
+    tid = r.json()["thread_id"]
+    th = house["owner"].get(f"/api/threads/{tid}").json()
+    assert th["attention_since"], th
+    assert th["unread_since"], th
+    row = _unread_row(house["owner"], tid)
+    assert row is not None and row["attention_since"] and row["unread_since"]
+
+
+@pytest.mark.parametrize("level", ["error", "critical", "fatal"])
+def test_serious_notice_needs_a_person_on_any_thread(house, level):
+    """critical/fatal are stored as info by the notice normaliser; the attention
+    stamp must come from the level the sender wrote, on every channel."""
+    created = house["machine"].post("/api/threads", json={"bot_id": "main", "kind": "system"})
+    tid = created.json()["id"]
+    r = house["machine"].post("/api/inject", json={
+        "thread_id": tid, "role": "assistant", "content": f"Run failed ({level})",
+        "metadata": {"notice": {"level": level}}})
+    assert r.status_code == 200, r.text
+    th = house["owner"].get(f"/api/threads/{tid}").json()
+    assert th["attention_since"], th
+    assert th["unread_since"], th
+    assert _unread_row(house["owner"], tid) is not None
+
+
+def test_plain_notify_is_unread_and_listed(house):
+    created = house["machine"].post("/api/threads", json={"bot_id": "main", "kind": "system"})
+    tid = created.json()["id"]
+    r = house["machine"].post("/api/inject", json={
+        "thread_id": tid, "role": "assistant", "content": "Report ready",
+        "notify": "Report ready"})
+    assert r.status_code == 200, r.text
+    th = house["owner"].get(f"/api/threads/{tid}").json()
+    assert th["attention_since"] and th["unread_since"]
+    assert _unread_row(house["owner"], tid)["attention_since"]
+    house["owner"].post(f"/api/threads/{tid}/read")
+    assert _unread_row(house["owner"], tid) is None
+
+
+def test_warn_notice_without_notify_stays_quiet(house):
+    created = house["machine"].post("/api/threads", json={"bot_id": "main", "kind": "system"})
+    tid = created.json()["id"]
+    house["machine"].post("/api/inject", json={
+        "thread_id": tid, "role": "assistant", "content": "watch: ok",
+        "metadata": {"notice": {"level": "warn"}}})
+    th = house["owner"].get(f"/api/threads/{tid}").json()
+    assert th["attention_since"] is None
+
+
+# --------------------------------------------------------------------------- #
+# Review round: the start-up marking runs once and respects a program's choice
+# --------------------------------------------------------------------------- #
+
+async def test_marking_runs_once_and_never_undoes_a_programs_chat(tmp_path):
+    from app.database import Database
+    path = tmp_path / "chats.db"
+    con = sqlite3.connect(path)
+    try:
+        con.execute("""CREATE TABLE threads (
+            id TEXT PRIMARY KEY, bot_id TEXT NOT NULL, title TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'idle', is_archived INTEGER NOT NULL DEFAULT 0,
+            is_pinned INTEGER NOT NULL DEFAULT 0, owner_profile_id TEXT)""")
+        con.execute("INSERT INTO threads (id, bot_id, created_at, updated_at) VALUES "
+                    "('system-main-2026-11-23', 'main', 'x', 'x')")
+        con.commit()
+    finally:
+        con.close()
+    db = Database(path)
+    await db.connect()
+    try:
+        assert await db.thread_kind("system-main-2026-11-23") == "system"
+        await db.set_thread_kind("system-main-2026-11-23", "chat")   # a program's decision
+        cur = await db.db.execute(
+            "SELECT COUNT(*) FROM schema_migrations WHERE id = '012_thread_kind'")
+        assert (await cur.fetchone())[0] == 1, "the marking is a recorded migration"
+    finally:
+        await db.close()
+    again = Database(path)
+    await again.connect()
+    try:
+        assert await again.thread_kind("system-main-2026-11-23") == "chat"
+    finally:
+        await again.close()
+
+
+# --------------------------------------------------------------------------- #
+# Review round: a Basic profile sees and can change nothing new
+# --------------------------------------------------------------------------- #
+
+def test_basic_profile_sees_and_changes_nothing_new(house):
+    world, owner = house["world"], house["owner"]
+    p = world.person(owner, "Bea", "basic", pin="3344")
+    from agents_world import sibling
+    bea = sibling(world, owner, ("203.0.113.171", 49101))
+    assert world.login(bea, profile_id=p["id"], pin="3344").status_code == 200
+    r = house["machine"].post("/api/inject", json={
+        "channel": "system", "content": "secret machine words zebra",
+        "notify": "Look", "metadata": {"notice": {"level": "error"}}})
+    tid = r.json()["thread_id"]
+    assert bea.get(f"/api/threads/{tid}").status_code in (403, 404)
+    assert all(x["thread_id"] != tid for x in bea.get("/api/unread").json().get("unread", []))
+    assert bea.post(f"/api/threads/{tid}/messages",
+                    json={"content": "hi"}).status_code in (403, 404)
+    assert bea.patch(f"/api/threads/{tid}", json={"kind": "chat"}).status_code in (403, 404)
+    assert house["owner"].get(f"/api/threads/{tid}").json()["kind"] == "system"
+    r = bea.post("/api/threads", json={"bot_id": "main", "kind": "system"})
+    assert r.status_code in (400, 403, 404), r.text
+    assert r.status_code != 200
+
+
+async def test_attention_lookup_uses_its_partial_index(tmp_path):
+    """attention_since runs once per listed thread: it must be an index seek on the
+    few rows that need a person, not a walk over every message of the thread."""
+    from app.database import Database
+    db = Database(tmp_path / "chats.db")
+    await db.connect()
+    try:
+        cur = await db.db.execute(
+            f"EXPLAIN QUERY PLAN SELECT {Database._ATTENTION_SQL} FROM threads t WHERE t.id = ?",
+            ("x",))
+        plan = " | ".join(str(tuple(r)) for r in await cur.fetchall())
+    finally:
+        await db.close()
+    assert "idx_messages_attention" in plan, plan

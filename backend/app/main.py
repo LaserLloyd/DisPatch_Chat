@@ -12666,7 +12666,10 @@ async def inject_message(request: Request, payload: InjectIn):
     else:
         title, reason = None, "not_requested"
     inject_meta = {**_inbound_metadata(payload.metadata), "origin": "inject"}
-    if title is not None:
+    # A post that needs a person: one that pushes, or a notice whose level says so on
+    # ANY channel (the stored notice clamps critical/fatal to info, so the level the
+    # sender wrote is read here, before that happens).
+    if title is not None or _notice_level(payload.metadata) in _SYSTEM_PUSH_TITLES:
         inject_meta["attention"] = True
     content = await _hand_over_attachments(pr, thread, payload.content)
     content, inject_media = _host_media_gate(pr, content, payload.media_url)

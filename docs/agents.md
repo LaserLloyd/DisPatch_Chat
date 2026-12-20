@@ -431,6 +431,36 @@ curl -X POST http://127.0.0.1:8765/api/inject \
   this?" — is **not** a notice. Post it as a plain message so it arrives as a
   full bubble and lights the dot.
 
+### Threads that belong to a program: `kind: "system"`
+
+A program that opens a thread per job (a run report, a watchdog's log) should
+mark it as a **system thread**, so it does not crowd the family's chat list:
+
+```bash
+curl -X POST http://127.0.0.1:8765/api/threads -H "X-API-Key: $KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"bot_id": "assistant", "title": "Run bench-42", "kind": "system"}'
+```
+
+- `kind` is `chat` (the default) or `system`. Only a caller with the machine
+  API key may set it, on `POST /api/threads` or later with
+  `PATCH /api/threads/<id> {"kind": "chat" | "system"}`; a signed-in person
+  of any profile gets 403 `thread_kind_machine_only`, an unknown value 400
+  `thread_kind_invalid`. The weekly System thread (`"channel": "system"`) is
+  always a system thread.
+- In the chat list, system threads sit in a **System notices** section below
+  Today, collapsed by default, with a count. They wear a gear icon instead of
+  the character's face, draw no picture from the avatar pool, get no greeting
+  and fire no reaction (`:react:` markers are removed; `/api/reactions/fire`
+  answers 409). They do not light the character's dot.
+- **A post that needs a person escapes the section.** An inject that pushes
+  (`notify`, or the system channel's own push rule) or a notice of level
+  `error`, `critical` or `fatal` (on any channel) stamps the row; the thread
+  then shows in Today with the normal unread dot and lights the character's
+  dot until it is read. Thread rows and `GET /api/unread` rows carry `kind`
+  and `attention_since` (the oldest such unread post, or null). Callers
+  cannot set the stamp themselves.
+
 Rows posted before this convention existed are still recognised by their
 leading glyph (`⚠️`, `❌`, `✅ RECOVERED`) plus a failure word, and a one-time
 startup migration marked the old `🔧 Run` / `📊` / `❌ Run` / `⚠️ Run` /

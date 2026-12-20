@@ -3104,6 +3104,27 @@
       "status": 400
     },
     {
+      "code": "thread_kind_invalid",
+      "docs": "thread_kind_invalid",
+      "fix": "Send kind as \"chat\" or \"system\", or leave it out for an ordinary thread.",
+      "message": "kind must be 'chat' or 'system'",
+      "patterns": [
+        "kind must be 'chat' or 'system'"
+      ],
+      "status": 400
+    },
+    {
+      "code": "thread_kind_machine_only",
+      "docs": "thread_kind_machine_only",
+      "fix": "Leave kind out. Only a program calling with the machine API key marks a thread as a system thread or clears the mark.",
+      "message": "Only a program using the API key can change a thread's kind.",
+      "patterns": [
+        "Only a program using the API key can create a system thread.",
+        "Only a program using the API key can change a thread's kind."
+      ],
+      "status": 403
+    },
+    {
       "code": "thread_not_found",
       "docs": "thread_not_found",
       "fix": "Pick a thread from the list; it may have been deleted.",

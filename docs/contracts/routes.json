@@ -2762,7 +2762,7 @@
         "machine": [
           "machine:threads"
         ],
-        "note": "a character the caller may use (characters.may_use)",
+        "note": "a character the caller may use (characters.may_use); kind=system only with the machine API key",
         "owner_scoped": "thread",
         "permission": "use_chat"
       }
@@ -2797,7 +2797,7 @@
         "machine": [
           "machine:threads"
         ],
-        "note": "model/thinking fields additionally need a signed-in session",
+        "note": "model/thinking fields additionally need a signed-in session; the kind field only the machine API key may set",
         "owner_scoped": "thread",
         "permission": "manage_history"
       }
