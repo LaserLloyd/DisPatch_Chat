@@ -81,9 +81,10 @@
     "empty_cta": "Começa a tua primeira conversa →",
     "preview_empty": "Ainda sem mensagens",
     "preview_thinking": "a pensar…",
-    "system_preview": "Avisos do sistema",
     "section": {
       "today": "Hoje",
+      "system": "Avisos do sistema",
+      "system_new": "{n} novos",
       "older": "Mais antigas"
     },
     "pinned_mark": "Fixada no topo",

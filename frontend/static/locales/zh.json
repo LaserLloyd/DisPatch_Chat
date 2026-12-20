@@ -79,9 +79,10 @@
     "empty_cta": "开始第一次对话 →",
     "preview_empty": "还没有消息",
     "preview_thinking": "思考中…",
-    "system_preview": "系统通知",
     "section": {
       "today": "今天",
+      "system": "系统通知",
+      "system_new": "新增 {n} 条",
       "older": "更早"
     },
     "pinned_mark": "已置顶",

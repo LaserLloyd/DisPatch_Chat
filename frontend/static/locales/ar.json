@@ -84,9 +84,10 @@
     "empty_cta": "ابدأ محادثتك الأولى ←",
     "preview_empty": "لا رسائل بعد",
     "preview_thinking": "يفكّر…",
-    "system_preview": "إشعارات النظام",
     "section": {
       "today": "اليوم",
+      "system": "إشعارات النظام",
+      "system_new": "{n} جديدة",
       "older": "أقدم"
     },
     "pinned_mark": "مثبّتة في الأعلى",

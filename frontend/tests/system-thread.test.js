@@ -1,16 +1,13 @@
-// The weekly System thread in the chat list.
+// System threads in the chat list.
 //
-// The machine's one thread of the week is the most frequently updated thread
-// there is, so without rules of its own it takes the top of the rail and
-// puts a watch line under the title on the home screen — the noise this
-// thread was made to move out of the way. These are the rules:
+// A system thread is a thread made by a program. Its rules:
+//   - its kind (not its id) marks it as a system thread;
+//   - it sorts last (pinned threads still come first);
+//   - its row shows a fixed neutral icon, not the character's avatar;
+//   - its unread does not light the character's dot unless attention is set.
 //
-//   - it sorts LAST (pinned threads still come first);
-//   - its row shows a fixed line, not the last message;
-//   - its unread does not light the character's dot.
-//
-// The sort and the id test are the pure functions in js/thread-sections.js;
-// the dot and the preview live in main.js and are pinned by reading it (the
+// The sort and kind helpers are the pure functions in js/thread-sections.js;
+// the dot and avatar rules live in main.js and are pinned by reading it (the
 // house way to pin a rule that lives in the shell).
 //
 // Run: node --test frontend/tests/system-thread.test.js
@@ -24,50 +21,54 @@ import { dirname, join } from 'node:path';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
 
-const { isSystemThread, compareThreads } = await import('../static/js/thread-sections.js?v=3');
+const { isSystemThread, isSystemId, compareThreads } = await import('../static/js/thread-sections.js?v=3');
 
-const SYSTEM = 'system-main-2026-11-23';
-const DAILY = 'daily-main-2026-11-29';
+const th = (id, updated_at, is_pinned = false, kind = 'chat') => ({ id, updated_at, is_pinned, kind });
 
-const th = (id, updated_at, is_pinned = false) => ({ id, updated_at, is_pinned });
+// ===================== isSystemThread / isSystemId =====================
 
-// ===================== isSystemThread =====================
-
-test('the weekly System thread is recognised by its id', () => {
-  assert.equal(isSystemThread(SYSTEM), true);
-  assert.equal(isSystemThread('system-AI_Sage-2026-11-23'), true);
-});
-
-test('an ordinary chat is not a System thread', () => {
-  assert.equal(isSystemThread(DAILY), false);
-  assert.equal(isSystemThread('system-main'), false);       // no monday
-  assert.equal(isSystemThread('system-main-not-a-date'), false);
-  assert.equal(isSystemThread(''), false);
+test('a system thread is recognised by its kind', () => {
+  assert.equal(isSystemThread({ id: 's1', kind: 'system' }), true);
+  assert.equal(isSystemThread({ id: 'c1', kind: 'chat' }), false);
+  assert.equal(isSystemThread({ id: 'c1' }), false);
   assert.equal(isSystemThread(null), false);
   assert.equal(isSystemThread(undefined), false);
+  assert.equal(isSystemThread(''), false);
+});
+
+test('a thread with a system-looking id is still a chat when its kind says chat', () => {
+  assert.equal(isSystemThread({ id: 'system-main-2026-11-23', kind: 'chat' }), false);
+  assert.equal(isSystemThread({ id: 'system-main' }), false);
+});
+
+test('isSystemId looks a thread id up in a kind map', () => {
+  assert.equal(isSystemId('s1', { s1: 'system' }), true);
+  assert.equal(isSystemId('c1', { c1: 'chat' }), false);
+  assert.equal(isSystemId('missing', { s1: 'system' }), false);
+  assert.equal(isSystemId('s1', null), false);
+  assert.equal(isSystemId('', {}), false);
 });
 
 // ===================== the order of the list =====================
 
-test('the System thread sorts last, even when it is the newest', () => {
+test('the system thread sorts last, even when it is the newest', () => {
   const list = [
-    th(SYSTEM, '2026-11-29T23:00:00Z'),          // the newest thread there is
-    th('daily-main-2026-11-29', '2026-11-29T09:00:00Z'),
+    th('system-a', '2026-11-29T23:00:00Z', false, 'system'),
+    th('daily-a', '2026-11-29T09:00:00Z'),
   ];
   list.sort(compareThreads);
-  assert.equal(list[0].id, 'daily-main-2026-11-29');
-  assert.equal(list[1].id, SYSTEM);
+  assert.deepEqual(list.map((x) => x.id), ['daily-a', 'system-a']);
 });
 
-test('a pinned thread still comes first, and the System thread stays last', () => {
+test('a pinned thread still comes first, and the system thread stays last', () => {
   const list = [
-    th(SYSTEM, '2026-11-29T23:00:00Z'),
+    th('system-a', '2026-11-29T23:00:00Z', false, 'system'),
     th('pinned-one', '2020-01-01T00:00:00Z', true),
-    th('daily-main-2026-11-29', '2026-11-29T09:00:00Z'),
+    th('daily-a', '2026-11-29T09:00:00Z'),
   ];
   list.sort(compareThreads);
   assert.deepEqual(list.map((x) => x.id),
-    ['pinned-one', 'daily-main-2026-11-29', SYSTEM]);
+    ['pinned-one', 'daily-a', 'system-a']);
 });
 
 test('the order is the server order for ordinary chats', () => {
@@ -83,17 +84,27 @@ test('the order is the server order for ordinary chats', () => {
 
 const MAIN = readFileSync(join(STATIC, 'js', 'main.js'), 'utf8');
 
-test("the System thread's unread does not light the character's dot", () => {
-  assert.match(MAIN, /if \(isSystemThread\(tid\)\) continue;/);
+test("a system thread's unread does not light the character's dot", () => {
+  assert.match(MAIN, /if \(isSystemId\(tid, state\.threadKind\) && !state\.attention\[tid\]\) continue;/);
 });
 
-test("the System thread's row shows a fixed line, not the last message", () => {
-  assert.match(MAIN, /isSystemThread\(th\.id\) \? t\('threads\.system_preview'\)/);
+test("a system thread's row shows the neutral icon instead of the avatar", () => {
+  assert.match(MAIN, /thread-avatar thread-avatar--system/);
+  assert.match(MAIN, /railIcon\(RAIL_ICONS\.gear\)/);
 });
 
-test('the fixed line exists in every locale', () => {
+test("the chat header uses the thread's kind to pick the system icon", () => {
+  assert.match(MAIN, /key === 'ch-avatar' && isSystemThread\(thread\)/);
+});
+
+test('the old fixed preview special case is gone', () => {
+  assert.doesNotMatch(MAIN, /threads\.system_preview/);
+  assert.match(MAIN, /const preview = thinking \? t\('threads\.preview_thinking'\)/);
+});
+
+test('the old fixed preview key is gone from every locale', () => {
   for (const loc of ['en', 'de', 'es', 'fr', 'ja', 'pt', 'zh', 'ar']) {
     const raw = readFileSync(join(STATIC, 'locales', `${loc}.json`), 'utf8');
-    assert.match(raw, /"system_preview"/, loc);
+    assert.doesNotMatch(raw, /"system_preview"/, loc);
   }
 });
