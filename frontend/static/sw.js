@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v244';  // v244: after a lock-screen resume the device's existing push subscription is handed back to the server (push.js?v=5->6, main.js?v=206->207), so a phone resumed every morning keeps its pings.
+const CACHE = 'local-chat-v245';  // v245: System notices - machine-made threads (kind "system") are grouped in a collapsible System notices section below Today, collapsed by default, with a gear icon instead of an avatar; one that needs a person shows in Today until read (thread-sections.js?v=3->4, main.js?v=207->208, app.css?v=137->138, index.html, locales threads.section.system*).
+// v244: after a lock-screen resume the device's existing push subscription is handed back to the server (push.js?v=5->6, main.js?v=206->207), so a phone resumed every morning keeps its pings.
 // v243: a cold start whose first sign-in check failed (a phone whose radio or VPN is not up yet) now shows the split lock screen once the check gets through, when this browser holds a locked session; before, the page settled on the main profile and Resume was only reachable through Switch profile (main.js?v=205->206, index.html).
 // v242: local fit fixes - search excerpts show words, not markdown; 12px phone navigation captions; 13px server paths; the sign-in card names the step on screen (no repeated prompt, Enter your PIN / password on the credential step) and tiles in a row end together; System health's updated line gets its own line on a narrow pane; 44px message-menu rows and Forgot PIN / Cancel on a phone; the search field is named by its heading and 16px on a phone; first-run cards start under the desktop chat header; RTL mirroring no longer shows Back on a desktop or the list collapse button on a phone; app.css?v=136->137, profiles.css?v=14->15, signin.js?v=12->13 (and portal-page.js's import), main.js?v=204->205, index.html, locales signin.enter_password.
 // v241: controls and navigation fit fixes - Settings controls are 44px on a touch screen, the profile menu opens beside its chip (above it on a phone), desktop rail bots and the Tools button name themselves on hover (native title; the clipped styled tip is gone), the jump-to-bottom button follows the composer's height, Delete this & older and Retry are 44px on a phone; app.css?v=135->136, settings.css?v=1->2, signin.js?v=11->12 (and portal-page.js's import), tools.js?v=34->35, main.js?v=203->204, index.html.
@@ -473,7 +474,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '137',
+  '/static/app.css': '138',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -511,7 +512,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '207',
+  '/static/js/main.js': '208',
   '/static/js/markdown.js': '39',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -545,7 +546,7 @@ const VERSIONS = {
   '/static/js/tasks.js': '8',
   '/static/js/theme.js': '26',
   '/static/js/thread-pager.js': '3',
-  '/static/js/thread-sections.js': '3',
+  '/static/js/thread-sections.js': '4',
   '/static/js/tools.js': '35',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '14',

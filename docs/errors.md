@@ -328,6 +328,8 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`template_not_chattable`](#template_not_chattable) | 403 | That's a household bot. Chat with your own copy of it. |
 | [`test_flag_invalid`](#test_flag_invalid) | 422 | test must be true or false |
 | [`thread_id_required`](#thread_id_required) | 400 | thread_id (or all:true) required |
+| [`thread_kind_invalid`](#thread_kind_invalid) | 400 | kind must be 'chat' or 'system' |
+| [`thread_kind_machine_only`](#thread_kind_machine_only) | 403 | Only a program using the API key can change a thread's kind. |
 | [`thread_not_found`](#thread_not_found) | 404 | Thread not found |
 | [`thread_or_bot_required`](#thread_or_bot_required) | 400 | Provide thread_id or bot_id |
 | [`thread_or_session_required`](#thread_or_session_required) | 400 | thread_id or session_key required |
@@ -2844,6 +2846,22 @@ HTTP **422** - test must be true or false
 HTTP **400** - thread_id (or all:true) required
 
 **Fix:** Check the request and resend it.
+
+## thread_kind_invalid
+
+<a id="thread_kind_invalid"></a>
+
+HTTP **400** - kind must be 'chat' or 'system'
+
+**Fix:** Send kind as "chat" or "system", or leave it out for an ordinary thread.
+
+## thread_kind_machine_only
+
+<a id="thread_kind_machine_only"></a>
+
+HTTP **403** - Only a program using the API key can change a thread's kind.
+
+**Fix:** Leave kind out. Only a program calling with the machine API key marks a thread as a system thread or clears the mark.
 
 ## thread_not_found
 

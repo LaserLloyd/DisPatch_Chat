@@ -2933,6 +2933,12 @@ async def _prepare_persist(
         replaying = bool((metadata or {}).get("followup")
                          or (metadata or {}).get("recovered"))
         content, fired = reactions.extract_markers(content, bot_id=bot_id)
+        is_system = await db.thread_kind(thread_id) == "system"
+        if is_system:
+            if fired:
+                log.info("reactions suppressed in a system thread (%s): %s",
+                         thread_id, fired)
+            fired = []
         if replaying and fired and _replay_is_fresh(created_at):
             replaying = False
         if replaying and fired:
@@ -2968,6 +2974,7 @@ async def _prepare_persist(
         # replies. (image-CLI deliveries arrive the same way and are excluded
         # by the same rule -- they already carry a picture.)
         if (not fired and not replaying and bot_id
+                and not is_system
                 and not (metadata or {}).get("sub")
                 and (metadata or {}).get("origin") != "inject"
                 and (metadata or {}).get("kind") != "image_job"):
@@ -3302,6 +3309,9 @@ async def fire_reaction(
     line after its duration. Only an untargeted, app-wide pop (no ``thread_id``)
     is a pure broadcast overlay with nothing written down.
     """
+    if thread_id and await db.thread_kind(thread_id) == "system":
+        log.info("reaction %r refused: system thread %s", key, thread_id)
+        raise reactions.ReactionError("Reactions are off in system threads", 409)
     pack = reactions.load()
     if not pack.settings.enabled:
         raise reactions.ReactionError("Reactions are switched off", 403)
@@ -10422,13 +10432,24 @@ async def create_thread(request: Request, payload: dict = Body(...)):
             403, "template_not_chattable",
             "That's a household bot. Chat with your own copy of it.", **extra)
     _require_bot_use(request, bot_id)
+    raw_kind = payload.get("kind")
+    if raw_kind is None or raw_kind == "chat":
+        kind = "chat"
+    elif raw_kind == "system":
+        if not getattr(pr, "is_machine", False):
+            return api_common.problem(
+                403, "thread_kind_machine_only",
+                "Only a program using the API key can create a system thread.")
+        kind = "system"
+    else:
+        raise HTTPException(400, "kind must be 'chat' or 'system'")
     title = payload.get("title")
     thread = await db.create_thread(
         bot_id=bot_id, title=title if isinstance(title, str) else None,
-        avatar_from_pool=True, owner_profile_id=ownership.for_request(request),
+        avatar_from_pool=True, kind=kind, owner_profile_id=ownership.for_request(request),
     )
     await manager.broadcast({"type": "thread_created", "thread": thread.model_dump()})
-    if SETTINGS.greeting:
+    if SETTINGS.greeting and kind != "system":
         greeting = f"Hey! {bot.name} here {bot.emoji}. What's up?"
         await _persist_and_broadcast_message(thread.id, "assistant", greeting)
     return thread.model_dump()
@@ -10946,6 +10967,18 @@ async def patch_thread(request: Request, thread_id: str, payload: dict = Body(..
                     raise HTTPException(
                         400, "prefs.model must be one of this advisor's models: "
                              f"{', '.join(sorted(allowed)) or '(none configured)'}")
+    kind: str | None = None
+    if "kind" in payload:
+        # Either direction is the machine's alone: a person could otherwise move a
+        # program's notices into the chat list or tuck a conversation away.
+        if not getattr(policy.of(request).principal, "is_machine", False):
+            return api_common.problem(
+                403, "thread_kind_machine_only",
+                "Only a program using the API key can change a thread's kind.")
+        raw_kind = payload.get("kind")
+        if raw_kind not in database.THREAD_KINDS:
+            raise HTTPException(400, "kind must be 'chat' or 'system'")
+        kind = raw_kind
     if title is not None:
         await db.rename_thread(thread_id, title[:120])
     if "pinned" in payload:
@@ -10954,6 +10987,8 @@ async def patch_thread(request: Request, thread_id: str, payload: dict = Body(..
         await db.set_archived(thread_id, archived)
     if prefs_patch is not None:
         await db.update_thread_prefs(thread_id, prefs_patch)
+    if kind is not None:
+        await db.set_thread_kind(thread_id, kind)
     await _broadcast_thread_update(thread_id)
     return {"ok": True}
 
@@ -12395,6 +12430,10 @@ async def reaction_reseed(request: Request):
 #: approves somebody else's brief. Matched by prefix so a future advisor_* key
 #: is covered by construction.
 _SERVER_ONLY_META_PREFIXES = ("advisor_", "task_")
+#: Exact keys only the server may write. `attention` is the server's own push
+#: decision (a message that needs a person); a caller that could set it would
+#: flag a quiet post as needing someone without the server saying so.
+_SERVER_ONLY_META_KEYS = frozenset({"attention"})
 
 
 def _inbound_metadata(meta: Any) -> dict:
@@ -12402,7 +12441,9 @@ def _inbound_metadata(meta: Any) -> dict:
     if not isinstance(meta, dict):
         return {}
     return {k: v for k, v in meta.items()
-            if not (isinstance(k, str) and k.startswith(_SERVER_ONLY_META_PREFIXES))}
+            if not (isinstance(k, str)
+                    and (k.startswith(_SERVER_ONLY_META_PREFIXES)
+                         or k in _SERVER_ONLY_META_KEYS))}
 
 
 def _machine_target_bot(raw_id: str | None):
@@ -12611,27 +12652,6 @@ async def inject_message(request: Request, payload: InjectIn):
     if created:
         await manager.broadcast({"type": "thread_created", "thread": thread.model_dump()})
 
-    content = await _hand_over_attachments(pr, thread, payload.content)
-    content, inject_media = _host_media_gate(pr, content, payload.media_url)
-    try:
-        msg = await _persist_and_broadcast_message(
-            thread.id, payload.role, content,
-            media_url=_normalize_media(inject_media),
-            # Stamp the ROUTE, not the payload. This is what lets the reaction (and
-            # any future image) autopilot tell a machine post from a bot's own
-            # conversational reply -- see the origin gate in _prepare_persist. A
-            # caller cannot spoof its way out of it by omitting metadata, and a
-            # caller that sets its own `origin` is overridden here on purpose.
-            metadata={**_inbound_metadata(payload.metadata), "origin": "inject"},
-            source_id=source_id,
-        )
-    except sqlite3.IntegrityError:
-        # The same delivery_key raced in a moment earlier (the unique source_id index).
-        dup = await _inject_duplicate(pr, source_id, payload.thread_id) if source_id else None
-        if dup is not None:
-            return dup
-        raise
-    await _broadcast_thread_update(thread.id)
     if payload.channel == "system":
         # The system channel decides the push itself (see _system_push_decision):
         # a notice that needs a human pushes with a title that says so, a bare
@@ -12645,6 +12665,33 @@ async def inject_message(request: Request, payload: InjectIn):
         reason = "requested"
     else:
         title, reason = None, "not_requested"
+    inject_meta = {**_inbound_metadata(payload.metadata), "origin": "inject"}
+    # A post that needs a person: one that pushes, or a notice whose level says so on
+    # ANY channel (the stored notice clamps critical/fatal to info, so the level the
+    # sender wrote is read here, before that happens).
+    if title is not None or _notice_level(payload.metadata) in _SYSTEM_PUSH_TITLES:
+        inject_meta["attention"] = True
+    content = await _hand_over_attachments(pr, thread, payload.content)
+    content, inject_media = _host_media_gate(pr, content, payload.media_url)
+    try:
+        msg = await _persist_and_broadcast_message(
+            thread.id, payload.role, content,
+            media_url=_normalize_media(inject_media),
+            # Stamp the ROUTE, not the payload. This is what lets the reaction (and
+            # any future image) autopilot tell a machine post from a bot's own
+            # conversational reply -- see the origin gate in _prepare_persist. A
+            # caller cannot spoof its way out of it by omitting metadata, and a
+            # caller that sets its own `origin` is overridden here on purpose.
+            metadata=inject_meta,
+            source_id=source_id,
+        )
+    except sqlite3.IntegrityError:
+        # The same delivery_key raced in a moment earlier (the unique source_id index).
+        dup = await _inject_duplicate(pr, source_id, payload.thread_id) if source_id else None
+        if dup is not None:
+            return dup
+        raise
+    await _broadcast_thread_update(thread.id)
     pushed = False
     if title and msg.content:
         _notify_push("post", thread.id, title)

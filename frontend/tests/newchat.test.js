@@ -120,7 +120,7 @@ test('wiring: index.html tab is an action, main.js routes and hides it', () => {
   assert.match(main, /rememberCharacter\(/);
   assert.match(main, /reusableEmptyThread\(/);
   assert.ok(read('js/privacy.js').includes("'dispatch-last-character'"));
-  assert.match(read('index.html'), /main\.js\?v=207/);
+  assert.match(read('index.html'), /main\.js\?v=208/);
   assert.match(readFileSync(join(STATIC, '..', '..', 'docs', 'gallery.md'), 'utf8'), /Bots, Chats and New chat/);
 });
 

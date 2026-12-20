@@ -78,14 +78,14 @@ import { mountConnections } from './connections.js?v=11';
 import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=14';
 import { mountBackups } from './backup.js?v=9';
 import { maybeStartWizard } from './wizard.js?v=12';
-// thread-sections.js owns the Today / Older bucketing + section-header DOM.
+// thread-sections.js owns the Today / System notices / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
-// to render headers (suppressed on mobile, suppressed while search is open)
-// and WHERE the buckets go in the threads list.
+// to render headers (suppressed while search is open) and WHERE the buckets
+// go in the threads list.
 import {
-  bucketThreads, compareThreads, filterSignature, isSystemThread, shouldShowThreadSections,
-  threadSectionHeadEl,
-} from './thread-sections.js?v=3';
+  bucketThreads, compareThreads, filterSignature, isSystemThread, isSystemId,
+  shouldShowThreadSections, threadSectionHeadEl, systemSectionHeadEl, visibleOrder,
+} from './thread-sections.js?v=4';
 import { isMenuBot, toggleMenuBot, pruneMenuBots, menuBotIds, setMenuScope } from './menubots.js?v=4';
 import {
   loadTools, renderToolRail, openTool, closeTool, wireTools, isToolId, railToolDot,
@@ -158,6 +158,8 @@ const state = {
   messages: [],
   thinking: {},        // thread_id -> bool
   threadBot: {},       // thread_id -> bot_id (for sidebar dots across bots)
+  threadKind: {},      // thread_id -> 'chat' | 'system' (also for unloaded threads)
+  attention: {},       // thread_id -> ISO time of oldest unread needing a person, or null
   connected: false,
   attachments: [],     // [{url, name}]
   hasMoreOlder: false, // active thread has older pages to scroll back into
@@ -196,13 +198,14 @@ const state = {
   // browser could reach the panel (a separate question from whether the server
   // could — see studioforgeProbe).
   studioforge: { status: null, clientReachable: null },
-  // Today / Older section bucketing — cached across repaints. The signature
+  // Today / System notices / Older section bucketing — cached across repaints. The signature
   // captures everything that can move a thread between buckets, so a WS frame
   // that doesn't change `state.threads` (the common heartbeat) skips
   // re-bucketing. Cleared implicitly when state.threads is reassigned
   // (different array reference → different signature by construction).
   _lastSectionSig: null,
   _lastSections: null,
+  _renderedIds: [],    // thread ids painted by the last renderThreads(), in DOM order
   // threadId → 'user' | 'assistant' | 'system'. Currently unused for
   // bucketing — the backend does not expose role on the thread row — but the
   // map is wired in so the (b) "user-message within 7 days" rule can be
@@ -245,6 +248,24 @@ function unreadDotClass(iso) {
   return isFreshUnread(iso) ? ' unread' : '';
 }
 
+function currentProfileId() {
+  const p = state.auth && state.auth.profile;
+  if (typeof p === 'string') return p || 'default';
+  return (p && p.id) || 'default';
+}
+
+function systemNoticesKey() {
+  return `dp-sysnotices-open:${currentProfileId()}`;
+}
+
+function isSystemNoticesOpen() {
+  try { return localStorage.getItem(systemNoticesKey()) === '1'; } catch { return false; }
+}
+
+function setSystemNoticesOpen(open) {
+  try { localStorage.setItem(systemNoticesKey(), open ? '1' : '0'); } catch {}
+}
+
 function syncUnreadFromThread(t) {
   if (!t || !t.id) return;
   if (t.unread_since && t.id !== state.activeThreadId) state.unread[t.id] = t.unread_since;
@@ -257,11 +278,10 @@ function oldestUnreadByBot() {
     // A stale unread (>24h) no longer lights its bot dot — but a fresher unread
     // on the SAME bot still does, so skip stale entries rather than the whole bot.
     if (!isFreshUnread(since)) continue;
-    // The weekly System thread posts most days, so its unread would keep this
-    // bot's dot lit for ever — and that dot is the one signal that says "this
-    // bot needs you". The System thread keeps its OWN dot in the chat list;
-    // it does not light the character's.
-    if (isSystemThread(tid)) continue;
+    // A system thread's unread must not keep this bot's dot lit — that dot is
+    // the one signal that says "this bot needs you" — unless the thread is
+    // carrying attention_since, which means a person is actually needed.
+    if (isSystemId(tid, state.threadKind) && !state.attention[tid]) continue;
     const b = state.threadBot[tid];
     if (!b) continue;
     if (!map[b] || since < map[b]) map[b] = since;
@@ -271,8 +291,15 @@ function oldestUnreadByBot() {
 
 function markThreadRead(id) {
   if (!id) return;
-  const had = !!state.unread[id];
+  const had = !!state.unread[id] || !!state.attention[id];
   delete state.unread[id];
+  delete state.attention[id];
+  for (const th of state.threads) {
+    if (th && th.id === id && th.attention_since) th.attention_since = null;
+  }
+  if (state.activeThread && state.activeThread.id === id && state.activeThread.attention_since) {
+    state.activeThread.attention_since = null;
+  }
   api.markRead(id).catch(() => {});
   if (had) { renderSidebar(); renderThreads(); }
 }
@@ -285,6 +312,8 @@ async function refreshUnread() {
     for (const u of (r.unread || [])) {
       if (u.thread_id === state.activeThreadId) continue;
       state.unread[u.thread_id] = u.unread_since;
+      state.threadKind[u.thread_id] = u.kind || 'chat';
+      state.attention[u.thread_id] = u.attention_since || null;
       if (!state.threadBot[u.thread_id]) state.threadBot[u.thread_id] = u.bot_id;
     }
     renderSidebar(); renderThreads();
@@ -486,6 +515,14 @@ function letterAvatarNode(bot, baseClass) {
 // An avatar node for a bot: the bot's avatar image, with a coloured letter-block
 // fallback if there's no URL or the image fails to load. The server only lists
 // the bots this profile may use and serves only their avatar files.
+function systemAvatarNode() {
+  return el('span', {
+    class: 'thread-avatar thread-avatar--system',
+    role: 'img',
+    'aria-label': t('threads.section.system'),
+  }, [railIcon(RAIL_ICONS.gear)]);
+}
+
 /** The avatar for a THREAD row — the face the bot had when this chat started.
  *
  *  Avatars can rotate (this install swaps daily), so rendering every row
@@ -498,6 +535,7 @@ function letterAvatarNode(bot, baseClass) {
  *  off, so nothing is fetched — same rule, one place.
  */
 function threadAvatarNode(th, bot) {
+  if (isSystemThread(th)) return systemAvatarNode();
   if (!th || !th.avatar_url || nimEnabled()) return avatarNode(bot, 'thread-avatar');
   // The thread's OWN historical avatar, full-resolution — not the bot's
   // current one. Clicking a chat from June must not open today's face.
@@ -580,13 +618,29 @@ function headerAvatarClickBot(key) {
 function paintHeaderAvatar(key, bot, thread) {
   const cur = dom[key];
   if (!cur) return;
+  const baseClass = cur.classList[0] || key;
+  if (key === 'ch-avatar' && isSystemThread(thread)) {
+    moodHeaderEpoch += 1;
+    if (cur.tagName !== 'SPAN' || !cur.classList.contains('thread-avatar--system') || !cur.firstChild) {
+      const icon = el('span', {
+        id: cur.id,
+        class: `${baseClass} thread-avatar--system`,
+        role: 'img',
+        'aria-label': t('threads.section.system'),
+      }, [railIcon(RAIL_ICONS.gear)]);
+      cur.replaceWith(icon);
+      dom[key] = icon;
+    } else {
+      cur.setAttribute('aria-label', t('threads.section.system'));
+    }
+    return;
+  }
   // Any REAL repaint of the chat header (thread switch, avatar change, a NIM
   // toggle) must invalidate a mood-face flash's pending restore — see
   // flashHeaderMoodFace. Bumping here, unconditionally, means the restore
   // timer only ever fires when nothing legitimate has repainted the header
   // since it started, whether that something was another mood flash or this
   // ordinary paint.
-  const baseClass = cur.classList[0] || key;
   // `thread` is passed only by the CHAT header. The thread-list header sits
   // above every thread at once, so it keeps showing the bot's current face.
   const pinned = thread ? threadFaceUrl(thread) : null;
@@ -1152,9 +1206,19 @@ function threadTitle(thread) {
 function renderThreads() {
   repaintPreserving(dom['threads'], '.thread-item', () => renderThreadsInner());
 }
+function threadSectionsVisible() {
+  return shouldShowThreadSections({
+    isMobile: isMobile(),
+    // The search modal sits over the threads list, so a ranked hit could
+    // otherwise appear under a misleading section header. Hide the chrome
+    // while the modal is up; it returns when the user closes search.
+    searchOpen: !!(dom['search-backdrop'] && !dom['search-backdrop'].classList.contains('hidden')),
+  });
+}
 function renderThreadsInner() {
   const wrap = dom['threads'];
   wrap.innerHTML = '';
+  state._renderedIds = [];
   const bot = botById(state.selectedBotId);
   if (!bot) {
     wrap.append(el('div', { class: 'empty-list' }, [
@@ -1180,21 +1244,15 @@ function renderThreadsInner() {
     ]));
     return;
   }
-  // Desktop-only: split into Today / Older (suppressed on mobile and while the
-  // search modal is open — see shouldShowThreadSections). The pure bucketing
-  // function lives in thread-sections.js; this caller is just a controller.
-  const showSections = shouldShowThreadSections({
-    isMobile: isMobile(),
-    // The search modal sits over the threads list on a wide viewport, so a
-    // single Older-thread hit could otherwise appear under a misleading
-    // "Older" header. Hide the chrome while the modal is up; it returns when
-    // the user closes search.
-    searchOpen: !!(dom['search-backdrop'] && !dom['search-backdrop'].classList.contains('hidden')),
-  });
+  // Split into Today / System notices / Older (suppressed while search is
+  // open — see shouldShowThreadSections). The pure bucketing function lives
+  // in thread-sections.js; this caller is just a controller.
+  const showSections = threadSectionsVisible();
   if (!showSections) {
     // `th`, not `t`: the translator is imported under that name and a thread
     // variable called `t` would shadow it for the whole loop body.
     for (const th of state.threads) wrap.append(threadRowEl(th, bot));
+    state._renderedIds = state.threads.map((th) => th.id);
     appendThreadsMore(wrap);
     return;
   }
@@ -1214,11 +1272,35 @@ function renderThreadsInner() {
     state._lastSectionSig = sig;
     state._lastSections = sections;
   }
+  const sysOpen = isSystemNoticesOpen();
   for (const section of sections) {
     if (!section.items.length) continue;     // empty sections: no header, no list
-    wrap.append(threadSectionHeadEl(section.name, t));
-    for (const th of section.items) wrap.append(threadRowEl(th, bot));
+    if (section.name === 'system') {
+      let fresh = 0;
+      for (const th of section.items) {
+        if (isFreshUnread(state.unread[th.id])) fresh += 1;
+      }
+      wrap.append(systemSectionHeadEl({
+        count: section.items.length,
+        fresh,
+        open: sysOpen,
+        t,
+        onToggle: (next) => {
+          setSystemNoticesOpen(!!next);
+          renderThreads();
+          const head = dom['threads'].querySelector('.thread-section-head--system');
+          if (head) head.focus({ preventScroll: true });
+        },
+      }));
+      if (sysOpen) {
+        for (const th of section.items) wrap.append(threadRowEl(th, bot));
+      }
+    } else {
+      wrap.append(threadSectionHeadEl(section.name, t));
+      for (const th of section.items) wrap.append(threadRowEl(th, bot));
+    }
   }
+  state._renderedIds = visibleOrder(sections, sysOpen);
   appendThreadsMore(wrap);
 }
 
@@ -1236,6 +1318,8 @@ function aimThreadPager(botId, view) {
 function absorbThreadRows(rows) {
   rows.forEach((th) => {
     state.threadBot[th.id] = th.bot_id;
+    state.threadKind[th.id] = th.kind || 'chat';
+    state.attention[th.id] = th.attention_since || null;
     syncUnreadFromThread(th);
     // Reconcile authoritative "thinking" state from the server thread status (so a stuck
     // optimistic flag clears, e.g. after a WS reconnect).
@@ -1338,16 +1422,12 @@ function wireArchivedButton() {
 function threadRowEl(th, bot) {
   {
     const thinking = !!state.thinking[th.id];
+    const inSystemSection = isSystemThread(th) && !th.is_pinned && !th.attention_since;
     // The row is a TEXT node, so the raw source would show the reader the
     // syntax instead of the message ("```python", "**Done**", "![](/media/…)").
     // toPlainPreview() reduces markdown to its words; it already collapses
     // whitespace, so only the length cap is left to apply here.
-    //
-    // The System thread's preview is a fixed line, never its last message: the
-    // last message is a watch line ("watch: 3 models ok"), and a subtitle that
-    // says that is exactly the machine noise the thread was made to hide.
     const preview = thinking ? t('threads.preview_thinking')
-      : isSystemThread(th.id) ? t('threads.system_preview')
       : (th.last_message ? (toPlainPreview(th.last_message).slice(0, 80) || t('threads.preview_empty'))
                          : t('threads.preview_empty'));
     const titleEl = el('div', { class: 'thread-title' });
@@ -1362,7 +1442,10 @@ function threadRowEl(th, bot) {
     // land at the end of the TEXT, not at the end of the interface).
     titleEl.append(el('span', { class: 'thread-title-text', dir: 'auto', text: threadTitle(th) }));
     const unreadCls = unreadDotClass(state.unread[th.id]);
-    if (unreadCls) titleEl.append(el('span', { class: 'thread-unread-dot' + unreadCls, role: 'img', title: t('threads.unread_mark'), 'aria-label': t('threads.unread_mark') }));
+    if (unreadCls) titleEl.append(el('span', {
+      class: (inSystemSection ? 'thread-unread-dot quiet' : 'thread-unread-dot') + unreadCls,
+      role: 'img', title: t('threads.unread_mark'), 'aria-label': t('threads.unread_mark'),
+    }));
 
     // "Draft" sits in front of the preview rather than replacing it: which
     // conversation the unsent words belong to is the useful half, and the last
@@ -1374,7 +1457,8 @@ function threadRowEl(th, bot) {
     previewEl.append(document.createTextNode(preview));
 
     const row = el('div', {
-      class: 'thread-item' + (th.id === state.activeThreadId ? ' active' : '') + (th.is_pinned ? ' pinned' : ''),
+      class: 'thread-item' + (inSystemSection ? ' system' : '')
+        + (th.id === state.activeThreadId ? ' active' : '') + (th.is_pinned ? ' pinned' : ''),
       dataset: { id: th.id },    // lets repaintPreserving restore keyboard focus
       // Named by its content (title, time, draft mark, preview): an aria-label of the title alone
       // left the visible words out of the name (axe label-content-name-mismatch).
@@ -1421,9 +1505,33 @@ function patchThreadRow(threadId) {
   if (idx < 0) { renderThreads(); return false; }
 
   const existing = wrap.querySelector(`.thread-item[data-id="${CSS.escape(threadId)}"]`);
-  // Position must be unchanged: same index in state AND same index in the DOM.
+  if (!existing) { renderThreads(); return false; }
+
+  // The rendered order must still match the DOM order the last render painted.
+  // The flat list (search open) has no sections; otherwise compare the current
+  // sections + pressed open state against the recorded rendered ids.
+  let order;
+  if (threadSectionsVisible()) {
+    const now = Date.now();
+    const tzOffsetMin = -new Date().getTimezoneOffset();
+    const sig = filterSignature(state.threads, now, tzOffsetMin, state.lastMessageRole);
+    const sections = state._lastSectionSig === sig && state._lastSections
+      ? state._lastSections
+      : bucketThreads(state.threads, now, tzOffsetMin, state.lastMessageRole);
+    order = visibleOrder(sections, isSystemNoticesOpen());
+  } else {
+    order = state.threads.map((th) => th.id);
+  }
+  const rendered = state._renderedIds || [];
+  if (order.length !== rendered.length || order.some((id, i) => id !== rendered[i])) {
+    renderThreads();
+    return false;
+  }
+
+  // Position must be unchanged: same index in the visible order AND in the DOM.
+  const pos = order.indexOf(threadId);
   const rows = wrap.querySelectorAll('.thread-item');
-  if (!existing || rows.length !== state.threads.length || rows[idx] !== existing) {
+  if (pos < 0 || rows.length !== order.length || rows[pos] !== existing) {
     renderThreads();
     return false;
   }
@@ -1454,10 +1562,10 @@ function touchThreadRow(threadId) {
 // (ORDER BY is_pinned DESC, updated_at DESC). Every client-side re-sort must
 // go through here, or pinned threads sink on the next thread_update.
 //
-// The weekly System thread sorts LAST (compareThreads, thread-sections.js):
-// it is updated most often of all, so "most recent first" would put a machine
-// line at the top of the rail for the whole week — the very noise the System
-// thread was made to move out of the way.
+// System threads sort LAST (compareThreads, thread-sections.js): their
+// machine updates are frequent, so "most recent first" would put a machine
+// line at the top of the rail — the very noise the System notices section was
+// made to move out of the way.
 function sortThreads() {
   state.threads.sort(compareThreads);
 }
@@ -1465,6 +1573,8 @@ function sortThreads() {
 function upsertThread(t) {
   if (!t) return;
   state.threadBot[t.id] = t.bot_id;
+  state.threadKind[t.id] = t.kind || 'chat';
+  state.attention[t.id] = t.attention_since || null;
   syncUnreadFromThread(t);
   if (t.bot_id !== state.selectedBotId) return;
   const idx = state.threads.findIndex((x) => x.id === t.id);
@@ -1485,6 +1595,8 @@ function removeThread(id) {
   state.threads = state.threads.filter((x) => x.id !== id);
   delete state.thinking[id];
   delete state.threadBot[id];
+  delete state.threadKind[id];
+  delete state.attention[id];
   delete state.scrollPositions[id];
   delete state.unread[id];
   delete state.progress[id];
@@ -1561,7 +1673,7 @@ function renderChatHeader() {
   const th = state.activeThread;
   if (!th) return;
   const bot = botById(th.bot_id) || botById(state.selectedBotId);
-  if (bot) paintHeaderAvatar('ch-avatar', bot, th);
+  if (bot || isSystemThread(th)) paintHeaderAvatar('ch-avatar', bot, th);
   // An app's bot row is usually hidden (the app tile is its front door), so
   // its thread has no roster entry to name it — name it after the app.
   const app = bot ? null : appForBot(th.bot_id);
@@ -9510,7 +9622,9 @@ function forgetHeldTraces() {
       // Image Studio's per-profile draft keys are a hash of the (public) profile id: they
       // would name the held profile to anyone who hashes the sign-in tiles' ids.
       if (k && (k.startsWith('dispatch-appwin:') || k === 'dispatch-last-character'
-        || k.startsWith('dispatch-imagestudio-draft:') || k.startsWith('dispatch-imagestudio-last-dismissed:'))) drop.push(k);
+        || k.startsWith('dispatch-imagestudio-draft:') || k.startsWith('dispatch-imagestudio-last-dismissed:')
+        // The System notices open state is keyed by profile id, so it would name the profile too.
+        || k.startsWith('dp-sysnotices-open:'))) drop.push(k);
     }
     for (const k of drop) localStorage.removeItem(k);
   } catch { /* storage off */ }
@@ -10740,9 +10854,9 @@ function openSearch() {
   dom['search-results'].innerHTML = '';
   dom['search-results'].append(el('div', { class: 'cmdk-empty', text: t('search.prompt') }));
   searchHits = [];
-  // Suppress the Today / Older section heads while the search modal is up
-  // (the threads list is visible behind it on desktop, so a single Older-
-  // thread hit could otherwise appear under a misleading "Older" header).
+  // Suppress the section heads while the search modal is up (the threads
+  // list is visible behind it on desktop, so a single hit could otherwise
+  // appear under a misleading section header).
   if (dom['threads']) renderThreads();
   setTimeout(() => dom['search-input'].focus(), 30);
 }

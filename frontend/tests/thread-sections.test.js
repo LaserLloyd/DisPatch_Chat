@@ -1,4 +1,4 @@
-// Unit tests for the Today / Older section bucketing.
+// Unit tests for the Today / System notices / Older section bucketing.
 //
 // The split is the load-bearing visual contract on the desktop thread list,
 // so this file pins it: pinned threads always land in Today regardless of
@@ -23,7 +23,7 @@ try { jsdom = require('jsdom'); } catch { /* skipped DOM test */ }
 const {
   localMidnight, isToday, withinDays,
   bucketThreads, filterSignature,
-  shouldShowThreadSections, threadSectionHeadEl,
+  shouldShowThreadSections, threadSectionHeadEl, systemSectionHeadEl,
 } = await import('../static/js/thread-sections.js?v=2');
 
 // 2026-09-15T12:00:00Z — anchor for "today" tests. Pick something safely mid-day
@@ -127,20 +127,23 @@ function mk(id, updated_at, opts = {}) {
   return { id, updated_at, is_pinned: false, title: id, ...opts };
 }
 
-test('bucketThreads: empty input → empty buckets, both names present', () => {
+test('bucketThreads: empty input → empty buckets, all three names present', () => {
   const b = bucketThreads([], NOW, 0);
-  assert.equal(b.length, 2);
+  assert.equal(b.length, 3);
   assert.equal(b[0].name, 'today');
-  assert.equal(b[1].name, 'older');
+  assert.equal(b[1].name, 'system');
+  assert.equal(b[2].name, 'older');
   assert.equal(b[0].items.length, 0);
   assert.equal(b[1].items.length, 0);
+  assert.equal(b[2].items.length, 0);
 });
 
 test('bucketThreads: today thread → Today, older thread → Older (UTC)', () => {
   const threads = [mk('a', T_TODAY), mk('b', T_OLD)];
   const b = bucketThreads(threads, NOW, 0);
   assert.deepEqual(b[0].items.map((t) => t.id), ['a']);
-  assert.deepEqual(b[1].items.map((t) => t.id), ['b']);
+  assert.deepEqual(b[1].items.map((t) => t.id), []);
+  assert.deepEqual(b[2].items.map((t) => t.id), ['b']);
 });
 
 test('bucketThreads: pinned thread ALWAYS in Today, regardless of date', () => {
@@ -151,6 +154,7 @@ test('bucketThreads: pinned thread ALWAYS in Today, regardless of date', () => {
   const b = bucketThreads(threads, NOW, 0);
   assert.deepEqual(b[0].items.map((t) => t.id), ['old-but-pinned', 'recent-unpinned']);
   assert.deepEqual(b[1].items.map((t) => t.id), []);
+  assert.deepEqual(b[2].items.map((t) => t.id), []);
 });
 
 test('bucketThreads: rule (b) — last-role=user within 7 days → Today', () => {
@@ -160,6 +164,7 @@ test('bucketThreads: rule (b) — last-role=user within 7 days → Today', () =>
   const b = bucketThreads(threads, NOW, 0, roles);
   assert.deepEqual(b[0].items.map((t) => t.id), ['user-thread']);
   assert.deepEqual(b[1].items.map((t) => t.id), []);
+  assert.deepEqual(b[2].items.map((t) => t.id), []);
 });
 
 test('bucketThreads: rule (b) — last-role=assistant within 7 days is NOT Today', () => {
@@ -170,7 +175,8 @@ test('bucketThreads: rule (b) — last-role=assistant within 7 days is NOT Today
   const roles = new Map([['bot-thread', 'assistant']]);
   const b = bucketThreads(threads, NOW, 0, roles);
   assert.deepEqual(b[0].items.map((t) => t.id), []);
-  assert.deepEqual(b[1].items.map((t) => t.id), ['bot-thread']);
+  assert.deepEqual(b[1].items.map((t) => t.id), []);
+  assert.deepEqual(b[2].items.map((t) => t.id), ['bot-thread']);
 });
 
 test('bucketThreads: rule (b) — last-role=user but 8 days old → Older', () => {
@@ -179,7 +185,8 @@ test('bucketThreads: rule (b) — last-role=user but 8 days old → Older', () =
   const roles = new Map([['stale-user', 'user']]);
   const b = bucketThreads(threads, NOW, 0, roles);
   assert.deepEqual(b[0].items.map((t) => t.id), []);
-  assert.deepEqual(b[1].items.map((t) => t.id), ['stale-user']);
+  assert.deepEqual(b[1].items.map((t) => t.id), []);
+  assert.deepEqual(b[2].items.map((t) => t.id), ['stale-user']);
 });
 
 test('bucketThreads: a thread is in EXACTLY ONE bucket', () => {
@@ -192,9 +199,9 @@ test('bucketThreads: a thread is in EXACTLY ONE bucket', () => {
     mk('older', T_OLD),
   ];
   const b = bucketThreads(threads, NOW, 0);
-  const inBoth = b[0].items.filter((t) => b[1].items.includes(t));
-  assert.equal(inBoth.length, 0);
-  assert.equal(b[0].items.length + b[1].items.length, threads.length);
+  const all = b.flatMap((s) => s.items);
+  assert.equal(new Set(all).size, threads.length);
+  assert.equal(all.length, threads.length);
 });
 
 test('bucketThreads: a thread with no updated_at falls into Older', () => {
@@ -203,7 +210,8 @@ test('bucketThreads: a thread with no updated_at falls into Older', () => {
   const threads = [mk('fresh-id', null), mk('empty-updated', '')];
   const b = bucketThreads(threads, NOW, 0);
   assert.deepEqual(b[0].items, []);
-  assert.deepEqual(b[1].items.map((t) => t.id), ['fresh-id', 'empty-updated']);
+  assert.deepEqual(b[1].items, []);
+  assert.deepEqual(b[2].items.map((t) => t.id), ['fresh-id', 'empty-updated']);
 });
 
 test('bucketThreads: pinned-then-recent order is preserved (backend-sorted)', () => {
@@ -322,4 +330,37 @@ test('threadSectionHeadEl falls back to English without a translator', { skip: d
   globalThis.document = dom.window.document;
   const today = threadSectionHeadEl('today');
   assert.equal(today.querySelector('[data-i18n]').textContent, 'Today');
+});
+
+test('systemSectionHeadEl builds an accessible collapsible header', { skip: domSkip(jsdom ? false : 'jsdom is not installed') }, () => {
+  const { JSDOM } = jsdom;
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  globalThis.document = dom.window.document;
+
+  const t = (key, vars = {}) => ({
+    'threads.section.system': 'System notices',
+    'threads.section.system_new': '{n} new',
+  })[key]?.replace('{n}', vars.n) || key;
+
+  let toggled = null;
+  const head = systemSectionHeadEl({
+    count: 3, fresh: 2, open: false, t, onToggle: (next) => { toggled = next; },
+  });
+  assert.equal(head.tagName, 'BUTTON');
+  assert.equal(head.getAttribute('type'), 'button');
+  assert.equal(head.getAttribute('data-section'), 'system');
+  assert.equal(head.getAttribute('aria-expanded'), 'false');
+  assert.ok(head.classList.contains('thread-section-head--system'));
+  assert.equal(head.querySelector('[data-i18n]').textContent, 'System notices');
+  assert.match(head.textContent, /3/);
+  assert.match(head.textContent, /2 new/);
+  assert.ok(head.querySelector('.thread-section-head__chevron'));
+
+  head.dispatchEvent(new dom.window.Event('click'));
+  assert.equal(toggled, true);
+  assert.equal(head.getAttribute('aria-expanded'), 'true');
+
+  const closed = systemSectionHeadEl({ count: 1, fresh: 0, open: false, t });
+  assert.equal(closed.getAttribute('aria-expanded'), 'false');
+  assert.equal(closed.querySelector('.thread-section-head__new'), null);
 });

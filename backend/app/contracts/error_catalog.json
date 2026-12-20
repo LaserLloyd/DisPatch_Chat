@@ -3670,6 +3670,29 @@
     "That launch ticket is not valid any more."
    ],
    "seeded": false
+  },
+  {
+   "code": "thread_kind_invalid",
+   "status": 400,
+   "message": "kind must be 'chat' or 'system'",
+   "fix": "Send kind as \"chat\" or \"system\", or leave it out for an ordinary thread.",
+   "docs": "thread_kind_invalid",
+   "patterns": [
+    "kind must be 'chat' or 'system'"
+   ],
+   "seeded": false
+  },
+  {
+   "code": "thread_kind_machine_only",
+   "status": 403,
+   "message": "Only a program using the API key can change a thread's kind.",
+   "fix": "Leave kind out. Only a program calling with the machine API key marks a thread as a system thread or clears the mark.",
+   "docs": "thread_kind_machine_only",
+   "patterns": [
+    "Only a program using the API key can create a system thread.",
+    "Only a program using the API key can change a thread's kind."
+   ],
+   "seeded": false
   }
  ]
 }

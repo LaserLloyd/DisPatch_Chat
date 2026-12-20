@@ -102,7 +102,7 @@ _r("GET", "/api/push/vapid", _R(P.USE_NOTIFICATIONS))
 # --------------------------------------------------------------------------- #
 _r("GET", "/api/bots", _R(P.USE_CHAT, scoped=True, machine=[M.BOTS_READ]))
 _r("GET", "/api/threads", _R(P.USE_CHAT, scoped=True, machine=[M.THREADS]))
-_r("POST", "/api/threads", _R(P.USE_CHAT, machine=[M.THREADS], note="a character the caller may use (characters.may_use)"))
+_r("POST", "/api/threads", _R(P.USE_CHAT, machine=[M.THREADS], note="a character the caller may use (characters.may_use); kind=system only with the machine API key"))
 _r("GET", "/api/threads/{thread_id}", _R(P.USE_CHAT, scoped=True, machine=[M.THREADS]))
 _r("GET", "/api/threads/{thread_id}/messages", _R(P.USE_CHAT, scoped=True, machine=[M.THREADS]))
 _r("POST", "/api/threads/{thread_id}/messages", _R(P.USE_CHAT, machine=[M.THREADS]))
@@ -122,7 +122,7 @@ _r("GET", "/api/extensions", _R(P.USE_CHAT, machine=[M.EXTENSIONS_READ], note="a
 _r("GET", "/ext/{ext_id}/{rel:path}", _R(P.USE_VOICE, note="an add-on's public frontend files"))
 
 # History housekeeping: rename / pin / archive / delete / edit / abort
-_r("PATCH", "/api/threads/{thread_id}", _R(P.MANAGE_HISTORY, machine=[M.THREADS], note="model/thinking fields additionally need a signed-in session"))
+_r("PATCH", "/api/threads/{thread_id}", _R(P.MANAGE_HISTORY, machine=[M.THREADS], note="model/thinking fields additionally need a signed-in session; the kind field only the machine API key may set"))
 _r("DELETE", "/api/threads/{thread_id}", _R(P.MANAGE_HISTORY, machine=[M.THREADS]))
 _r("POST", "/api/threads/{thread_id}/abort", _R(P.MANAGE_HISTORY))
 _r("DELETE", "/api/messages/{message_id}", _R(P.MANAGE_HISTORY, machine=[M.MESSAGES]))

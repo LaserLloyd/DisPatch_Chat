@@ -81,9 +81,10 @@
     "empty_cta": "Empieza tu primer chat →",
     "preview_empty": "Sin mensajes aún",
     "preview_thinking": "pensando…",
-    "system_preview": "Avisos del sistema",
     "section": {
       "today": "Hoy",
+      "system": "Avisos del sistema",
+      "system_new": "{n} nuevos",
       "older": "Anteriores"
     },
     "pinned_mark": "Fijado arriba",
