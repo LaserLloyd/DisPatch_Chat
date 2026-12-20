@@ -9,6 +9,17 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **System notices: threads made by programs stay out of the way.** A thread now has a `kind`, `chat` (default) or
+  `system`. A program using the API key marks its own threads with `POST /api/threads {"kind": "system"}` (or later
+  with `PATCH /api/threads/<id> {"kind": ...}`); the weekly System thread (`channel: "system"`) is one, and existing
+  weekly threads are marked at start-up. Only the API key may set or clear the kind: a signed-in person of any
+  profile gets 403 `thread_kind_machine_only`. In the chat list, system threads sit in a **System notices** section
+  below Today, collapsed by default, with a count and a quiet "N new"; the open state is remembered per profile on
+  each device. They wear a fixed gear icon, never draw from the avatar pool, post no greeting and fire no reaction
+  (markers are stripped, the autopilot stays off, `/api/reactions/fire` answers 409). A post that needs a person (an
+  inject that pushes, or an error notice) gives the thread `attention_since`: it shows in Today with the normal
+  unread dot and lights the character's dot until read. Thread payloads and `/api/unread` rows carry `kind` and
+  `attention_since`.
 - **How long a locked session can be resumed is an install setting.** `resume_hold_hours` in `security.yaml`
   (whole hours, 1 to 168; default 12, also used when the value is missing or invalid) sets how long **Resume
   previous session** stays available after a lock or an idle lock. Resuming still needs the profile's own PIN or

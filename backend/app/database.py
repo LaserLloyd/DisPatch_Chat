@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS threads (
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL,
     status      TEXT NOT NULL DEFAULT 'idle',
+    -- 'chat' (a conversation) or 'system' (a machine-made notice thread that
+    -- never draws from the avatar pool and never fires a reaction).
+    kind        TEXT NOT NULL DEFAULT 'chat',
     is_archived INTEGER NOT NULL DEFAULT 0,
     is_pinned   INTEGER NOT NULL DEFAULT 0,
     -- 4.0 ownership: the profile this conversation belongs to (accounts.profiles.id).
@@ -747,6 +750,9 @@ THREAD_PAGE_DEFAULT = 50
 THREAD_PAGE_MAX = 200
 #: Pinned threads ride on page one only; more than this many pinned is not a rail any more.
 PINNED_MAX = 200
+#: Thread kinds. A "system" thread is made by a machine (run reports, the weekly
+#: System thread): it never draws from the avatar pool and never fires a reaction.
+THREAD_KINDS = ("chat", "system")
 
 
 class CursorError(ValueError):
@@ -899,12 +905,20 @@ class Database:
             # seen, e.g. one a test builds). NULL = "the Owner" until assigned.
             "ALTER TABLE threads ADD COLUMN owner_profile_id TEXT",
             "ALTER TABLE files ADD COLUMN owner_profile_id TEXT",
+            "ALTER TABLE threads ADD COLUMN kind TEXT NOT NULL DEFAULT 'chat'",
         ):
             try:
                 await self._db.execute(ddl)
                 await self._db.commit()
             except Exception:
                 pass  # column already present
+        # One-time, idempotent: the weekly System threads predate the kind
+        # column. Their deterministic server-made id (system-<bot>-<date>) is
+        # the marker; every other thread keeps the default 'chat'.
+        await self._db.execute(
+            "UPDATE threads SET kind = 'system' WHERE kind = 'chat' AND id GLOB "
+            "'system-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'")
+        await self._db.commit()
         try:
             await self._db.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_source_id "
@@ -1255,7 +1269,8 @@ class Database:
             "SELECT t.*, "
             f"  {self._LAST_MESSAGE_SQL}, "
             "  (SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id) AS message_count, "
-            f"  {self._UNREAD_SQL} "
+            f"  {self._UNREAD_SQL}, "
+            f"  {self._ATTENTION_SQL} "
             "FROM threads t "
         )
         where: list[str] = []
@@ -1295,6 +1310,7 @@ class Database:
         status: str = "idle",
         avatar_from_pool: bool = False,
         *,
+        kind: str = "chat",
         owner_profile_id: str | None,
     ) -> ThreadOut:
         """``avatar_from_pool`` marks an ELIGIBLE creation path: user-created
@@ -1308,41 +1324,46 @@ class Database:
         yet; creating the Owner adopts those rows (accounts.create_profile)."""
         tid = thread_id or new_id()
         ts = now_iso()
+        if kind not in THREAD_KINDS:
+            raise ValueError(f"unknown thread kind: {kind!r}")
         snap: str | None = None
         pinned = 0
         bot = config.get_bot(bot_id)
-        if avatar_from_pool and bot is not None and getattr(bot, "avatar_pool", False):
-            # First eligible thread of the day wears the CURRENT (daily) face —
-            # the claim below is race-guarded, so exactly one creation takes
-            # the slot. Everyone after it draws a one-shot pair from the pool.
-            if not await self._claim_daily_face(bot_id):
-                snap, explicit = await asyncio.to_thread(
-                    avatar_pool.draw_snapshot_for_thread, bot)
-                if snap and explicit:
-                    # A pool draw is this thread's OWN picture: without the
-                    # explicit pin, the daily rotation's re-pin sweep of
-                    # message-less threads would overwrite it hours later.
-                    pinned = 1
-        if snap is None:
-            # Freeze the bot's current face. Best-effort by design: a snapshot
-            # is a decoration, so anything that goes wrong yields None and the
-            # thread renders with the live avatar — the pre-feature behaviour.
-            #
-            # Off the event loop: snapshot_id stats/reads/hashes the face and
-            # copies the -full sibling (up to a few MB), and every OTHER caller
-            # already wraps it in to_thread. Inline here it blocked the loop on
-            # every thread INSERT.
-            snap = await asyncio.to_thread(avatar_snapshots.snapshot_id, bot)
+        if kind == "system":
+            log.info("thread %s: system kind, no avatar drawn", tid)
+        else:
+            if avatar_from_pool and bot is not None and getattr(bot, "avatar_pool", False):
+                # First eligible thread of the day wears the CURRENT (daily) face —
+                # the claim below is race-guarded, so exactly one creation takes
+                # the slot. Everyone after it draws a one-shot pair from the pool.
+                if not await self._claim_daily_face(bot_id):
+                    snap, explicit = await asyncio.to_thread(
+                        avatar_pool.draw_snapshot_for_thread, bot)
+                    if snap and explicit:
+                        # A pool draw is this thread's OWN picture: without the
+                        # explicit pin, the daily rotation's re-pin sweep of
+                        # message-less threads would overwrite it hours later.
+                        pinned = 1
+            if snap is None:
+                # Freeze the bot's current face. Best-effort by design: a snapshot
+                # is a decoration, so anything that goes wrong yields None and the
+                # thread renders with the live avatar — the pre-feature behaviour.
+                #
+                # Off the event loop: snapshot_id stats/reads/hashes the face and
+                # copies the -full sibling (up to a few MB), and every OTHER caller
+                # already wraps it in to_thread. Inline here it blocked the loop on
+                # every thread INSERT.
+                snap = await asyncio.to_thread(avatar_snapshots.snapshot_id, bot)
         await self.db.execute(
-            "INSERT INTO threads (id, bot_id, title, created_at, updated_at, status, is_archived, is_pinned, avatar_snapshot, avatar_pinned, owner_profile_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)",
-            (tid, bot_id, title, ts, ts, status, snap, pinned, owner_profile_id),
+            "INSERT INTO threads (id, bot_id, title, created_at, updated_at, status, is_archived, is_pinned, avatar_snapshot, avatar_pinned, owner_profile_id, kind) "
+            "VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)",
+            (tid, bot_id, title, ts, ts, status, snap, pinned, owner_profile_id, kind),
         )
         await self.db.commit()
         return ThreadOut(
             id=tid, bot_id=bot_id, title=title, created_at=ts, updated_at=ts,
             status=status, is_archived=False, is_pinned=False, last_message=None, message_count=0,
-            avatar_snapshot=snap,
+            avatar_snapshot=snap, kind=kind,
             # Must be set here too: this path builds the model directly and does
             # not go through _thread_from_row, so a thread reported "" for its
             # avatar at the exact moment it was created — the one response the
@@ -1365,6 +1386,20 @@ class Database:
             "SELECT owner_profile_id FROM threads WHERE id = ?", (thread_id,))
         row = await cur.fetchone()
         return (True, row[0]) if row else (False, None)
+
+    async def set_thread_kind(self, thread_id: str, kind: str) -> None:
+        if kind not in THREAD_KINDS:
+            raise ValueError(f"unknown thread kind: {kind!r}")
+        await self.db.execute(
+            "UPDATE threads SET kind = ? WHERE id = ?", (kind, thread_id))
+        await self.db.commit()
+
+    async def thread_kind(self, thread_id: str) -> str | None:
+        """The thread's kind, or None when no such thread exists (primary-key seek)."""
+        cur = await self.db.execute(
+            "SELECT kind FROM threads WHERE id = ?", (thread_id,))
+        row = await cur.fetchone()
+        return row[0] if row else None
 
     async def _claim_daily_face(self, bot_id: str) -> bool:
         """Take today's daily-face slot for a bot. True exactly once per day.
@@ -1434,13 +1469,24 @@ class Database:
                       AND m.created_at > COALESCE(t.last_read_at, '')) AS unread_since
     """
 
+    # Oldest unread message that needs a person (metadata.attention, or an error
+    # notice). None means nothing is waiting on a human.
+    _ATTENTION_SQL = """
+                   (SELECT MIN(m.created_at) FROM messages m WHERE m.thread_id = t.id
+                      AND m.role != 'user'
+                      AND (json_extract(m.metadata, '$.attention') IN (1, 'true')
+                           OR json_extract(m.metadata, '$.notice.level') = 'error')
+                      AND m.created_at > COALESCE(t.last_read_at, '')) AS attention_since
+    """
+
     async def get_thread(self, thread_id: str) -> ThreadOut | None:
         cur = await self.db.execute(
             f"""
             SELECT t.*,
                    {self._LAST_MESSAGE_SQL},
                    (SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id) AS message_count,
-                   {self._UNREAD_SQL}
+                   {self._UNREAD_SQL},
+                   {self._ATTENTION_SQL}
             FROM threads t WHERE t.id = ?
             """,
             (thread_id,),
@@ -1478,7 +1524,8 @@ class Database:
             SELECT t.*,
                    {self._LAST_MESSAGE_SQL},
                    (SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id) AS message_count,
-                   {self._UNREAD_SQL}
+                   {self._UNREAD_SQL},
+                   {self._ATTENTION_SQL}
             FROM threads t
             WHERE t.bot_id = ?
         """
@@ -1517,7 +1564,7 @@ class Database:
             return [], None
         cols = (f"SELECT t.*, {self._LAST_MESSAGE_SQL}, "
                 "(SELECT COUNT(*) FROM messages m WHERE m.thread_id = t.id) AS message_count, "
-                f"{self._UNREAD_SQL} FROM threads t ")
+                f"{self._UNREAD_SQL}, {self._ATTENTION_SQL} FROM threads t ")
 
         async def rows(pinned: int, key: tuple[str, str] | None, n: int) -> list:
             out: list = []
@@ -1689,6 +1736,7 @@ class Database:
             WHERE bot_id = ?
               AND COALESCE(avatar_snapshot, '') != ?
               AND COALESCE(avatar_pinned, 0) = 0
+              AND COALESCE(kind, 'chat') != 'system'
               AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = threads.id)
             """,
             (bot_id, snapshot_id),
@@ -1765,8 +1813,9 @@ class Database:
             frag, extra = ("", []) if value is _ALL_OWNERS else _owner_eq(value)
             cur = await self.db.execute(
                 f"""
-                SELECT t.id AS thread_id, t.bot_id,
-                       {self._UNREAD_SQL}
+                SELECT t.id AS thread_id, t.bot_id, t.kind,
+                       {self._UNREAD_SQL},
+                       {self._ATTENTION_SQL}
                 FROM threads t
                 WHERE {frag + " AND " if frag else ""}t.is_archived = 0
                   AND (t.last_read_at IS NULL OR t.last_read_at < t.updated_at)
@@ -1774,7 +1823,9 @@ class Database:
             )
             rows += await cur.fetchall()
         return [
-            {"thread_id": r["thread_id"], "bot_id": r["bot_id"], "unread_since": r["unread_since"]}
+            {"thread_id": r["thread_id"], "bot_id": r["bot_id"], "kind": r["kind"],
+             "unread_since": r["unread_since"],
+             "attention_since": r["attention_since"]}
             for r in rows if r["unread_since"]
         ]
 
@@ -1846,7 +1897,8 @@ class Database:
         try:
             thread = await self.create_thread(
                 bot_id=bot_id, title=title or system_thread_title(week),
-                thread_id=tid, avatar_from_pool=False, owner_profile_id=owner,
+                thread_id=tid, avatar_from_pool=False, kind="system",
+                owner_profile_id=owner,
             )
         except sqlite3.IntegrityError:
             # Concurrent create (two cron pushes hitting the same Monday id at
@@ -2441,6 +2493,8 @@ class Database:
             last_message=row["last_message"] if "last_message" in keys else None,
             message_count=row["message_count"] if "message_count" in keys else 0,
             unread_since=row["unread_since"] if "unread_since" in keys else None,
+            kind=row["kind"] if "kind" in keys else "chat",
+            attention_since=row["attention_since"] if "attention_since" in keys else None,
             avatar_snapshot=snap,
             avatar_url=avatar_snapshots.url_for(row["id"], snap),
             prefs=prefs,

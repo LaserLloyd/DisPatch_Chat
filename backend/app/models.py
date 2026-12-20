@@ -39,6 +39,8 @@ class ThreadOut(BaseModel):
     last_message: str | None = None
     message_count: int = 0
     unread_since: str | None = None   # oldest unread bot message (None = read)
+    kind: str = "chat"                # 'chat' | 'system' (machine-made notice thread)
+    attention_since: str | None = None  # oldest unread message that needs a person; None = nothing
     # Content-addressed id of the bot's avatar when this thread started, or
     # None for threads that predate the feature (they render the live avatar).
     avatar_snapshot: str | None = None
