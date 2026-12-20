@@ -9622,7 +9622,9 @@ function forgetHeldTraces() {
       // Image Studio's per-profile draft keys are a hash of the (public) profile id: they
       // would name the held profile to anyone who hashes the sign-in tiles' ids.
       if (k && (k.startsWith('dispatch-appwin:') || k === 'dispatch-last-character'
-        || k.startsWith('dispatch-imagestudio-draft:') || k.startsWith('dispatch-imagestudio-last-dismissed:'))) drop.push(k);
+        || k.startsWith('dispatch-imagestudio-draft:') || k.startsWith('dispatch-imagestudio-last-dismissed:')
+        // The System notices open state is keyed by profile id, so it would name the profile too.
+        || k.startsWith('dp-sysnotices-open:'))) drop.push(k);
     }
     for (const k of drop) localStorage.removeItem(k);
   } catch { /* storage off */ }

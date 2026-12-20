@@ -991,6 +991,9 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .thread-section-head--system[aria-expanded="true"] .thread-section-head__chevron {
   transform: rotate(90deg);
 }
+/* Collapsed, the chevron points along the reading direction: mirror it right-to-left
+   (the same rule as .stab-chevron). Open, it points down in both directions. */
+[dir="rtl"] .thread-section-head--system[aria-expanded="false"] .thread-section-head__chevron { transform: scaleX(-1); }
 .thread-section-head__count {
   font-size: 11px; color: var(--text-secondary); flex-shrink: 0;
   font-variant-numeric: tabular-nums;

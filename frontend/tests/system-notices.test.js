@@ -190,3 +190,16 @@ test('the collapsed section rows are not rendered', () => {
   assert.match(MAIN, /if \(sysOpen\) \{\s*for \(const th of section\.items\) wrap\.append\(threadRowEl\(th, bot\)\);/);
   assert.match(MAIN, /state\._renderedIds = visibleOrder\(sections, sysOpen\)/);
 });
+
+// ===================== Review round =====================
+
+test('a held or locked session forgets the System notices open state', () => {
+  const src = readFileSync(join(HERE, '..', 'static', 'js', 'main.js'), 'utf8');
+  const body = /function forgetHeldTraces\(\) \{[\s\S]*?\n\}/.exec(src)[0];
+  assert.match(body, /k\.startsWith\('dp-sysnotices-open:'\)/);
+});
+
+test('the System notices chevron is mirrored in right-to-left layouts', () => {
+  const css = readFileSync(join(HERE, '..', 'static', 'app.css'), 'utf8');
+  assert.match(css, /\[dir="rtl"\] \.thread-section-head--system\[aria-expanded="false"\] \.thread-section-head__chevron\s*\{\s*transform: scaleX\(-1\);?\s*\}/);
+});
