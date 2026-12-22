@@ -425,7 +425,9 @@ test('parity: a direct copy\'s Details still has connection, model, description 
   assert.equal(d.querySelector('input[id$="-model"]').value, 'm1', 'model');
   assert.equal(d.querySelector('input[id$="-description"]').value, 'General chat', 'description');
   assert.equal(d.querySelector('textarea[id$="-persona"]').value, 'Curious.', 'personality');
-  for (const input of d.querySelectorAll('input, select, textarea')) {
+  // every field a person can reach (the Picture row's file input is hidden, opened by its named
+  // Upload button, and carries an aria-label of its own)
+  for (const input of d.querySelectorAll('input:not([hidden]), select, textarea')) {
     assert.ok(d.querySelector(`label[for="${input.id}"]`), `${input.id} has a label`);
   }
 });

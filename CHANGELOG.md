@@ -126,6 +126,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An agent or app bot's picture can be changed again.** Settings → Characters → Details had no Picture field,
+  and the full editor (which has one) is not offered for agent and app bots, so their owner had no way to upload
+  one. The Identity group now starts with a Picture row (Upload / Change picture through the face picker, Remove
+  picture after a confirm) on every row whose picture the signed-in profile may change: a personal bot it owns,
+  with `actions.reorder` and `actions.edit`, never a template. The row uses the existing owner route
+  `POST`/`DELETE /api/me/characters/{id}/avatar`; no permission changed (`frontend/tests/characters-page.test.js`,
+  `backend/tests/test_characters_manage.py::test_picture_row_rule_matches_the_avatar_route_for_every_kind`).
 - **The end of a chat stays in view when the keyboard opens.** The message list kept its top when its height
   shrank, so the newest messages and the bot's status line went behind the on-screen keyboard; it now stays at
   the end when it was there (`ui_fit.py --only focus,enter,composer`).

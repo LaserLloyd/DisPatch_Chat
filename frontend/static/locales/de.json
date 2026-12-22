@@ -2799,7 +2799,9 @@
     "rx_own_hint": "Die eigenen Bilder dieses Bots: Aussehen, Stimmungen und wie viele bereitliegen.",
     "pool_title": "Bilderset",
     "pool_own_hint": "Aussehen und Varianten der Chatbilder dieses Bots, und wie viele bereitliegen.",
-    "pool_load_failed": "Dieser Teil der Einstellungen ließ sich nicht laden. Schließen und erneut öffnen."
+    "pool_load_failed": "Dieser Teil der Einstellungen ließ sich nicht laden. Schließen und erneut öffnen.",
+    "picture_saved": "Bild aktualisiert.",
+    "picture_formats": "Ein Bild (PNG, JPEG oder WebP) oder ein GIF, bis 20 MB. Du legst das Quadrat über das Gesicht; das ganze Bild wird auch behalten."
   },
   "oidc": {
     "title": "Externe Anmeldung",

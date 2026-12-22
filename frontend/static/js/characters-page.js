@@ -38,6 +38,7 @@ import {
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
 import { packDialog, packSummary } from './pack-dialog.js?v=3';
 import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=1';
+import { pictureRow } from './profile-picture.js?v=10';
 
 // ------------------------------------------------------------------ pure
 
@@ -54,6 +55,12 @@ export function backendPill(row) {
 }
 
 const isAgentish = (row) => row.backend_kind === 'agent' || row.backend_kind === 'app';
+/** May this person change the character's picture? Exactly what its route takes: a personal bot
+ *  the caller owns (`reorder`), from a profile that may create characters (`edit` on a personal
+ *  row). Any kind: an own bot, a copy, an agent or an app bot. A household template or another
+ *  profile's bot never shows the control. */
+export const mayChangePicture = (row) => !!(row && row.actions && row.actions.reorder && row.actions.edit
+  && row.kind !== 'template');
 const isTemplateRow = (row) => !!row && row.kind === 'template';
 
 /** The row a User sees for a template given to them whose copy they deleted: not a template
@@ -889,6 +896,23 @@ export function mountCharactersPage(host, opts = {}) {
     f.description = txt('description', orig.description || row.description, 400);
     const identity = [srow({ label: t('cpage.field_name'), control: f.name }), srow({ label: t('cpage.field_emoji'), control: f.emoji }),
       srow({ label: t('cpage.field_description'), control: f.description })];
+    // Its picture, for every character whose picture this person may change, agent and app bots
+    // included. The route (POST/DELETE /api/me/characters/{id}/avatar) takes a personal bot its
+    // caller owns, from a profile that may create characters: in the row's actions that is
+    // `reorder` (owns_row) together with `edit` (create_characters for a personal bot);
+    // backend/tests/test_characters_manage.py holds the two to the route for every kind.
+    if (mayChangePicture(row)) {
+      const hid = `${uid}-pic`;
+      identity.unshift(el('div', { class: 'ui-setting cp-block cp-picture', role: 'group', 'aria-labelledby': hid }, [
+        el('div', { class: 'ui-setting__label', id: hid, text: t('editor.picture') }),
+        pictureRow({
+          kind: 'bot', profile: { id: row.id, name: orig.name || row.name, emoji: orig.emoji || row.emoji, avatar: row.avatar || orig.emoji || row.emoji || '' },
+          base: `/api/me/characters/${enc(row.id)}/avatar`, toast: say, chooseFace: d.chooseFace,
+          confirmRemove: () => confirmBox({ title: t('editor.picture_remove'), body: t('editor.picture_remove_confirm'),
+            okText: t('editor.picture_remove'), danger: true }),
+          onChanged: async () => { await load(); if (d.renderSidebar) d.renderSidebar(); },
+        })]));
+    }
 
     const brain = [];
     if (isAgentish(row)) {

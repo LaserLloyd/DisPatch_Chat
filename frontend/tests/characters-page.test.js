@@ -1104,3 +1104,93 @@ test('Who gets which: a Mine tab and a non-manager never see the switch', { skip
   assert.ok(user.host.querySelector('.cp-hh-view').hidden);
   assert.equal(user.host.querySelectorAll('.cp-grid').length, 0);
 });
+
+// ---- the Picture row in Details (an agent bot's picture had no way in, 2026-12) ---------- //
+
+test('mayChangePicture: exactly the rows the avatar route takes (owned personal + edit), never a template', () => {
+  const own = { ...ACTIONS, reorder: true };
+  assert.equal(K.mayChangePicture(row({ kind: 'agent', backend_kind: 'agent', actions: own })), true, 'the Owner\'s agent bot');
+  assert.equal(K.mayChangePicture(row({ kind: 'agent', backend_kind: 'app', actions: own })), true, 'an app bot');
+  assert.equal(K.mayChangePicture(row({ kind: 'own', actions: own })), true);
+  assert.equal(K.mayChangePicture(row({ kind: 'copy', actions: own })), true);
+  assert.equal(K.mayChangePicture(row({ kind: 'template', actions: own })), false, 'a household template');
+  assert.equal(K.mayChangePicture(row({ kind: 'own', actions: { ...ACTIONS, reorder: false } })), false, 'not the caller\'s own bot');
+  assert.equal(K.mayChangePicture(row({ kind: 'copy', actions: { edit: false, reorder: true } })), false, 'a Basic profile\'s managed copy');
+  assert.equal(K.mayChangePicture({ id: 'x' }), false);
+});
+
+test('Details: a personal agent bot gets a Picture row that uploads through the face picker, and removes after a confirm', { skip: dom.skip }, async () => {
+  const own = { ...ACTIONS, delete: false, reorder: true };
+  const data = manage({ mine: [row({ id: 'ops', name: 'Ops', emoji: '🛠', kind: 'agent', backend_kind: 'agent', actions: own })] });
+  const faces = [];
+  const { host, win, asks, toasts } = await mount(data, {
+    'GET /api/me/characters/ops': () => [200, { name: 'Ops', emoji: '🛠', description: '', backend: { kind: 'agent' } }],
+    'POST /api/me/characters/ops/avatar?crop_x=0.1&crop_y=0.2&crop_size=0.5': () => [200, { ok: true, avatar_url: '/api/avatar/ops?v=1' }],
+    'DELETE /api/me/characters/ops/avatar': () => [200, { ok: true, avatar_url: '' }],
+  }, { chooseFace: async (file, name, o) => { faces.push([file.name, name, o]); return { x: 0.1, y: 0.2, size: 0.5 }; } });
+  rowEl(host, 'ops').querySelector('.cp-details-btn').click();
+  await settle();
+  const pane = rowEl(host, 'ops').querySelector('.cp-details');
+  const pic = pane.querySelector('[data-group="identity"] .cp-picture');
+  assert.ok(pic, 'the Picture row is in the Identity group');
+  // screen-reader names: the group is named "Picture", the buttons by their words, the file input labelled
+  assert.equal(pic.getAttribute('role'), 'group');
+  assert.equal(win.document.getElementById(pic.getAttribute('aria-labelledby')).textContent, 'Picture');
+  const up = pic.querySelector('[data-pp="upload"]');
+  const rm = pic.querySelector('[data-pp="remove"]');
+  assert.equal(up.tagName, 'BUTTON'); assert.equal(up.textContent, 'Upload picture…');
+  assert.equal(rm.hidden, true, 'no picture yet: no Remove');
+  assert.match(pic.querySelector('.pp-preview').textContent, /🛠/, 'the emoji tile stands in');
+  const input = pic.querySelector('input[type="file"]');
+  assert.equal(input.getAttribute('aria-label'), 'Picture');
+  assert.doesNotMatch(input.accept, /video/, 'a bot\'s route takes pictures and GIFs only');
+  assert.equal(pic.querySelector('.pp-note'), null, 'no "your picture is visible on the sign-in screen" line');
+  // upload: the face picker gets the file, the route the square
+  // Node's File: the module builds its FormData with the runtime's own class
+  const file = new File([new Uint8Array([137, 80, 78, 71])], 'face.png', { type: 'image/png' });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new win.Event('change'));
+  await settle(12);
+  assert.deepEqual(faces.map((f) => f.slice(0, 2)), [['face.png', 'Ops']]);
+  assert.ok(call('POST /api/me/characters/ops/avatar?crop_x=0.1&crop_y=0.2&crop_size=0.5'), 'uploaded through the owner route with the square');
+  assert.ok(toasts.some(([m]) => m === 'Picture updated.'));
+  // the row now shows the picture and offers Change and Remove
+  assert.equal(up.textContent, 'Change picture…');
+  assert.equal(rm.hidden, false);
+  assert.equal(pic.querySelector('img.pp-preview').getAttribute('src'), '/api/avatar/ops?v=1');
+  const posts = calls.filter((c) => c.key.startsWith('POST ')).length;
+  asks.answer = 'cancel';
+  rm.click();
+  await settle();
+  assert.equal(asks.at(-1).title, 'Remove picture', 'Remove asks first');
+  assert.equal(call('DELETE /api/me/characters/ops/avatar'), undefined, 'cancelled: nothing removed');
+  asks.answer = 'ok';
+  rm.click();
+  await settle();
+  assert.ok(call('DELETE /api/me/characters/ops/avatar'));
+  assert.equal(rm.hidden, true, 'removed: the emoji tile again');
+  assert.match(pic.querySelector('.pp-preview').textContent, /🛠/);
+  assert.equal(calls.filter((c) => c.key.startsWith('POST ')).length, posts);
+});
+
+test('Details: no Picture row where the avatar route would refuse (a template, a read-only copy)', { skip: dom.skip }, async () => {
+  const data = manage({
+    mine: [row({ id: 'c', name: 'Pip', kind: 'copy', template: { id: 'atlas', name: 'Atlas' }, actions: { edit: false, reorder: true } })],
+    household: [row({ id: 'atlas', name: 'Atlas', kind: 'template', give_to: ['p1'], actions: { ...ACTIONS, stop_sharing: true, reorder: false } })],
+  });
+  const { host } = await mount(data, {
+    'GET /api/me/characters/c': () => [200, { name: 'Pip', emoji: '🌍', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' } }],
+    'GET /api/characters/atlas': () => [200, { name: 'Atlas', emoji: '🌍', description: '', advisor: {} }],
+    'GET /api/connections': () => [200, { connections: [] }], 'GET /api/me/backends': () => [200, { connections: [] }],
+  });
+  rowEl(host, 'c').querySelector('.cp-details-btn').click();
+  await settle();
+  assert.ok(rowEl(host, 'c').querySelector('.cp-details [data-group="identity"]'));
+  assert.equal(rowEl(host, 'c').querySelector('.cp-picture'), null);
+  host.querySelector('[role="tab"][data-tab="household"]').click();
+  await settle();
+  rowEl(host, 'atlas').querySelector('.cp-details-btn').click();
+  await settle();
+  assert.ok(rowEl(host, 'atlas').querySelector('.cp-details [data-group="identity"]'));
+  assert.equal(rowEl(host, 'atlas').querySelector('.cp-picture'), null);
+});

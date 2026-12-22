@@ -2828,7 +2828,9 @@
     "rx_own_hint": "Las imágenes propias de este bot: el aspecto, los estados de ánimo y cuántas tener listas.",
     "pool_title": "Conjunto de imágenes",
     "pool_own_hint": "El aspecto y las variantes de las imágenes de chat de este bot, y cuántas tener listas.",
-    "pool_load_failed": "Esta parte de Ajustes no se pudo cargar. Ciérrala y vuelve a abrirla."
+    "pool_load_failed": "Esta parte de Ajustes no se pudo cargar. Ciérrala y vuelve a abrirla.",
+    "picture_saved": "Imagen actualizada.",
+    "picture_formats": "Una imagen (PNG, JPEG, WebP) o un GIF, de hasta 20 MB. Colocas el cuadro sobre la cara; también se guarda la imagen completa."
   },
   "oidc": {
     "title": "Inicio de sesión externo",

@@ -2828,7 +2828,9 @@
     "rx_own_hint": "Les images propres à ce bot : l'apparence, les humeurs et combien en garder prêtes.",
     "pool_title": "Jeu d'images",
     "pool_own_hint": "L'apparence et les variantes des images de discussion de ce bot, et combien en garder prêtes.",
-    "pool_load_failed": "Cette partie des réglages n'a pas pu se charger. Fermez-la puis rouvrez-la."
+    "pool_load_failed": "Cette partie des réglages n'a pas pu se charger. Fermez-la puis rouvrez-la.",
+    "picture_saved": "Image mise à jour.",
+    "picture_formats": "Une image (PNG, JPEG, WebP) ou un GIF, jusqu’à 20 Mo. Tu places le carré sur le visage ; l’image complète est gardée aussi."
   },
   "oidc": {
     "title": "Connexion externe",

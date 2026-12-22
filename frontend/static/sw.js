@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v253';  // v253: Code review fixes: on touch-only Ctrl/Cmd+Enter sends and an input-method Enter never does; press and hold is left to the system (text selection), a tap shows a message's actions and ⋯ opens them as a sheet; quiet actions stay operable and in the accessibility tree, the rules without :has() work without it; the phone tab bar hides by body.view-chat; Reply stopped only when nothing came back; one updated announcement; streaming renders an HTML comment whole (app.css, markdown.js?v=41->42 and importers checklist.js, viewer.js, main.js)
+const CACHE = 'local-chat-v254';  // v254: A character's Details pane gets a Picture row (upload, change, remove with a confirm) for every character whose picture its owner may change, agent and app bots included: profile-picture.js?v=9->10 (pictureRow kind 'bot') and its importers people.js, settings-nav.js, characters-page.js, main.js; locales cpage.picture_saved, cpage.picture_formats
+// v253: Code review fixes: on touch-only Ctrl/Cmd+Enter sends and an input-method Enter never does; press and hold is left to the system (text selection), a tap shows a message's actions and ⋯ opens them as a sheet; quiet actions stay operable and in the accessibility tree, the rules without :has() work without it; the phone tab bar hides by body.view-chat; Reply stopped only when nothing came back; one updated announcement; streaming renders an HTML comment whole (app.css, markdown.js?v=41->42 and importers checklist.js, viewer.js, main.js)
 // v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
 // v251: PWA polish: home-screen shortcuts New chat and Search (manifest.webmanifest, no share target), the app badge counts waiting chats, coming back reconnects at once (ws.js?v=10->11 wake), one 'DisPatch was updated.' note after the hidden reload (main.js, locales toast.updated)
 // v250: small polish: the Purple card paints its own dark tokens under a light theme (theme.js?v=26->27), warning and error notices say their level beside an icon, a chat nobody wrote in leaves the list, identical search hits fold into one row, a Basic profile's chat header shows Kids (main.js, app.css, locales search.more_same, chip.kids)
@@ -502,7 +503,7 @@ const VERSIONS = {
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '13',
   '/static/js/bots-edit.js': '10',
-  '/static/js/characters-page.js': '14',
+  '/static/js/characters-page.js': '15',
   '/static/js/chatdrop.js': '5',
   '/static/js/checklist.js': '22',
   '/static/js/clients.js': '19',
@@ -522,7 +523,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '216',
+  '/static/js/main.js': '217',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -534,18 +535,18 @@ const VERSIONS = {
   '/static/js/oidc-settings.js': '3',
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '12',
-  '/static/js/people.js': '22',
+  '/static/js/people.js': '23',
   '/static/js/pins.js': '33',
   '/static/js/plugins.js': '33',
   '/static/js/pool-setup.js': '1',
   '/static/js/privacy.js': '25',
-  '/static/js/profile-picture.js': '9',
+  '/static/js/profile-picture.js': '10',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
   '/static/js/railmenu.js': '7',
   '/static/js/reactions.js': '36',
-  '/static/js/settings-nav.js': '20',
+  '/static/js/settings-nav.js': '21',
   '/static/js/settings-resize.js': '2',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '14',

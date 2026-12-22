@@ -590,3 +590,37 @@ def test_kind_of_and_overridden_fields(hh):
                                  "advisor": {"provider0": {"model": "z"}, "tools": False}})
     assert characters_manage.overridden_fields(cp2) == ["connection", "model", "name", "picture", "tools"]
     assert kits is not None
+
+
+# ---- the Details pane's Picture row follows the avatar route (2026-12) ------------------- #
+
+def test_picture_row_rule_matches_the_avatar_route_for_every_kind(hh):
+    """The page shows the Picture row when ``actions.reorder and actions.edit`` on a row that is
+    not a template (characters-page.js ``mayChangePicture``). Hold that to what
+    POST /api/me/characters/{id}/avatar really accepts, for every row every profile sees: the
+    Owner's agent bot, a User's copy and own direct bot, a Basic profile's managed copy, a
+    template seen by an Admin. The rule must never offer a control the route refuses, nor hide
+    one it accepts."""
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), (30, 90, 200)).save(buf, "PNG")
+    png = buf.getvalue()
+    config.upsert_bot(config.Bot(id="maxown", name="MaxOwn", scope="personal", owner_profile=hh.ids["Max"],
+                                 advisor=json.loads(json.dumps(PROV))))
+    seen = {}
+    for who in ("Olive", "Eve", "Max", "Dee"):
+        c = getattr(hh, who)
+        d = _manage(c)
+        for r in d["mine"] + d["household"]:
+            a = r["actions"]
+            shown = bool(a.get("reorder") and a.get("edit") and r["kind"] != "template")
+            res = c.post(f"/api/me/characters/{r['id']}/avatar?crop_x=0&crop_y=0&crop_size=1",
+                         files={"file": ("face.png", png, "image/png")})
+            assert (res.status_code == 200) is shown, (who, r["id"], r["kind"], a, res.status_code, res.text[:200])
+            seen[(who, r["kind"])] = shown
+    assert seen[("Olive", "agent")] is True, "the Owner's agent bot takes a picture"
+    assert seen[("Max", "copy")] is True and seen[("Max", "own")] is True
+    assert seen[("Dee", "copy")] is False, "a Basic profile's managed copy is read-only"
+    assert seen[("Eve", "template")] is False and seen[("Olive", "template")] is False

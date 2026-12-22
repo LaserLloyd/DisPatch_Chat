@@ -14,7 +14,7 @@
 
 import { el } from './util.js?v=24';
 import { renderAccountReset } from './account-reset.js?v=9';
-import { renderProfilePicture } from './profile-picture.js?v=9';
+import { renderProfilePicture } from './profile-picture.js?v=10';
 import { renderPeoplePerms } from './people-perms.js?v=12';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),

@@ -2759,7 +2759,9 @@
     "rx_own_hint": "这个机器人自己的图片：外观、情绪以及备好多少张。",
     "pool_title": "图片集",
     "pool_own_hint": "这个机器人聊天图片的外观和变化，以及备好多少张。",
-    "pool_load_failed": "无法加载设置的这一部分。请关闭后重新打开。"
+    "pool_load_failed": "无法加载设置的这一部分。请关闭后重新打开。",
+    "picture_saved": "头像已更新。",
+    "picture_formats": "图片（PNG、JPEG 或 WebP）或 GIF，最大 20 MB。把方框移到脸上；完整图片也会保留。"
   },
   "oidc": {
     "title": "外部登录",

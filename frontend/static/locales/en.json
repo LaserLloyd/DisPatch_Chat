@@ -2776,7 +2776,9 @@
     "rx_own_hint": "This bot's own pictures: the look, the moods and how many to keep ready.",
     "pool_title": "Picture set",
     "pool_own_hint": "The look and variations of this bot's chat pictures, and how many to keep ready.",
-    "pool_load_failed": "This part of Settings could not load. Close it and open it again."
+    "pool_load_failed": "This part of Settings could not load. Close it and open it again.",
+    "picture_saved": "Picture updated.",
+    "picture_formats": "A picture (PNG, JPEG or WebP) or a GIF, up to 20 MB. You place the square over the face; the full picture is kept too."
   },
   "oidc": {
     "title": "Outside sign-in",

@@ -72,7 +72,7 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=20';
+} from './settings-nav.js?v=21';
 import { mountSettingsResize } from './settings-resize.js?v=2';
 import { mountConnections } from './connections.js?v=11';
 import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=14';
@@ -115,18 +115,18 @@ import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroup
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
 } from './signin.js?v=13';
-import { mountPeopleSettings } from './people.js?v=22';
+import { mountPeopleSettings } from './people.js?v=23';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=8';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=14';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=15';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
-import { initProfilePicture } from './profile-picture.js?v=9';
+import { initProfilePicture } from './profile-picture.js?v=10';
 import { initPeoplePerms } from './people-perms.js?v=12';
 import { mountAgentsSettings } from './agents.js?v=8';
 import { pushRow, rebindPushAfterResume } from './push.js?v=6';

@@ -56,10 +56,12 @@ export function isUploadedPicture(avatar) {
   return typeof avatar === 'string' && avatar.startsWith(URL_PREFIX);
 }
 
-/** A file that cannot work -> the locale key of the reason, else ''. */
-export function pictureProblem(file) {
+/** A file that cannot work -> the locale key of the reason, else ''. `imagesOnly`: a route that
+ *  takes still pictures and GIFs only (a bot's picture), so a video is refused here. */
+export function pictureProblem(file, { imagesOnly = false } = {}) {
   if (!file) return 'picture.err_type';
   if (file.type && !TYPES.has(String(file.type).toLowerCase())) return 'picture.err_type';
+  if (imagesOnly && isVideoFile(file)) return 'picture.err_type';
   if (Number(file.size) > MAX_BYTES) return 'picture.err_size';
   return '';
 }
@@ -102,25 +104,36 @@ export function previewNode(profile, cls = 'pp-preview') {
  * default profile, seen by a non-Admin) shows the preview and the reason, no buttons.
  * `chooseFace(file, name, {hint})` (main.js, the face picker the bot pictures use) lets the
  * person place the square before anything is uploaded; closing it uploads nothing.
+ *
+ * A bot's picture (Settings -> Characters -> Details) uses the same row with `kind: 'bot'`: its
+ * route answers {avatar_url}, takes pictures and GIFs only (no video), keeps the bot's emoji
+ * tile without a picture, asks `confirmRemove()` before Remove, and says "Picture" rather than
+ * "Profile picture".
  */
-export function pictureRow({ profile, base, onChanged, toast, locked = false, chooseFace = null }) {
+export function pictureRow({ profile, base, onChanged, toast, locked = false, chooseFace = null,
+  kind = 'profile', confirmRemove = null }) {
+  const bot = kind === 'bot';
   let current = profile || {};
+  const hasPicture = (p) => (bot ? /^\//.test(String(p.avatar || '')) : isUploadedPicture(p.avatar));
   const holder = el('span', { class: 'pp-preview-wrap' });
   const status = el('div', { class: 'pp-status muted', role: 'status', 'aria-live': 'polite' });
-  const input = el('input', { type: 'file', accept: ACCEPT, class: 'pp-file', hidden: '', tabindex: '-1', 'aria-label': t('picture.title') });
+  const input = el('input', { type: 'file', accept: bot ? 'image/png,image/jpeg,image/webp,image/gif' : ACCEPT,
+    class: 'pp-file', hidden: '', tabindex: '-1', 'aria-label': t(bot ? 'editor.picture' : 'picture.title') });
   const upload = el('button', { class: 'ui-btn', type: 'button', 'data-pp': 'upload' });
   const remove = el('button', { class: 'ui-btn', type: 'button', 'data-pp': 'remove', text: t('picture.remove') });
 
   const paint = () => {
     holder.replaceChildren(previewNode(current));
-    upload.textContent = t(isUploadedPicture(current.avatar) ? 'picture.change' : 'picture.upload');
-    remove.hidden = !current.avatar;
+    upload.textContent = t(hasPicture(current) ? 'picture.change' : 'picture.upload');
+    remove.hidden = bot ? !hasPicture(current) : !current.avatar;
     upload.disabled = remove.disabled = !!locked;
   };
   const say = (msg, bad = false) => { status.textContent = msg || ''; status.classList.toggle('pp-bad', !!bad); };
   const busy = (on) => { upload.disabled = remove.disabled = on || !!locked; input.disabled = on; };
 
   const done = async (next, msg) => {
+    // a bot's route answers {avatar_url}; without a picture the bot wears its emoji again
+    if (bot) next = { avatar: (next && next.avatar_url) || profile.emoji || '' };
     current = { ...current, ...(next || {}) };
     paint();
     say(msg);
@@ -133,7 +146,7 @@ export function pictureRow({ profile, base, onChanged, toast, locked = false, ch
     const file = input.files && input.files[0];
     input.value = '';
     if (!file) return;
-    const bad = pictureProblem(file);
+    const bad = pictureProblem(file, { imagesOnly: bot });
     if (bad) { say(t(bad), true); return; }
     let square = null;
     if (typeof chooseFace === 'function') {
@@ -141,14 +154,15 @@ export function pictureRow({ profile, base, onChanged, toast, locked = false, ch
       // the server still can, so it is uploaded centred)
       const still = isVideoFile(file) ? await videoStill(file) : file;
       if (still) {
-        square = await chooseFace(still, current.name || '', { hint: t('picture.crop_hint') });
+        // a bot's square: the face picker's own hint, as in the bot editor
+        square = await chooseFace(still, current.name || '', { hint: bot ? '' : t('picture.crop_hint') });
         if (!square) return;                 // closed without saving: nothing is uploaded
       }
     }
     busy(true);
     say(t('picture.uploading'));
     try {
-      await done(await uploadPicture(base, file, square), t('picture.saved'));
+      await done(await uploadPicture(base, file, square), t(bot ? 'cpage.picture_saved' : 'picture.saved'));
     } catch (e) {
       say(pictureError(e), true);
     } finally {
@@ -156,10 +170,11 @@ export function pictureRow({ profile, base, onChanged, toast, locked = false, ch
     }
   });
   remove.addEventListener('click', async () => {
+    if (typeof confirmRemove === 'function' && !(await confirmRemove())) return;
     busy(true);
     say('');
     try {
-      await done(await removePicture(base), t('picture.removed'));
+      await done(await removePicture(base), t(bot ? 'editor.picture_removed' : 'picture.removed'));
     } catch (e) {
       say(pictureError(e), true);
     } finally {
@@ -174,9 +189,9 @@ export function pictureRow({ profile, base, onChanged, toast, locked = false, ch
       el('div', { class: 'pp-actions' }, [upload, remove]),
     ]),
     input,
-    el('p', { class: 'pp-note', role: 'note', text: t('picture.note') }),
+    bot ? null : el('p', { class: 'pp-note', role: 'note', text: t('picture.note') }),
     locked ? el('p', { class: 'pp-note muted', text: t('picture.shared_admin_only') }) : null,
-    el('p', { class: 'pp-hint muted', text: t('picture.formats') }),
+    el('p', { class: 'pp-hint muted', text: t(bot ? 'cpage.picture_formats' : 'picture.formats') }),
     status,
   ]);
 }
