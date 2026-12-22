@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import config
+from . import config, statefile
 
 FILE_NAME = "client-links.json"
 
@@ -67,14 +67,15 @@ def _load() -> dict[str, dict[str, Any]]:
         try:
             data = json.loads(_path().read_text(encoding="utf-8"))
             _cache = {str(k): v for k, v in data.items()} if isinstance(data, dict) else {}
-        except (OSError, ValueError):
-            _cache = {}
+        except (FileNotFoundError, ValueError):
+            _cache = {}           # damaged: _write keeps a copy before it is replaced
     return _cache
 
 
 def _write(data: dict[str, dict[str, Any]]) -> None:
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
     tmp.replace(path)          # atomic: a torn write is never picked up

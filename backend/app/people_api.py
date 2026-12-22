@@ -147,12 +147,14 @@ def _notices_path():
     return Path(config.DATA_DIR) / NOTICES_FILE
 
 
-def _load_notices() -> dict:
+def _load_notices(*, for_write: bool = False) -> dict:
     import json
     try:
         data = json.loads(_notices_path().read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError) as e:
+        if for_write and isinstance(e, OSError) and not isinstance(e, FileNotFoundError):
+            raise
         return {}
 
 
@@ -160,8 +162,11 @@ def _save_notices(data: dict) -> None:
     import json
     import os
     import tempfile
+
+    from . import statefile
     path = _notices_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, sort_keys=True)
@@ -173,7 +178,7 @@ def add_notice(profile_id: str, kind: str, *, by: str) -> None:
     """Record a notice the profile is shown once, in the popup of its next sign-in."""
     from datetime import UTC, datetime
     with _notice_lock:
-        data = _load_notices()
+        data = _load_notices(for_write=True)
         rows = [n for n in data.get(profile_id) or [] if isinstance(n, dict)][-9:]
         rows.append({"kind": kind, "by": by[:40],
                      "at": datetime.now(UTC).isoformat(timespec="seconds"), "session": None})

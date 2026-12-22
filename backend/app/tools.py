@@ -85,7 +85,7 @@ import yaml
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from . import auth, config, localview, policy
+from . import auth, config, localview, policy, statefile
 from .contracts import errors
 from .contracts.permissions import Permission
 from .tool_window import default_window, non_default, parse_window
@@ -643,6 +643,7 @@ def _write_doc(doc: dict) -> None:
     text = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
     path = manifest_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path, yaml.safe_load)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{MANIFEST_NAME}.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:

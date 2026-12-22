@@ -51,7 +51,7 @@ from typing import NamedTuple
 
 import yaml
 
-from . import avatar_snapshots, config, pool_common, pool_guard, pool_pictures
+from . import avatar_snapshots, config, pool_common, pool_guard, pool_pictures, statefile
 from .reactions import (
     _IMAGE_CLI,
     IMAGE_EXTS,
@@ -618,6 +618,7 @@ def save_state(st: PoolState, bot_id: str) -> PoolState:
     path = _cfg_path(bot_id)
     with _yaml_lock:                       # serialise with every other writer
         path.parent.mkdir(parents=True, exist_ok=True)
+        statefile.keep_damaged(path, yaml.safe_load)
         tmp = path.with_suffix(".yaml.tmp")
         tmp.write_text(yaml.safe_dump(body, sort_keys=False, allow_unicode=True),
                        encoding="utf-8")
@@ -908,6 +909,7 @@ def bank_save(raw: dict, bot_id: str) -> dict:
             _reject_dash_lead(text, "Prompt bank body")
     path = bank_path(bot_id)
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path, yaml.safe_load)
     tmp = path.with_suffix(".yaml.tmp")
     tmp.write_text(yaml.safe_dump(bank, sort_keys=False, allow_unicode=True),
                    encoding="utf-8")

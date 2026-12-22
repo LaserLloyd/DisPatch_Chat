@@ -357,6 +357,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`use_household_route`](#use_household_route) | 409 | Set the household bots with PUT /api/people/{id}/household-bots. |
 | [`use_role_route`](#use_role_route) | 409 | Change a profile's type with POST /api/people/{id}/role (preview first). |
 | [`validation_error`](#validation_error) | 422 | Validation error. |
+| [`viewer_config_damaged`](#viewer_config_damaged) | 409 | local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again. |
 | [`voice_addon_missing`](#voice_addon_missing) | 422 | {} needs the voice add-on, which is not installed |
 | [`voice_not_allowed`](#voice_not_allowed) | 422 | That voice is not available to you. |
 | [`wizard_owner_required`](#wizard_owner_required) | 409 | Create the Owner profile first: DisPatch won't open to your network until it has one. |
@@ -3082,6 +3083,14 @@ HTTP **409** - Change a profile's type with POST /api/people/{id}/role (preview 
 HTTP **422** - Validation error.
 
 **Fix:** Fix the fields listed in detail and resend.
+
+## viewer_config_damaged
+
+<a id="viewer_config_damaged"></a>
+
+HTTP **409** - local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again.
+
+**Fix:** Repair or delete local-viewer.yaml in the data folder, then save again.
 
 ## voice_addon_missing
 

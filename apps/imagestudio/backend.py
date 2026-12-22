@@ -195,7 +195,7 @@ def _ledger() -> Path:
     return _dir() / "images.jsonl"
 
 
-def _read_ledger() -> list[dict]:
+def _read_ledger(*, for_write: bool = False) -> list[dict]:
     rows: list[dict] = []
     try:
         with _ledger().open(encoding="utf-8") as f:
@@ -204,8 +204,9 @@ def _read_ledger() -> list[dict]:
                     row = json.loads(line)
                     if isinstance(row, dict) and row.get("id"):
                         rows.append(row)
-    except OSError:
-        pass
+    except OSError as e:
+        if for_write and not isinstance(e, FileNotFoundError):
+            raise              # written back, a failed read is everybody's history gone
     return rows
 
 
@@ -724,7 +725,7 @@ def _clear_since(rows: list[dict], since: str, now: datetime | None = None) -> l
 def _rewrite_without(ids: set[str]) -> None:
     """Drop ``ids`` from the ledger as it is NOW (a picture stored since the caller looked stays)."""
     with _lock:
-        _rewrite_ledger([r for r in _read_ledger() if r.get("id") not in ids])
+        _rewrite_ledger([r for r in _read_ledger(for_write=True) if r.get("id") not in ids])
 
 
 def _rewrite_ledger(rows: list[dict]) -> None:

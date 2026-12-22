@@ -269,3 +269,27 @@ def test_since_needs_manage_history_and_a_session(world):
     assert nia.post(BASE + "/clear", json={"since": "all"}).status_code == 403
     assert world.client(origin=False).post(BASE + "/clear", json={"since": "all"}).status_code in (401, 403)
     assert len(_ids(owner)) == 2 and all(_file(x) for x in rows)
+
+
+def test_a_failed_read_never_writes_an_empty_history(world, monkeypatch):
+    """The ledger is read again just before it is rewritten; a locked file read as "no rows",
+    and everybody's history was replaced with nothing."""
+    from pathlib import Path
+
+    import pytest
+    owner = world.create_owner()
+    rows = _seed(3)
+    led = config.DATA_DIR / "apps-data" / "imagestudio" / "images.jsonl"
+    before, real, reads = led.read_bytes(), Path.open, []
+
+    def locked(self, mode="r", *a, **k):
+        if self == led and mode == "r":
+            reads.append(1)
+            if len(reads) > 1:
+                raise PermissionError(13, "locked")
+        return real(self, mode, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(Path, "open", locked)
+        with pytest.raises(PermissionError):
+            owner.post(BASE + "/clear", json={"id": rows[0]["id"], "order": "newest"})
+    assert led.read_bytes() == before and all(_file(r) for r in rows)

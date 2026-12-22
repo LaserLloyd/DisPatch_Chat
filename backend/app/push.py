@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from . import config
+from . import config, statefile
 
 log = logging.getLogger("dispatch.push")
 
@@ -142,8 +142,11 @@ def _load_vapid() -> dict:
                       "(existing subscriptions will stop working)", path)
         except FileNotFoundError:
             pass
-        except (OSError, ValueError) as e:
-            log.error("%s unreadable (%s) — generating a new VAPID keypair", path, e)
+        except ValueError as e:
+            log.error("%s is damaged (%s) — generating a new VAPID keypair", path, e)
+        # Any other read error (a locked file, no handles left) is raised: this ping is lost,
+        # where a new key would silence every phone in the house until each is set up again.
+        statefile.keep_damaged(path)
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -172,13 +175,17 @@ def _subject() -> str:
     return sub if sub.startswith("mailto:") and "@" in sub else DEFAULT_SUBJECT
 
 
-def _load_subs() -> dict[str, dict]:
+def _load_subs(*, for_write: bool = False) -> dict[str, dict]:
+    """``for_write``: the caller saves what it gets back, so a failed read must not look like
+    "nobody is subscribed"."""
     path = _path(SUBS_FILE)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as e:
+        if for_write and isinstance(e, OSError):
+            raise
         log.error("%s unreadable (%s) — treating as empty", path, e)
         return {}
     devices = data.get("devices") if isinstance(data, dict) else None
@@ -187,6 +194,7 @@ def _load_subs() -> dict[str, dict]:
 
 
 def _save_subs(subs: dict[str, dict]) -> None:
+    statefile.keep_damaged(_path(SUBS_FILE))
     _write_private(_path(SUBS_FILE), {"devices": subs})
 
 
@@ -242,7 +250,7 @@ def subscribe(key: str, sub: Any, *, ua: str = "", profile_id: str | None = None
     (:func:`for_owner`) and a profile switch on the device re-binds it (:func:`rebind`)."""
     clean = validate(sub)
     with _lock:
-        subs = _load_subs()
+        subs = _load_subs(for_write=True)
         # One device, one subscription; and one endpoint, one device (a
         # browser that re-subscribes under a new identity moves its endpoint).
         for k in [k for k, v in subs.items() if v.get("endpoint") == clean["endpoint"]]:
@@ -264,7 +272,7 @@ def rebind(old_key: str | None, new_key: str | None, profile_id: str | None) -> 
     if not old_key:
         return ""
     with _lock:
-        subs = _load_subs()
+        subs = _load_subs(for_write=True)
         sub = subs.pop(old_key, None)
         if sub is None:
             return ""
@@ -278,7 +286,7 @@ def rebind(old_key: str | None, new_key: str | None, profile_id: str | None) -> 
 
 def unsubscribe(key: str) -> bool:
     with _lock:
-        subs = _load_subs()
+        subs = _load_subs(for_write=True)
         if subs.pop(key, None) is None:
             return False
         _save_subs(subs)
@@ -292,7 +300,7 @@ def is_subscribed(key: str) -> bool:
 def prune() -> int:
     """Delete subscriptions whose device is no longer allowed. Returns count."""
     with _lock:
-        subs = _load_subs()
+        subs = _load_subs(for_write=True)
         dead = [k for k in subs if not _alive(k)]
         for k in dead:
             subs.pop(k, None)
@@ -424,7 +432,7 @@ async def notify(kind: str, thread_id: str, title: str, *, owner: object = _NO_O
                                 f", HTTP {status}" if status else "", str(e)[:200])
         if gone:
             with _lock:
-                fresh = _load_subs()
+                fresh = _load_subs(for_write=True)
                 for k in gone:
                     # Only if it is still the same subscription we tried.
                     if k in fresh and fresh[k].get("endpoint") == subs[k].get("endpoint"):

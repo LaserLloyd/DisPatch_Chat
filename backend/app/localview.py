@@ -62,7 +62,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import config
+from . import config, statefile
 from .contracts.permissions import Permission
 
 log = logging.getLogger("local-chat.localview")
@@ -903,6 +903,10 @@ def local_config(request: Request, body: ViewerConfigIn):
             raise HTTPException(400, "That folder is too broad to share — pick a folder inside it")
         cleaned.append(str(p))
 
+    if statefile.damaged(config_path(), yaml.safe_load):
+        # load() answers "off" with no refused folders, and saving that would drop the deny list.
+        raise HTTPException(409, "local-viewer.yaml cannot be read, so the folders it refuses are not known. "
+                                 "Repair or delete that file, then save again.")
     keep = load()
     _write_config(cleaned, body.show_hidden, keep)
     cfg = load()

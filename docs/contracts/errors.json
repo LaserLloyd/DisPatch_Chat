@@ -3389,6 +3389,16 @@
       "status": 422
     },
     {
+      "code": "viewer_config_damaged",
+      "docs": "viewer_config_damaged",
+      "fix": "Repair or delete local-viewer.yaml in the data folder, then save again.",
+      "message": "local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again.",
+      "patterns": [
+        "local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again."
+      ],
+      "status": 409
+    },
+    {
       "code": "voice_addon_missing",
       "docs": "voice_addon_missing",
       "fix": "Fix the fields in detail and resend.",

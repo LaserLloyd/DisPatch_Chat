@@ -53,7 +53,7 @@ from typing import Any
 
 import yaml
 
-from . import config, firstrun
+from . import config, firstrun, statefile
 
 log = logging.getLogger("local-chat.kits")
 
@@ -139,6 +139,7 @@ def _kit_path(bot_id: str) -> Path | None:
 
 def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path, yaml.safe_load)        # JSON is YAML too
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -212,9 +213,11 @@ def _state_path() -> Path:
 
 
 def _read_state() -> dict:
+    """A failed read (a locked file) is raised, never "nothing was deleted or delivered": that
+    brings every deleted copy back and posts every guide again. :func:`sync` tries again later."""
     try:
         doc = json.loads(_state_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (FileNotFoundError, ValueError):
         doc = {}
     if not isinstance(doc, dict):
         doc = {}

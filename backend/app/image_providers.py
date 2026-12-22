@@ -78,7 +78,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import yaml
 
-from . import config, image_jobs, image_spend, llm_api, secret_store
+from . import config, image_jobs, image_spend, llm_api, secret_store, statefile
 
 log = logging.getLogger("local-chat.image_providers")
 
@@ -254,6 +254,7 @@ def load_config() -> dict:
 def save_config(cfg: dict) -> None:
     path = config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path, yaml.safe_load)
     doc = {k: v for k, v in cfg.items() if v}
     text = yaml.safe_dump(doc, sort_keys=False) if doc else "{}\n"
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{CONFIG_NAME}.")

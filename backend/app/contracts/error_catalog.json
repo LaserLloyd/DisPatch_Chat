@@ -3729,6 +3729,17 @@
    "docs": "backup_newer_version",
    "patterns": [],
    "seeded": false
+  },
+  {
+   "code": "viewer_config_damaged",
+   "status": 409,
+   "message": "local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again.",
+   "fix": "Repair or delete local-viewer.yaml in the data folder, then save again.",
+   "docs": "viewer_config_damaged",
+   "patterns": [
+    "local-viewer.yaml cannot be read, so the folders it refuses are not known. Repair or delete that file, then save again."
+   ],
+   "seeded": false
   }
  ]
 }

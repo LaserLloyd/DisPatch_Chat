@@ -68,7 +68,7 @@ from pathlib import Path
 
 import yaml
 
-from . import config, openclaw_text, pool_common, pool_guard, pool_pictures
+from . import config, openclaw_text, pool_common, pool_guard, pool_pictures, statefile
 
 log = logging.getLogger("local-chat.reactions")
 
@@ -627,6 +627,7 @@ def save(pack: Pack) -> Pack:
         ],
     }
     config.REACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(config.REACTIONS_PATH, yaml.safe_load)
     tmp = config.REACTIONS_PATH.with_suffix(".yaml.tmp")
     text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
     tmp.write_text(text, encoding="utf-8")
@@ -1957,6 +1958,7 @@ def bank_save(bank: dict, *, bot_id: str | None = None) -> dict:
     )
     path = bank_path(bot_id)
     path.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(path, yaml.safe_load)
     tmp = path.with_suffix(".yaml.tmp")
     tmp.write_text(header + yaml.safe_dump(body, sort_keys=False, allow_unicode=True,
                                            width=100), encoding="utf-8")
@@ -2442,6 +2444,7 @@ def pool_save(state: PoolState, bot_id: str | None = None) -> PoolState:
     path = _pool_path(bot_id)
     with _yaml_lock:                       # serialise with every other writer
         path.parent.mkdir(parents=True, exist_ok=True)
+        statefile.keep_damaged(path, yaml.safe_load)
         tmp = path.with_suffix(".yaml.tmp")
         tmp.write_text(yaml.safe_dump(body, sort_keys=False, allow_unicode=True),
                        encoding="utf-8")
