@@ -37,7 +37,6 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=8';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { textSize, motion, setTextSize, setMotion } from './display-prefs.js?v=1';
 import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
@@ -1797,6 +1796,12 @@ function splitUserContent(content) {
 // Themed in-app dialogs (replace native prompt()/confirm(), which look broken
 // in an installed PWA). Return a Promise; Esc / backdrop / Cancel resolve to
 // the negative result. Built on the native <dialog> for free focus-trap + a11y.
+let displayPrefsModule = null;
+function displayPrefs() {
+  if (!displayPrefsModule) displayPrefsModule = import('./display-prefs.js?v=1');
+  return displayPrefsModule;
+}
+
 function uiDialog({ title, message, defaultValue, danger, okText, cancelText, prompt }) {
   return new Promise((resolve) => {
     const dlg = el('dialog', { class: 'ui-dialog' });
@@ -5026,8 +5031,12 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       // Reflect the LIVE attribute, not just localStorage (see syncMinimalAvatarRow:
       // No-Image Mode BORROWS that attribute, and this control must not claim it).
       syncMinimalAvatarRow();
-      if (dom['bm-text-size']) dom['bm-text-size'].value = textSize();
-      if (dom['bm-motion']) dom['bm-motion'].value = motion();
+      if (dom['bm-text-size'] || dom['bm-motion']) {
+        displayPrefs().then((d) => {
+          if (dom['bm-text-size']) dom['bm-text-size'].value = d.textSize();
+          if (dom['bm-motion']) dom['bm-motion'].value = d.motion();
+        }).catch(() => {});
+      }
       paintAppearanceAdvanced();
       break;
     case 'account':
@@ -8157,9 +8166,15 @@ function wireEvents() {
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
   // preference, not roster state. Same keys the no-FOUC <head> script reads.
-  // Text size and motion: device settings, applied at once (js/display-prefs.js).
-  dom['bm-text-size']?.addEventListener('change', () => { dom['bm-text-size'].value = setTextSize(dom['bm-text-size'].value); });
-  dom['bm-motion']?.addEventListener('change', () => { dom['bm-motion'].value = setMotion(dom['bm-motion'].value); });
+  // Text size and motion: device settings, applied at once (js/display-prefs.js). The head script
+  // applies them before first paint, so the module is loaded only when Appearance is used (it is
+  // not in the startup graph; the service worker precaches it).
+  dom['bm-text-size']?.addEventListener('change', () => {
+    displayPrefs().then((d) => { dom['bm-text-size'].value = d.setTextSize(dom['bm-text-size'].value); }).catch(() => {});
+  });
+  dom['bm-motion']?.addEventListener('change', () => {
+    displayPrefs().then((d) => { dom['bm-motion'].value = d.setMotion(dom['bm-motion'].value); }).catch(() => {});
+  });
   dom['bm-avatar-select'].addEventListener('change', () => {
     // Belt to syncMinimalAvatarRow's braces: `disabled` is a DOM property anyone
     // can clear, and this handler writes a stored preference. setMinimalAvatars

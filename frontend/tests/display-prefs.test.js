@@ -77,7 +77,9 @@ test('Appearance has the two rows, labelled, with an option for every value; mai
     assert.ok(HTML.includes(`for="${id}"`), `${id} has a label`);
   }
   const main = read('js/main.js');
-  assert.match(main, /from '\.\/display-prefs\.js\?v=\d+'/);
+  // loaded on first use of Appearance, not in the startup graph (the head script paints the prefs)
+  assert.match(main, /import\('\.\/display-prefs\.js\?v=\d+'\)/);
+  assert.doesNotMatch(main, /from '\.\/display-prefs\.js/);
   assert.match(main, /dom\['bm-text-size'\]\?\.addEventListener\('change'/);
   assert.match(main, /dom\['bm-motion'\]\?\.addEventListener\('change'/);
 });
