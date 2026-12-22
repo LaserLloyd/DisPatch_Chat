@@ -9275,7 +9275,7 @@ async def advisor_digest(request: Request, day: str | None = None,
     """
     if day is not None and not _DAY_RE.match(day):
         raise HTTPException(422, "day must be YYYY-MM-DD")
-    full = _session_of(request) is not None or not auth.load().pin_set
+    full = _session_of(request) is not None or not policy.claimed()
     return {"results": await advisor.digest(day, force=force and full)}
 
 
