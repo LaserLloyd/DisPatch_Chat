@@ -47,6 +47,8 @@ ANIM_SECONDS = 6.0
 ANIM_FPS = 12
 ANIM_MAX_FRAMES = int(ANIM_SECONDS * ANIM_FPS)
 ANIM_MAX_OUT = 1_200_000
+#: pixels decoded from one animation, kept or not (600 frames of 1080p); it ends there
+ANIM_MAX_DECODE = 1_300_000_000
 #: (side, fps) tried in order until the animation fits ANIM_MAX_OUT
 _ANIM_STEPS = ((256, 12), (200, 10), (160, 8), (128, 6))
 FFMPEG_TIMEOUT_S = 60
@@ -161,21 +163,30 @@ def _frames_from_video(raw: bytes) -> tuple[list, int]:
     return frames, round(1000 / ANIM_FPS)
 
 
-def _frames_from_animation(im) -> tuple[list, list[int]]:
-    """Every frame of an animated GIF / WebP within ANIM_SECONDS, resampled to at most ANIM_FPS
-    (frames are dropped, their time given to the kept one). Returns (frames, durations ms)."""
+def _frames_from_animation(im, crop: tuple[float, float, float] | None) -> tuple[list, list[int]]:
+    """The square of every frame of an animated GIF / WebP within ANIM_SECONDS, resampled to at
+    most ANIM_FPS (frames are dropped, their time given to the kept one) and cut down to SIZE
+    as it is read: 72 whole frames of MAX_PIXELS would be over 11 GB. Returns (frames,
+    durations ms)."""
+    from PIL import Image
     frames, durs = [], []
+    box = _square_box(im.width, im.height, crop)
+    decoded = 0
     t = 0.0
     step = 1000.0 / ANIM_FPS
     next_keep = 0.0
     for i in range(im.n_frames):
         im.seek(i)
         d = float(im.info.get("duration") or 100) or 100.0
-        if t >= ANIM_SECONDS * 1000:
+        decoded += im.width * im.height
+        if t >= ANIM_SECONDS * 1000 or (frames and decoded > ANIM_MAX_DECODE):
             break
         if t + 0.5 >= next_keep or not frames:
             has_alpha = "A" in im.getbands() or "transparency" in im.info
-            frames.append(im.convert("RGBA" if has_alpha else "RGB"))
+            square = im.convert("RGBA" if has_alpha else "RGB").crop(box)
+            if square.width > SIZE:
+                square = square.resize((SIZE, SIZE), Image.LANCZOS)
+            frames.append(square)
             durs.append(int(d))
             next_keep = t + step
         else:
@@ -226,9 +237,9 @@ def process(raw: bytes, crop: tuple[float, float, float] | None = None) -> bytes
             if im.width * im.height > MAX_PIXELS:
                 raise AvatarError("avatar_too_large", "The picture has too many pixels.", 413)
             if getattr(im, "is_animated", False) and getattr(im, "n_frames", 1) > 1:
-                frames, durs = _frames_from_animation(im)
+                frames, durs = _frames_from_animation(im, crop)
                 if len(frames) > 1:
-                    return _encode_animation(frames, durs, crop)
+                    return _encode_animation(frames, durs, None)     # already cropped
             im.seek(0)
             im = ImageOps.exif_transpose(im)
             has_alpha = "A" in im.getbands() or "transparency" in im.info

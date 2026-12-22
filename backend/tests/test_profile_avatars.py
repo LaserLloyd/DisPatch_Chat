@@ -362,3 +362,30 @@ def test_the_default_profile_wears_the_app_mark_until_it_has_a_picture(world, ow
     auth.set_lock_target("profile_list", lobby["id"])
     tiles = {t["id"]: t for t in world.client().get("/api/auth/status").json()["profiles"]}
     assert tiles[lobby["id"]]["default_picture"] == "mark"
+
+
+def test_a_big_animation_is_shrunk_frame_by_frame_not_held_at_full_size(monkeypatch):
+    """A 20 MB GIF can hold 72 frames of 40 megapixels: kept at full size that is over 11 GB of
+    memory, from an upload every profile may make."""
+    from PIL import Image
+    held: list[int] = []
+    real = profile_avatars._encode_animation
+
+    def spy(frames, durs, crop):
+        held.append(sum(f.width * f.height for f in frames))
+        return real(frames, durs, crop)
+    monkeypatch.setattr(profile_avatars, "_encode_animation", spy)
+    out = profile_avatars.process(_gif(frames=10, size=(2000, 1500)), (0.1, 0.1, 0.5))
+    assert held and held[0] <= 10 * profile_avatars.SIZE ** 2
+    with Image.open(io.BytesIO(out)) as im:
+        assert im.format == "WEBP" and im.is_animated and im.size == (256, 256)
+
+
+def test_an_animation_stops_being_read_when_it_has_cost_enough(monkeypatch):
+    """Hundreds of 10 ms frames all have to be decoded to keep a few: the work is capped and
+    the picture is simply shorter."""
+    from PIL import Image
+    monkeypatch.setattr(profile_avatars, "ANIM_MAX_DECODE", 5 * 320 * 240, raising=False)
+    out = profile_avatars.process(_gif(frames=12, size=(320, 240), ms=100))
+    with Image.open(io.BytesIO(out)) as im:
+        assert im.is_animated and 2 <= im.n_frames <= 6
