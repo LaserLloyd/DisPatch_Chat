@@ -29,7 +29,7 @@ The chat, the File Server, avatars and Image Studio all open it. Studio reaches 
 | + − 0, I | zoom in, out, fit; options | same |
 | Esc, Back | the sheet first, then the viewer | same |
 
-**Swipe down closes; the options come up with a finger moving up.** The owner asked for the options "when
+**Swipe down closes; the options come up with a finger moving up.** The request was for the options "when
 scrolling down". On a phone, scrolling down is a finger moving up (the content moves up to show what is below),
 so a finger moving up brings the options up from below the picture, and the wheel does the same at fit size:
 "scroll on down past the picture to its options". That leaves a finger moving down free for the convention every
