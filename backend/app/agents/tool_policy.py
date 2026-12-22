@@ -102,12 +102,20 @@ def _check_pattern(ws_root: Path, value: Any, key: str) -> Decision | None:
                          "write the folder before the wildcard")
     # The fixed directory part before the first wildcard ("/etc/*" -> "/etc", "link/**" -> "link")
     # must resolve inside the workspace, so a symlinked directory cannot widen the search.
+    drive = ""
+    if os.name == "nt":
+        # A backslash separates folders here, and "C:*" names the drive without either slash:
+        # both would leave no fixed part to check.
+        value = value.replace("\\", "/")
+        drive = os.path.splitdrive(value)[0]
     m = _GLOB_CHARS.search(value)
     static = value if m is None else value[: m.start()]
     if m is not None:
         static = static.rsplit("/", 1)[0] if "/" in static else ""
         if value.startswith("/") and not static:
             static = "/"
+        if drive and not static.startswith(drive + "/"):
+            static = drive + "/"
     if not static:
         return None
     return _check_path(ws_root, static, key)

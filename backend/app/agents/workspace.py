@@ -157,6 +157,11 @@ def resolve_tool_path(root: Path, path: str | os.PathLike[str]) -> Path:
     if p.startswith("~"):
         raise WorkspaceError(f"home-relative path not allowed: {p!r}")
     root_real = Path(os.path.realpath(Path(root)))
+    if os.name == "nt":
+        drive = os.path.splitdrive(p.replace("/", "\\"))[0]
+        if drive.startswith("\\\\") and drive.lower() != root_real.drive.lower():
+            # Refused from the spelling: resolving a \\host\share path makes Windows sign in to that host.
+            raise WorkspaceError(f"{p!r} is outside the workspace")
     joined = p if os.path.isabs(p) else os.path.join(root_real, p)
     cand = Path(os.path.realpath(joined))
     try:

@@ -253,3 +253,34 @@ async def test_a_hook_denial_is_reported_to_the_parent(ws, agent_data):
     await hook({"tool_name": "Read", "tool_input": {"file_path": "/etc/shadow"}}, "tu9", None)
     note = [m for m in out if m.get("kind") == "policy_denied"]
     assert note and note[0]["tool_name"] == "Read" and note[0]["tool_use_id"] == "tu9"
+
+
+# --------------------------------------------------------------------------- #
+# Windows spellings of a folder
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.skipif(os.name != "nt", reason="drive letters and backslash folders are Windows'")
+@pytest.mark.parametrize("pattern,verdict", [
+    (r"C:\Users\*", "deny"), (r"C:\Users\**\*.env", "deny"), ("C:/Users/*", "deny"),
+    ("C:*", "deny"), ("C:**/*.env", "deny"), (r"\Users\*", "deny"),
+    (r"\\host.invalid\share\*", "deny"), ("//host.invalid/share/*", "deny"),
+    (r"sub\*.txt", "allow"), (r"{root}\sub\*", "allow"), (r"**\*.py", "allow"),
+])
+def test_a_windows_folder_in_a_glob_pattern_is_checked_too(root, pattern, verdict):
+    """Only "/" was read as a folder separator, so ``C:\\Users\\*`` had no fixed folder to check
+    and an agent could list any folder of the computer."""
+    pattern = pattern.replace("{root}", str(root))
+    assert decide("Glob", {"pattern": pattern}, root, []).verdict == verdict
+
+
+@pytest.mark.skipif(os.name != "nt", reason="UNC paths are Windows'")
+def test_a_network_path_is_refused_without_asking_that_host(root, monkeypatch):
+    """Resolving ``\\\\host\\share`` makes Windows sign in to that host. The policy must say no
+    from the spelling alone."""
+    asked = []
+    real = os.path.realpath
+    monkeypatch.setattr(os.path, "realpath", lambda p, **kw: asked.append(str(p)) or real(p, **kw))
+    for path in (r"\\host.invalid\share\x.txt", "//host.invalid/share/x.txt"):
+        assert decide("Read", {"file_path": path}, root, []).verdict == "deny"
+    assert not any("host.invalid" in p for p in asked), asked
