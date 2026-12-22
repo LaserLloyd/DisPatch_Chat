@@ -1,8 +1,7 @@
 // Small polish (2026-12 UI round, stage S7).
 //
-//   1. The Purple theme card shows its own dark preview under a light theme: Purple's
-//      tokens are the :root defaults, so its card had no token block of its own and
-//      inherited the active palette (theme.js paintBaseCards).
+//   1. The Purple theme card shows its own dark preview under a light theme (since S8 by
+//      ThemeForge 2.1's own [data-palette="purple"] block; the S7 token copy is gone).
 //   2. A warning or error notice says its level in a word beside an icon, not only as
 //      a coloured dot.
 //   3. A chat nobody wrote in is not listed (the open one, a pinned one, one a bot is
@@ -39,14 +38,15 @@ function fnIn(src, name) {
   throw new Error(`unbalanced ${name}`);
 }
 
-test('the base theme card gets the :root tokens from the stylesheet, not the active palette', () => {
-  const body = fnIn(THEME, 'paintBaseCards');
-  assert.match(body, /selectorText\.trim\(\) === ':root'/);
-  assert.match(THEME, /else if \(window\.matchMedia\(r\.media\.mediaText\)\.matches\) eachStyleRule\(r\.cssRules, fn, true\);/,
-    'a matching @media rule for every palette (prefers-contrast: more) reaches the base card too');
-  assert.match(body, /if \(own\.has\(c\.dataset\.palette\)\) continue;/, 'a theme with its own block keeps it');
-  assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b/i, 'no colour is copied into theme.js');
-  assert.match(fnIn(THEME, 'buildGallery'), /grid\.replaceChildren\(\.\.\.nodes\);\s*paintBaseCards\(grid\.querySelectorAll\('\.theme-card'\)\);/);
+test('the Purple card previews itself by its own palette block, with no token copying (S8, ThemeForge 2.1)', () => {
+  // Purple's tokens used to be only the :root defaults, so its card inherited the active palette
+  // and theme.js copied the :root tokens onto it through the CSSOM. ThemeForge 2.1 emits the
+  // base theme under its own [data-palette="purple"] too, so the card's data-palette is enough.
+  const ui = read('ui-theme/ui-theme.css');
+  const block = /\[data-palette="purple"\]\s*\{([^}]*)\}/.exec(ui);
+  assert.ok(block && /--surface-0\s*:/.test(block[1]), 'ui-theme.css has a purple block with its surfaces');
+  assert.doesNotMatch(THEME, /paintBaseCards|eachStyleRule|cssRules/, 'no CSSOM walk left in theme.js');
+  assert.match(THEME, /'data-palette'|dataset\.palette|data-palette/, 'cards still carry their palette');
 });
 
 test('a warning or error notice shows its level as an icon and a word', () => {

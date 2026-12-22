@@ -88,6 +88,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   uses: the counted confirm with a third button (People, Characters), the toast (one line spoken through the
   app's live region; the library's toast region is no longer a live region), the menus (their own placement and
   the phone sheet) and the settings switches (`frontend/tests/forgeui-dialogs.test.js`).
+- **The Purple theme card previews itself through ThemeForge 2.1's own `[data-palette="purple"]` block;** the S7
+  work-around that copied the `:root` tokens onto the card through the CSSOM is gone (`polish.test.js`,
+  `ui_fit.py --only polish`).
 - **One z-index ladder.** The 21 loose stacking numbers in four stylesheets are named once in `theme.css`
   (`--dp-z-raised` up to `--dp-z-wizard`) with the values they had, so nothing moves
   (`frontend/tests/z-ladder.test.js`).
