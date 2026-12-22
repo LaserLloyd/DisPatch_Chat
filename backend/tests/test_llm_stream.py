@@ -386,3 +386,67 @@ def test_deepseek_and_anthropic_presets_suggest_current_models():
     assert connections.TYPES["minimax"].models == llm_api.PROVIDER_BY_ID["minimax"].models
     assert connections.TYPES["deepseek"].models == ("deepseek-flash",)
     assert connections.TYPES["anthropic"].models == llm_api.PROVIDER_BY_ID["anthropic"].models
+
+
+# --------------------------------------------------------------------------- #
+# A provider that lies: never-ending lines, never-ending streams, wrong shapes
+# --------------------------------------------------------------------------- #
+
+
+class _Endless(httpx.AsyncByteStream):
+    """``chunk`` for ever. Counts what was read, and fails the test instead of the machine."""
+
+    def __init__(self, chunk: bytes, limit: int) -> None:
+        self.chunk, self.limit, self.read, self.closed = chunk, limit, 0, False
+
+    async def __aiter__(self):
+        while self.read < self.limit:
+            self.read += len(self.chunk)
+            yield self.chunk
+        pytest.fail(f"read {self.read} bytes and never gave up")
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+def test_one_endless_line_is_abandoned_at_the_size_cap(monkeypatch):
+    """The cap counted finished lines only, so a reply that never ends its line was kept in
+    memory for as long as the server cared to send it."""
+    monkeypatch.setattr(llm_api, "MAX_RESPONSE_BYTES", 100_000)
+    body = _Endless(b"data: " + b"x" * 10_000, limit=1_000_000)
+    _mock_http(monkeypatch, lambda req: httpx.Response(
+        200, headers={"content-type": "text/event-stream"}, stream=body))
+    with pytest.raises(llm_api.StreamFailed) as e:
+        _stream(_cfg())
+    assert "too much data" in e.value.error.message
+    assert body.closed
+
+
+@pytest.mark.parametrize("ctype", ["text/event-stream", "application/json"])
+def test_a_reply_that_never_ends_is_given_up(monkeypatch, ctype):
+    """Keep-alive comments reset the read timeout, so nothing ended such a turn: the chat
+    stayed on "thinking" and its queue stood still."""
+    now = [0.0]
+
+    def clock() -> float:
+        now[0] += 60.0
+        return now[0]
+
+    monkeypatch.setattr(llm_api.time, "monotonic", clock)
+    body = _Endless(b": still here\n\n", limit=200_000)
+    _mock_http(monkeypatch, lambda req: httpx.Response(
+        200, headers={"content-type": ctype}, stream=body))
+    with pytest.raises(llm_api.StreamFailed) as e:
+        _stream(_cfg())
+    assert "took too long" in e.value.error.message
+    assert body.closed
+
+
+def test_a_line_separator_inside_the_text_does_not_lose_the_delta(monkeypatch):
+    """Only a line feed ends a server-sent event line. U+2028, U+0085 and friends are ordinary
+    characters inside JSON text; splitting there threw the delta away."""
+    text = "one\u2028two\u0085three"
+    raw = "data: " + json.dumps({"choices": [{"delta": {"content": text}}]}, ensure_ascii=False)
+    _mock_http(monkeypatch, lambda req: _sse_response((raw + "\r\n\r\ndata: [DONE]\r\n").encode()))
+    res, _seen = _stream(_cfg())
+    assert res.text == text

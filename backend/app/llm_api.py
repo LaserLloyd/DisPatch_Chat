@@ -56,7 +56,7 @@ import os
 import re
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
 from types import SimpleNamespace
@@ -240,6 +240,10 @@ PROBE_READ_TIMEOUT_S = 25.0
 # at something that is not an API (a file server, a captive portal, a video),
 # and reading it into memory is the only harm it could do us.
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+# The longest one reply may take from its first byte to its last. READ_TIMEOUT_S is the wait
+# for the NEXT byte, so a server that sends a keep-alive comment (or one byte) now and then
+# never trips it, and the chat would stay on "thinking" with its queue standing still.
+REPLY_MAX_S = 1800.0
 # Redirects are followed MANUALLY (see _request) so each hop's scheme can be
 # checked. Three is more than any real API needs and stops a redirect loop.
 MAX_REDIRECTS = 3
@@ -326,11 +330,20 @@ def _origin_of(url: str) -> tuple[str, str, int | None]:
     return (u.scheme, (u.host or "").lower(), u.port)
 
 
+def _check_reply_time(started: float) -> None:
+    if time.monotonic() - started > REPLY_MAX_S:
+        raise ApiError("The provider took too long to answer",
+                       f"The reply was still arriving after {int(REPLY_MAX_S // 60)} minutes "
+                       "and was given up.")
+
+
 async def _read_capped(resp: httpx.Response) -> bytes:
     """Body bytes, refusing to buffer more than MAX_RESPONSE_BYTES."""
     chunks: list[bytes] = []
     total = 0
+    started = time.monotonic()
     async for chunk in resp.aiter_bytes():
+        _check_reply_time(started)
         total += len(chunk)
         if total > MAX_RESPONSE_BYTES:
             raise ApiError(
@@ -340,6 +353,34 @@ async def _read_capped(resp: httpx.Response) -> bytes:
                 "LLM API endpoint.")
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+async def _stream_lines(resp: httpx.Response) -> AsyncIterator[str]:
+    """The lines of a server-sent event stream, within MAX_RESPONSE_BYTES and REPLY_MAX_S.
+
+    Not ``resp.aiter_lines()``: that one keeps an unfinished line in memory without telling
+    anybody, so a cap on what it yields never sees a line that does not end; and it also
+    splits at characters that are ordinary text inside JSON (U+2028, U+0085, form feed)."""
+    parts: list[str] = []
+    seen = 0
+    started = time.monotonic()
+    async for chunk in resp.aiter_text():
+        _check_reply_time(started)
+        seen += len(chunk)
+        if seen > MAX_RESPONSE_BYTES:
+            raise ApiError(
+                "The provider sent far too much data",
+                f"The stream passed {MAX_RESPONSE_BYTES // (1024 * 1024)}MB "
+                "and was abandoned.")
+        first, *rest = chunk.split("\n")
+        parts.append(first)
+        if rest:
+            yield "".join(parts).rstrip("\r")
+            for line in rest[:-1]:
+                yield line.rstrip("\r")
+            parts = [rest[-1]]
+    if parts:
+        yield "".join(parts).rstrip("\r")
 
 
 async def _request(client: httpx.AsyncClient, method: str, url: str, *,
@@ -1156,15 +1197,9 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                         return _whole_reply(_decode_json(await _read_capped(resp), url),
                                             url, resp.status_code, cfg)
                     else:
-                        model, tokens, reason, seen = cfg.model, None, "", 0
+                        model, tokens, reason = cfg.model, None, ""
                         tool_deltas: list[dict] = []
-                        async for line in resp.aiter_lines():
-                            seen += len(line) + 1
-                            if seen > MAX_RESPONSE_BYTES:
-                                raise ApiError(
-                                    "The provider sent far too much data",
-                                    f"The stream passed {MAX_RESPONSE_BYTES // (1024 * 1024)}MB "
-                                    "and was abandoned.")
+                        async for line in _stream_lines(resp):
                             if not line.startswith("data:"):
                                 continue
                             data = line[5:].strip()
