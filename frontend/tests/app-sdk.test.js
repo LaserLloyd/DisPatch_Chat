@@ -225,6 +225,9 @@ test('dispatch:lang reloads the dictionaries BEFORE the page hears about it', { 
 
 // ------------------------------------------------------------------ theme
 
+// theme.css's version as app-sdk.js links it (a cache bump must not break this test)
+const THEME_V = /'\/static\/theme\.css\?v=(\d+)'/.exec(readFileSync(new URL('../static/js/app-sdk.js', import.meta.url), 'utf8'))[1];
+
 test('theme(): framed, it copies the shell’s own attributes and links the token sheets first', { skip: dom.skip }, async () => {
   const { win } = setupDom(PAGE, 'http://127.0.0.1:8765/apps/demo/');
   const shell = new jsdom.JSDOM('<!doctype html><html data-palette="forest" data-theme="dark" data-contrast-profile="standard"><body></body></html>').window;
@@ -235,7 +238,7 @@ test('theme(): framed, it copies the shell’s own attributes and links the toke
   assert.equal(root.getAttribute('data-palette'), 'forest');
   assert.equal(root.getAttribute('data-theme'), 'dark');
   const links = [...win.document.head.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href'));
-  assert.deepEqual(links, ['/static/theme.css?v=8', '/static/ui-theme/ui-theme.css', '/static/ui-theme/adapters/dispatch-extra.css', '/apps/demo/app.css'],
+  assert.deepEqual(links, [`/static/theme.css?v=${THEME_V}`, '/static/ui-theme/ui-theme.css', '/static/ui-theme/adapters/dispatch-extra.css', '/apps/demo/app.css'],
     'tokens first, the app’s own sheet last (it wins ties)');
   sdk.theme();
   assert.equal(win.document.head.querySelectorAll('link[rel="stylesheet"]').length, 4, 'idempotent');

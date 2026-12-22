@@ -396,7 +396,7 @@ test('app.css: plain notes inside Settings cards read at the card size, not the 
   const css = read('app.css');
   // Every note in the backups card (the schedule line, "No backups yet" inside the list, the
   // status line). The backups checkbox is a standard box now (the .bkp-check rule went with it).
-  assert.match(css, /#botmanager \.settings-pane \.sys-backups-host p\.muted \{ font-size: 13px;/);
+  assert.match(css, /#botmanager \.settings-pane \.sys-backups-host p\.muted \{ font-size: 0\.8125rem;/);   // 13px, in rem since S8
   // Only those: other notes in Settings (the Account card's .muted) keep their own size.
   assert.doesNotMatch(css, /\.settings-pane :is\(p\.muted\b/);
 });

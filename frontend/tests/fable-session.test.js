@@ -148,7 +148,9 @@ test('the landing banner stays until dismissed, is keyboard reachable and offers
 
 test('the banner and the stack are styled at the top, clear of the phone\'s bottom row', () => {
   assert.match(CSS, /\.notice-stack \{[^}]*position: fixed;[^}]*top: /);
-  assert.match(CSS, /\.notice-stack \{[^}]*z-index: 410;/);
+  // 410: the lock step (400) + 10 on the S8 z ladder
+  assert.match(CSS, /\.notice-stack \{[^}]*z-index: calc\(var\(--dp-z-lock\) \+ 10\);/);
+  assert.match(read('theme.css'), /--dp-z-lock:\s+400;/);
   assert.match(CSS, /\.notice-stack > \.privacy-card \{[^}]*position: relative;/);
 });
 

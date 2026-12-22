@@ -46,8 +46,10 @@ globalThis.fetch = async () => ({
 });
 
 const mod = await import(`../static/js/tools.js?v=grp${Date.now()}`);
-// The SAME window manager instance tools.js imports (same URL, same module).
-const { windowIds: winIds, closeWindow: closeWin } = await import('../static/js/appwin.js?v=3');
+// The SAME window manager instance tools.js imports (same URL, same module): the version is read
+// from tools.js, so a cache bump of appwin.js cannot give the test a second instance.
+const AW = /from '\.\/appwin\.js\?v=(\d+)'/.exec(require('node:fs').readFileSync(new URL('../static/js/tools.js', import.meta.url), 'utf8'))[1];
+const { windowIds: winIds, closeWindow: closeWin } = await import(`../static/js/appwin.js?v=${AW}`);
 const opened = [];
 
 function wire() {
