@@ -301,6 +301,11 @@ EXPOSE 8765
 # agent backend is optional, and a container that reports unhealthy because
 # you chose not to run agents would be actively misleading.
 #
+# "degraded" passes: the app is up and says that something needs a look (a late
+# backup, storage that is not mounted). docker-compose.yml starts the web server
+# in front only when this check passes, so failing on it locked everybody out of
+# their chats. A damaged database still fails.
+#
 # start-period is 90s (matched in docker-compose.yml — keep them in step): first boot seeds the reaction starter pack, runs the
 # schema migration and does crash recovery. On a Pi 4 with an SD card that can
 # genuinely take half a minute, and a short start-period turns it into a
@@ -310,7 +315,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
 import json,sys,urllib.request;\
 r=urllib.request.urlopen('http://127.0.0.1:8765/api/health',timeout=4);\
 d=json.load(r);\
-sys.exit(0 if r.status==200 and d.get('status')=='ok' and d.get('db_integrity_ok') is not False else 1)"]
+sys.exit(0 if r.status==200 and d.get('status') in ('ok','degraded') and d.get('db_integrity_ok') is not False else 1)"]
 
 # --- Process ---------------------------------------------------------------
 # STOPSIGNAL is SIGTERM by default; stated explicitly because the shutdown

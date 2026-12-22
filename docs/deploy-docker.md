@@ -478,9 +478,11 @@ An unauthenticated caller sees the fields above and no more: paths, reconciliati
 counters and anything else that describes the host are session-only, so the probe
 stays useful without becoming a reconnaissance endpoint.
 
-The check requires `status == "ok"` **and** `db_integrity_ok != false`. A process that
-is listening but has a corrupt database is exactly what a health check should catch,
-and a plain HTTP-200 probe would miss it.
+The check requires `status` to be `"ok"` or `"degraded"` **and** `db_integrity_ok != false`. A
+process that is listening but has a corrupt database is exactly what a health check should
+catch, and a plain HTTP-200 probe would miss it. `"degraded"` means that DisPatch works and
+something needs a look (a late backup, storage that is not mounted): the proxy starts only
+after a healthy app, so it must not keep everybody out.
 
 It deliberately ignores `gateway_ok` and `openclaw_available`. The agent backend is
 optional; reporting the container unhealthy because you chose not to run agents would
