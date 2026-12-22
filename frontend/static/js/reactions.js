@@ -54,8 +54,9 @@ let ctx = {
   openSettingsTab: () => {},
 };
 
-const REDUCED_MOTION = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// the device's setting, or Settings -> Appearance -> Motion: Reduce (data-motion, js/display-prefs.js)
+const REDUCED_MOTION = () => document.documentElement.getAttribute('data-motion') === 'reduce'
+  || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function initReactions(next) {
   ctx = { ...ctx, ...next };

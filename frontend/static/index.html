@@ -59,7 +59,7 @@
          viewer, and the server refuses its routes to everyone else. -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'sha256-fOcZiNX5zINBrez16W209dN/kABWeXQFS78UGnrDO4U=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-eM5N2jbMhnGWO7vBpdZ0hu363EPK8NZfVEEGiJO5bfs=';
+    script-src 'self' 'sha256-iBWJKxisMRNjON5Dx5OoSpQ1zEEPVUIbFJcho7xdNi0=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-eM5N2jbMhnGWO7vBpdZ0hu363EPK8NZfVEEGiJO5bfs=';
     style-src 'self';
     img-src 'self' data: blob:;
     media-src 'self' blob:;
@@ -105,6 +105,11 @@
           // already the right width on the first painted frame.
           document.documentElement.setAttribute('data-avatar-style', 'minimal');
         }
+        // Text size and reduce motion (js/display-prefs.js): text size is layout,
+        // so it must be right on the first painted frame.
+        var ts = localStorage.getItem('dispatch-text-size');
+        if (ts === 'large' || ts === 'larger') document.documentElement.setAttribute('data-text-size', ts);
+        if (localStorage.getItem('dispatch-motion') === 'reduce') document.documentElement.setAttribute('data-motion', 'reduce');
       } catch (e) {}
     })();
   </script>
@@ -785,6 +790,22 @@
               <select class="ui-select" id="bm-avatar-select">
                 <option value="rich" data-i18n="settings.avatar_rich">Pictures</option>
                 <option value="minimal" data-i18n="settings.avatar_minimal">Names only</option>
+              </select>
+            </div>
+            <!-- Text size and reduce motion: device settings, attributes on <html> (js/display-prefs.js). -->
+            <div class="bm-avatar-style dev-row" id="bm-text-size-row" data-anchor="text-size">
+              <label class="dev-row-text" for="bm-text-size"><strong data-i18n="settings.text_size">Text size</strong><span class="dev-row-hint" data-i18n="settings.text_size_desc">For everything in DisPatch on this device, on top of the phone's or browser's own text size.</span></label>
+              <select class="ui-select" id="bm-text-size">
+                <option value="standard" data-i18n="settings.text_size_standard">Standard</option>
+                <option value="large" data-i18n="settings.text_size_large">Large</option>
+                <option value="larger" data-i18n="settings.text_size_larger">Larger</option>
+              </select>
+            </div>
+            <div class="bm-avatar-style dev-row" id="bm-motion-row" data-anchor="motion">
+              <label class="dev-row-text" for="bm-motion"><strong data-i18n="settings.motion">Motion</strong><span class="dev-row-hint" data-i18n="settings.motion_desc">Reduce turns off sliding and fading here, even if the device allows it.</span></label>
+              <select class="ui-select" id="bm-motion">
+                <option value="device" data-i18n="settings.motion_device">As the device is set</option>
+                <option value="reduce" data-i18n="settings.motion_reduce">Reduce</option>
               </select>
             </div>
           </div>

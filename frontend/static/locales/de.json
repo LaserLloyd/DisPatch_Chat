@@ -329,7 +329,16 @@
     "intro_voice": "Sprich mit deinen Bots und hör ihre Antworten.",
     "intro_connections": "Die KI-Dienste, die DisPatch nutzt, was jeder hier erledigt und wer sie nutzen darf.",
     "intro_system": "Wie es dem DisPatch-Computer geht, seine Sicherungen und sein Netzwerk.",
-    "intro_help": "So öffnest du DisPatch auf deinen anderen Geräten, zu Hause und unterwegs."
+    "intro_help": "So öffnest du DisPatch auf deinen anderen Geräten, zu Hause und unterwegs.",
+    "text_size": "Textgröße",
+    "text_size_desc": "Für alles in DisPatch auf diesem Gerät, zusätzlich zur Textgröße des Telefons oder Browsers.",
+    "text_size_standard": "Standard",
+    "text_size_large": "Groß",
+    "text_size_larger": "Größer",
+    "motion": "Bewegung",
+    "motion_desc": "Reduzieren schaltet hier Gleiten und Einblenden ab, auch wenn das Gerät es erlaubt.",
+    "motion_device": "Wie am Gerät eingestellt",
+    "motion_reduce": "Reduzieren"
   },
   "files": {
     "title": "Dateiserver",

@@ -41,6 +41,25 @@
    1. Layout, type scale, motion
    ---------------------------------------------------------------------------- */
 :root {
+  /* DisPatch's stacking ladder, bottom to top (frontend/tests/z-ladder.test.js). Local stacking
+     inside a component stays a plain 0-9; anything that floats over other parts reads a step
+     here, or a step + n for a part of the same thing. The ThemeForge components keep their own
+     --z-* scale. */
+  --dp-z-raised:   20;   /* scroll-to-bottom, a row menu */
+  --dp-z-window:   55;   /* tool windows: layer, divider (+1), tray (+2), peeking list (+3) */
+  --dp-z-menu:     60;   /* menus */
+  --dp-z-menu-top: 70;   /* message and quick menus, the file-drop target */
+  --dp-z-nav:      90;   /* phone tab bar (+2, +3: the phone tool-window tray) */
+  --dp-z-sheet:    95;   /* tools sheet: its scrim, the sheet (+1) */
+  --dp-z-modal:    100;  /* DisPatch's own modals */
+  --dp-z-overlay:  150;  /* reconnecting */
+  --dp-z-card:     300;  /* lightbox, first-run card */
+  --dp-z-popover:  320;  /* profile menu */
+  --dp-z-toast:    350;  /* toasts, reaction pictures */
+  --dp-z-lock:     400;  /* lock screen, privacy card, people dialogs; notices over it (+10) */
+  --dp-z-veil:     500;  /* boot veil, revalidating */
+  --dp-z-wizard:   1200; /* the setup wizard */
+
   --sidebar-width: 72px;
   --threadlist-width: 320px;
   /* Caps the width of assistant message columns. The 760px reading column was

@@ -329,7 +329,16 @@
     "intro_voice": "Talk to your bots and hear them answer.",
     "intro_connections": "The AI services DisPatch uses, what each one does here, and who may use them.",
     "intro_system": "How the DisPatch computer is doing, its backups and its network.",
-    "intro_help": "How to open DisPatch on your other devices, at home and away."
+    "intro_help": "How to open DisPatch on your other devices, at home and away.",
+    "text_size": "Text size",
+    "text_size_desc": "For everything in DisPatch on this device, on top of the phone's or browser's own text size.",
+    "text_size_standard": "Standard",
+    "text_size_large": "Large",
+    "text_size_larger": "Larger",
+    "motion": "Motion",
+    "motion_desc": "Reduce turns off sliding and fading here, even if the device allows it.",
+    "motion_device": "As the device is set",
+    "motion_reduce": "Reduce"
   },
   "files": {
     "title": "File Server",

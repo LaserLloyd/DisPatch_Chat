@@ -25,6 +25,9 @@ Changes on phones you will notice, listed as they land:
   "DisPatch was updated."
 - **Four themes look a little different:** Glacier, Midnight Gold and Forest colour their main buttons, Paper's
   accent is ink blue, and buttons and boxes are a little taller and easier to tap.
+- **Bigger text and less motion, per device:** Settings → Appearance → Text size (Standard, Large, Larger) and
+  Motion (Reduce turns off the sliding and fading). Notes in a reply (Note, Tip, Warning…) are easier to read on
+  the light themes.
 - **Give any of your bots a picture from its Details,** agent bots included: Settings → Characters → the bot →
   Details → Picture has Upload picture (you place the square over the face) and Remove picture.
 - **Pictures open in one viewer everywhere,** in a chat and in Image Studio, also when Studio is in its own

@@ -18,14 +18,12 @@
    resolve exactly as before. */
 .dash-body {
   /* Level ink — used for text, dots and borders. */
-  /* Dark arm: the status tokens themselves. Every one of the six core
-     palettes resolved them to exactly the literals that used to sit here
-     (#34d399 / #fbbf24 / #f87171 — frontend/tests/fixtures/
-     palette-parity-2026-09.json), so this is a no-op for them and lets the
-     other themes bring their own status hues. The light arm stays literal. */
-  --lvl-ok:   light-dark(#0f766e, var(--success));
-  --lvl-warn: light-dark(#9a5b00, var(--warning));
-  --lvl-fail: light-dark(#b3261e, var(--danger));
+  /* The theme's status text colours: each theme's own status hue, checked for text contrast
+     on that theme (ThemeForge 2.1 --*-text). They replace a dark arm of the raw status tokens
+     and a light arm of fixed literals. */
+  --lvl-ok:   var(--success-text);
+  --lvl-warn: var(--warning-text);
+  --lvl-fail: var(--danger-text);
   /* Level wash — the faint fill behind banners, pills and finding rows. */
   --lvl-ok-bg:   color-mix(in oklab, var(--lvl-ok) 12%, transparent);
   --lvl-warn-bg: color-mix(in oklab, var(--lvl-warn) 14%, transparent);
@@ -53,16 +51,16 @@
   width: 30px; height: 30px; flex-shrink: 0;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 16px; line-height: 1;
+  font-weight: 700; font-size: 1rem; line-height: 1;
   color: var(--bg-tertiary);
   background: var(--text-muted);
 }
 .dash-banner-text { flex: 1; min-width: 0; }
 .dash-banner-title { font-weight: 700; font-size: var(--step-1); }
-.dash-banner-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.dash-banner-sub { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 2px; }
 .dash-banner-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .dash-count {
-  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: .02em;
   padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--border-light); color: var(--text-secondary);
   white-space: nowrap;
@@ -83,7 +81,7 @@
 
 /* Shown when a refresh fails: the numbers above are still the last good ones. */
 .dash-stale {
-  font-size: 12.5px; font-weight: 600;
+  font-size: 0.7812rem; font-weight: 600;
   padding: 8px 12px; border-radius: var(--radius-sm);
   color: var(--lvl-warn);
   background: var(--lvl-warn-bg);
@@ -104,15 +102,15 @@
   min-width: 0;
 }
 .dash-card-title {
-  font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 7px;
 }
-.dash-card-note { font-size: 11.5px; margin-top: 8px; line-height: 1.45; word-break: break-word; }
+.dash-card-note { font-size: 0.7188rem; margin-top: 8px; line-height: 1.45; word-break: break-word; }
 
 .dash-row {
   display: flex; justify-content: space-between; align-items: baseline;
-  gap: 10px; padding: 2.5px 0; font-size: 13px;
+  gap: 10px; padding: 2.5px 0; font-size: 0.8125rem;
 }
 .dash-row-label { color: var(--text-muted); flex: 0 0 auto; }
 .dash-row-val {
@@ -126,7 +124,7 @@
 
 /* ---- Findings ---- */
 .dash-h3 {
-  font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: -6px;
 }
@@ -142,13 +140,13 @@
   width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 700; line-height: 1;
+  font-size: 0.6875rem; font-weight: 700; line-height: 1;
   color: var(--bg-tertiary); background: var(--text-muted);
 }
 .dash-finding-main { flex: 1; min-width: 0; }
-.dash-finding-title { font-weight: 650; font-size: 13.5px; }
+.dash-finding-title { font-weight: 650; font-size: 0.8438rem; }
 .dash-finding-detail {
-  font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-top: 2px;
+  font-size: 0.7812rem; color: var(--text-secondary); line-height: 1.5; margin-top: 2px;
   overflow-wrap: anywhere;
 }
 .dash-finding-fix {
@@ -157,20 +155,20 @@
   border-radius: var(--radius-sm);
   background: var(--tint-subtle);
   border: 1px solid var(--border-strong);
-  font-size: 12.5px; line-height: 1.5;
+  font-size: 0.7812rem; line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .dash-fix-glyph { flex-shrink: 0; }
 .dash-finding-id {
   display: inline-block; margin-top: 6px;
-  font-family: var(--font-mono); font-size: 10.5px;
+  font-family: var(--font-mono); font-size: 0.6562rem;
   color: var(--text-muted);
   /* An identifier is an LTR artefact whatever the UI language, and it sits
      inside prose — isolate it so bidi cannot reorder it or the text around it
      (see docs/i18n.md — RTL rules, inline identifiers). */
   direction: ltr; unicode-bidi: isolate;
 }
-.dash-empty { padding: 14px; text-align: center; font-size: 13px; }
+.dash-empty { padding: 14px; text-align: center; font-size: 0.8125rem; }
 
 .dash-finding.level-ok   { border-color: color-mix(in oklab, var(--lvl-ok) 26%, var(--border-strong)); }
 .dash-finding.level-warn { border-color: color-mix(in oklab, var(--lvl-warn) 45%, transparent); background: var(--lvl-warn-bg); }
@@ -188,7 +186,7 @@
 .dash-log-head { display: flex; }
 .dash-log-toggle {
   background: none; border: none; padding: 2px 0;
-  color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+  color: var(--text-secondary); font-size: 0.7812rem; font-weight: 600;
 }
 .dash-log-toggle:hover { color: var(--text-primary); }
 .dash-log {
@@ -204,7 +202,7 @@
 }
 .dash-log-path {
   flex: 1; min-width: 0;
-  font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 0.6875rem; color: var(--text-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   /* A filesystem path is an LTR island — §7.1 again. */
   direction: ltr; unicode-bidi: isolate;
@@ -212,29 +210,29 @@
 .dash-log-lines {
   background: var(--bg-input); color: var(--text-primary);
   border: 1px solid var(--border-light); border-radius: var(--radius-sm);
-  font: inherit; font-size: 12px; padding: 4px 6px;
+  font: inherit; font-size: 0.75rem; padding: 4px 6px;
 }
-.dash-mini { padding: 5px 10px; font-size: 12px; }
+.dash-mini { padding: 5px 10px; font-size: 0.75rem; }
 .dash-log-body {
   margin: 0; padding: 10px 12px;
   max-height: 40vh; overflow: auto;
-  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+  font-family: var(--font-mono); font-size: 0.7188rem; line-height: 1.5;
   white-space: pre-wrap; word-break: break-word;
   color: var(--text-secondary); background: var(--bg-tertiary);
 }
 /* "No log file here, look in journalctl" reads as prose, not as log output. */
-.dash-log-note { font-family: var(--font-sans); font-size: 12.5px; color: var(--text-muted); }
+.dash-log-note { font-family: var(--font-sans); font-size: 0.7812rem; color: var(--text-muted); }
 
 /* ---- Footer group (the Health tab's slot in the Settings footer) ---- */
 #sfoot-health { justify-content: flex-start; gap: 10px; align-items: center; }
-.dash-updated { flex: 1; font-size: 11.5px; text-align: end; }
+.dash-updated { flex: 1; font-size: 0.7188rem; text-align: end; }
 
 /* ---- Small screens: one column, and the footer stops crowding ---- */
 @media (max-width: 768px) {
   .dash-cards { grid-template-columns: 1fr; }
   .dash-banner { align-items: flex-start; flex-wrap: wrap; }
   .dash-banner-counts { justify-content: flex-start; width: 100%; }
-  .dash-row { font-size: 12.5px; }
+  .dash-row { font-size: 0.7812rem; }
   #sfoot-health { flex-wrap: wrap; }
   .dash-updated { order: 3; width: 100%; text-align: start; }
   .dash-log-body { max-height: 50vh; }

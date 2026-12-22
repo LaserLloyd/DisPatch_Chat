@@ -331,7 +331,16 @@
     "intro_voice": "Habla con tus bots y escucha sus respuestas.",
     "intro_connections": "Los servicios de IA que usa DisPatch, qué hace cada uno aquí y quién puede usarlos.",
     "intro_system": "Cómo está el ordenador de DisPatch, sus copias de seguridad y su red.",
-    "intro_help": "Cómo abrir DisPatch en tus otros dispositivos, en casa y fuera."
+    "intro_help": "Cómo abrir DisPatch en tus otros dispositivos, en casa y fuera.",
+    "text_size": "Tamaño del texto",
+    "text_size_desc": "Para todo DisPatch en este dispositivo, además del tamaño de texto del teléfono o del navegador.",
+    "text_size_standard": "Normal",
+    "text_size_large": "Grande",
+    "text_size_larger": "Más grande",
+    "motion": "Movimiento",
+    "motion_desc": "Reducir quita los deslizamientos y fundidos aquí, aunque el dispositivo los permita.",
+    "motion_device": "Como esté el dispositivo",
+    "motion_reduce": "Reducir"
   },
   "files": {
     "title": "Servidor de archivos",

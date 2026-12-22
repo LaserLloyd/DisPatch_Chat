@@ -51,7 +51,8 @@ let lastVisible = null;
 const $ = (id) => document.getElementById(id);
 const isRtl = () => document.documentElement.getAttribute('dir') === 'rtl';
 const mobile = () => !!(deps && deps.isMobile());
-const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+// the device's setting, or Settings -> Appearance -> Motion: Reduce (data-motion, js/display-prefs.js)
+const reduceMotion = () => { if (document.documentElement.getAttribute('data-motion') === 'reduce') return true; try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 // ---- small inline icons for the layout menu (not in the shared sprite) ----
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -326,7 +326,16 @@
     "intro_voice": "ボットに話しかけて、声で答えを聞きます。",
     "intro_connections": "DisPatch が使う AI サービス、それぞれがここで担当すること、使える人。",
     "intro_system": "DisPatch コンピューターの状態、バックアップ、ネットワーク。",
-    "intro_help": "自宅でも外出先でも、ほかの端末で DisPatch を開く方法。"
+    "intro_help": "自宅でも外出先でも、ほかの端末で DisPatch を開く方法。",
+    "text_size": "文字の大きさ",
+    "text_size_desc": "この端末の DisPatch 全体に適用されます。スマートフォンやブラウザの文字サイズ設定に上乗せされます。",
+    "text_size_standard": "標準",
+    "text_size_large": "大",
+    "text_size_larger": "特大",
+    "motion": "動き",
+    "motion_desc": "「減らす」にすると、端末の設定にかかわらず、ここでのスライドやフェードを止めます。",
+    "motion_device": "端末の設定どおり",
+    "motion_reduce": "減らす"
   },
   "files": {
     "title": "ファイルサーバー",

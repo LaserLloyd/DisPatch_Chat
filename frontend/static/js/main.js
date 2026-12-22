@@ -37,6 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=8';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
+import { textSize, motion, setTextSize, setMotion } from './display-prefs.js?v=1';
 import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
@@ -358,7 +359,7 @@ const dom = {};
  'lock-tiles', 'lock-split', 'dev-body-device', 'profile-chip', 'profile-menu', 'switch-profile', 'setup-screen', 'setup-card',
  'firstrun-card', 'firstrun-open', 'firstrun-dismiss', 'sec-account',
  'acct-change', 'acct-change-row', 'acct-password-host', 'acct-who', 'sec-pin-form', 'sec-cancel',
- 'bm-avatar-select', 'bm-avatar-style-row', 'bm-lang-row',
+ 'bm-avatar-select', 'bm-avatar-style-row', 'bm-lang-row', 'bm-text-size', 'bm-motion',
  // Redesign 2026: status, search, recovery, transcript bridge, a11y
  'conn-dot', 'sb-count', 'sr-live', 'sr-status', 'sr-alert', 'search-btn',
  'search-backdrop', 'search-close', 'search-input', 'search-results',
@@ -5025,6 +5026,8 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       await mountConnectionsSection(pane);
       break;
     case 'help':
+      if (dom['bm-text-size']) dom['bm-text-size'].value = textSize();
+      if (dom['bm-motion']) dom['bm-motion'].value = motion();
       paintHelpPane();
       break;
     case 'people':
@@ -8154,6 +8157,9 @@ function wireEvents() {
   // newest message was in view it stays in view (the list kept its top, which hid
   // the end of the conversation behind the keyboard).
   dom['messages'].addEventListener('scroll', () => { msgAtEnd = isNearBottom(); }, { passive: true });
+  // Text size and motion: device settings, applied at once (js/display-prefs.js).
+  dom['bm-text-size']?.addEventListener('change', () => { dom['bm-text-size'].value = setTextSize(dom['bm-text-size'].value); });
+  dom['bm-motion']?.addEventListener('change', () => { dom['bm-motion'].value = setMotion(dom['bm-motion'].value); });
   new ResizeObserver(() => { if (msgAtEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
   wireMessageTouch(dom['messages']);
   dom['messages'].addEventListener('scroll', () => {

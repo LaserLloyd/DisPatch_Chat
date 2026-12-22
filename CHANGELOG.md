@@ -14,6 +14,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `system.notices_character` (Settings, System; `DISPATCH_NOTICES_CHARACTER`) names another character to keep it. The
   thread's id and history stay the same, so programs that post or read it need no change; the current week moves with
   the next notice. Empty, or an id nobody here has, means the lead character. Pushes and the unread rules are unchanged.
+- **Text size and Motion in Settings → Appearance** (per device). Text size: Standard, Large (112.5 %) or Larger
+  (125 %) of the browser's own size, for everything in DisPatch; Motion: "As the device is set" or Reduce, which
+  stops sliding and fading here even when the device allows it. Both are attributes on `<html>`
+  (`data-text-size`, `data-motion`) set by the new `js/display-prefs.js` and by the `<head>` no-FOUC script
+  before first paint (its CSP hash moved). Every font-size and line-height in the app's stylesheets is now rem,
+  and the root keeps the reader's size (it no longer takes the type scale's fluid step, which made a rem 1 to
+  6 % larger than the reader's size). App text set in px before draws at exactly the same size; text the
+  library sizes in rem (theme card names, a few labels) is up to 1 px smaller on wide screens, as the library
+  designs it (`frontend/tests/type-scale.test.js`, `display-prefs.test.js`).
 - **System notices: threads made by programs stay out of the way.** A thread now has a `kind`, `chat` (default) or
   `system`. A program using the API key marks its own threads with `POST /api/threads {"kind": "system"}` (or later
   with `PATCH /api/threads/<id> {"kind": ...}`); the weekly System thread (`channel: "system"`) is one, and existing
@@ -71,6 +80,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **One z-index ladder.** The 21 loose stacking numbers in four stylesheets are named once in `theme.css`
+  (`--dp-z-raised` up to `--dp-z-wizard`) with the values they had, so nothing moves
+  (`frontend/tests/z-ladder.test.js`).
+- **Status colours from the theme.** Chat callouts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+  `[!CAUTION]`) and the System dashboard's levels use the theme's status text colours (ThemeForge 2.1
+  `--info-text`, `--success-text`, `--warning-text`, `--danger-text`, and `--text-link` for Important) instead of
+  fixed hues: the warning label was amber on white on the light themes (about 2.3:1)
+  (`frontend/tests/status-colours.test.js`).
 - **ThemeForge 2.1.0** (`forgeui.json` pin 2.1, `frontend/static/ui-theme/` refreshed by `python -m forgeui vendor`,
   never by hand). What changes on screen comes from the library: Glacier, Midnight Gold and Forest fill the main
   button with their own colour and a dark label, Paper's accent is ink blue, the black (OLED) themes raise their

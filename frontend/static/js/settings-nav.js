@@ -121,6 +121,8 @@ export const STATIC_ROWS = [
   { section: 'appearance', anchor: 'theme', label: 'settings.theme_title', terms: 'palette colour color dark light skin look' },
   { section: 'appearance', anchor: 'language', label: 'settings.language', terms: 'locale translate' },
   { section: 'appearance', anchor: 'avatar-style', label: 'settings.avatar_style', terms: 'minimal pictures names sidebar' },
+  { section: 'appearance', anchor: 'text-size', label: 'settings.text_size', terms: 'font bigger larger zoom read accessibility' },
+  { section: 'appearance', anchor: 'motion', label: 'settings.motion', terms: 'animation reduce motion accessibility' },
   { section: 'appearance', anchor: 'menu-bar', label: 'settings.dev_bar', terms: 'pin shortcut button rail' },
   { section: 'account', anchor: 'notice', label: 'host_notice.title', terms: 'privacy private stored host encrypted who can read' },
   { section: 'account', anchor: 'signin', label: 'acct.signin_title', terms: 'pin password change remove sign in' },

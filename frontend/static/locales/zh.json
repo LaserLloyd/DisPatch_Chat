@@ -326,7 +326,16 @@
     "intro_voice": "和你的机器人说话，听它们回答。",
     "intro_connections": "DisPatch 使用的 AI 服务、每个服务在这里负责什么，以及谁可以使用。",
     "intro_system": "DisPatch 电脑的运行状况、备份和网络。",
-    "intro_help": "如何在你的其他设备上打开 DisPatch，在家或在外。"
+    "intro_help": "如何在你的其他设备上打开 DisPatch，在家或在外。",
+    "text_size": "文字大小",
+    "text_size_desc": "适用于此设备上 DisPatch 的所有内容，在手机或浏览器自身的文字大小之上。",
+    "text_size_standard": "标准",
+    "text_size_large": "大",
+    "text_size_larger": "更大",
+    "motion": "动画",
+    "motion_desc": "选择“减少”后，即使设备允许，这里也不再滑动和淡入淡出。",
+    "motion_device": "跟随设备设置",
+    "motion_reduce": "减少"
   },
   "files": {
     "title": "文件服务器",

@@ -5,7 +5,7 @@
    transforms set by the script, which the style-src policy allows; nothing here is inline. */
 
 .lightbox.image-viewer {
-  position: fixed; inset: 0; z-index: 300; display: block;
+  position: fixed; inset: 0; z-index: var(--dp-z-card, 300); display: block;   /* the lightbox step; 300 where theme.css is not loaded (Image Studio window) */
   background: rgb(0 0 0 / calc(0.95 * var(--iv-dim, 1)));
   color: #fff; cursor: default; touch-action: none; overscroll-behavior: contain;
   font-family: var(--font-sans, system-ui, sans-serif);
@@ -44,7 +44,7 @@
   max-width: min(86vw, 360px); padding: 20px; border-radius: 12px; text-align: center;
   background: rgb(20 20 20 / 0.92); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 12px;
 }
-.iv-error p { margin: 0; font-size: 15px; line-height: 1.45; }
+.iv-error p { margin: 0; font-size: 0.9375rem; line-height: 1.45; }
 .image-viewer .iv-error .iv-act { justify-content: center; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.4); }
 @media (forced-colors: active) { .iv-error { border: 1px solid CanvasText; } }
 
@@ -73,7 +73,7 @@
 .iv-close:hover, .iv-nav:hover { background: var(--accent, #4c6ef5); color: var(--on-accent, #fff); }
 .iv-counter {
   top: calc(18px + env(safe-area-inset-top)); inset-inline-start: 14px;
-  padding: 4px 12px; border-radius: 999px; font-size: 13px; font-variant-numeric: tabular-nums;
+  padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem; font-variant-numeric: tabular-nums;
 }
 .iv-counter:empty { display: none; }
 .iv-bar {
@@ -86,7 +86,7 @@
 .iv-zoom { padding-inline-end: 4px; border-inline-end: 1px solid rgb(255 255 255 / 0.2); }
 .iv-tool {
   min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 999px;
-  background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600;
+  background: transparent; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
@@ -112,7 +112,7 @@
   position: relative;
 }
 .iv-handle { display: none; }
-.iv-sheet-title { flex: 1; font-size: 17px; margin: 0; }
+.iv-sheet-title { flex: 1; font-size: 1.0625rem; margin: 0; }
 .iv-sheet-close { color: inherit; }
 .iv-sheet-body {
   flex: 1; overflow-y: auto; overscroll-behavior: contain;
@@ -126,19 +126,19 @@
   box-sizing: border-box; padding: 8px 12px; border-radius: 10px; margin: 0;
   border: 1px solid var(--border-light, rgb(127 127 127 / 0.35));
   background: var(--bg-tertiary, rgb(127 127 127 / 0.14)); color: var(--text-primary, inherit);
-  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
   text-decoration: none; text-align: start; white-space: normal; line-height: 1.2;
 }
 .image-viewer .iv-act:hover { background: var(--bg-hover, rgb(127 127 127 / 0.24)); }
 .iv-act .rail-icon { width: 18px; height: 18px; flex: none; }
 .image-viewer .iv-act-danger { color: var(--danger-text, var(--danger, #d92d20)); border-color: currentColor; }
-.iv-sub { font-size: 13px; color: var(--text-secondary, #a9abb8); margin: 4px 0 6px; font-weight: 600; }
-.iv-rows { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 14px; font-size: 13px; }
+.iv-sub { font-size: 0.8125rem; color: var(--text-secondary, #a9abb8); margin: 4px 0 6px; font-weight: 600; }
+.iv-rows { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 14px; font-size: 0.8125rem; }
 .iv-rows dt { color: var(--text-secondary, #a9abb8); }
 .iv-rows dd { margin: 0; overflow-wrap: anywhere; }
 .iv-prompt {
   margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--bg-hover, rgb(127 127 127 / 0.12));
-  font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  font-size: 0.8125rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
 }
 @media (max-width: 720px) {
   .iv-sheet {
@@ -172,7 +172,7 @@
 .iv-note {
   position: absolute; z-index: 8; left: 50%; transform: translateX(-50%);
   bottom: calc(84px + env(safe-area-inset-bottom)); padding: 10px 16px; border-radius: 10px;
-  background: rgb(20 20 32 / 0.92); color: #fff; font-size: 14px; max-width: calc(100% - 32px);
+  background: rgb(20 20 32 / 0.92); color: #fff; font-size: 0.875rem; max-width: calc(100% - 32px);
 }
 .iv-note[hidden] { display: none; }
 .iv-copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
