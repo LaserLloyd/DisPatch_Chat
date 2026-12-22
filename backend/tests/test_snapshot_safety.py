@@ -118,3 +118,50 @@ def test_half_written_backups_are_cleared_away(box):
         os.utime(p, (1, 1))
     backups.sweep_unfinished()
     assert _names(config.BACKUP_DIR) == set() and not work.exists() and now.exists()
+
+
+# --------------------------------------------------------------------------- #
+# The copy before an upgrade
+# --------------------------------------------------------------------------- #
+
+
+def test_a_failed_pre_upgrade_copy_leaves_nothing(box, monkeypatch):
+    from app import migrate
+    (box.tmp / "config.yaml").write_text("bots: []\n", encoding="utf-8")
+    monkeypatch.setattr(config, "CONFIG_PATH", box.tmp / "config.yaml")
+
+    def full(*_a, **_k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(migrate.shutil, "copy2", full)
+    with pytest.raises(OSError):
+        migrate.backup()
+    assert list(config.BACKUP_DIR.iterdir()) == []
+
+
+def test_putting_an_upgrade_copy_back_on_a_full_disk_keeps_the_live_database(box, monkeypatch):
+    from app import migrate
+    monkeypatch.setattr(config, "CONFIG_PATH", box.tmp / "config.yaml")
+    src = migrate.backup()
+    asyncio.run(box.db.close())
+    live = (box.tmp / "chats.db").read_bytes()
+
+    def half(_s, dst):
+        with open(dst, "wb") as fh:
+            fh.write(b"half")
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(migrate.shutil, "copy2", half)
+    with pytest.raises(OSError):
+        migrate.restore(src)
+    assert (box.tmp / "chats.db").read_bytes() == live
+    monkeypatch.setattr(backups, "server_running", lambda: True)
+    assert migrate.main(["--restore", str(src)]) == 1
+
+
+def test_the_newest_upgrade_copies_are_told_by_their_stamp(box):
+    for i, stamp in enumerate(["20260101", "20260201", "20260301", "20260401"]):
+        d = config.BACKUP_DIR / f"4.{9 - i}.0-{stamp}-000000"
+        d.mkdir()
+        os.utime(d, (1000 - i, 1000 - i))        # the data folder was copied: the times say nothing
+    backups.prune_premigration(3)
+    assert not (config.BACKUP_DIR / "4.9.0-20260101-000000").exists()
+    assert (config.BACKUP_DIR / "4.6.0-20260401-000000").exists()

@@ -819,7 +819,7 @@ def prune_premigration(keep: int = 3, *, dry_run: bool = False) -> dict[str, int
     if not root.is_dir():
         return rows
     dirs = sorted((p for p in root.iterdir() if p.is_dir() and _PRE_RE.match(p.name)),
-                  key=lambda p: p.stat().st_mtime)
+                  key=lambda p: p.name[-15:])     # the stamp: copying the data folder resets every mtime
     for p in dirs[:-keep] if keep > 0 else dirs:
         size = sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
         rows["bytes"] += size

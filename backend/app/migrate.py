@@ -1644,6 +1644,23 @@ def backup(version: str = TARGET_VERSION) -> Path:
     root = Path(config.BACKUP_DIR)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     dest = root / f"{version}-{stamp}"
+    try:
+        _write_backup(dest)
+    except BaseException:
+        # A failed copy stops the start, and a supervisor starts it again and again: each try
+        # left another half copy, filling the disk and later counting as the newest three.
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
+    kept = sorted((d for d in root.iterdir() if d.is_dir() and _BACKUP_DIR_RE.match(d.name)),
+                  key=lambda d: d.name[-15:])            # by stamp, whatever version is in front
+    for old in kept[:-KEEP_BACKUPS]:
+        if (old / CREATED_MANIFEST).is_file():
+            continue                                     # the pre-4.2 backup of an unfinished 012
+        shutil.rmtree(old, ignore_errors=True)
+    return dest
+
+
+def _write_backup(dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     with contextlib.suppress(Exception):
         from . import fsperm
@@ -1673,13 +1690,6 @@ def backup(version: str = TARGET_VERSION) -> Path:
             with contextlib.suppress(OSError):
                 (dest / rel).chmod(0o600)
     _backup_secrets(dest)
-    kept = sorted((d for d in root.iterdir() if d.is_dir() and _BACKUP_DIR_RE.match(d.name)),
-                  key=lambda d: d.name[-15:])            # by stamp, whatever version is in front
-    for old in kept[:-KEEP_BACKUPS]:
-        if (old / CREATED_MANIFEST).is_file():
-            continue                                     # the pre-4.2 backup of an unfinished 012
-        shutil.rmtree(old, ignore_errors=True)
-    return dest
 
 
 def _backup_secrets(dest: Path) -> None:
@@ -1771,14 +1781,23 @@ def restore(src: Path) -> list[str]:
         f = src / name
         if f.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
-            for suffix in ("-wal", "-shm"):
-                with contextlib.suppress(OSError):
-                    Path(str(target) + suffix).unlink()
-            shutil.copy2(f, target)
+            # Copied beside the live file, then swapped in: a full disk half-way must not leave
+            # half a database where the whole one was (its -wal is the newest messages).
             # A copy keeps the backup's mode (on Windows: the folder's ACL). Put it back to owner-only, the
             # same as a fresh write: security.yaml has the PIN hash, config.yaml may carry keys, chats.db the chats.
             from . import backups
-            backups.make_private(Path(target))
+            tmp = target.with_name(target.name + ".restore-new")
+            try:
+                shutil.copy2(f, tmp)
+                backups.make_private(tmp)
+                if target.suffix == ".db":
+                    for suffix in ("-wal", "-shm"):
+                        Path(str(target) + suffix).unlink(missing_ok=True)
+                tmp.replace(target)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    tmp.unlink(missing_ok=True)
+                raise
             restored.append(name)
     restored += _restore_secrets(src)
     restored += _undo_created(src)
@@ -1938,6 +1957,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.data_dir:
         _repoint(Path(args.data_dir))
     if args.restore:
+        from . import backups
+        if backups.server_running():
+            print("DisPatch is running on this data folder. Stop it first: a restore replaces the "
+                  "database it has open.", file=sys.stderr)
+            return 1
         names = restore(Path(args.restore))
         print("restored: " + (", ".join(names) or "nothing"))
         return 0
