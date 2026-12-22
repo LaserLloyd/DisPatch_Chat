@@ -394,6 +394,7 @@ const dom = {};
 
 const botById = (id) => state.bots.find((b) => b.id === id);
 const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+const touchOnly = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
 
 // ===================== i18n helpers =====================
 // One gigabyte figure, formatted by the locale (so 12.3 reads 12,3 in de/fr).
@@ -2376,6 +2377,8 @@ function messageEl(msg) {
       text: ` · ${t('msg.edited')}`,
     }));
   }
+  // The kept part of a reply the composer's Stop cut short (the server's `stopped`).
+  if (meta.stopped) timeLine.append(el('span', { class: 'msg-stopped', text: ` · ${t('turn.stopped')}` }));
   if (meta.hidden) {
     wrap.classList.add('ctx-hidden');
     timeLine.append(el('span', {
@@ -2800,7 +2803,8 @@ function paintTurnPhase() {
   const box = dom['messages'];
   if (!box) return;
   const phase = state.activeThreadId ? state.turnPhase[state.activeThreadId] : null;
-  const text = turnPhaseText(phase);
+  // No named phase (a direct model) still says it is working, in words.
+  const text = turnPhaseText(phase) || (box.querySelector('.typing-col') ? t('turn.phase_generic') : '');
   const host = box.querySelector('.msg.streaming .msg-col') || box.querySelector('.typing-col');
   let line = box.querySelector('.turn-phase');
   if (!text || !host) { if (line) line.remove(); return; }
@@ -2808,9 +2812,11 @@ function paintTurnPhase() {
   // streaming bubble replaces it — so re-home the line rather than assuming
   // the node it was appended to still exists.
   if (!line || line.parentElement !== host) {
+    const pinned = isNearBottom(220);
     if (line) line.remove();
     line = el('div', { class: 'turn-phase' });
     host.append(line);
+    if (pinned) scrollToBottom(true);   // the new line stays in view, not under the composer
   }
   if (line.textContent !== text) line.textContent = text;
 }
@@ -2846,6 +2852,16 @@ function refreshTyping() {
   // Either branch can leave the phase line parented to a node that just went
   // away (or arrive at a fresh typing bubble that needs it back).
   paintTurnPhase();
+}
+
+// A stopped reply leaves one quiet, unstored line (and a screen-reader status).
+function noteReplyStopped(threadId) {
+  const box = dom['messages'];
+  if (!box || threadId !== state.activeThreadId) return;
+  box.querySelector('.turn-stopped')?.remove();
+  box.append(el('div', { class: 'turn-stopped', text: t('turn.stopped') }));
+  if (isNearBottom()) scrollToBottom();
+  announce(t('turn.stopped'), false, 'sr-status');
 }
 
 function announceResponding() {
@@ -3012,9 +3028,10 @@ function reflectComposerState() {
   reflectPlaceholder();
   syncQuickAllowed();
   dom['quick-btn'].disabled = noThread;
-  dom['waiting'].hidden = !thinking && !offline;
-  dom['waiting'].textContent = t(offline ? 'composer.offline' : 'composer.waiting');
-  dom['waiting'].classList.toggle('offline-note', offline && !thinking);
+  // The reply's status lives beside the bot's dots (paintTurnPhase); the foot keeps offline only.
+  dom['waiting'].hidden = !offline;
+  dom['waiting'].textContent = t('composer.offline');
+  dom['waiting'].classList.toggle('offline-note', offline);
   updateSendEnabled();
   reflectStopButton();
   refreshTyping();
@@ -3051,9 +3068,8 @@ function stopReply() {
 // fits. A picked quick action keeps its own hint.
 function reflectPlaceholder() {
   const noThread = !state.activeThreadId;
-  const short = !noThread && canStopReply() && isMobile();
   const text = (!noThread && quickPlaceholder())
-    || t(noThread ? 'composer.placeholder_no_thread' : (short ? 'composer.aria' : 'composer.placeholder'));
+    || t(noThread ? 'composer.placeholder_no_thread' : 'composer.placeholder');
   if (dom['input'].getAttribute('placeholder') === text) return;
   dom['input'].setAttribute('placeholder', text);
   // The field's height follows its content, and an empty field's scrollHeight
@@ -3066,6 +3082,7 @@ function reflectStopButton() {
   if (!btn) return;
   const show = canStopReply();
   btn.classList.toggle('hidden', !show);
+  reflectSendSlot();
   reflectPlaceholder();
   if (!show) { btn.disabled = false; return; }
   // Disabled until the turn actually ends (or the server refuses, which comes
@@ -3077,11 +3094,22 @@ function reflectStopButton() {
   btn.title = t(pending ? 'composer.stopping' : 'composer.stop');
 }
 
+// Send and Stop share a slot: Stop stands in Send's place while the field is empty;
+// typed text brings Send back beside it (sends queue server-side during a reply).
+function reflectSendSlot() {
+  const hasContent = dom['input'].value.trim().length > 0 || state.attachments.length > 0;
+  const hide = canStopReply() && !hasContent;
+  if (dom['send'].classList.contains('hidden') === hide) return;
+  dom['send'].classList.toggle('hidden', hide);
+  if (!dom['input'].value) autosize();   // the field's width changed, and an empty field is as tall as its hint
+}
+
 function updateSendEnabled() {
   // Multiple messages may be queued while a reply is pending — the server
   // serialises turns per thread — so we do NOT disable on "thinking".
   const hasContent = dom['input'].value.trim().length > 0 || state.attachments.length > 0;
   dom['send'].disabled = !hasContent || !state.activeThreadId;
+  reflectSendSlot();
 }
 
 function autosize() {
@@ -7807,6 +7835,7 @@ function handleWs(data) {
       // A finished turn has no phase; a starting one has not reported its
       // first phase yet, and the previous turn's must not be left standing.
       setTurnPhase(data.thread_id, null);
+      if (!on && stopRequestedThread === data.thread_id) noteReplyStopped(data.thread_id);
       if (!on) clearStopRequest(data.thread_id);
       renderSidebar();
       // Only repaint the thread list when the turn belongs to the bot whose
@@ -7939,6 +7968,7 @@ function handleWs(data) {
         markStreamSettled(id);
       }
       setTurnPhase(data.thread_id, null);
+      const stoppedByUser = !fullMsg && stopRequestedThread === data.thread_id;
       clearStopRequest(data.thread_id);
       if (fullMsg) announceMessage(fullMsg);
       // Streamed reply delivered — clear the working state right away.
@@ -7955,6 +7985,7 @@ function handleWs(data) {
           // still arriving. Take the placeholder away; if the server made a
           // failed-reply row it arrives on its own as an ordinary 'message'.
           if (existingEl) existingEl.remove();
+          if (stoppedByUser) noteReplyStopped(data.thread_id);
           refreshTyping();
           break;
         }
@@ -8225,9 +8256,12 @@ function wireEvents() {
       return;
     }
     if (e.shiftKey) return;
+    // Touch-only (no Shift+Enter on a screen keyboard): Enter is a new line, Send sends.
+    if (touchOnly()) return;
     e.preventDefault();
     sendMessage();
   });
+  dom['input'].setAttribute('enterkeyhint', touchOnly() ? 'enter' : 'send');
   dom['input'].addEventListener('paste', (e) => {
     const items = [...(e.clipboardData?.items || [])].filter((it) => it.type.startsWith('image/'));
     if (items.length) { e.preventDefault(); handleFiles(items.map((it) => it.getAsFile()).filter(Boolean)); }
@@ -8369,6 +8403,12 @@ function wireEvents() {
   dom['back-btn'].addEventListener('click', () => navigate('threads'));
   dom['scroll-bottom'].addEventListener('click', () => scrollToBottom());
   trackComposerForScrollButton();
+  // The chat's height changes when the on-screen keyboard opens or closes: if the
+  // newest message was in view it stays in view (the list kept its top, which hid
+  // the end of the conversation behind the keyboard).
+  let atEnd = true;
+  dom['messages'].addEventListener('scroll', () => { atEnd = isNearBottom(); }, { passive: true });
+  new ResizeObserver(() => { if (atEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
   dom['messages'].addEventListener('scroll', () => {
     showScrollButton(!isNearBottom());
     if (dom['messages'].scrollTop < 80) loadOlderMessages();

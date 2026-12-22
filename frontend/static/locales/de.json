@@ -249,7 +249,8 @@
     "phase_streaming": "Schreibt…",
     "phase_finishing": "Wird abgeschlossen…",
     "phase_tool": "{name} wird verwendet…",
-    "phase_generic": "Arbeitet…"
+    "phase_generic": "Arbeitet…",
+    "stopped": "Antwort gestoppt."
   },
   "settings": {
     "resize": "Größe des Einstellungsfensters ändern (Pfeiltasten ändern die Größe, Pos1 setzt zurück)",

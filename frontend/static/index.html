@@ -160,7 +160,7 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=8" />
-  <link rel="stylesheet" href="/static/app.css?v=139" />
+  <link rel="stylesheet" href="/static/app.css?v=140" />
   <link rel="stylesheet" href="/static/dashboard.css?v=7" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=6" />
@@ -428,10 +428,10 @@
                vice-versa on an English UI). Re-evaluated per keystroke by the
                browser, from the first strong character. -->
           <textarea id="input" rows="1" dir="auto" placeholder="Type a message…" aria-label="Message" data-i18n-attr="placeholder=composer.placeholder;aria-label=composer.aria" autocomplete="off"></textarea>
-          <!-- Stop sits BESIDE Send, not in place of it: sends are queued
-               server-side while a reply runs, so the composer stays live and
-               swapping the button would take that away. Hidden by default and
-               shown only while a turn is in flight. -->
+          <!-- Stop and Send share a slot: while a turn is in flight and the
+               field is empty, Stop stands where Send was (main.js
+               reflectSendSlot). Typing brings Send back beside it, because
+               sends are queued server-side while a reply runs. -->
           <button class="stop-btn hidden" id="stop" aria-label="Stop reply" title="Stop reply" data-i18n-attr="aria-label=composer.stop;title=composer.stop"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#square"/></svg></button>
           <button class="send-btn" id="send" aria-label="Send" title="Send" data-i18n-attr="aria-label=composer.send;title=composer.send" disabled><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#arrow-up"/></svg></button>
         </div>
@@ -1391,6 +1391,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=209"></script>
+  <script type="module" src="/static/js/main.js?v=210"></script>
 </body>
 </html>

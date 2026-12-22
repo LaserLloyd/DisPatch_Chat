@@ -251,7 +251,8 @@
     "phase_streaming": "Rédaction…",
     "phase_finishing": "Finalisation…",
     "phase_tool": "Utilise {name}…",
-    "phase_generic": "Travail en cours…"
+    "phase_generic": "Travail en cours…",
+    "stopped": "Réponse arrêtée."
   },
   "settings": {
     "resize": "Redimensionner la fenêtre Réglages (les flèches changent la taille, Début la réinitialise)",

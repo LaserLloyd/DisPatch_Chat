@@ -251,7 +251,8 @@
     "phase_streaming": "A escrever…",
     "phase_finishing": "A concluir…",
     "phase_tool": "A usar {name}…",
-    "phase_generic": "A trabalhar…"
+    "phase_generic": "A trabalhar…",
+    "stopped": "Resposta interrompida."
   },
   "settings": {
     "resize": "Redimensionar a janela de Configurações (as setas mudam o tamanho, Home redefine)",

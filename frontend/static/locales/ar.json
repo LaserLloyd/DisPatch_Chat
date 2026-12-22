@@ -257,7 +257,8 @@
     "phase_streaming": "جارٍ الكتابة…",
     "phase_finishing": "جارٍ الإنهاء…",
     "phase_tool": "يستخدم {name}…",
-    "phase_generic": "جارٍ العمل…"
+    "phase_generic": "جارٍ العمل…",
+    "stopped": "تم إيقاف الرد."
   },
   "settings": {
     "resize": "تغيير حجم نافذة الإعدادات (مفاتيح الأسهم تغيّر الحجم، Home يعيد الضبط)",

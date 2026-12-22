@@ -6,9 +6,12 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
 
     focus       a phone conversation has no tab bar, the composer at the bottom edge (also
                 with the keyboard up), tools in the ⋯ menu, Reconnecting clear of the name
+    enter       on a touch-only phone Enter is a new line and Send sends; with a mouse Enter sends
     search      the message-search dialog does not move while results arrive, change
                 to "no results" or clear (the field stays put; no layout shift)
-    composer    while a reply runs (Stop beside Send) the phone composer's hint fits
+    composer    while a reply runs Stop stands in Send's place (Send returns beside it when a
+                follow-up is typed), the bot's status shows in words, a stopped reply says so;
+                the phone composer's hint fits
                 the field on one line, at 320 and 390 px; the normal hint returns after
     notices     System-thread notice rows are a finger high on a phone (>= 44 px) and
                 stay compact on a desktop
@@ -245,8 +248,12 @@ def c_composer(browser, s, fails):
         p = Page(browser, s, "phone", width=width)
         try:
             p.open_thread("Atlas", "Quick question")
+            # Keyboard-up height: the thread is taller than the view, so the status line has to
+            # be scrolled into view when it appears.
+            p.pg.set_viewport_size({"width": width, "height": 508})
             p.pg.fill("#input", "One more thing")
             p.pg.locator("#input").dispatch_event("input")
+            idle = p.pg.eval_on_selector("#send", RECT)
             p.pg.locator("#send").click()
             p.pg.wait_for_selector("#stop:not(.hidden)", state="visible")
             p.wait(600)
@@ -259,12 +266,40 @@ def c_composer(browser, s, fails):
             check(m["h"] <= 46, f"composer/{width}: the field grew to {m['h']:.0f}px for its hint ({m['ph']!r})", fails)
             check(m["scroll"] <= m["client"] + 1,
                   f"composer/{width}: the hint {m['ph']!r} needs {m['scroll']}px in a {m['client']}px field", fails)
-            check(p.visible("#send") and p.visible("#stop"), f"composer/{width}: Stop and Send are not both shown", fails)
+            # One slot: with nothing typed Stop stands where Send was; typing brings Send back beside it.
+            check(p.visible("#stop") and not p.visible("#send"), f"composer/{width}: with an empty field Stop and Send both show", fails)
+            st = p.pg.eval_on_selector("#stop", RECT)
+            check(abs((st["x"] + st["w"]) - (idle["x"] + idle["w"])) <= 2,
+                  f"composer/{width}: Stop is not in Send's place (stop right {st['x'] + st['w']:.0f}, send right {idle['x'] + idle['w']:.0f})", fails)
+            line = p.pg.evaluate("() => (document.querySelector('#messages .typing .turn-phase') || {}).textContent || ''")
+            check(line == "Working…", f"composer/{width}: the working bot shows no status line in words ({line!r})", fails)
+            vis = p.pg.evaluate("""() => { const l = document.querySelector('#messages .typing .turn-phase'), m = document.getElementById('messages');
+                return {ok: !!l && l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1,
+                        line: l && Math.round(l.getBoundingClientRect().bottom), box: Math.round(m.getBoundingClientRect().bottom),
+                        gap: Math.round(m.scrollHeight - m.scrollTop - m.clientHeight)}; }""")
+            check(vis["ok"], f"composer/{width}: the status line is below the visible part of the chat ({vis})", fails)
+            check(not p.visible("#waiting"), f"composer/{width}: the composer foot still repeats the waiting note", fails)
+            p.pg.fill("#input", "and a follow-up")
+            p.pg.locator("#input").dispatch_event("input")
+            p.wait(200)
+            check(p.visible("#stop") and p.visible("#send"), f"composer/{width}: a typed follow-up does not bring Send back", fails)
+            p.pg.fill("#input", "")
+            p.pg.locator("#input").dispatch_event("input")
         finally:
             s.stub._srv.delay = 0.0
+        t0 = time.monotonic()
         p.click_if("#stop")
         p.pg.wait_for_selector("#stop.hidden", state="attached", timeout=40000)
+        took = time.monotonic() - t0
+        # The stub was holding its reply for 30 s: a Stop that works ends the turn at once.
+        check(took < 8, f"composer/{width}: Stop did not stop the direct bot's reply (the turn ran {took:.0f}s more)", fails)
         p.wait(500)
+        p.wait(800)
+        # Text already shown is kept and its time line says so; with nothing shown, a line stands in for it.
+        note = p.pg.evaluate("() => (document.querySelector('#messages .turn-stopped, #messages .msg:last-of-type .msg-stopped') || {}).textContent || ''")
+        check("Reply stopped." in note, f"composer/{width}: a stopped reply left no word in the chat ({note!r})", fails)
+        cut = p.pg.locator("#messages .msg-voice-cut").count()
+        check(cut == 0, f"composer/{width}: a typed chat's stopped reply reads as cut off in voice chat", fails)
         ph = p.pg.eval_on_selector("#input", "e => e.getAttribute('placeholder')")
         check(ph == "Type a message…", f"composer/{width}: the normal hint did not return after the reply ({ph!r})", fails)
         p.close()
@@ -453,22 +488,23 @@ def c_small_actions(browser, s, fails):
     p.wait(400)
     p.pg.locator("#tools-menu #fs-chip, #tools-menu .tools-item:has-text('Files')").first.click()
     p.pg.wait_for_selector(".fs-wipe-btn", state="visible")
+    p.wait(500)          # the pane scales in: measure it at rest (43.4 px mid-animation)
     r = p.pg.eval_on_selector(".fs-wipe-btn", RECT)
-    check(round(r["h"]) >= 44, f"small-actions: 'Delete this & older' is {r['h']:.0f}px high (< 44)", fails)
+    why = p.pg.eval_on_selector(".fs-wipe-btn", "e => { const c = getComputedStyle(e); return [c.minHeight, c.height, c.fontSize, innerWidth, matchMedia('(max-width: 768px)').matches, matchMedia('(pointer: coarse)').matches, e.getBoundingClientRect().height]; }")
+    check(round(r["h"]) >= 44, f"small-actions: 'Delete this & older' is {r['h']:.0f}px high (< 44) {why}", fails)
     p.close()
-    s.stub._srv.delay = 30.0
+    # A failed reply carries Retry. (Stopping a reply used to be the way to get one, while
+    # Stop could not stop a direct bot; it now does, and keeps the reply.)
+    s.stub._srv.fail = True
     p = Page(browser, s, "phone")
     try:
         p.open_thread("Atlas", "Quick question")
         p.pg.fill("#input", "And one more?")
         p.pg.locator("#input").dispatch_event("input")
         p.pg.locator("#send").click()
-        p.pg.wait_for_selector("#stop:not(.hidden)", state="visible")
-        p.wait(800)
+        p.pg.wait_for_selector("#messages .retry-btn", state="visible", timeout=40000)
     finally:
-        s.stub._srv.delay = 0.0
-    p.pg.locator("#stop").click()
-    p.pg.wait_for_selector("#messages .retry-btn", state="visible", timeout=40000)
+        s.stub._srv.fail = False
     r = p.pg.eval_on_selector("#messages .retry-btn", RECT)
     check(round(r["h"]) >= 44, f"small-actions: Retry is {r['h']:.0f}px high (< 44)", fails)
     p.close()
@@ -688,7 +724,32 @@ def c_focus(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+def c_enter(browser, s, fails):
+    """Enter on a touch-only phone is a new line (Send sends); with a mouse it sends."""
+    for kind in ("phone", "desktop"):
+        p = Page(browser, s, kind)
+        p.open_thread("Atlas", "Quick question")
+        n = p.pg.eval_on_selector_all("#messages .msg.user", "es => es.length")
+        p.pg.locator("#input").click()
+        p.pg.keyboard.type("line one")
+        p.pg.keyboard.press("Enter")
+        p.wait(800)
+        v = p.pg.input_value("#input")
+        n2 = p.pg.eval_on_selector_all("#messages .msg.user", "es => es.length")
+        hint = p.pg.get_attribute("#input", "enterkeyhint")
+        if kind == "phone":
+            check(v == "line one\n" and n2 == n, f"enter/phone: Enter did not make a new line (value {v!r}, {n2 - n} sent)", fails)
+            check(hint == "enter", f"enter/phone: enterkeyhint is {hint!r}", fails)
+            p.pg.locator("#send").click()
+            p.wait(800)
+            check(p.pg.input_value("#input") == "", "enter/phone: Send did not send the two-line message", fails)
+        else:
+            check(v == "" and n2 == n + 1, f"enter/desktop: Enter did not send (value {v!r}, {n2 - n} sent)", fails)
+            check(hint == "send", f"enter/desktop: enterkeyhint is {hint!r}", fails)
+        p.close()
+
+
+CHECKS = {"focus": c_focus, "enter": c_enter, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,
@@ -725,6 +786,8 @@ def main() -> int:
                         CHECKS[n](browser, s, fails)
                     except Exception as e:     # a screen that could not be reached is a failure too
                         fails.append(f"{n}: {type(e).__name__}: {str(e).splitlines()[0][:200]}")
+                        if os.environ.get("UI_FIT_TRACE"):
+                            import traceback; traceback.print_exc()
                     print(f"{'ok  ' if len(fails) == before else 'FAIL'} {n} ({time.monotonic() - t0:.0f}s)", flush=True)
                 browser.close()
     finally:

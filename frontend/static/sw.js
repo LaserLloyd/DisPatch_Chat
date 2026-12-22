@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v246';  // v246: a phone conversation is a focused screen - no tab bar inside a chat, the composer on the gesture inset, tools in the chat's menu, Reconnecting under the header (app.css?v=138->139, main.js?v=208->209).
+const CACHE = 'local-chat-v247';  // v247: status line and one send/stop slot (S2): the working bot always says what it is doing in words, Stop stands in Send's place while the field is empty (Send returns beside it for a queued follow-up), a stopped reply says so, Enter is a new line on a touch-only device (main.js, app.css, index.html, locales turn.stopped)
+// v246: a phone conversation is a focused screen - no tab bar inside a chat, the composer on the gesture inset, tools in the chat's menu, Reconnecting under the header (app.css?v=138->139, main.js?v=208->209).
 // v245: System notices - machine-made threads (kind "system") are grouped in a collapsible System notices section below Today, collapsed by default, with a gear icon instead of an avatar; one that needs a person shows in Today until read (thread-sections.js?v=3->4, main.js?v=207->208, app.css?v=137->138, index.html, locales threads.section.system*).
 // v244: after a lock-screen resume the device's existing push subscription is handed back to the server (push.js?v=5->6, main.js?v=206->207), so a phone resumed every morning keeps its pings.
 // v243: a cold start whose first sign-in check failed (a phone whose radio or VPN is not up yet) now shows the split lock screen once the check gets through, when this browser holds a locked session; before, the page settled on the main profile and Resume was only reachable through Switch profile (main.js?v=205->206, index.html).
@@ -475,7 +476,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '139',
+  '/static/app.css': '140',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -513,7 +514,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '209',
+  '/static/js/main.js': '210',
   '/static/js/markdown.js': '39',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',

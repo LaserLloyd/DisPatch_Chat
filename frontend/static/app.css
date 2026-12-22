@@ -1691,6 +1691,9 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
    DOM so find-in-page, copy-all, and a11y still work). */
 .msg { content-visibility: auto; contain-intrinsic-size: auto 80px; }
 
+/* A reply the user stopped: one quiet line where it was (main.js noteReplyStopped). */
+.turn-stopped { align-self: center; margin: 6px auto; font-size: 13px; color: var(--text-secondary); }
+
 /* ===================== Command palette (Cmd/Ctrl+K) ===================== */
 .cmdk {
   width: min(560px, 92vw); max-height: 60vh; padding: 0;

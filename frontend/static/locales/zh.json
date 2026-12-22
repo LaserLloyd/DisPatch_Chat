@@ -247,7 +247,8 @@
     "phase_streaming": "正在书写…",
     "phase_finishing": "正在收尾…",
     "phase_tool": "正在使用 {name}…",
-    "phase_generic": "正在处理…"
+    "phase_generic": "正在处理…",
+    "stopped": "已停止回复。"
   },
   "settings": {
     "resize": "调整设置窗口大小（方向键调整大小，Home 键重置）",

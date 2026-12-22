@@ -249,7 +249,8 @@
     "phase_streaming": "Writing…",
     "phase_finishing": "Finishing up…",
     "phase_tool": "Using {name}…",
-    "phase_generic": "Working…"
+    "phase_generic": "Working…",
+    "stopped": "Reply stopped."
   },
   "settings": {
     "resize": "Resize Settings window (arrow keys change the size, Home resets)",

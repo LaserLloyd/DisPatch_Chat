@@ -251,7 +251,8 @@
     "phase_streaming": "Escribiendo…",
     "phase_finishing": "Terminando…",
     "phase_tool": "Usando {name}…",
-    "phase_generic": "Trabajando…"
+    "phase_generic": "Trabajando…",
+    "stopped": "Respuesta detenida."
   },
   "settings": {
     "resize": "Cambiar el tamaño de Ajustes (las flechas cambian el tamaño, Inicio lo restablece)",

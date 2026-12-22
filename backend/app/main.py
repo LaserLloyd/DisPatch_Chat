@@ -11010,6 +11010,24 @@ async def mark_read(request: Request, thread_id: str):
     return {"ok": True}
 
 
+async def _mark_reply_stopped(thread_id: str, bot_id: str, row_id: str) -> None:
+    """The kept part of a reply the composer's Stop cut short reads as stopped, not as
+    "Cut off in voice chat": the cancel rule stamps ``voice_heard`` (it is shared with
+    the voice add-on's barge-in), so that stamp is swapped for ``stopped: true``."""
+    with contextlib.suppress(Exception):
+        msg = await db.get_message(row_id)
+        if msg is None:
+            return
+        meta = dict(msg.metadata or {})
+        meta.pop("voice_heard", None)
+        meta["stopped"] = True
+        await db.update_message_metadata(row_id, meta)
+        fresh = await db.get_message(row_id)
+        await manager.broadcast({"type": "message_update", "thread_id": thread_id,
+                                 "bot_id": bot_id, "message_id": row_id,
+                                 "message": fresh.model_dump()})
+
+
 async def _abort_thread_turn(thread_id: str) -> dict:
     """Stop the run this thread is waiting on. Full-access callers only.
 
@@ -11021,6 +11039,19 @@ async def _abort_thread_turn(thread_id: str) -> dict:
     thread = await db.get_thread(thread_id)
     if thread is None:
         raise HTTPException(404, "Thread not found")
+    bot = config.get_bot(thread.bot_id)
+    if bot is not None and (bot.api or bot.advisor):
+        # A direct (API or advisor) bot's turn runs in this process, not on the
+        # gateway: Stop cancels the task holding the thread, and the text already
+        # shown is kept as the reply (the backends' cancel rule, as for a voice
+        # barge-in). Before this the composer's Stop went to the gateway and the
+        # reply carried on.
+        holder = _turn_holder.get(thread_id)
+        if holder is not None and not holder.done():
+            row_id = await llm_api.cancel_direct_turn(holder, thread_id, keep_partial=True)
+            if row_id:
+                await _mark_reply_stopped(thread_id, thread.bot_id, row_id)
+        return {"ok": True, "thread_id": thread_id, "run_id": None}
     if agents_service.unified_dispatch_enabled():
         with contextlib.suppress(Exception):
             if await agents_service.get_manager().abort_chat(thread_id):
@@ -11030,7 +11061,6 @@ async def _abort_thread_turn(thread_id: str) -> dict:
         raise HTTPException(503, "The agents' server (OpenClaw) isn't running. Try again later.")
     # The OpenClaw seat, not the DisPatch identity: a bot with `agent:` (e.g.
     # an app's bot routed to another agent) runs its turns under the agent's session key.
-    bot = config.get_bot(thread.bot_id)
     agent_id = bot.agent_id if bot is not None else thread.bot_id
     session_key = openclaw.session_key_for(agent_id, thread_id)
     run_id = next((r.run_id for r in _inflight_runs.values()

@@ -7,14 +7,6 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Changed
-
-- **Phone: an open conversation is a focused screen.** Inside a chat the tab bar hides, the chat takes the full
-  height and the composer sits on the gesture inset (with the on-screen keyboard up the bar used to leave about
-  190 px of a 508 px screen for the messages). The header's tools launcher moved into the chat's ⋯ menu as
-  **Tools & more**, so the bot's name keeps the header, and **Reconnecting…** shows under the header instead of
-  over the name. `tests/e2e/ui_fit.py --only focus` measures it.
-
 ### Added
 
 - **System notices: threads made by programs stay out of the way.** A thread now has a `kind`, `chat` (default) or
@@ -65,6 +57,18 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Phone: an open conversation is a focused screen.** Inside a chat the tab bar hides, the chat takes the full
+  height and the composer sits on the gesture inset (with the on-screen keyboard up the bar used to leave about
+  190 px of a 508 px screen for the messages). The header's tools launcher moved into the chat's ⋯ menu as
+  **Tools & more**, so the bot's name keeps the header, and **Reconnecting…** shows under the header instead of
+  over the name. `tests/e2e/ui_fit.py --only focus` measures it.
+- **The reply's status and one Send/Stop slot.** While a bot works, a line beside its dots always says what it is
+  doing (the server's phase, or "Working…" when it names none; the composer foot no longer repeats "Waiting for
+  response…"). Stop stands in Send's place while the field is empty; typing a follow-up brings Send back beside it,
+  because sends still queue while a reply runs. A stopped reply says **Reply stopped.** (`turn.stopped`, all eight
+  locales). On a touch-only device Enter is a new line and Send sends (`enterkeyhint` follows). `ui_fit.py --only
+  composer,enter` measures it.
+
 - **DeepSeek's flash model is called `deepseek-flash`.** DeepSeek's model list shows only that id; `deepseek-v4-flash`
   is now an alias of the same model at the same price. The DeepSeek box (Atlas's chat and a new DeepSeek connection)
   and the DeepSeek Harness pane's default catalog use `deepseek-flash`, as dsh's own catalog does. A character or
@@ -75,6 +79,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the `401`/`403` HTML note. Scripts, assets and a page framed in DisPatch's pane answer as before.
 
 ### Fixed
+
+- **The end of a chat stays in view when the keyboard opens.** The message list kept its top when its height
+  shrank, so the newest messages and the bot's status line went behind the on-screen keyboard; it now stays at
+  the end when it was there (`ui_fit.py --only focus,enter,composer`).
+- **Stop works on direct (API and advisor) bots.** The composer's Stop sent every bot's abort to the agents'
+  gateway, where a direct bot's turn does not run: the reply carried on (or, with no gateway, Stop answered 503).
+  It now cancels the turn holding the thread and keeps the text already shown, by the same rule as a voice
+  barge-in (`backend/tests/test_composer_stop.py`).
 
 - **Daily chat, small fit fixes.** The message search dialog keeps one height, so the field you type in no longer
   jumps when results arrive or run out. On a phone, the composer's hint fits on one line while Stop sits beside

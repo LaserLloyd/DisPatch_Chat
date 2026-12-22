@@ -197,6 +197,8 @@ class _StubHandler(BaseHTTPRequestHandler):
         reply = self.server.reply
         if self.server.delay:
             time.sleep(self.server.delay)
+        if self.server.fail:
+            return self._json(500, {"error": {"message": "e2e stub: failing on purpose"}})
         if not body.get("stream"):
             return self._json(200, {
                 "id": "e2e-1", "object": "chat.completion", "model": STUB_MODEL,
@@ -231,6 +233,7 @@ class _StubServer(ThreadingHTTPServer):
         self.calls = 0
         self.reply = STUB_REPLY
         self.delay = 0.0
+        self.fail = False          # answer chat calls with a 500, for a failed-reply state
 
 
 class LLMStub:

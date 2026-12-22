@@ -8,6 +8,11 @@ Changes on phones you will notice, listed as they land:
 
 - **An open chat uses the whole phone screen.** The Bots / Chats / New chat bar hides while you are in a
   conversation; Back takes you to the list, where it is. Tools & more moved into the chat's ⋯ menu.
+- **On a phone, Enter starts a new line;** the Send button sends. With a keyboard or mouse attached, Enter sends
+  as before.
+- **While a bot answers, Stop takes the Send button's place,** and a line beside the bot says what it is doing
+  ("Working…", "Using web search…"). Stop now also stops the bots that answer directly (an API or advisor
+  bot, Atlas for one), keeping what they had written, and says "Reply stopped."
 
 ## What's new in 4.4
 

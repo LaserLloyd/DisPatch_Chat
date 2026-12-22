@@ -21,7 +21,8 @@ const skip = GEN ? false : 'frontend/scripts/ is not in this tree';
 
 // Measured 2026-11-19 at 71 modules, 1.89 MB raw, 0.62 MB gzip (main.js included).
 // Raise only with a reason in docs/design/first-load.md.
-const BUDGET = { modules: 72, rawBytes: 1_950_000, gzipBytes: 640_000 };
+// Raised 2026-12 (the conversation round; reason in docs/design/first-load.md, Guards).
+const BUDGET = { modules: 72, rawBytes: 1_980_000, gzipBytes: 648_000 };
 
 test('the generated version table is up to date', { skip }, () => {
   assert.deepEqual(GEN.stale(), [], 'run: node frontend/scripts/startup-graph.mjs');

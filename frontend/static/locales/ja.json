@@ -247,7 +247,8 @@
     "phase_streaming": "書いています…",
     "phase_finishing": "仕上げています…",
     "phase_tool": "{name} を使用しています…",
-    "phase_generic": "処理しています…"
+    "phase_generic": "処理しています…",
+    "stopped": "応答を停止しました。"
   },
   "settings": {
     "resize": "設定ウィンドウのサイズ変更（矢印キーで変更、Home でリセット）",
