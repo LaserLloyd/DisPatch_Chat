@@ -13,6 +13,7 @@ are in :mod:`app.bot_builder`.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import logging
 
@@ -76,7 +77,7 @@ async def provider_complete(chain: list[dict], system: str, user: str) -> str:
     last: llm_api.ApiError | None = None
     for entry in chain:
         try:
-            cfg = llm_api.resolve_api(entry, "AI build", "ai-build")
+            cfg = await asyncio.to_thread(llm_api.resolve_api, entry, "AI build", "ai-build")
             cfg = dataclasses.replace(cfg, system_prompt=system)
             reply = await llm_api.complete(cfg, [{"role": "user", "content": user}])
         except llm_api.ApiError as e:

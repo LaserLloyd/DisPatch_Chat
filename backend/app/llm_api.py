@@ -395,6 +395,17 @@ async def _request(client: httpx.AsyncClient, method: str, url: str, *,
         await resp.aclose()
 
 
+async def _refuse_blocked(url: str, message: str) -> None:
+    """The SSRF guard a Connection's address gets (link-local, metadata, unspecified, multicast;
+    `connections.allow_private_targets` lifts it), as an ApiError. In a thread: it looks the
+    name up, which can take seconds and must not stop the event loop."""
+    from . import connections
+    try:
+        await asyncio.to_thread(connections.check_target, url)
+    except connections.ConnectionError_ as e:
+        raise ApiError(message, str(e)) from None
+
+
 async def _send_following(client: httpx.AsyncClient, method: str, url: str, *,
                           headers: dict[str, str],
                           json_body: dict | None = None) -> httpx.Response:
@@ -413,6 +424,9 @@ async def _send_following(client: httpx.AsyncClient, method: str, url: str, *,
     change of scheme, host or port the Authorization (and any provider key)
     header is dropped and the next hop is made anonymously.
     """
+    # The first address too: a bot's inline `base_url` and the Connect an AI form never went
+    # through a Connection, which is where the check otherwise happens.
+    await _refuse_blocked(url, "This address is not allowed")
     origin = _origin_of(url)
     hop_headers = dict(headers)
     for _ in range(MAX_REDIRECTS + 1):
@@ -427,15 +441,10 @@ async def _send_following(client: httpx.AsyncClient, method: str, url: str, *,
             raise ApiError("The provider sent an empty redirect",
                            f"{url} answered {status} with no Location header.")
         url = normalize_base_url(str(httpx.URL(url).join(location)))
-        # Every hop gets the SSRF guard the typed address got (link-local, metadata,
-        # unspecified, multicast; `connections.allow_private_targets` lifts it). A
-        # provider answering `302 Location: http://169.254.169.254/...` used to be
-        # followed, and the Test result quoted the first bytes of what came back.
-        from . import connections as _connections
-        try:
-            _connections.check_target(url)
-        except _connections.ConnectionError_ as e:
-            raise ApiError("The provider redirected to a blocked address", str(e)) from None
+        # Every hop gets the SSRF guard the typed address got. A provider answering
+        # `302 Location: http://169.254.169.254/...` used to be followed, and the Test
+        # result quoted the first bytes of what came back.
+        await _refuse_blocked(url, "The provider redirected to a blocked address")
         if _origin_of(url) != origin:
             dropped = [h for h in list(hop_headers)
                        if h.lower() in _CREDENTIAL_HEADERS]
@@ -1449,6 +1458,7 @@ async def probe(provider_id: str, *, base_url: str = "", api_key: str = "",
                          "in the environment and use that option)."}
     try:
         if provider.kind == "anthropic":
+            await _refuse_blocked(url, "This address is not allowed")   # the SDK sends, not _request
             models = await _probe_anthropic(key, url, model)
         else:
             models = await _probe_openai(url, key, model, local=provider.local)
@@ -1986,7 +1996,7 @@ async def speculate(thread_id: str, bot_id: str, text: str, *,
     if bot is None or not bot.api:
         raise ApiError("This bot is not connected to a provider",
                        f"{bot_id!r} has no `api` block in config.yaml.")
-    base = resolve(bot)
+    base = await asyncio.to_thread(resolve, bot)        # looks a connection's host up
     cfg = dataclasses.replace(base, system_prompt=with_voice_system(base.system_prompt, voice))
     rows, _ = await hooks.list_messages(thread_id, HISTORY_ROW_LIMIT)
     head_id = getattr(rows[-1], "id", None) if rows else None
@@ -2045,7 +2055,7 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
         if run is not None:
             reply = await run.result()
         else:
-            base = resolve(bot)
+            base = await asyncio.to_thread(resolve, bot)     # looks a connection's host up
             cfg = dataclasses.replace(
                 base, system_prompt=with_voice_system(base.system_prompt, voice))
             rows, _ = await hooks.list_messages(thread_id, HISTORY_ROW_LIMIT)

@@ -1195,7 +1195,9 @@ async def generate(cfg: AdvisorConfig, messages: list[dict],
     last_error: llm_api.ApiError | None = None
     for i, entry in enumerate(cfg.providers):
         try:
-            res = llm_api.resolve_api(entry, cfg.name, cfg.bot_id)
+            # In a thread: it looks the connection's host up, and with the internet down that
+            # wait would stop every chat, not only this one.
+            res = await asyncio.to_thread(llm_api.resolve_api, entry, cfg.name, cfg.bot_id)
         except llm_api.ApiError as e:
             last_error = e
             continue

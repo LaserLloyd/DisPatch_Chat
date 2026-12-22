@@ -523,3 +523,81 @@ def test_a_connection_id_never_carries_the_admins_name(tmp_path, monkeypatch):
     mine = connections.create(type="openai_compatible", name="Mine", conn_id="house-box",
                               base_url="http://127.0.0.1:9/v1")
     assert mine.id == "house-box"
+
+
+# --------------------------------------------------------------------------- #
+# Addresses that never were a connection, and where the name lookup runs
+# --------------------------------------------------------------------------- #
+
+METADATA = "http://169.254.169.254/latest/meta-data/iam?x="
+
+
+@pytest.mark.parametrize("provider", ["custom", "anthropic"])
+def test_connect_an_ai_test_refuses_a_blocked_address_too(owner, monkeypatch, provider):
+    """/api/llm/test takes an address straight from the form. It skipped the guard the
+    Connections page has, and an answer that is no API is quoted back to the caller."""
+    asked = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        asked.append(str(req.url))
+        return httpx.Response(200, text="role-credentials")
+
+    async def sdk(self, request):
+        return handler(request)
+
+    _mock_http(monkeypatch, handler)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", sdk)
+    r = owner.post("/api/llm/test", json={"provider": provider, "base_url": METADATA,
+                                          "api_key": "k", "model": "m"})
+    assert r.status_code == 200 and r.json()["ok"] is False, r.text
+    assert "blocked" in r.json()["error"] and "role-credentials" not in r.text
+    assert asked == []
+
+
+async def test_a_turn_on_an_inline_blocked_address_sends_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    asked = []
+    _mock_http(monkeypatch, lambda req: asked.append(req) or httpx.Response(200, json={}))
+    cfg = llm_api.resolve_api({"provider": "custom", "base_url": "http://169.254.169.254/v1",
+                               "model": "m"}, "X")
+    with pytest.raises(llm_api.StreamFailed) as e:
+        await llm_api.stream_chat(cfg, [{"role": "user", "content": "hi"}])
+    assert "blocked" in e.value.error.detail and asked == []
+
+
+async def test_a_turns_name_lookup_never_runs_on_the_event_loop(tmp_path, monkeypatch):
+    """getaddrinfo waits for the resolver. With the internet down that is many seconds, and on
+    the event loop the whole app waited with it, again every minute."""
+    import threading
+
+    from app import advisor
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    looked_up = []
+
+    def resolve(host, port):
+        looked_up.append((host, threading.current_thread() is threading.main_thread()))
+        return ["203.0.113.9"]
+
+    monkeypatch.setattr(connections, "_resolve_all", resolve)
+    c = connections.create(type="openai_compatible", base_url="http://model.example/v1")
+    looked_up.clear()
+    _mock_http(monkeypatch, lambda req: httpx.Response(200, json={
+        "choices": [{"message": {"content": "hello"}}]}))
+    entry = {"provider": "custom", "model": "m", "connection": c.id}
+
+    class Emitter:
+        started = False
+
+        async def push(self, raw, *, force=False):
+            pass
+
+        def restart(self):
+            pass
+
+    cfg = advisor.AdvisorConfig.from_bot(config.Bot(id="sage", name="Sage", advisor={"providers": [entry]}))
+    raw, _model, _pid = await advisor.generate(cfg, [{"role": "system", "content": "s"},
+                                                     {"role": "user", "content": "hi"}], Emitter())
+    assert raw == "hello"
+    from app import bot_builder_api
+    assert await bot_builder_api.provider_complete([entry], "s", "hi") == "hello"
+    assert looked_up and not any(on_loop for _host, on_loop in looked_up), looked_up
