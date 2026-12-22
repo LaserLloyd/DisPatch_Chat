@@ -1088,13 +1088,14 @@ def require_extension_route(request: Request) -> None:
     The same Origin rule as :func:`require_operator`, then the requirement the route
     table declares for this add-on path (``route_policy.extension_requirement``): the
     reads a voice user needs (``use_voice``: every role by default) or, for
-    everything else, ``manage_plugins``."""
+    everything else, ``manage_plugins``. The path is the one the router matched, never
+    ``request.url.path`` (main._path_of says why)."""
     if request.method not in SAFE_METHODS:
         if not origin_ok(request.headers) or \
                 request.headers.get("sec-fetch-site", "").lower() in ("cross-site", "same-site"):
             raise HTTPException(403, "cross-origin request refused")
     from . import policy, route_policy
-    req = route_policy.extension_requirement(request.method, request.url.path)
+    req = route_policy.extension_requirement(request.method, request.scope["path"])
     pol = policy.of(request)
     d = policy.authorize(pol.principal, req)       # the gate's own decision, stated again here
     if not d.allowed:

@@ -77,3 +77,27 @@ def test_an_upload_ceiling_cannot_be_sidestepped_by_the_same_trick(world, monkey
     big = {"file": ("a.png", b"0" * 4000, "image/png")}
     assert owner.post("/api/bots/nobody/avatar", files=big).status_code == 413
     assert owner.post("/api/bots/%3F/avatar", files=big).status_code == 413
+
+
+def test_an_add_on_route_is_judged_by_the_path_that_runs(monkeypatch):
+    """``extensions.require_extension_route`` and the sign-in portal read the same path."""
+    from app import app_signin, extensions, policy, route_policy
+    seen = []
+
+    class Judged(Exception):
+        pass
+
+    def requirement(method, path):
+        seen.append(path)
+        raise Judged
+    monkeypatch.setattr(route_policy, "extension_requirement", requirement)
+    path = "/api/voice/profiles/a?b"
+    req = Request({"type": "http", "method": "GET", "path": path, "query_string": b"", "scheme": "http",
+                   "headers": [(b"host", b"testserver")], "server": ("testserver", 80)})
+    with pytest.raises(Judged):
+        extensions.require_extension_route(req)
+    assert seen == [path] and policy is not None
+    page = Request({"type": "http", "method": "GET", "path": "/apps/x/?/a.js", "query_string": b"",
+                    "scheme": "http", "headers": [(b"host", b"testserver"), (b"accept", b"text/html")],
+                    "server": ("testserver", 80)})
+    assert app_signin.wants_portal(page) is False

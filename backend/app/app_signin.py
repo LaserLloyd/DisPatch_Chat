@@ -428,7 +428,7 @@ def wants_portal(request: Request) -> bool:
     and a page inside DisPatch's own pane keep the answers they always had."""
     if request.method != "GET":
         return False
-    path = request.url.path
+    path = request.scope["path"]          # as the router matched it (main._path_of)
     if not path.startswith(("/apps/", "/tools/")) or not path.endswith(("/", ".html")):
         return False
     if "text/html" not in (request.headers.get("accept") or ""):
