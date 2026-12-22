@@ -28,6 +28,8 @@ Changes on phones you will notice, listed as they land:
 - **Tablets show your chats and the conversation side by side.** Tap the bot's name at the top of the
   chat list to switch bots or reach Settings. On a computer, Settings, Switch profile and Sign out are
   now in the menu of your profile picture at the foot of the bar.
+- **Delete and rename questions have a fresh look,** and on a phone they rise from the bottom of the screen
+  where your thumb is. Delete starts on Cancel, so a stray Enter keeps the chat.
 - **Bigger text and less motion, per device:** Settings → Appearance → Text size (Standard, Large, Larger) and
   Motion (Reduce turns off the sliding and fading). Notes in a reply (Note, Tip, Warning…) are easier to read on
   the light themes.
