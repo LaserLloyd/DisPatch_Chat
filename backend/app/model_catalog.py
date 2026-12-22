@@ -25,7 +25,7 @@ from typing import Any
 
 import httpx
 
-from . import config, connections, image_jobs, image_providers
+from . import config, connections, http_body, image_jobs, image_providers
 
 MAX_IDS = 500
 MAX_BYTES = 2 * 1024 * 1024
@@ -215,7 +215,7 @@ async def _get_json_inner(url: str, key: str) -> tuple[int, Any]:
                                  timeout=httpx.Timeout(TIMEOUT_S)) as client:
         async with client.stream("GET", url, headers=headers) as r:
             buf = bytearray()
-            async for chunk in r.aiter_bytes():
+            async for chunk in http_body.decoded(r):
                 buf.extend(chunk)
                 if len(buf) > MAX_BYTES:
                     raise ValueError("the model list is larger than 2 MB")

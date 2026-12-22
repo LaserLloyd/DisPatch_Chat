@@ -36,7 +36,7 @@ from typing import Any
 
 import httpx
 
-from . import connections, settings_store
+from . import connections, http_body, settings_store
 
 log = logging.getLogger("local-chat.deepseek")
 
@@ -163,7 +163,7 @@ async def _request(method: str, url: str, key: str, body: dict | None = None) ->
                                          follow_redirects=False) as client:
                 async with client.stream(method, url, headers=headers, json=body) as r:
                     raw = bytearray()
-                    async for chunk in r.aiter_bytes():
+                    async for chunk in http_body.decoded(r):
                         raw += chunk
                         if len(raw) > MAX_BODY_BYTES:
                             raise DeepSeekError("invalid_response",

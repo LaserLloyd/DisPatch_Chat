@@ -16,8 +16,9 @@ import httpx
 PIECE = 256 * 1024
 
 
-class BadEncoding(Exception):
-    """The answer is compressed in a way that is not read, or damaged. The message is for people."""
+class BadEncoding(httpx.DecodingError):
+    """The answer is compressed in a way that is not read, or damaged. The message is for people.
+    One of httpx's own errors, so whoever handles those handles this."""
 
 
 async def decoded(response: httpx.Response) -> AsyncIterator[bytes]:

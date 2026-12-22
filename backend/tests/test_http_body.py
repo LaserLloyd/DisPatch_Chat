@@ -90,3 +90,14 @@ def test_a_picture_link_is_read_the_same_way(monkeypatch):
             await image_providers._download(c, "https://pics.example/a.png", "https://pics.example")
     with pytest.raises(image_jobs.ImageJobError, match="implausibly large"):
         asyncio.run(go())
+
+
+def test_every_reader_of_somebody_elses_answer_uses_it():
+    """httpx's own decoding looks at no cap: a new reader belongs in app/http_body.py."""
+    import re
+    from pathlib import Path
+    repo = Path(http_body.__file__).resolve().parents[2]
+    reads = re.compile(r"async for .* in .*\.aiter_(?:bytes|text|lines|raw)\(")
+    found = [p.name for folder in ("backend/app", "apps") for p in (repo / folder).rglob("*.py")
+             if "tests" not in p.parts and reads.search(p.read_text(encoding="utf-8"))]
+    assert found == ["http_body.py"]

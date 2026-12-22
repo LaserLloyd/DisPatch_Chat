@@ -84,7 +84,7 @@ from typing import Any, ClassVar
 
 import httpx
 
-from . import image_guard, openclaw_text
+from . import http_body, image_guard, openclaw_text
 
 log = logging.getLogger("local-chat.image_jobs")
 
@@ -871,7 +871,7 @@ class ImageServer:
                 resp.raise_for_status()
                 chunks: list[bytes] = []
                 total = 0
-                async for chunk in resp.aiter_bytes():
+                async for chunk in http_body.decoded(resp):
                     total += len(chunk)
                     if total > FETCH_MAX_BYTES:
                         raise ImageJobError("image is implausibly large — "

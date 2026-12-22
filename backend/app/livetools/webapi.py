@@ -13,6 +13,8 @@ from typing import Any
 
 import httpx
 
+from .. import http_body
+
 #: Wikimedia answers 403 to a User-Agent without contact details (w.wiki/4wJS).
 USER_AGENT = "DisPatch/2.2 (+https://github.com/LaserLloyd/DisPatch_Chat; family chat app)"
 TIMEOUT_S = 10.0
@@ -55,7 +57,7 @@ async def get_json(
                 )
             if resp.status_code >= 400:
                 raise ApiError(f"the service answered HTTP {resp.status_code}", resp.status_code)
-            async for chunk in resp.aiter_bytes():
+            async for chunk in http_body.decoded(resp):
                 body += chunk
                 if len(body) > MAX_BYTES:  # stop reading; do not buffer a runaway reply
                     raise ApiError("the reply was too large")

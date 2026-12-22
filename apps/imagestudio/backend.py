@@ -79,7 +79,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app import (accounts, image_access, image_guard, image_jobs, image_providers,
+from app import (accounts, http_body, image_access, image_guard, image_jobs, image_providers,
                  image_server_api, image_spend, model_catalog)
 from app.config import SETTINGS
 
@@ -1146,7 +1146,7 @@ async def _gallery_bytes(path: str) -> tuple[bytes, str]:
                     raise HTTPException(502, "That is not a picture")
                 chunks: list[bytes] = []
                 total = 0
-                async for chunk in resp.aiter_bytes():
+                async for chunk in http_body.decoded(resp):
                     total += len(chunk)
                     if total > THUMB_MAX_BYTES:
                         raise HTTPException(502, "That picture is too large")

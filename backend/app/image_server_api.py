@@ -36,6 +36,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from . import http_body
+
 CONNECT_TIMEOUT_S = 10.0
 LIST_TIMEOUT_S = 15.0
 #: A restart of the render backend is inside an invoke's wait.
@@ -133,7 +135,7 @@ _OPTION_KEYS = frozenset({"state", "params", "invoke", "error"})
 async def _read(resp: httpx.Response, cap: int) -> bytes:
     chunks: list[bytes] = []
     total = 0
-    async for chunk in resp.aiter_bytes():
+    async for chunk in http_body.decoded(resp):
         total += len(chunk)
         if total > cap:
             raise ServerError("The image server sent too much data", status=resp.status_code)

@@ -40,6 +40,8 @@ from typing import Any
 
 import httpx
 
+from .. import http_body
+
 log = logging.getLogger("local-chat.web-search")
 
 SETTING = "tools.web_search_provider"
@@ -125,7 +127,7 @@ def _rows(items: Any, n: int, title: str, url: str, body: str, date: str | None)
 
 async def _read_capped(r: httpx.Response, label: str) -> bytes:
     raw = bytearray()
-    async for chunk in r.aiter_bytes():
+    async for chunk in http_body.decoded(r):
         raw += chunk
         if len(raw) > MAX_BODY_BYTES:
             raise SearchError("invalid_response", f"{label} sent an answer too large to use.")
