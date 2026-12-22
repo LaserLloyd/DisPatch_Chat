@@ -182,3 +182,22 @@ def test_the_app_says_so_in_plain_words_and_still_starts(world):
     again = world.client()
     assert again.get("/api/health").json()["status"] == "ok"
     assert config.CONFIG_PATH.read_text(encoding="utf-8") == "bots: [oops"
+
+
+def test_a_start_with_a_damaged_roster_forgets_no_delivered_chat(world):
+    """The kit sync took the stand-in roster for the truth: every copy looked deleted, so the notes
+    on what each had been given went, and after the repair every guide was posted again."""
+    from app import kits
+    world.create_owner()
+    copies = [b.id for b in config.load_bots() if b.scope == "personal"] or ["p1"]
+
+    def note(doc):
+        doc["delivered"][copies[0]] = {"guide": 1}
+    with kits._state_lock:
+        kits._update_state(note)
+    before = kits._state_path().read_bytes()
+    config.CONFIG_PATH.write_text("bots: [oops", encoding="utf-8")
+    config._last_good_bots = None                              # as after a restart
+    config._invalidate_bots_cache()
+    assert kits.apply_setup() is False
+    assert kits._state_path().read_bytes() == before

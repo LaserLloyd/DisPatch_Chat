@@ -462,6 +462,10 @@ def apply_setup() -> bool:
     policy, picture). Returns True when the roster changed. Never raises."""
     from . import profiles_service
     changed = False
+    if config.roster_problem():
+        # load_bots() answers with a stand-in: every copy looks deleted, and the notes on which chats
+        # each was given would be dropped, so every guide would be posted again after the repair.
+        return changed
     try:
         with profiles_service.LOCK:
             ensure_migrated()
