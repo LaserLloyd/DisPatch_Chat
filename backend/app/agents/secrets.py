@@ -308,6 +308,13 @@ class KeyringSecretProvider:
             self._kr.delete_password(self.service, key)
 
 
+def fetch(p: SecretProvider, key: str) -> str | None:
+    """The strict read of ``p`` where it has one; else its :meth:`get`, which then raises itself
+    when the store cannot be read (the keyring) or cannot fail (the environment, memory)."""
+    strict = getattr(p, "fetch", None)
+    return strict(key) if strict is not None else p.get(key)
+
+
 class ChainSecretProvider:
     """Reads the first provider that has the key; writes go to the first writable."""
 
@@ -330,7 +337,7 @@ class ChainSecretProvider:
         failed: Exception | None = None
         for p in self.providers:
             try:
-                v = p.fetch(key) if hasattr(p, "fetch") else p.get(key)
+                v = fetch(p, key)
             except Exception as e:
                 failed = failed or e
                 continue

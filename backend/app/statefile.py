@@ -28,7 +28,7 @@ log = logging.getLogger("local-chat.statefile")
 _unread: set[str] = set()
 
 
-def read_text(path: Path) -> str:
+def load_text(path: Path) -> str:
     """``path.read_text()`` for a lenient loader: a failure other than "no such file" is remembered
     until a read works. (The loader must not cache such a failure, or no read is ever tried again.)"""
     try:
@@ -44,7 +44,7 @@ def read_text(path: Path) -> str:
 
 
 def unread(path: Path) -> bool:
-    """Did the last :func:`read_text` of ``path`` fail (other than "no such file")?"""
+    """Did the last :func:`load_text` of ``path`` fail (other than "no such file")?"""
     return str(path) in _unread
 
 
@@ -68,7 +68,7 @@ def damaged(path: Path, parse: Callable[[str], Any] = json.loads) -> bool:
 def keep_damaged(path: Path, parse: Callable[[str], Any] = json.loads) -> Path | None:
     """Call just before replacing ``path``. A damaged file is copied to ``<name>.damaged-<time>``
     (owner only) and the copy returned. A file that cannot be read at all, or whose last
-    :func:`read_text` failed, raises ``OSError``: what is about to be written was not based on it."""
+    :func:`load_text` failed, raises ``OSError``: what is about to be written was not based on it."""
     if unread(path) and path.exists():
         raise OSError(f"{path.name} could not be read just now, so it is not replaced; nothing was changed")
     if not damaged(path, parse):

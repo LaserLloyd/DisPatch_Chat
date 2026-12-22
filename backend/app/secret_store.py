@@ -29,6 +29,7 @@ from .agents.secrets import (
     SecretError,
     SecretProvider,
 )
+from .agents.secrets import fetch as strict_fetch
 
 log = logging.getLogger("local-chat.secrets")
 
@@ -94,7 +95,7 @@ def delete(ref: str) -> bool:
     with contextlib.suppress(Exception):
         provider().delete(ref)
     try:
-        gone = not provider().fetch(ref)     # get() says None for one it cannot see, too
+        gone = not strict_fetch(provider(), ref)     # get() says None for one it cannot see, too
     except SecretError:
         gone = False
     if not gone:
@@ -105,7 +106,7 @@ def delete(ref: str) -> bool:
 def fetch(ref: str) -> str | None:
     """:func:`get`, but raises :class:`SecretError` when the store cannot be read. "There is no key"
     and "I cannot tell" are not the same to whoever would then make a new one."""
-    value = provider().fetch(ref)
+    value = strict_fetch(provider(), ref)
     if value:
         GLOBAL_REDACTOR.register(value)
     return value

@@ -231,7 +231,7 @@ def load_config() -> dict:
     """The stored config, or {} (automatic). A broken file reads as {} with a
     log line: the MCP path then behaves exactly as it did before this file."""
     try:
-        doc = yaml.safe_load(statefile.read_text(config_path()))
+        doc = yaml.safe_load(statefile.load_text(config_path()))
     except FileNotFoundError:
         return {}
     except (OSError, yaml.YAMLError) as e:

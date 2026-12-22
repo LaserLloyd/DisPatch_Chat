@@ -113,7 +113,7 @@ def _config_path() -> Path:
 
 def load_config() -> OidcConfig:
     try:
-        raw = yaml.safe_load(statefile.read_text(_config_path()))
+        raw = yaml.safe_load(statefile.load_text(_config_path()))
     except (OSError, yaml.YAMLError):
         return OidcConfig()
     if not isinstance(raw, dict):

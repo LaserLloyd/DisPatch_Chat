@@ -557,7 +557,7 @@ def load_state(bot_id: str) -> PoolState:
     raw: dict = {}
     if mtime is not None:
         try:
-            raw = yaml.safe_load(statefile.read_text(path)) or {}
+            raw = yaml.safe_load(statefile.load_text(path)) or {}
         except (OSError, yaml.YAMLError) as e:
             log.error("%s unreadable (%s) — starting empty", path.name, e)
             raw = {}
@@ -878,7 +878,7 @@ def bank_load(bot_id: str) -> dict:
     raw: dict = {}
     if mtime is not None:
         try:
-            raw = yaml.safe_load(statefile.read_text(path)) or {}
+            raw = yaml.safe_load(statefile.load_text(path)) or {}
         except (OSError, yaml.YAMLError) as e:
             log.error("%s unreadable (%s) — treating as empty", path.name, e)
             raw = {}

@@ -333,7 +333,7 @@ def load() -> ViewerConfig:
             return _cache[2]
 
         try:
-            loaded = yaml.safe_load(statefile.read_text(path))
+            loaded = yaml.safe_load(statefile.load_text(path))
             if loaded is None:
                 loaded = {}
             if not isinstance(loaded, dict):

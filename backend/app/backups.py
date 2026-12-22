@@ -529,7 +529,7 @@ def _secrets_document() -> dict[str, str]:
     names = _file_names() | _known_store_names() | _known_agent_names()
     for name in sorted(names - _NOT_ARCHIVED):
         try:
-            v = _store_for(name).fetch(name)
+            v = secret_store.strict_fetch(_store_for(name), name)
         except secret_store.SecretError as e:
             # An archive that lacks a key must not pass for a whole one.
             raise _keys_unreadable(e) from e

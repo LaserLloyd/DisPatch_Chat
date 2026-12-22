@@ -1664,7 +1664,7 @@ def _media_origins_all() -> dict[str, str]:
     global _media_origins
     if _media_origins is None:
         try:
-            data = json.loads(statefile.read_text(_media_origins_path()))
+            data = json.loads(statefile.load_text(_media_origins_path()))
             _media_origins = {str(k): str(v) for k, v in data.items()} \
                 if isinstance(data, dict) else {}
         except (FileNotFoundError, ValueError):
@@ -13629,7 +13629,7 @@ def _load_mirror_state() -> dict:
         return cache["data"]
     data: dict = {"version": 1, "sessions": {}}
     try:
-        parsed = json.loads(statefile.read_text(path))
+        parsed = json.loads(statefile.load_text(path))
         if isinstance(parsed, dict) and isinstance(parsed.get("sessions"), dict):
             data = parsed
     except (FileNotFoundError, ValueError):
