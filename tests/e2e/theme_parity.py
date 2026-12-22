@@ -119,7 +119,11 @@ def open_settings(page, tab: str) -> bool:
     btn = page.query_selector("#manage-bots")
     if btn is None:
         return False
-    btn.click()
+    if btn.is_visible():
+        btn.click()
+    else:                       # S9: folded into the profile button's menu on a desktop
+        page.click("#profile-chip")
+        page.click("#profile-menu [data-act='settings']")
     page.wait_for_timeout(500)
     t = page.query_selector(f"#stab-{tab}")
     if t is None or not t.is_visible():

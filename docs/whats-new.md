@@ -25,6 +25,9 @@ Changes on phones you will notice, listed as they land:
   "DisPatch was updated."
 - **Four themes look a little different:** Glacier, Midnight Gold and Forest colour their main buttons, Paper's
   accent is ink blue, and buttons and boxes are a little taller and easier to tap.
+- **Tablets show your chats and the conversation side by side.** Tap the bot's name at the top of the
+  chat list to switch bots or reach Settings. On a computer, Settings, Switch profile and Sign out are
+  now in the menu of your profile picture at the foot of the bar.
 - **Bigger text and less motion, per device:** Settings → Appearance → Text size (Standard, Large, Larger) and
   Motion (Reduce turns off the sliding and fading). Notes in a reply (Note, Tip, Warning…) are easier to read on
   the light themes.

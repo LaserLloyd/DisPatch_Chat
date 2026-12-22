@@ -30,7 +30,7 @@ const LANGS = ['en', 'ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
 const LOC = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(read(`locales/${l}.json`))]));
 const EN = LOC.en;
 const KEYS = ['title', 'files_body', 'chats_body', 'card_title', 'card_files', 'card_chats', 'card_more', 'card_ok',
-  'shared', 'pin_reset', 'shared_switch'];
+  'shared', 'pin_reset', 'shared_switch', 'shared_switch_menu', 'shared_switch_drawer'];
 // Added in English in all eight locales (Foundation); WP-LOC translates them, then they leave this set.
 // 4.0: card_chats was reworded at INT-1 and files_body / chats_body at INT-2 (chats and files are
 // private to each profile now); WP-LOC translates them with the other two.

@@ -355,7 +355,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .doc-card .doc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-card:has(> .doc-target) .doc-preview-link { align-self: stretch; padding-inline: 4px 12px; }
 .doc-card .doc-preview-link > .rail-icon { width: 16px; height: 16px; display: block; }
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 599px), (pointer: coarse) {
   .doc-card .doc-target { min-height: 44px; }
   .doc-card:has(> .doc-target) .doc-preview-link { min-width: 44px; justify-content: center; padding-inline: 0; }
 }
@@ -640,7 +640,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .settings-modal { width: min(980px, 96vw); max-height: 90vh; }
 /* A FIXED height, not just a cap (2026-09-26): with only max-height the dialog
    resized on every section switch, moving the nav under the pointer. */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   .settings-modal { height: min(760px, 92vh); }
 }
 .settings-header { gap: 6px; }
@@ -946,7 +946,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* ===================== Thread list — Today / Older section headers =====================
  * Desktop-only chrome. The mobile @media below sets `display: none` so the
- * list stays flat under 769px. repaintPreserving() rebuilds the list on every
+ * list stays flat under 600px. repaintPreserving() rebuilds the list on every
  * WS frame, but the heads are tiny and the gradient border is one painted
  * line, so the repaint cost is the same as a few extra empty rows.
  *
@@ -1018,7 +1018,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   font-size: 0.6875rem; font-weight: 500; color: var(--text-muted);
   white-space: nowrap; flex-shrink: 0;
 }
-/* Mobile: flat list, no headers. Mirrors the existing @media (max-width: 768px)
+/* Mobile: flat list, no headers. Mirrors the existing @media (max-width: 599px)
  * gate used for the rest of the mobile layout. Re-stated under the mobile
  * block below for clarity. */
 
@@ -1097,7 +1097,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 
 /* ===================== Thread list collapse (desktop) ===================== */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   .app.tl-collapsed { grid-template-columns: var(--sidebar-width) 1fr; }
   .app.tl-collapsed .threadlist { display: none; }
 }
@@ -1129,7 +1129,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 /* Phone: "Delete this & older" (147x22) and a stopped reply's Retry (65x25) were
    the smallest targets on their screens for the most consequential actions. Real
    button height, not a hit area spilling over the neighbouring file rows. */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 599px), (pointer: coarse) {
   .fs-wipe-btn, .retry-btn { min-height: 44px; padding-inline: 12px; }
   .retry-btn { display: inline-flex; align-items: center; }
   .fs-wipe-btn { font-size: 0.8125rem; }
@@ -1191,7 +1191,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 /* ===================== Responsive ===================== */
 /* --threadlist-width override below 1024px lives in theme.css (section 2). */
 
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   /* The tab bar is 56px of content PLUS the gesture-bar inset (border-box), so
      every offset that clears it must include the inset too. */
   .app { grid-template-columns: 1fr; padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
@@ -1706,7 +1706,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* The rail-button group. `display: contents` means it does not exist as far as
    layout is concerned — the buttons stay direct flex children of .sidebar and
    the desktop rail is untouched. Only the phone's bots view turns it into a
-   real row (see the max-width: 768px block). */
+   real row (see the max-width: 599px block). */
 .gear-row { display: contents; }
 
 /* Rail overflow (tablets, 2026-09-18). With pinned settings and custom link
@@ -1719,7 +1719,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
    group so Settings is never the button that scrolls away. The halo is the
    rail colour, so a button scrolling under ⚙ is masked, not see-through. */
 .app { grid-template-rows: minmax(0, 1fr); }
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   .sidebar { min-height: 0; overflow: hidden; }
   .bot-list { flex: 1 1 0; min-height: 56px; }
   .gear-row {
@@ -1761,7 +1761,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* Desktop rail, 2026-10-31 (maintainer): the Tools tile keeps its size; the small buttons under it
    (profile, Lock / Go home, Settings, pins, links, Switch profile) are half-height bars as
    wide as a bot tile; Switch profile sits at the very foot. */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   .gear-row { gap: 8px; }
   .gear-row > .gear-btn { width: 56px; height: 26px; border-radius: 9px; }
   .gear-row > .gear-btn .rail-icon { width: 15px; height: 15px; }
@@ -1795,7 +1795,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 }
 .gear-row > .lock-now-btn:active { background: color-mix(in srgb, var(--danger) 32%, var(--bg-tertiary)); }
 .gear-row > .lock-now-btn:focus-visible { outline: 2px solid var(--danger-text); outline-offset: 2px; }
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   .gear-row > .lock-now-btn {
     height: 38px;
     position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 6px var(--bg-sidebar);
@@ -2038,7 +2038,7 @@ html[data-text-size="larger"] { font-size: 125%; }
 
 /* Copy and ⋯ are the only way to act on a message on a phone: real tap targets (4.3 Fable;
    they measured 36x30 at 390 px). */
-@media (hover: none), (max-width: 768px) {
+@media (hover: none), (max-width: 599px) {
   .msg-icon-btn { width: 44px; height: 40px; }
 }
 
@@ -2111,7 +2111,7 @@ html[data-text-size="larger"] { font-size: 125%; }
 }
 
 /* ---- Safe-area on headers in standalone PWA on notched phones (F7) ---- */
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .tl-header, .chat-header { padding-top: max(8px, env(safe-area-inset-top)); }
   .app[data-view="bots"] .sidebar { padding-top: max(20px, env(safe-area-inset-top)); }
 }
@@ -2134,7 +2134,7 @@ html[data-text-size="larger"] { font-size: 125%; }
 }
 .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
 /* 16px, like the composer: below that iOS Safari zooms the page when the field is focused. */
-@media (max-width: 768px) { .search-box input { font-size: 1rem; } }
+@media (max-width: 599px) { .search-box input { font-size: 1rem; } }
 /* The results area keeps one height from the moment the dialog opens. Sized by
    its content, the dialog grew and re-centred as results arrived, so the field
    being typed into jumped about 200px up (and back down on "no results"). It
@@ -2188,14 +2188,14 @@ html[data-text-size="larger"] { font-size: 125%; }
 /* ===================== Touch-target sizes (keep LAST) =====================
    These override base rules defined later in source than the main mobile
    media block, so they must stay at the end of the file to win the cascade. */
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .retry-chip button { padding: 9px 16px; }
   .lock-forgot { padding: 10px 6px; }
   .bm-safe-btn { padding: 8px 10px; }
 }
 /* The padding above leaves the message ⋯ menu rows at 38px and Forgot PIN / Cancel on the
    sign-in card at 35px: the floor supplies the missing pixels (desktop density unchanged). */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 599px), (pointer: coarse) {
   .msg-menu button, .lock-forgot { min-height: 44px; }
 }
 
@@ -2365,7 +2365,7 @@ html[data-text-size="larger"] { font-size: 125%; }
    On a phone every view is already one column; the openers navigate to the
    chat view, so the pane is the only thing on screen and the tab bar's Bots
    tab (or the pane's ‹) goes back to the rail. */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   body.tool-full .app,
   body.tool-full .app.tl-collapsed { grid-template-columns: var(--sidebar-width) 1fr; }
   body.tool-full .threadlist { display: none; }
@@ -2457,7 +2457,7 @@ body.appwin-dragging .appwin iframe { pointer-events: none; }
 .appwin-menu-item:hover, .appwin-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
 .appwin-menu-item[aria-checked="true"] { color: var(--accent); font-weight: 600; }
 /* Docked: the chat column makes room on that side (the window sits over it). */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   body.appwin-dock-right #chatview { padding-right: var(--appwin-dock-w, 50%); box-sizing: border-box; }
   body.appwin-dock-left #chatview { padding-left: var(--appwin-dock-w, 50%); box-sizing: border-box; }
   body.appwin-dock-right #chatview > .chat-drop { right: var(--appwin-dock-w, 50%); }
@@ -2477,8 +2477,8 @@ body.appwin-dragging .appwin iframe { pointer-events: none; }
 .appwin-list-btn[hidden] { display: none; }
 /* The phone's way to the tools from a chat (js/tools.js paintChatLauncher). */
 .ch-tools-btn { display: none; }
-@media (max-width: 768px) { .ch-tools-btn:not([hidden]) { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; } }
-@media (max-width: 768px) { .appwin-list-btn { display: none; } }
+@media (max-width: 599px) { .ch-tools-btn:not([hidden]) { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; } }
+@media (max-width: 599px) { .appwin-list-btn { display: none; } }
 /* A built-in pane living in a window: the window's bar is its header now. */
 .appwin-body > .terminal-view { position: absolute; inset: 0; z-index: auto; }
 .appwin-body > .terminal-view .terminal-head .back-btn { display: none; }
@@ -2552,7 +2552,7 @@ body.appwin-has-pills .messages::after { content: ""; display: block; flex: 0 0 
 .appwin-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
 /* Phone: the window is a sheet over everything (bottom tabs included) with a
    grab handle; no float, no dock. 44px targets. */
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .appwin-layer { z-index: calc(var(--dp-z-nav) + 2); }
   .appwin[data-layout="sheet"] {
     left: 0 !important; right: 0; width: auto !important;
@@ -2691,7 +2691,7 @@ body.tool-full #collapse-threads { display: none; }
   color: light-dark(hsl(var(--name-hue, 265) 58% 36%), hsl(var(--name-hue, 265) 70% 72%));
 }
 
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   :root[data-avatar-style="minimal"] .bot-list {
     align-items: stretch; padding: 4px 8px; gap: 4px;
   }
@@ -2811,7 +2811,7 @@ body.tool-full #collapse-threads { display: none; }
 /* Phone: Wrap and Copy were 28x22 and 46x26, the smallest targets in a chat.
    Full finger size; the header loses its own padding so the bar grows only to
    the buttons' height. */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 599px), (pointer: coarse) {
   .code-block-actions > :is(.code-block-wrap, .code-block-copy) { min-width: 44px; min-height: 44px; }
   .code-block-copy, .code-block-lang { font-size: 0.75rem; }
   .code-block-header { padding-block: 0; }
@@ -3114,7 +3114,7 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
 .rx-num { width: 86px; }
 .rx-row-id { background: var(--code-inline); padding: 1px 5px; border-radius: 4px; font-family: var(--font-mono); }
 
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .reaction-card { width: min(360px, 92vw); }
   .reaction-embed { width: min(320px, 94%); }
 }
@@ -3137,7 +3137,7 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
    way to perform its action on a phone — there is no hover fallback to fall
    back to.
    --------------------------------------------------------------------------- */
-@media (hover: none), (max-width: 768px) {
+@media (hover: none), (max-width: 599px) {
   /* Only way to drop a mis-attached file before sending. */
   /* Same edge as the base rule (F12): a physical `right` here would override the
      logical property and land the badge in the wrong corner under RTL. */
@@ -3315,7 +3315,7 @@ a.markdown-file-link > code,
 
 /* ===================== Popout windows ===================== */
 /* ⧉ is a desktop affordance: phones already show one conversation at a time. */
-@media (max-width: 768px) { #popout-btn { display: none; } }
+@media (max-width: 599px) { #popout-btn { display: none; } }
 
 /* A popout window is ONE conversation: no bot rail, no thread list, no tabs.
    The narrow window runs the mobile layout anyway — these rules keep every
@@ -4345,7 +4345,7 @@ body.tools-sheet-open::after {
 /* A phone gets a full finger-height row: at 20px tall and 2px apart, a tap
    opened the neighbouring notice as often as the intended one. The row itself
    grows (not an invisible hit area that would overlap the next row). */
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 599px), (pointer: coarse) {
   .notice-summary { min-height: 44px; padding-block: 8px; }
 }
 .notice-summary::-webkit-details-marker { display: none; }
@@ -4424,7 +4424,7 @@ body.tools-sheet-open::after {
 .terminal-sidedot.tools-sidedot.running { background: var(--success-text); }
 .terminal-sidedot.tools-sidedot.starting { background: var(--warning-text); }
 .terminal-sidedot.tools-sidedot.error { background: var(--error-text); }
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   :root[data-avatar-style="minimal"] .tool-list { align-items: stretch; padding: 6px 8px 2px; gap: 4px; }
   /* Minimal rows name every bot in its own hue; a tool has no persona hue,
      so its label is plain text in the theme's colour. */
@@ -4439,7 +4439,7 @@ body.tools-sheet-open::after {
    the same #tools-menu-btn the desktop rail draws; only its shape differs:
    a 30px line-icon tile, the label, the worst-of dot and a chevron, in the
    secondary text colour. It opens the menu as a bottom sheet (below). */
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .app[data-view="bots"] .tool-list.tool-list-row {
     display: block; max-height: none; overflow: visible; flex: 0 0 auto;
     padding: 10px 0 4px; border-top: 1px solid var(--border-light);
@@ -4736,7 +4736,7 @@ body.tools-sheet-open::after {
   padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--radius-lg);
   background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .firstrun-card p { margin: 6px 0 10px; font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.45; }
-@media (max-width: 768px) { .firstrun-card { bottom: calc(68px + env(safe-area-inset-bottom)); inset-inline-end: 16px; } }
+@media (max-width: 599px) { .firstrun-card { bottom: calc(68px + env(safe-area-inset-bottom)); inset-inline-end: 16px; } }
 
 /* ---- Rail chip + menu ---- */
 .profile-chip { overflow: hidden; padding: 0; }
@@ -4830,7 +4830,7 @@ body.tools-sheet-open::after {
 .privacy-card-shared, .privacy-card-notice { margin: 8px 0 0; }
 .privacy-card-more { margin: 8px 0 0; font-size: 0.75rem; }
 .privacy-card-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .privacy-card { top: calc(12px + env(safe-area-inset-top)); width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
@@ -4851,14 +4851,14 @@ body.tools-sheet-open::after {
 .notice-stack .privacy-card-foot { gap: 8px; flex-wrap: wrap; }
 .landing-banner { border-inline-start-color: var(--accent); }
 .landing-banner-text { margin: 0; }
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .notice-stack { top: calc(12px + env(safe-area-inset-top)); width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
 /* Desktop, the app itself on screen (no sign-in or setup screen up): the cards start under
    the 56px chat header instead of covering its title and buttons. Over a sign-in screen the
    stack keeps the top, where the "you were signed out" banner explains it. */
-@media (min-width: 769px) {
+@media (min-width: 600px) {
   body:has(#lock-screen.hidden):has(#setup-screen.hidden) .notice-stack { top: 64px; max-height: calc(100dvh - 80px); }
 }
 
@@ -5109,7 +5109,7 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
    touch screen an invisible ::after takes the taps around them, so each has at least a
    44px-tall (and, where the neighbours allow it, 44px-wide) hit area. A tooltip cannot help
    a finger; a bigger target does. Desktop with a mouse is unchanged. */
-@media (max-width: 768px), (hover: none) {
+@media (max-width: 599px), (hover: none) {
   :is(.msg-icon-btn, .tools-gear, .reply-chip-cancel, .bm-links-remove, .alt-btn,
       .doc-preview-link, .qa-pill-remove) { position: relative; }
   :is(.msg-icon-btn, .tools-gear, .reply-chip-cancel, .bm-links-remove, .alt-btn,
@@ -5234,3 +5234,109 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 #plugins-shortcuts .bm-links-addrow { margin-top: 0; }
 .cxn-perm-legend { margin: 8px 2px 10px; }
 .cxn-ck-note { margin: 0 0 8px; }
+
+/* ===================== S9: the list header's bot switcher ===================== */
+/* The identity in the list header is a button: on a tablet it opens the rail as a drawer;
+   elsewhere main.js disables it and it reads as the plain heading it always was. */
+.tl-bot-switch {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  background: none; border: 0; padding: 4px; margin: -4px; border-radius: var(--radius-md);
+  color: inherit; font: inherit; text-align: start; line-height: inherit;
+}
+.tl-bot-switch:disabled { cursor: default; opacity: 1; color: inherit; }
+.tl-headinfo, .tl-botname, .tl-model { display: block; }
+.tl-switch-chevron { display: none; flex: none; color: var(--text-secondary); transition: transform .15s ease; }
+.rail-scrim { display: none; }
+
+/* ===================== S9: tablet, 600-1023px: two panes, the rail is a drawer =====================
+   The chat list and the chat side by side; the bot rail (bots, tools, settings, profile) slides in
+   from the start edge when the list header's bot switcher is pressed, over a scrim. --sidebar-width
+   is 0 here, so the rules that place things beside the rail (window docking, the collapsed list)
+   keep working unchanged. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  /* --sidebar-width is 0 here (theme.css, with the other layout tokens) */
+  .app { grid-template-columns: var(--threadlist-width) minmax(0, 1fr); }
+  .app.tl-collapsed, body.tool-full .app.tl-collapsed, body.appwin-dock-nolist .app.tl-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tl-bot-switch:not(:disabled) { cursor: pointer; }
+  .tl-bot-switch:not(:disabled):hover { background: var(--bg-hover); }
+  .tl-bot-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tl-switch-chevron { display: block; }
+  .tl-bot-switch[aria-expanded="true"] .tl-switch-chevron { transform: rotate(180deg); }
+
+  .sidebar {
+    position: fixed; inset-block: 0; inset-inline-start: 0; z-index: var(--dp-z-sheet);
+    width: min(300px, 86vw); align-items: stretch; gap: 10px;
+    padding: calc(14px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-lg);
+    visibility: hidden; transform: translateX(-104%);
+    transition: transform .22s ease, visibility 0s linear .22s;
+  }
+  [dir="rtl"] .sidebar { transform: translateX(104%); }
+  .app.rail-open .sidebar { visibility: visible; transform: none; transition: transform .22s ease; }
+  .rail-scrim:not([hidden]) {
+    display: block; position: fixed; inset: 0; z-index: calc(var(--dp-z-sheet) - 1);
+    background: rgb(0 0 0 / .4);
+  }
+
+  /* The roster: a row per bot, picture and name. */
+  .sidebar .bot-list { align-items: stretch; gap: 4px; padding: 2px; }
+  .sidebar .bot-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
+    padding: 4px 8px; border-radius: var(--radius-md); line-height: 1.25; text-align: start;
+  }
+  .sidebar .bot-btn:hover { background: var(--bg-hover); }
+  .sidebar .bot-btn.active { background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent); }
+  .sidebar .bot-avatar { width: 44px; height: 44px; border-radius: 12px; flex: none; opacity: 1; }
+  .sidebar .bot-avatar:hover { transform: none; }
+  .sidebar .bot-btn.active .bot-avatar { box-shadow: none; }
+  .sidebar .bot-name-label {
+    display: block; flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600;
+    color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding-inline-end: 18px;
+  }
+  .sidebar .bot-status-dot { top: 50%; bottom: auto; inset-inline-end: 10px; transform: translateY(-50%); }
+  .sidebar .bot-status-dot.unread { inset-inline-end: 9px; }
+
+  /* The rail's buttons: one wrapping row of captioned tiles at the foot, the phone's bots-page
+     row, not the desktop's column of small bars. */
+  .sidebar .gear-row {
+    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: stretch;
+    gap: 8px; max-height: 45%; margin-top: auto; padding: 10px 2px 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  .sidebar .gear-row::after { content: none; }
+  .app .sidebar .gear-row > .gear-btn {
+    position: static; box-shadow: none; width: 64px; height: auto; min-height: 56px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 8px 4px; border-radius: var(--radius-md); font-size: 1.125rem;
+  }
+  .app .sidebar .gear-row > .gear-btn .rail-icon { width: 18px; height: 18px; }
+  .sidebar .gear-btn[data-label]::after {
+    content: attr(data-label); font-size: 0.75rem; line-height: 1.2; font-weight: 500;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (min-width: 600px) and (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .sidebar, .app.rail-open .sidebar { transition: none; }
+}
+
+/* ===================== S9: desktop rail, 1024px and up: one profile button =====================
+   Profile, Settings, Switch profile and Sign out were four small bars (26-38px) at the rail's foot.
+   With a profile in use they fold into the profile button (44px, labelled), whose menu has
+   Settings, Switch profile and Sign out (main.js wireProfileChip). With no profile (the chip is
+   hidden) Settings stays a button of its own. */
+@media (min-width: 1024px) {
+  .app.rail-folded .gear-row > #manage-bots,
+  .app.rail-folded .gear-row > #lock-now,
+  .app.rail-folded .gear-row > #switch-profile { display: none; }
+  .app.rail-folded .gear-row > .profile-chip {
+    order: 100; position: sticky; bottom: 0; z-index: 1;
+    width: 56px; height: 44px; border-radius: 12px; box-shadow: 0 0 0 6px var(--bg-sidebar);
+  }
+  .app.rail-folded .gear-row > .profile-chip .profile-chip-img,
+  .app.rail-folded .gear-row > .profile-chip .profile-chip-text { width: 28px; height: 28px; font-size: 0.8125rem; }
+  .app.rail-folded .gear-row::after { flex-basis: 0; }
+}

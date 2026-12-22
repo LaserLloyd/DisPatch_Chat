@@ -117,7 +117,12 @@ export function maybeShowSignInNotice({
   if (shared) parts.push(el('p', { class: 'privacy-card-shared', text: t('host_notice.shared') }));
   // 4.3 Fable: a fresh device on the shared profile is told how to get to its own profile
   // (the desktop chip alone is a small logo). Only where Switch profile is on the bar.
-  if (shared && switchHint) parts.push(el('p', { class: 'privacy-card-shared', text: t('host_notice.shared_switch') }));
+  // switchHint: true (the phone's bar), or the key for where the layout puts Switch profile (S9:
+  // the desktop's profile menu, the tablet's rail drawer).
+  if (shared && switchHint) {
+    const key = typeof switchHint === 'string' ? switchHint : 'host_notice.shared_switch';
+    parts.push(el('p', { class: 'privacy-card-shared', text: t(key) }));
+  }
   for (const n of Array.isArray(notices) ? notices : []) {
     if (n && n.kind === 'pin_reset') {
       parts.push(el('p', { class: 'privacy-card-notice', text: t('host_notice.pin_reset', { by: n.by || '', at: n.at || '' }) }));

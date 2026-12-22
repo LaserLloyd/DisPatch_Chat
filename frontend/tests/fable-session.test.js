@@ -165,7 +165,7 @@ test('the first-visit card on the shared profile says where Switch profile is', 
   mod._resetForTest();
   const own = mod.maybeShowSignInNotice({ who: 'user:p', shared: false, switchHint: true });
   assert.ok(!own.textContent.includes(EN.host_notice.shared_switch), 'not on your own profile');
-  assert.match(MAIN, /switchHint: !!\(p && p\.shared\) && !!dom\['switch-profile'\] && !dom\['switch-profile'\]\.classList\.contains\('hidden'\),/);
+  assert.match(MAIN, /switchHint: \(!!\(p && p\.shared\) && !!dom\['switch-profile'\] && !dom\['switch-profile'\]\.classList\.contains\('hidden'\)\)\s*&& switchHintWhere\(\),/);
 });
 
 test('the chip\'s tooltip and name say "You\'re on {name} (shared profile)" on the default profile', () => {
@@ -210,7 +210,7 @@ test('on a phone a toast sits above the tab bar', () => {
   const phone = CSS.indexOf('.toast { bottom: calc(168px + env(safe-area-inset-bottom)); }');
   assert.ok(phone > 0);
   const media = CSS.lastIndexOf('@media', phone);
-  assert.match(CSS.slice(media, media + 40), /max-width: 768px/);
+  assert.match(CSS.slice(media, media + 40), /max-width: 599px/);
 });
 
 // ---- locales --------------------------------------------------------------------------------

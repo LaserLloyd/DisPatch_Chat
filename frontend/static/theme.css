@@ -110,6 +110,11 @@
 @media (max-width: 1024px) {
   :root { --threadlist-width: 280px; }
 }
+/* Tablet, 600-1023px (S9): no rail column, the rail is a drawer (app.css). html:root outweighs
+   app.css's :root[data-avatar-style="minimal"] 176px, which is a desktop rail width. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  :root, html:root[data-avatar-style="minimal"] { --sidebar-width: 0px; }
+}
 
 /* ----------------------------------------------------------------------------
    3. Night contrast profile

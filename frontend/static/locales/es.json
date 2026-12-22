@@ -88,7 +88,8 @@
       "older": "Anteriores"
     },
     "pinned_mark": "Fijado arriba",
-    "unread_mark": "Mensajes nuevos"
+    "unread_mark": "Mensajes nuevos",
+    "switch_bot": "Cambiar de bot"
   },
   "chat": {
     "select": "Elige un chat",
@@ -2330,7 +2331,9 @@
     "card_ok": "Entendido",
     "shared": "Este perfil es compartido: todos los que lo usan ven sus bots y chats.",
     "pin_reset": "{by} restableció el PIN de este perfil el {at}.",
-    "shared_switch": "Toca Cambiar de perfil (el último botón, abajo en la barra) para usar tu propio perfil."
+    "shared_switch": "Toca Cambiar de perfil (el último botón, abajo en la barra) para usar tu propio perfil.",
+    "shared_switch_menu": "Abre el botón de perfil (la imagen abajo en la barra) y elige Cambiar de perfil para usar tu propio perfil.",
+    "shared_switch_drawer": "Toca el nombre del bot arriba en la lista de chats y luego Cambiar de perfil para usar tu propio perfil."
   },
   "rail": {
     "arrange": "Ordenar la barra…",

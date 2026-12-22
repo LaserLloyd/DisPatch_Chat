@@ -158,7 +158,7 @@ test('B9: the phone "More" button on a message is ⋯ (like the header), and Cop
   assert.match(fn, /spriteIcon\('ellipsis'/);
   assert.doesNotMatch(fn, /RAIL_ICONS\.menu/);
   const css = readFileSync(join(HERE, '..', 'static', 'app.css'), 'utf8');
-  const m = css.match(/@media \(hover: none\), \(max-width: 768px\) \{\s*\.msg-icon-btn \{ width: (\d+)px; height: (\d+)px; \}/);
+  const m = css.match(/@media \(hover: none\), \(max-width: 599px\) \{\s*\.msg-icon-btn \{ width: (\d+)px; height: (\d+)px; \}/);
   assert.ok(m, 'a touch/narrow size rule for .msg-icon-btn');
   assert.ok(Number(m[1]) >= 40 && Number(m[2]) >= 40);
   assert.doesNotMatch(css, /\.msg-icon-btn \{ width: 36px; height: 30px; \}/);

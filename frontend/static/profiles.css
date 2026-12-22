@@ -27,7 +27,7 @@
 .bot-make-btn svg { width: 22px; height: 22px; }
 .bot-make-icon { display: grid; place-items: center; }
 .bot-make-label { display: none; }
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   /* line-height is set outright: the roster inherits 0 from .bot-btn's reset and the 9px label
      collapsed to a 3px sliver in the avatar grid (No-Image rows hid it by luck). */
   .app[data-view="bots"] .bot-group-label {

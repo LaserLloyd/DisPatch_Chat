@@ -320,7 +320,7 @@ async function refreshUnread() {
 
 const $ = (id) => document.getElementById(id);
 const dom = {};
-['app', 'bot-list', 'manage-bots', 'theme-toggle',
+['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle', 'tl-bot-switch', 'rail-scrim',
  'tl-avatar', 'tl-botname', 'tl-model', 'new-chat',
  'threads', 'back-btn', 'ch-avatar', 'ch-title', 'ch-sub', 'ch-model', 'popout-btn', 'thread-menu-btn',
  'thread-menu', 'messages', 'chat-empty', 'scroll-bottom', 'composer', 'input', 'send', 'stop',
@@ -391,7 +391,12 @@ const dom = {};
 ].forEach((id) => { dom[id] = $(id); });
 
 const botById = (id) => state.bots.find((b) => b.id === id);
-const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+// The phone layout (one pane and a tab bar) ends at 599px; from 600px a tablet has two panes and
+// a desktop from 1024px adds the bot rail (S9). app.css and signin.js use the same edge.
+const PHONE_MQ = '(max-width: 599px)';
+const isMobile = () => window.matchMedia(PHONE_MQ).matches;
+const TABLET_MQ = '(min-width: 600px) and (max-width: 1023px)';
+const isTablet = () => window.matchMedia(TABLET_MQ).matches;
 const touchOnly = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
 
 // ===================== i18n helpers =====================
@@ -655,9 +660,12 @@ function paintHeaderAvatar(key, bot, thread) {
   const keepMood = key === 'ch-avatar' && cur.tagName === 'IMG' && !!url
     && cur._moodActive && cur.dataset.base === url;
   if (key === 'ch-avatar' && !keepMood) moodHeaderEpoch += 1;
+  // The list header's picture sits inside the bot switcher <button> (S9), where only phrasing
+  // content belongs: its letter block is a <span>.
+  const letterTag = key === 'tl-avatar' ? 'SPAN' : 'DIV';
   if (!url) {
-    if (cur.tagName !== 'DIV') {
-      const d = el('div', { id: cur.id, class: `${baseClass} letter-avatar` });
+    if (cur.tagName !== letterTag) {
+      const d = el(letterTag.toLowerCase(), { id: cur.id, class: `${baseClass} letter-avatar` });
       cur.replaceWith(d);
       dom[key] = d;
     }
@@ -978,10 +986,10 @@ function railMakeBotButton(hasMine = false) {
 // On a phone the "make a bot" tile is the LAST tile of the grid (of the Mine group when there
 // are two), not a lone button above it. The desktop rail keeps it at the top.
 function railPhoneLayout() {
-  try { return window.matchMedia('(max-width: 768px)').matches; } catch { return false; }
+  try { return window.matchMedia(PHONE_MQ).matches; } catch { return false; }
 }
 try {
-  window.matchMedia('(max-width: 768px)').addEventListener('change', () => renderSidebar());
+  window.matchMedia(PHONE_MQ).addEventListener('change', () => renderSidebar());
 } catch { /* old engine */ }
 
 function renderSidebar() {
@@ -8067,6 +8075,7 @@ function wireEvents() {
   wireSettingsTabs();
   wireFileServer();
   wireRailLayout();
+  wireRailDrawer();
   wireTools({
     state,
     // 4.4: use inside a tool window (its frame) is use of the app: the idle lock waits.
@@ -9084,7 +9093,8 @@ function showSignInNoticeWhenReady() {
     who: `${state.role || 'none'}:${(p && p.id) || ''}`,
     shared: !!(p && p.shared),
     // 4.3 Fable: the shared-profile card also says where Switch profile is (when it is on the bar).
-    switchHint: !!(p && p.shared) && !!dom['switch-profile'] && !dom['switch-profile'].classList.contains('hidden'),
+    switchHint: (!!(p && p.shared) && !!dom['switch-profile'] && !dom['switch-profile'].classList.contains('hidden'))
+      && switchHintWhere(),
     notices: state.auth.notices,
     disclosure: state.auth.disclosure,
   });
@@ -9316,6 +9326,67 @@ function paintAccountBlock() {
   host.hidden = !host.childNodes.length;
 }
 
+// ---- Tablet (600-1023px): the rail is a drawer, opened from the list header (S9) ----
+// Two panes, the chat list and the chat; the bot switcher in the list header opens the whole rail
+// (every bot, tools, settings, profile) over a scrim. Picking a bot, a full-page rail button, the
+// scrim or Esc closes it; focus goes into it on open and back to the switcher on close.
+const RAIL_CLOSERS = '.bot-btn, #manage-bots, #theme-toggle, #tasks-btn, #fs-chip, #lock-now, #switch-profile';
+function railOpen() { return !!dom.app?.classList.contains('rail-open'); }
+function setRailOpen(open, { focus = true } = {}) {
+  const was = railOpen();
+  const on = !!open && isTablet();
+  dom.app?.classList.toggle('rail-open', on);
+  dom['tl-bot-switch']?.setAttribute('aria-expanded', String(on));
+  if (dom['rail-scrim']) dom['rail-scrim'].hidden = !on;
+  if (!focus || on === was) return;
+  if (on) {
+    const list = dom['bot-list'];
+    const target = list && (list.querySelector('.bot-btn.active') || list.querySelector('.bot-btn'));
+    // after the slide starts: a visibility:hidden element cannot take focus
+    requestAnimationFrame(() => (target || dom.sidebar)?.focus?.());
+  } else dom['tl-bot-switch']?.focus();
+}
+function paintRailSwitch() {
+  const b = dom['tl-bot-switch'];
+  if (!b) return;
+  b.disabled = !isTablet();
+  if (!isTablet()) setRailOpen(false, { focus: false });
+}
+function wireRailDrawer() {
+  const b = dom['tl-bot-switch'];
+  if (!b) return;
+  // Capture: on a tablet the whole header is the switcher, so the picture's own click-to-zoom
+  // (setFullRes) does not also fire; elsewhere the button is disabled and the zoom stays.
+  b.addEventListener('click', (e) => {
+    if (b.disabled) return;
+    e.stopPropagation();
+    setRailOpen(!railOpen());
+  }, true);
+  dom['rail-scrim']?.addEventListener('click', () => setRailOpen(false));
+  // a click that leaves the drawer for a full page closes it; menus inside it (Tools, the
+  // profile chip) keep it open while they are up
+  dom.sidebar?.addEventListener('click', (e) => {
+    if (railOpen() && e.target.closest && e.target.closest(RAIL_CLOSERS)) setRailOpen(false, { focus: false });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !railOpen() || e.defaultPrevented) return;
+    const menuUp = [...document.querySelectorAll('#tools-menu, #profile-menu')].some((m) => !m.hidden);
+    if (menuUp) return;
+    e.preventDefault();
+    setRailOpen(false);
+  });
+  try { window.matchMedia(TABLET_MQ).addEventListener('change', paintRailSwitch); } catch { /* old engine */ }
+  paintRailSwitch();
+}
+
+/** Where Switch profile is in this layout, for the shared profile's first-visit card: the phone's
+ *  bar (true), the tablet's rail drawer, or the desktop's folded profile menu. */
+function switchHintWhere() {
+  if (isMobile()) return true;
+  if (isTablet()) return 'host_notice.shared_switch_drawer';
+  return dom.app?.classList.contains('rail-folded') ? 'host_notice.shared_switch_menu' : true;
+}
+
 // ---- Rail chip ----
 let chipMenuCtl = null;
 function wireProfileChip() {
@@ -9323,13 +9394,15 @@ function wireProfileChip() {
   chipMenuCtl = attachChipMenu(dom['profile-chip'], dom['profile-menu'], {
     header: () => chipLabel(state.auth.profile, state.role),
     items: () => {
-      const items = [];
+      // Settings first: on a desktop the rail folds Settings, Switch profile and Sign out into
+      // this one button (S9, paintProfileChrome), so its menu carries all three.
+      const items = [{ act: 'settings', label: t('nav.settings'), onSelect: () => dom['manage-bots']?.click() }];
       if (state.auth.claimed && signInMode(state.auth) === 'tiles') {
-        items.push({ label: t('chip.switch'), onSelect: () => openSwitcher() });
+        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => openSwitcher() });
       }
       // The same rule and name as the rail's lock button (paintLockButton): "Go to <default
       // profile>" when a lock lands there, and nothing while that profile is the one in use.
-      if (lockOffered()) items.push({ label: lockLabel('chip.lock'), onSelect: () => lockNow() });
+      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => lockNow() });
       return items;
     },
   });
@@ -9399,6 +9472,9 @@ function paintProfileChrome() {
   const chip = dom['profile-chip'];
   const p = state.auth.profile;
   const showChip = !!(chip && state.auth.claimed && p && !gateActive());
+  // S9: with a profile in use the desktop rail's foot is the one profile button (app.css
+  // .rail-folded, 1024px and up); with none, Settings keeps its own button.
+  dom.app?.classList.toggle('rail-folded', showChip);
   if (chip) {
     chip.classList.toggle('hidden', !showChip);
     if (showChip) {

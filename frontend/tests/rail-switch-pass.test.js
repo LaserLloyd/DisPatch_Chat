@@ -15,7 +15,7 @@ test('the chip menu and the command palette offer the lock under the rail button
   // Was: chip menu said "Lock" (and the palette "Lock now") while the rail said "Go to DisPatch".
   assert.match(MAIN, /function lockOffered\(\)/);
   assert.match(MAIN, /function lockLabel\(/);
-  assert.match(MAIN, /if \(lockOffered\(\)\) items\.push\(\{ label: lockLabel\('chip\.lock'\), onSelect: \(\) => lockNow\(\) \}\);/);
+  assert.match(MAIN, /if \(lockOffered\(\)\) items\.push\(\{ act: 'lock', label: lockLabel\('chip\.lock'\), onSelect: \(\) => lockNow\(\) \}\);/);
   assert.match(MAIN, /if \(lockOffered\(\)\) a\.push\(\{ icon: RAIL_ICONS\.lock, label: lockLabel\('cmdk\.action_lock'\)/);
   assert.match(MAIN, /btn\.classList\.toggle\('hidden', !lockOffered\(\)\);/);
   assert.doesNotMatch(MAIN, /label: t\('chip\.lock'\)/);

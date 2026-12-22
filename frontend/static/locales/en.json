@@ -87,7 +87,8 @@
       "older": "Older"
     },
     "pinned_mark": "Pinned to the top",
-    "unread_mark": "New messages"
+    "unread_mark": "New messages",
+    "switch_bot": "Switch bot"
   },
   "chat": {
     "select": "Select a chat",
@@ -2280,7 +2281,9 @@
     "card_ok": "Got it",
     "shared": "This profile is shared: everyone who uses it sees its bots and chats.",
     "pin_reset": "{by} reset this profile's PIN on {at}.",
-    "shared_switch": "Tap Switch profile (the last button at the bottom of the bar) to use your own profile."
+    "shared_switch": "Tap Switch profile (the last button at the bottom of the bar) to use your own profile.",
+    "shared_switch_menu": "Open the profile button (the picture at the foot of the bar) and choose Switch profile to use your own profile.",
+    "shared_switch_drawer": "Tap the bot's name at the top of the chat list, then Switch profile, to use your own profile."
   },
   "rail": {
     "arrange": "Arrange the bar…",

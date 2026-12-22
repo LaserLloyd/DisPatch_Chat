@@ -190,12 +190,34 @@ class Page:
         return False
 
     def bots_view(self) -> None:
+        # S9: from 600 to 1023px the rail is a drawer behind the list header's bot switcher
+        if not self.phone and self.pg.evaluate(
+                "() => { const b = document.getElementById('tl-bot-switch'); return !!b && !b.disabled"
+                " && !document.getElementById('app').classList.contains('rail-open'); }"):
+            self.pg.locator("#tl-bot-switch").click()
+            self.wait(400)
+            return
         if self.phone:
             self.click_if("#mobile-tabs .tab[data-view=bots]")
             if not self.visible("#bot-list") and self.visible("#back-btn"):
                 self.pg.locator("#back-btn").click()
                 self.wait(300)
                 self.click_if("#mobile-tabs .tab[data-view=bots]")
+
+    def rail_item(self, sel: str, act: str) -> None:
+        """Press a rail-foot button. On a desktop with a profile in use Settings, Switch profile and
+        Sign out are folded into the profile button's menu (S9): use the menu item then."""
+        self.bots_view()
+        if self.visible(sel):
+            self.pg.locator(sel).click()
+            return
+        self.pg.locator("#profile-chip").click()
+        self.pg.wait_for_selector(f"#profile-menu [data-act='{act}']", state="visible")
+        self.pg.locator(f"#profile-menu [data-act='{act}']").click()
+
+    def open_settings(self) -> None:
+        self.rail_item("#manage-bots", "settings")
+        self.pg.wait_for_selector("#botmanager", state="visible")
 
     def open_bot(self, name: str) -> None:
         self.bots_view()
@@ -397,9 +419,7 @@ def c_settings(browser, s, fails):
               ("system", "#spane-system :is(.btn-primary, .btn-secondary)")]
     for kind in ("phone", "desktop"):
         p = Page(browser, s, kind)
-        p.bots_view()
-        p.pg.locator("#manage-bots").click()
-        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.open_settings()
         p.wait(800)
         seen = 0
         for sec, sel in probes:
@@ -563,9 +583,7 @@ def c_captions(browser, s, fails):
 def c_paths(browser, s, fails):
     for kind in ("phone", "desktop"):
         p = Page(browser, s, kind)
-        p.bots_view()
-        p.pg.locator("#manage-bots").click()
-        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.open_settings()
         p.wait(600)
         found = 0
         for sec in ("account", "plugins"):
@@ -591,8 +609,7 @@ def c_signin(browser, s, fails):
         for _ in range(5):
             if not p.click_if(".privacy-card-ok, .privacy-card-later"):
                 break
-        p.bots_view()
-        p.pg.locator("#switch-profile").click()
+        p.rail_item("#switch-profile", "switch")
         p.pg.wait_for_selector("#lock-tiles .signin-tile", state="visible")
         p.wait(400)
         say = """() => ({sub: document.getElementById('lock-sub').innerText.trim(),
@@ -626,9 +643,7 @@ def c_signin(browser, s, fails):
 def c_health_bar(browser, s, fails):
     for width in (320, 390):
         p = Page(browser, s, "phone", width=width)
-        p.bots_view()
-        p.pg.locator("#manage-bots").click()
-        p.pg.wait_for_selector("#botmanager", state="visible")
+        p.open_settings()
         p.click_if("#settings-back")
         p.pg.locator("#stab-system").click()
         p.pg.wait_for_selector(".sys-health-bar .dash-updated", state="attached")
@@ -868,7 +883,7 @@ def c_tt(browser, s, fails):
     p.pg.locator("summary.notice-summary").first.click(); p.wait(500)   # a notice body renders on open
     p.pg.locator("#search-btn").click(); p.pg.locator("#search-input").fill("trail"); p.wait(1200)
     p.pg.keyboard.press("Escape"); p.wait(300)
-    p.click_if("#manage-bots"); p.wait(1200)
+    p.open_settings(); p.wait(1200)
     p.pg.keyboard.press("Escape"); p.wait(300)
     seen += p.pg.evaluate("() => window.__ttv")
     p.close()

@@ -366,7 +366,8 @@ class Driver:
         pg = self.page
         pg.goto(self.base + "/")
         pg.wait_for_function("() => document.readyState === 'complete'")
-        pg.wait_for_selector("#switch-profile, #lock-screen:not(.hidden) .signin-tile", state="visible")
+        # S9: on a desktop with a profile in use Switch profile is in the profile button's menu
+        pg.wait_for_selector("#switch-profile, #profile-chip, #lock-screen:not(.hidden) .signin-tile", state="visible")
         self.settle(500)
         self.dismiss_cards()
         want = self.seed["profiles"][self.role]
@@ -375,7 +376,7 @@ class Driver:
             self.check(st, "landing")
             return                                   # the default profile lands signed in
         if not self.visible("#lock-screen .signin-tile"):
-            pg.locator("#switch-profile").click()
+            self.rail_item("#switch-profile", "switch")
         pg.wait_for_selector(f".signin-tile[data-profile='{want['id']}']", state="visible")
         self.settle(250)
         self.check(st, "signin-tiles")
@@ -426,12 +427,23 @@ class Driver:
             self.settle(300)
         self.click_if("#mobile-tabs .tab:first-child")
 
+    def rail_item(self, sel: str, act: str) -> None:
+        """Press a rail-foot button, or its item in the profile button's menu where the desktop rail
+        folds it (S9)."""
+        pg = self.page
+        if self.visible(sel):
+            pg.locator(sel).click()
+            return
+        pg.locator("#profile-chip").click()
+        pg.wait_for_selector(f"#profile-menu [data-act='{act}']", state="visible")
+        pg.locator(f"#profile-menu [data-act='{act}']").click()
+
     def open_settings(self) -> None:
         pg = self.page
         if self.width < 700 and not self.visible("#manage-bots"):
             self.phone_home()
         if not self.visible("#botmanager"):
-            pg.locator("#manage-bots").click()
+            self.rail_item("#manage-bots", "settings")
         pg.wait_for_selector("#botmanager", state="visible")
         self.settle(400)
 
@@ -628,7 +640,7 @@ def sw_upgrade(args, browser_type, axe_source: str) -> int:
                          "remember": True})
             pg.reload()
             pg.wait_for_function("() => navigator.serviceWorker && navigator.serviceWorker.controller", timeout=30000)
-            pg.locator("#manage-bots").click()           # lazy Settings modules load too
+            pg.evaluate("document.getElementById('manage-bots').click()")   # lazy Settings modules load too (folded on a desktop since S9)
             pg.wait_for_timeout(1500)
             cache_before = pg.evaluate("caches.keys()")
             report["cache_before"] = cache_before
@@ -637,7 +649,7 @@ def sw_upgrade(args, browser_type, axe_source: str) -> int:
             pg.wait_for_function("() => document.readyState === 'complete'")
             pg.wait_for_timeout(2500)
             with contextlib.suppress(Exception):
-                pg.locator("#manage-bots").click()
+                pg.evaluate("document.getElementById('manage-bots').click()")
             pg.wait_for_timeout(1500)
             loaded = pg.evaluate(
                 "() => performance.getEntriesByType('resource').map(e => e.name)"

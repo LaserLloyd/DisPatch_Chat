@@ -386,7 +386,7 @@ function placeChipMenu(menu, btn) {
   const rtl = document.documentElement.dir === 'rtl';
   const clampX = (x) => Math.max(8, Math.min(x, vw - mw - 8));
   const clampY = (y) => Math.max(8, Math.min(y, vh - mh - 8));
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 599px)').matches);
   const left = phone ? clampX(rtl ? r.right - mw : r.left) : clampX(rtl ? r.left - mw - 8 : r.right + 8);
   const top = phone ? clampY(r.top - mh - 8) : clampY(r.top);
   menu.style.insetInlineStart = '';
@@ -401,7 +401,7 @@ export function attachChipMenu(btn, menu, { header, items }) {
     menu.replaceChildren(
       el('div', { class: 'profile-menu-head', text: header() }),
       ...items().map((it) => {
-        const b = el('button', { type: 'button', class: 'profile-menu-item', role: 'menuitem', text: it.label });
+        const b = el('button', { type: 'button', class: 'profile-menu-item', role: 'menuitem', text: it.label, ...(it.act ? { 'data-act': it.act } : {}) });
         b.addEventListener('click', () => { close(); it.onSelect(); });
         return b;
       }),

@@ -244,7 +244,7 @@ export function shouldShowThreadSections({ isMobile, searchOpen }) {
 
 // ===================== DOM builder =====================
 
-/** The section header element. Desktop-only: CSS hides it under 769px (see
+/** The section header element. Desktop-only: CSS hides it under 600px (see
  *  app.css .thread-section-head + @media). The hairline rule is a CSS
  *  gradient on the parent — there is no separate <hr>.
  *

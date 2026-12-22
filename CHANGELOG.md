@@ -80,6 +80,21 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Tablets get two panes (600 to 1023 px):** the chat list and the chat side by side, where a tablet
+  in portrait used to get the phone's one-pane layout with a tab bar (up to 768 px) or a squeezed
+  three-column desktop. The bot rail is a drawer there: the list header (the bot's picture and name)
+  is a "Switch bot" button that slides in every bot with its name, the tools and the rail's buttons
+  as captioned 56 px tiles, over a scrim; picking a bot, a scrim tap or Esc closes it, and focus goes
+  in and comes back. The phone layout now ends at 599 px (`PHONE_MQ` in `main.js`, the same edge in
+  `app.css`, `profiles.css` and `signin.js`); `--sidebar-width` is 0 on a tablet (`theme.css`), so
+  window docking and the collapsed list need no rules of their own
+  (`frontend/tests/tablet-rail.test.js`, the drive's `tabletrail` surface).
+- **The desktop rail's foot is one profile button.** With a profile in use, Profile, Settings, Switch
+  profile and Sign out (four 26 to 38 px bars) fold into the 44 px profile button; its menu has
+  Settings, Switch profile and Sign out (menu items carry `data-act`). With no profile, Settings keeps
+  its own button. The shared profile's first-visit card says where Switch profile is in each layout
+  (two new strings in eight locales). The e2e helpers learned the fold and the drawer
+  (`ui_fit.Page.rail_item` / `open_settings`, `roles_axe`, `theme_parity`).
 - **Confirm and rename dialogs are ThemeForge's** (`UIComponents.confirm` / `.prompt`, through `uiConfirm` and
   `uiPrompt`, with DisPatch's own words). They are named by their title and described by their message for a
   screen reader, a dangerous confirm (Delete chat) starts on Cancel, the Enter that finishes a Japanese or Chinese

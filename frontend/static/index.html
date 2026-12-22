@@ -287,6 +287,9 @@
       </div>
     </nav>
 
+    <!-- Tablet: the scrim behind the rail drawer (main.js setRailOpen). -->
+    <div class="rail-scrim" id="rail-scrim" hidden></div>
+
     <!-- Tools popup (js/tools.js). The rail's Tools group is ONE control
          (#tools-menu-btn, drawn into #tool-list) and this is its menu: a row
          per enabled tool, then — under the separator — the bots parked from
@@ -309,11 +312,18 @@
     <!-- Thread list -->
     <section class="panel threadlist" id="threadlist">
       <header class="tl-header">
-        <img class="tl-avatar" id="tl-avatar" alt="" />
-        <div class="tl-headinfo">
-          <div class="tl-botname" id="tl-botname" data-i18n="app.name">DisPatch Chat</div>
-          <div class="muted tl-model" id="tl-model" data-i18n="threads.pick_bot">Pick a bot</div>
-        </div>
+        <!-- The bot switcher (S9). On a tablet (600-1023px) there is no rail: this opens it as a
+             drawer (#sidebar, every bot and the rail's buttons). Elsewhere main.js disables it and
+             it is the list's plain heading. -->
+        <button type="button" class="tl-bot-switch" id="tl-bot-switch" aria-controls="sidebar" aria-expanded="false" disabled
+                title="Switch bot" data-i18n-attr="title=threads.switch_bot">
+          <img class="tl-avatar" id="tl-avatar" alt="" />
+          <span class="tl-headinfo">
+            <span class="tl-botname" id="tl-botname" data-i18n="app.name">DisPatch Chat</span>
+            <span class="muted tl-model" id="tl-model" data-i18n="threads.pick_bot">Pick a bot</span>
+          </span>
+          <svg class="rail-icon tl-switch-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="16" height="16"><use href="/static/ui-theme/icons.svg#chevron-down"/></svg>
+        </button>
         <button class="icon-btn ghost" id="search-btn" title="Search messages" aria-label="Search messages" data-i18n-attr="title=threads.search;aria-label=threads.search"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#search"/></svg></button>
         <button class="icon-btn" id="new-chat" title="New chat" aria-label="New chat" data-i18n-attr="title=threads.new_chat;aria-label=threads.new_chat"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#plus"/></svg></button>
         <button class="icon-btn ghost collapse-btn" id="collapse-threads" title="Collapse chat list" aria-label="Collapse chat list" data-i18n-attr="title=threads.collapse;aria-label=threads.collapse">«</button>

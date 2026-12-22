@@ -23,9 +23,9 @@ const CSS = read('app.css');
 const HTML = read('index.html');
 const MAIN = read('js/main.js');
 
-/** The body of the first `@media (max-width: 768px)` block (the phone layout). */
+/** The body of the first `@media (max-width: 599px)` block (the phone layout). */
 function phoneBlock(css) {
-  const start = css.indexOf('@media (max-width: 768px) {');
+  const start = css.indexOf('@media (max-width: 599px) {');
   assert.ok(start >= 0, 'app.css has a phone block');
   let depth = 0;
   for (let i = css.indexOf('{', start); i < css.length; i++) {
