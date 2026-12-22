@@ -167,8 +167,24 @@ class MemorySecretProvider:
         self._v.pop(key, None)
 
 
+#: One lock per credential file: two providers may share a file (``secret_store`` and
+#: :func:`default_provider` do), and a write is read-change-replace.
+_file_locks: dict[str, threading.Lock] = {}
+_file_locks_guard = threading.Lock()
+
+
+def _file_lock(path: Path) -> threading.Lock:
+    with _file_locks_guard:
+        return _file_locks.setdefault(os.path.abspath(path), threading.Lock())
+
+
 class FileSecretProvider:
     """A JSON file created with mode 0600, atomically replaced on write.
+
+    A write never starts from "nothing there" when something is: a file that cannot be
+    opened refuses the write (``OSError``), and one that does not parse is copied aside
+    (``statefile.keep_damaged``) before it is replaced. Read as empty and written back, either
+    cost every other stored key.
 
     On POSIX the mode keeps other users out. On Windows ``chmod`` only toggles
     the read-only bit, so every write is followed by ``fsperm.ensure_private``
@@ -187,13 +203,26 @@ class FileSecretProvider:
             return {}
         return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
+    def _load_for_write(self) -> dict[str, str]:
+        """:meth:`_load`, except that "could not be opened" is an error (``OSError``)."""
+        try:
+            self.path.read_bytes()
+        except FileNotFoundError:
+            return {}
+        return self._load()
+
     def _store(self, data: dict[str, str]) -> None:
+        from .. import statefile
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_name(self.path.name + ".tmp")
+        statefile.keep_damaged(self.path)
+        # The process id: a command-line tool may write beside the running server.
+        tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}.tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 json.dump(data, fh)
+                fh.flush()
+                os.fsync(fh.fileno())        # the bytes before the rename, or a power cut keeps neither
         except BaseException:
             with contextlib.suppress(OSError):
                 tmp.unlink()
@@ -212,14 +241,16 @@ class FileSecretProvider:
         return self._load().get(key) or None
 
     def set(self, key: str, value: str) -> None:
-        data = self._load()
-        data[key] = value
-        self._store(data)
+        with _file_lock(self.path):
+            data = self._load_for_write()
+            data[key] = value
+            self._store(data)
 
     def delete(self, key: str) -> None:
-        data = self._load()
-        if data.pop(key, None) is not None:
-            self._store(data)
+        with _file_lock(self.path):
+            data = self._load_for_write()
+            if data.pop(key, None) is not None:
+                self._store(data)
 
 
 class KeyringSecretProvider:
