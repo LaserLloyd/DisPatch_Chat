@@ -851,6 +851,70 @@ def prune_prerestore(keep: int = KEEP_PRERESTORE, *, dry_run: bool = False) -> d
     return rows
 
 
+#: The mirror deletes nothing when more than this many files the database still names, and more
+#: than this share of the mirror, are missing from the store at once (main's boot sweep and the
+#: orphan sweep have the same guard).
+MIRROR_MIN_LOST = 10
+MIRROR_MAX_LOST_FRACTION = 0.2
+
+
+def mirror_may_prune(src: Path, dst: Path) -> bool:
+    """May ``backups/blobs-mirror/<store>`` drop the files that are no longer in ``src``?
+
+    No while the store itself looks wrong: a share mounted empty, a link to a fresh folder, a
+    half-finished copy. The mirror is then the only copy left, and it was emptied to match one
+    minute after the start. A file somebody deleted has no record any more, so it goes."""
+    if not dst.is_dir():
+        return True
+    there = {rel for _p, rel in _walk(dst, ".")}
+    gone = there - {rel for _p, rel in _walk(src, ".")}
+    if len(gone) <= MIRROR_MIN_LOST:
+        return True
+    from .database import media_names_in
+    named: set[str] = set()
+    con = sqlite3.connect((Path(config.DATA_DIR) / "chats.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
+    try:
+        if src == Path(config.FILES_DIR):
+            named = {r[0] for r in con.execute("SELECT stored_name FROM files")}
+        else:
+            expired = {r[0] for r in con.execute("SELECT name FROM media_expired")}
+            for row in con.execute("SELECT media_url, content, metadata FROM messages"):
+                named |= media_names_in(*row)
+            named -= expired
+    finally:
+        con.close()
+    lost = len(gone & named)
+    if lost > MIRROR_MIN_LOST and lost > len(there) * MIRROR_MAX_LOST_FRACTION:
+        log.error("blob mirror: %d of %d files are missing from %s although chats still use them - that reads as "
+                  "missing storage. Nothing is deleted from the mirror %s; the files can be copied back from there",
+                  lost, len(there), src, dst)
+        return False
+    return True
+
+
+#: An unfinished backup older than this is what a crash left, not one being written.
+UNFINISHED_S = 6 * 3600
+
+
+def _unfinished(name: str) -> bool:
+    return name.endswith(".part") or name.startswith("dispatch-bk-")
+
+
+def sweep_unfinished() -> int:
+    """Delete what a crash left of a backup being written: a half ``.part`` file, and the work
+    folder with the chats and every stored key in plain text."""
+    n, now = 0, datetime.now(UTC).timestamp()
+    for d in (backup_root(), archive_dir()):
+        if not d.is_dir():
+            continue
+        for p in d.iterdir():
+            with contextlib.suppress(OSError):
+                if _unfinished(p.name) and now - p.stat().st_mtime >= UNFINISHED_S:
+                    shutil.rmtree(p) if p.is_dir() else p.unlink()
+                    n += 1
+    return n
+
+
 def backup_in_progress() -> bool:
     """True while a backup is being written: an unfinished ``.part`` archive or work folder, or a
     snapshot file touched in the last two minutes that is not yet a database."""
@@ -862,8 +926,8 @@ def backup_in_progress() -> bool:
                 continue
             for p in d.iterdir():
                 name = p.name
-                if name.endswith(".part") or name.startswith("dispatch-bk-"):
-                    if now - p.stat().st_mtime < 6 * 3600:
+                if _unfinished(name):
+                    if now - p.stat().st_mtime < UNFINISHED_S:
                         return True
                 elif p.is_file() and _SNAP_RE.match(name) and now - p.stat().st_mtime < 120:
                     if not _usable_snapshot(p):
@@ -1370,6 +1434,7 @@ async def scheduled_loop() -> None:
         await asyncio.sleep(180)
         while True:
             try:
+                await asyncio.to_thread(sweep_unfinished)
                 await asyncio.to_thread(run_scheduled_once)
             except Exception:
                 log.exception("scheduled backup failed; will retry")

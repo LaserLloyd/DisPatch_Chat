@@ -15,6 +15,7 @@ import asyncio
 import contextlib
 import json as _json
 import logging
+import os
 import re
 import sqlite3
 import uuid
@@ -1177,8 +1178,10 @@ class Database:
         await self.checkpoint("PASSIVE")
         # VACUUM INTO needs autocommit (we run isolation_level=None) and a path
         # with no existing file.
-        if dest.exists():
-            dest.unlink()
+        # Written beside its final name: a copy that fails half-way (a full disk) or is cut off
+        # must never look like a snapshot, or the rotation keeps it and drops a good one.
+        part = dest.with_name(dest.name + ".part")
+        part.unlink(missing_ok=True)
 
         # ON ITS OWN CONNECTION, DELIBERATELY.
         #
@@ -1205,7 +1208,18 @@ class Database:
             finally:
                 con.close()
 
-        await asyncio.to_thread(_vacuum_into, str(self.path), str(dest))
+        def _write() -> None:
+            try:
+                _vacuum_into(str(self.path), str(part))
+                with open(part, "rb+") as fh:
+                    os.fsync(fh.fileno())
+                os.replace(part, dest)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    part.unlink(missing_ok=True)
+                raise
+
+        await asyncio.to_thread(_write)
         return dest
 
     async def integrity_ok(self) -> bool:

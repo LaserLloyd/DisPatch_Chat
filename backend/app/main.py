@@ -6956,23 +6956,26 @@ def _mirror_blobs_sync() -> None:
         if not src.exists():
             continue
         dst = mirror / src.name
+        prune = backups.mirror_may_prune(src, dst)
         if rsync:
             # trailing slashes: mirror the CONTENTS of src into dst.
-            subprocess.run([rsync, "-a", "--delete", f"{src}/", f"{dst}/"],
+            subprocess.run([rsync, "-a", *(["--delete"] if prune else []), f"{src}/", f"{dst}/"],
                            check=True, capture_output=True, timeout=1800)
         else:
             dst.mkdir(parents=True, exist_ok=True)
             names: set[str] = set()
-            for p in src.iterdir():
+            for p in src.rglob("*"):             # media may nest (/media/feed/x.png)
                 if p.is_file():
-                    names.add(p.name)
-                    tgt = dst / p.name
+                    rel = p.relative_to(src).as_posix()
+                    names.add(rel)
+                    tgt = dst / rel
+                    tgt.parent.mkdir(parents=True, exist_ok=True)
                     if (not tgt.exists()
                             or tgt.stat().st_size != p.stat().st_size
                             or tgt.stat().st_mtime < p.stat().st_mtime):
                         shutil.copy2(p, tgt)
-            for p in dst.iterdir():
-                if p.is_file() and p.name not in names:
+            for p in dst.rglob("*") if prune else ():
+                if p.is_file() and p.relative_to(dst).as_posix() not in names:
                     with contextlib.suppress(OSError):
                         p.unlink()
 
@@ -6996,8 +6999,10 @@ async def _make_backup() -> Path | None:
         await db.backup_to(dest)
         # Mirror the blob stores alongside the DB (best-effort; the DB row →
         # blob-on-disk relationship must survive a restore, or downloads 404).
-        with contextlib.suppress(Exception):
+        try:
             await asyncio.to_thread(_mirror_blobs_sync)
+        except Exception:
+            log.exception("the mirror of the pictures and files failed; the database copy goes on")
 
         # Verify the snapshot opens + passes a quick structural check. Runs the
         # blocking stdlib sqlite3 read OFF the event loop so it never stalls
