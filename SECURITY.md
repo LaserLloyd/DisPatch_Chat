@@ -107,9 +107,9 @@ Understanding these assumptions will tell you whether something is a bug:
 A message posted through `POST /api/inject` (or any inbound path that persists
 agent text) may carry a `[[media:/absolute/path|caption]]` directive. DisPatch
 resolves that path on the server and, if it is a readable regular file with a
-recognised media extension inside one of the allowed media bases (the configured
-media directory, `~/.openclaw/media`, and `/tmp/openclaw` when that is a real
-directory owned by the service account), copies the bytes into the media store
+recognised picture or video extension and does not lie in one of the folders that
+are always refused (`~/.ssh`, `~/.gnupg`, the credential stores, system folders),
+copies the bytes into the media store
 and rewrites the directive to a `/media/<uuid>` URL that anyone holding the
 address can fetch (media is protected by an unguessable name, not a per-owner
 check; see `docs/security.md`). This is by
@@ -117,14 +117,14 @@ design — it is how on-box agents deliver pictures they have just produced. The
 consequence: anyone who can reach that endpoint — a caller holding the configured
 `api_token`, or a process on the loopback interface while
 `machine_loopback_trust` is on — can publish
-any media-extension file readable by the service account under those bases into
-the chat. The inbound API key is therefore a scoped file-read capability, not
+any picture or video readable by the service account, outside those refused
+folders, into the chat. The inbound API key is therefore a scoped file-read capability, not
 merely a "post a message" capability. A `[[media:/path]]` that a person types
 into a chat is copied in only for the Owner (4.3); for anyone else the
 directive is dropped from the message. The same rule applies to a message posted over REST and to a direct-API bot's reply: only a machine caller or the Owner can
-reference a host path, and a model's reply never can. Keep the token secret, keep sensitive
-files out of the allowed media bases, and run DisPatch as a dedicated
-unprivileged user.
+reference a host path, and a model's reply never can. Keep the token secret, and run
+DisPatch as a dedicated unprivileged user that cannot read pictures it has no
+business with.
 
 ## Hardening checklist for operators
 

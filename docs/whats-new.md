@@ -43,6 +43,10 @@ Changes on phones you will notice, listed as they land:
 - **Image Studio can send a prompt longer than the picture service takes.** Over the limit, a note says
   what that service will do with the extra text (MiniMax uses the first 1,500 characters) and a "Send
   anyway" box appears; tick it to send. Image Studio still sends at most 4,000 characters.
+- **Regenerate, then Stop, brings the old reply back.** It used to be gone. Regenerate and Edit also work on Atlas and
+  on every bot you make in the app.
+- **A chat tells you when an answer was cut off:** at the length limit, by a lost connection, or because DisPatch
+  restarted before it could answer. When an AI service has a problem, the message says what to do instead of naming keys.
 
 ## What's new in 4.4
 

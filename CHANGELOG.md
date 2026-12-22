@@ -60,6 +60,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   preselected. Details and limits:
   [docs/apps.md](docs/apps.md), "An app in its own tab, at any address".
 
+- **Keys from the command line.** `python -m app keys list | set | test | remove` names every key DisPatch holds: whether
+  it is set, its last four characters, where it is kept and how its last test went. A value is asked for or read from
+  standard input, never an argument and never printed. The page for people is [docs/keys.md](docs/keys.md).
+- **Replacing the machine API key can leave the old one working for a while.** `overlap_hours` on `POST /api/auth/api-token`,
+  or `python -m app token rotate --keep-old-hours N` (0 to 168), so that scripts can be changed one by one. Off by
+  default: the old key stops at once. Only its hash is kept.
+- **A damaged database says what to do.** When `chats.db` cannot be opened, the last line of the log names the newest copy
+  that works and the command that puts it back; `python -m app.backups restore` takes a snapshot or a copy's folder too.
+
 ### Security
 
 - The new routes (`GET /auth/portal`, `GET /auth/handoff`, `POST /api/auth/handoff`,
@@ -78,6 +87,26 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   policy module (`js/trusted-html.js`), and clearing writes use `replaceChildren()`. Nothing is enforced yet: the
   report-only drive still shows the service-worker registration and the vendor script loader, listed in
   [docs/design/trusted-types.md](docs/design/trusted-types.md) with what enforcing needs.
+
+- **The server's own Anthropic credential stays on the server.** A Test of an Anthropic connection without a key let the SDK
+  find one by itself (`ANTHROPIC_API_KEY` and others) and send it to the address in the form, which any Admin may type.
+  It is refused now, the key never follows a redirect, and `ANTHROPIC_CUSTOM_HEADERS` goes to Anthropic's own address
+  only.
+- **The gate, the add-on routes and the sign-in page read the same path as the router.** A `%3F` or `%23` in an id cut the
+  path short in the gate, so the route's permission and its upload limit were skipped (the handlers' own checks held).
+- **Nothing one person sends can stop the app for everybody:** a message of unfinished markers, a search of hundreds of
+  short words, an animated profile picture, a very large request body (64 MB, uploads keep their own limits), a PDF that
+  unpacks to gigabytes, a long export; and a fetched page can no longer choose a slow text decoder or unpack without
+  limit.
+- **Addresses:** a bot's inline address and "Connect an AI" get the same check as a connection (no link-local or cloud
+  metadata address), and a picture provider on the internet can no longer point DisPatch at the home network.
+- A `[[doc:id]]` reference reads only files of the chat's owner; an avatar has one address, so another spelling no longer
+  skips the character check; only the Owner makes agent bots through the old `POST /api/bots` too; a research request
+  copied from a page fetched in the same turn is ignored; an open tab follows a change of its profile's bot list at once.
+- The chat database, its snapshots and the mirror of pictures and files are readable by DisPatch's own account only. On
+  Windows the files that hold a credential get an owner-only ACL, and the dashboard names any that others can read.
+- `SECURITY.md` said that `[[media:/path]]` in a machine's message reads from the media folders only. It reads any picture
+  or video outside the refused folders; the text says so now.
 
 ### Changed
 
@@ -227,6 +256,31 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   end together. On a phone, message menu rows and Forgot PIN / Cancel are 44px, and the System health bar's
   "updated" line gets a line of its own. On the desktop, first-run cards start under the chat header. In Arabic,
   the mirrored buttons no longer show Back on the desktop or the list collapse button on a phone.
+- **One typo or one failed read no longer costs the bots, the sign-ins or the keys.** A `config.yaml` that could not be read
+  was replaced by the shipped bots at the next change; a `security.yaml` that could not be opened for a moment signed
+  everybody out, forgot every remembered device and refused the right PIN; a `secrets.json` that could not be read was
+  written back with only the newest key. Now nothing is replaced: the running app keeps the bots it had, a change answers
+  503 `roster_unreadable`, sign-in closes only for as long as the file cannot be opened, and a damaged file is kept as
+  `<name>.damaged-<time>` before anything is written in its place. The same holds for the push key, bot kits, picture
+  settings, `tools.yaml` and the local viewer's refused folders. `/api/health` has `roster_ok`.
+- **Regenerate, then Stop, keeps the old reply;** so does a restart or a crash in the middle. Regenerate and Edit work on
+  advisor bots (Atlas and every bot made in the app).
+- **Backups that always restore.** The checksums are of what went into the archive, so a file that changed meanwhile no longer
+  spoils it; a damaged database is not archived and cannot push the good archives out; bot kits, picture settings, what the
+  apps keep and `oidc.yaml` are inside. A restore that is cut off carries on at the next start. The mirror of pictures is
+  not emptied when the storage comes up empty, and half-written snapshots no longer count.
+- **A chat says when something was cut off:** an answer that hit the length limit or lost its connection ends with a line that
+  says so, and a message whose answer a restart took gets "DisPatch restarted before it could answer." A provider that never
+  finishes is given up after 30 minutes. People without the key read what a failure means for them.
+- The container check accepts `degraded`, so a late backup or a missing storage folder no longer keeps the web server in front
+  from starting. A damaged database still fails it.
+- On an install that has a password but no PIN, push notifications now stop at sign-out; people there switch them on
+  once more.
+
+### Upgrade notes
+
+- An encrypted backup made from this version on cannot be restored by 4.4.0 or older ("unsafe path"): it holds folders they
+  do not know. Update that install first. Older backups restore here as before.
 
 ## [4.4.0] - 2026-12-03
 
