@@ -684,6 +684,112 @@ def c_stream(browser, s, fails):
     check(final == {"h2": 1, "li": 3, "pre": 1, "quote": 1, "streamLeft": False}, f"stream: the finished reply is wrong ({final})", fails)
 
 
+
+def c_polish(browser, s, fails):
+    """Small polish: the Purple card keeps its own dark preview under a light theme, warning and
+    error notices say their level in a word, an empty chat leaves the list once you leave it,
+    identical search hits in one chat are one row, and a Basic profile sees a Kids chip."""
+    o = s.api("Owner")
+    bots = o.ok("GET", "/api/bots")
+    atlas = next(b["id"] for b in (bots.get("bots", bots) if isinstance(bots, dict) else bots) if b["name"] == "Atlas")
+    rt = o.ok("POST", "/api/threads", {"bot_id": atlas, "title": "Repeat answers"})["id"]
+    o.ok("POST", f"/api/threads/{rt}/messages", {"role": "user", "content": "Say it three times."})
+    for _ in range(3):
+        o.ok("POST", f"/api/threads/{rt}/messages", {"role": "assistant", "content": "The marigold bed goes by the gate."})
+
+    # 1. theme cards under a light theme
+    p = Page(browser, s, "desktop")
+    p.pg.evaluate("() => localStorage.setItem('dispatch-palette', 'daylight')")
+    p.pg.reload(); p.pg.wait_for_function("() => document.readyState === 'complete'"); p.wait(1500)
+    m = p.pg.evaluate("""() => { const v = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).getPropertyValue('--bg-primary').trim().toLowerCase() : null; };
+        return {page: getComputedStyle(document.documentElement).getPropertyValue('--bg-primary').trim().toLowerCase(),
+                purple: v('.theme-card[data-palette="purple"]'), daylight: v('.theme-card[data-palette="daylight"]'),
+                glacier: v('.theme-card[data-palette="glacier"]')}; }""")
+    check(m["purple"] is not None, "polish: no Purple theme card in the gallery", fails)
+    if m["purple"] is not None:
+        check(m["purple"] not in (m["page"], m["daylight"]), f"polish: the Purple card shows the active light theme ({m})", fails)
+        check(m["purple"] != m["glacier"], f"polish: the Purple card took another theme's colours ({m})", fails)
+    # with the system asking for more contrast the Purple card's lines step up like every other card's
+    try:
+        p.pg.emulate_media(contrast="more")
+        p.pg.reload(); p.pg.wait_for_function("() => document.readyState === 'complete'"); p.wait(1500)
+        hc = p.pg.evaluate("""() => { const c = document.querySelector('.theme-card[data-palette="purple"]'); if (!c) return null;
+            const st = getComputedStyle(c); return {border: st.getPropertyValue('--border').trim(), strong: st.getPropertyValue('--border-strong').trim()}; }""")
+        check(hc is not None and hc["border"] == hc["strong"], f"polish: under prefers-contrast: more the Purple card keeps quiet lines ({hc})", fails)
+    except TypeError:
+        pass   # an older Playwright without the contrast emulation
+    p.pg.evaluate("() => localStorage.removeItem('dispatch-palette')")
+    p.close()
+
+    # 2. notice levels in words
+    p = Page(browser, s, "desktop")
+    p.open_thread("Nova", "System")
+    lv = p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg.notice')].map((n) => {
+        const l = n.querySelector('.notice-level'); return {cls: n.className, word: l ? l.textContent.trim() : null,
+        icon: !!(l && l.querySelector('svg')), shown: !!(l && l.getBoundingClientRect().width > 0)}; })""")
+    warn = [x for x in lv if "notice-warn" in x["cls"]]
+    err = [x for x in lv if "notice-error" in x["cls"]]
+    info = [x for x in lv if "notice-info" in x["cls"]]
+    check(warn and all(x["word"] == "Warning" and x["icon"] and x["shown"] for x in warn), f"polish: a warning notice does not say Warning ({warn})", fails)
+    check(err and all(x["word"] == "Error" and x["icon"] and x["shown"] for x in err), f"polish: an error notice does not say Error ({err})", fails)
+    check(info and all(x["word"] is None for x in info), f"polish: an info notice grew a level word ({info})", fails)
+
+    # 3. an empty chat is listed while open, gone once you leave it, and back with its first message
+    p.open_bot("Atlas")
+    before = p.pg.locator("#threads .thread-item").count()
+    p.pg.locator("#new-chat").click(); p.wait(1200)
+    open_now = p.pg.locator("#threads .thread-item").count()
+    p.pg.locator("#threads .thread-item", has_text="Quick question").first.click(); p.wait(1000)
+    after = p.pg.locator("#threads .thread-item").count()
+    check(open_now == before + 1, f"polish: the new chat is not listed while open ({before} -> {open_now})", fails)
+    check(after == before, f"polish: an empty chat stayed in the list after leaving it ({before} -> {after})", fails)
+
+    # 4. search: three identical hits in one chat are one row with a count
+    p.pg.locator("#search-btn").click()
+    p.pg.wait_for_selector("#search-input", state="visible")
+    p.pg.locator("#search-input").fill("marigold"); p.wait(1200)
+    hits = p.pg.evaluate("""() => [...document.querySelectorAll('#search-results .search-hit')].map((h) => ({
+        more: (h.querySelector('.sh-more') || {}).textContent || null}))""")
+    check(len(hits) == 1 and hits[0]["more"] == "2 more like this in this chat", f"polish: identical hits were not folded ({hits})", fails)
+    p.pg.keyboard.press("Escape")
+    p.close()
+
+    # 5. a Basic profile's chat header says Kids; an Owner's does not
+    b = s.api("Basic")
+    bb = b.ok("GET", "/api/bots")
+    bb = bb.get("bots", bb) if isinstance(bb, dict) else bb
+    if not bb:
+        fails.append("polish: the Basic profile sees no bot to open a chat with")
+        return
+    tid = b.ok("POST", "/api/threads", {"bot_id": bb[0]["id"], "title": "Drawing ideas"})["id"]
+    b.ok("POST", f"/api/threads/{tid}/messages", {"role": "user", "content": "Can we draw a dragon?"})
+    p = Page(browser, s, "phone", profile="Basic")
+    p.open_thread(bb[0]["name"], "Drawing ideas")
+    chip = p.pg.evaluate("() => { const c = document.querySelector('#ch-sub .kids-chip'); return c ? {text: c.textContent, w: c.getBoundingClientRect().width} : null; }")
+    check(chip is not None and chip["text"] == "Kids" and chip["w"] > 0, f"polish: no Kids chip in a Basic profile's chat header ({chip})", fails)
+    p.close()
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Quick question")
+    check(p.pg.locator("#ch-sub .kids-chip").count() == 0, "polish: an Owner's chat header shows the Kids chip", fails)
+    p.close()
+
+
+
+def c_search_rtl(browser, s, fails):
+    """In Arabic the search field sits inside the search dialog (it ran off the left edge)."""
+    p = Page(browser, s, "phone", lang="ar")
+    p.open_bot("Atlas")
+    p.pg.locator("#search-btn").click()
+    p.pg.wait_for_selector("#search-input", state="visible")
+    p.pg.locator("#search-input").fill("trail"); p.wait(900)
+    m = p.pg.evaluate("""() => { const i = document.getElementById('search-input').getBoundingClientRect();
+        const box = document.querySelector('#search-backdrop .modal, #search-backdrop > *').getBoundingClientRect();
+        return {il: i.left, ir: i.right, bl: box.left, br: box.right, vw: innerWidth}; }""")
+    check(m["il"] >= m["bl"] - 0.5 and m["ir"] <= m["br"] + 0.5 and m["il"] >= 0,
+          f"search-rtl: the search field leaves the dialog ({m})", fails)
+    p.close()
+
+
 def c_menus(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
@@ -871,7 +977,7 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

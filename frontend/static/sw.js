@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v249';  // v249: stream render: finished blocks render once, only the open tail re-renders per frame (markdown.js?v=39->40 streamSplit, importers checklist.js, viewer.js, main.js; app.css)
+const CACHE = 'local-chat-v250';  // v250: small polish: the Purple card paints its own dark tokens under a light theme (theme.js?v=26->27), warning and error notices say their level beside an icon, a chat nobody wrote in leaves the list, identical search hits fold into one row, a Basic profile's chat header shows Kids (main.js, app.css, locales search.more_same, chip.kids)
+// v249: stream render: finished blocks render once, only the open tail re-renders per frame (markdown.js?v=39->40 streamSplit, importers checklist.js, viewer.js, main.js; app.css)
 // v248: message rhythm (S3): a thread opens on a New messages line above its first unread reply, one time per run of messages, touch shows a message's actions on a tap and all of them as a bottom sheet on a long press (the newest reply keeps them), a reply's text keeps about 72 characters a line above 900 px (main.js, app.css, thread-pager.js?v=3->4 clears the line with the list, locales msg.unread_divider)
 // v247: status line and one send/stop slot (S2): the working bot always says what it is doing in words, Stop stands in Send's place while the field is empty (Send returns beside it for a queued follow-up), a stopped reply says so, Enter is a new line on a touch-only device (main.js, app.css, index.html, locales turn.stopped)
 // v246: a phone conversation is a focused screen - no tab bar inside a chat, the composer on the gesture inset, tools in the chat's menu, Reconnecting under the header (app.css?v=138->139, main.js?v=208->209).
@@ -478,7 +479,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '142',
+  '/static/app.css': '143',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -516,7 +517,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '212',
+  '/static/js/main.js': '213',
   '/static/js/markdown.js': '40',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -548,7 +549,7 @@ const VERSIONS = {
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
   '/static/js/tasks.js': '8',
-  '/static/js/theme.js': '26',
+  '/static/js/theme.js': '27',
   '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '4',
   '/static/js/tools.js': '35',

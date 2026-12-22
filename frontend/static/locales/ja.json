@@ -701,7 +701,8 @@
     "placeholder": "すべての会話から検索…",
     "prompt": "入力するとすべての会話を検索します",
     "no_results": "「{query}」に一致する結果はありません",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "このチャットに同様の結果があと {count} 件"
   },
   "cmdk": {
     "aria": "コマンドパレット",
@@ -1727,7 +1728,8 @@
     "menu_aria": "プロファイルメニュー",
     "switch": "プロファイルを切り替え",
     "lock": "サインアウト",
-    "shared_title": "{name}（共有プロファイル）を使用中です"
+    "shared_title": "{name}（共有プロファイル）を使用中です",
+    "kids": "キッズ"
   },
   "notice": {},
   "people": {

@@ -16,6 +16,9 @@ Changes on phones you will notice, listed as they land:
 - **Press and hold a message for everything you can do with it** (Copy, 👍 👎, Reply, Edit, Delete…), in a
   sheet at the bottom of the screen. A tap on a message shows its Copy and ⋯ buttons; the newest reply always
   has them. A chat you have not read opens at a "New messages" line, and a run of messages shows its time once.
+- **A new chat you leave without writing in no longer stays in the list** as "No messages yet". It comes back
+  with its first message. Searching finds the same words once per chat, with "N more like this", and a kids'
+  profile shows a small "Kids" label in the chat header.
 
 ## What's new in 4.4
 

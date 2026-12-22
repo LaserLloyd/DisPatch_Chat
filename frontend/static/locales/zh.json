@@ -701,7 +701,8 @@
     "placeholder": "搜索所有对话…",
     "prompt": "输入关键词搜索所有对话",
     "no_results": "没有找到「{query}」的结果",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "此对话中还有 {count} 条类似结果"
   },
   "cmdk": {
     "aria": "命令面板",
@@ -1727,7 +1728,8 @@
     "menu_aria": "个人资料菜单",
     "switch": "切换个人资料",
     "lock": "退出登录",
-    "shared_title": "你正在使用 {name}（共享个人资料）"
+    "shared_title": "你正在使用 {name}（共享个人资料）",
+    "kids": "儿童"
   },
   "notice": {},
   "people": {

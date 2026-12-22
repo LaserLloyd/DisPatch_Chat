@@ -2213,7 +2213,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .search-modal { width: min(620px, 94vw); max-height: 86dvh; }
 .search-box { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-strong); }
 .search-box input {
-  flex: 1; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  flex: 1; min-width: 0; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   padding: 11px 13px; color: var(--text-primary); font-size: 15px; font-family: inherit;
 }
 .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
@@ -2229,6 +2229,10 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .search-hit .sh-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
 .search-hit .sh-bot { font-weight: 700; color: var(--text-secondary); }
 .search-hit .sh-snip { font-size: 13.5px; color: var(--text-primary); line-height: 1.5; }
+.search-hit .sh-more { font-size: 12px; color: var(--text-muted); }
+/* A Basic profile's chat header (renderChatHeader). */
+.kids-chip { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 17px;
+  background: var(--accent-wash); color: var(--accent-text); vertical-align: 1px; }
 .search-hit .sh-snip mark { background: var(--accent-wash); color: var(--accent-text); border-radius: 3px; padding: 0 2px; }
 
 /* Recovery & Export panel (lives in Settings) */
@@ -4435,6 +4439,10 @@ body.tools-sheet-open::after {
 [dir="rtl"] .notice-details:not([open]) > .notice-summary::after { -webkit-mask-image: var(--ico-chevron-left); mask-image: var(--ico-chevron-left); }
 .notice-summary:hover { background: var(--bg-hover); color: var(--text-secondary); }
 .notice-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--text-muted); }
+.notice-level { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; font-weight: 700; }
+.notice-level .rail-icon, .notice-level svg { width: 13px; height: 13px; flex: none; }
+.notice-error .notice-level { color: var(--error-text); }
+.notice-warn .notice-level { color: var(--warning-text); }
 .notice-error .notice-dot { background: var(--error-text); }
 .notice-warn .notice-dot { background: var(--warning-text); }
 .notice-ok .notice-dot { background: var(--success-text); }

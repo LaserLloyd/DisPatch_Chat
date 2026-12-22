@@ -716,7 +716,8 @@
     "placeholder": "Chercher dans toutes les conversations…",
     "prompt": "Tape pour chercher dans toutes les conversations",
     "no_results": "Aucun résultat pour « {query} »",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "{count} autres comme celle-ci dans ce chat"
   },
   "cmdk": {
     "aria": "Palette de commandes",
@@ -1780,7 +1781,8 @@
     "menu_aria": "Menu du profil",
     "switch": "Changer de profil",
     "lock": "Se déconnecter",
-    "shared_title": "Tu es sur {name} (profil partagé)"
+    "shared_title": "Tu es sur {name} (profil partagé)",
+    "kids": "Enfants"
   },
   "notice": {},
   "people": {

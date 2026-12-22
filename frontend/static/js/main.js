@@ -1216,6 +1216,14 @@ function threadSectionsVisible() {
     searchOpen: !!(dom['search-backdrop'] && !dom['search-backdrop'].classList.contains('hidden')),
   });
 }
+// A chat nobody wrote in ("New chat" and left) is not listed: it piled up as rows of
+// "No messages yet". The open chat, a pinned one and one a bot is working in stay.
+// Nothing is deleted; the row comes back with its first message.
+function listedThreads() {
+  return state.threads.filter((th) => th.last_message || th.message_count > 0 || th.id === state.activeThreadId
+    || th.is_pinned || state.thinking[th.id] || state.drafts.has(th.id) || state.threadsView === 'archived');
+}
+
 function renderThreadsInner() {
   const wrap = dom['threads'];
   wrap.innerHTML = '';
@@ -1237,7 +1245,11 @@ function renderThreadsInner() {
     ]));
     return;
   }
-  if (!state.threads.length) {
+  if (!listedThreads().length && threadPager.hasMore) {   // a page of empty chats: offer the next
+    appendThreadsMore(wrap);
+    return;
+  }
+  if (!listedThreads().length) {          // none, or only chats nobody wrote in
     wrap.append(el('div', { class: 'empty-list' }, [
       el('div', { class: 'empty-emoji' }, [railIcon(RAIL_ICONS.messages)]),
       el('p', { text: t('threads.empty_no_threads', { name: bot.name }) }),
@@ -1252,24 +1264,26 @@ function renderThreadsInner() {
   if (!showSections) {
     // `th`, not `t`: the translator is imported under that name and a thread
     // variable called `t` would shadow it for the whole loop body.
-    for (const th of state.threads) wrap.append(threadRowEl(th, bot));
-    state._renderedIds = state.threads.map((th) => th.id);
+    const listed = listedThreads();
+    for (const th of listed) wrap.append(threadRowEl(th, bot));
+    state._renderedIds = listed.map((th) => th.id);
     appendThreadsMore(wrap);
     return;
   }
   const now = Date.now();
+  const listed = listedThreads();
   // -new Date().getTimezoneOffset() is the convention thread-sections.js uses
   // for "minutes east of UTC" (the opposite sign of JS Date's API).
   const tzOffsetMin = -new Date().getTimezoneOffset();
   // Cache the bucketing across repaints that would produce the same buckets.
   // The full repaint fires on every WS frame; bucketThreads over 200 threads
   // is wasted work if the inputs haven't moved.
-  const sig = filterSignature(state.threads, now, tzOffsetMin, state.lastMessageRole);
+  const sig = `${filterSignature(listed, now, tzOffsetMin, state.lastMessageRole)}|${state.activeThreadId}`;
   let sections;
   if (state._lastSectionSig === sig && state._lastSections) {
     sections = state._lastSections;
   } else {
-    sections = bucketThreads(state.threads, now, tzOffsetMin, state.lastMessageRole);
+    sections = bucketThreads(listed, now, tzOffsetMin, state.lastMessageRole);
     state._lastSectionSig = sig;
     state._lastSections = sections;
   }
@@ -1515,13 +1529,14 @@ function patchThreadRow(threadId) {
   if (threadSectionsVisible()) {
     const now = Date.now();
     const tzOffsetMin = -new Date().getTimezoneOffset();
-    const sig = filterSignature(state.threads, now, tzOffsetMin, state.lastMessageRole);
+    const listed = listedThreads();
+    const sig = `${filterSignature(listed, now, tzOffsetMin, state.lastMessageRole)}|${state.activeThreadId}`;
     const sections = state._lastSectionSig === sig && state._lastSections
       ? state._lastSections
-      : bucketThreads(state.threads, now, tzOffsetMin, state.lastMessageRole);
+      : bucketThreads(listed, now, tzOffsetMin, state.lastMessageRole);
     order = visibleOrder(sections, isSystemNoticesOpen());
   } else {
-    order = state.threads.map((th) => th.id);
+    order = listedThreads().map((th) => th.id);
   }
   const rendered = state._renderedIds || [];
   if (order.length !== rendered.length || order.some((id, i) => id !== rendered[i])) {
@@ -1679,7 +1694,10 @@ function renderChatHeader() {
   // its thread has no roster entry to name it — name it after the app.
   const app = bot ? null : appForBot(th.bot_id);
   dom['ch-title'].textContent = bot ? bot.name : (app ? (app.title || app.id) : t('common.chat'));
-  dom['ch-sub'].textContent = threadTitle(th);
+  // A Basic profile (the family-safe tier) wears a calm "Kids" chip, so a grown-up
+  // glancing at the screen knows which profile is in use. Display only.
+  dom['ch-sub'].replaceChildren(...(state.role === 'basic'
+    ? [el('span', { class: 'kids-chip', text: t('chip.kids') }), ' '] : []), threadTitle(th));
   // Model badge: latest assistant message's actual model, else the bot's hint.
   const withModel = [...state.messages].reverse().find((m) => m.metadata && m.metadata.model);
   const model = (withModel && withModel.metadata.model) || (bot && bot.model_hint) || '';
@@ -2523,10 +2541,18 @@ function noticeMessageEl(msg, notice) {
   const details = el('details', { class: 'notice-details' });
   const time = clockTime(msg.created_at);
   details.append(el('summary', { class: 'notice-summary' }, [
-    el('span', { class: 'notice-dot', 'aria-hidden': 'true' }),
-    // The level is a colour on the dot for sighted readers; say it in words
-    // for everyone else.
-    el('span', { class: 'sr-only', text: t(`msg.notice_level_${notice.level}`) }),
+    // Warnings and errors carry a shape and a word, not only a colour (a dot in a
+    // colour is all a colour-blind reader got); the rest keep the quiet dot and say
+    // their level to screen readers.
+    ...(notice.level === 'warn' || notice.level === 'error' ? [
+      el('span', { class: 'notice-level' }, [
+        spriteIcon(notice.level === 'error' ? 'circle-x' : 'triangle-alert', 13),
+        el('span', { text: t(`msg.notice_level_${notice.level}`) }),
+      ]),
+    ] : [
+      el('span', { class: 'notice-dot', 'aria-hidden': 'true' }),
+      el('span', { class: 'sr-only', text: t(`msg.notice_level_${notice.level}`) }),
+    ]),
     el('span', { class: 'notice-text', dir: 'auto', text: notice.headline || t('msg.notice') }),
     time ? el('span', { class: 'notice-time', text: time }) : null,
   ]));
@@ -11048,7 +11074,15 @@ function highlightSnippet(snippet) {
 function renderSearchResults(q) {
   const box = dom['search-results']; box.innerHTML = '';
   if (!searchHits.length) { box.append(el('div', { class: 'cmdk-empty', text: t('search.no_results', { query: q }) })); return; }
+  // The same words found again in the same chat (a repeated answer) are one row with
+  // a count: six identical "Route Distance Hut…" rows could not be told apart.
+  const groups = new Map();
   for (const h of searchHits) {
+    const key = `${h.thread_id}\u0000${toPlainPreview(h.snippet)}`;
+    if (groups.has(key)) groups.get(key).more += 1;
+    else groups.set(key, { h, more: 0 });
+  }
+  for (const { h, more } of groups.values()) {
     const bot = botById(h.bot_id);
     const row = el('div', { class: 'search-hit', tabindex: '0', role: 'button' }, [
       el('div', { class: 'sh-top' }, [
@@ -11059,6 +11093,7 @@ function renderSearchResults(q) {
       // "**Valley trail**" and "| 24 km |". The thread-list reducer drops the
       // syntax and keeps the words (and the match markers) in order.
       el('div', { class: 'sh-snip' }, [highlightSnippet(toPlainPreview(h.snippet))]),
+      more ? el('div', { class: 'sh-more', text: t('search.more_same', { count: more }) }) : null,
     ]);
     row.addEventListener('click', () => openSearchHit(h));
     row.addEventListener('keydown', (e) => {

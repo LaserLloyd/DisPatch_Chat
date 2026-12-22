@@ -709,7 +709,8 @@
     "placeholder": "Search all conversations…",
     "prompt": "Type to search every conversation",
     "no_results": "No results for “{query}”",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "{count} more like this in this chat"
   },
   "cmdk": {
     "aria": "Command palette",
@@ -1731,7 +1732,8 @@
     "menu_aria": "Profile menu",
     "switch": "Switch profile",
     "lock": "Sign out",
-    "shared_title": "You're on {name} (shared profile)"
+    "shared_title": "You're on {name} (shared profile)",
+    "kids": "Kids"
   },
   "notice": {},
   "people": {

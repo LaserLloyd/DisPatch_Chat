@@ -741,7 +741,8 @@
     "placeholder": "ابحث في كل المحادثات…",
     "prompt": "اكتب للبحث في كل المحادثات",
     "no_results": "لا نتائج للبحث عن “{query}”",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "{count} أخرى مثلها في هذه المحادثة"
   },
   "cmdk": {
     "aria": "لوحة الأوامر",
@@ -1862,7 +1863,8 @@
     "menu_aria": "قائمة الملف الشخصي",
     "switch": "تبديل الملف الشخصي",
     "lock": "تسجيل الخروج",
-    "shared_title": "أنت على {name} (ملف شخصي مشترك)"
+    "shared_title": "أنت على {name} (ملف شخصي مشترك)",
+    "kids": "أطفال"
   },
   "notice": {},
   "people": {

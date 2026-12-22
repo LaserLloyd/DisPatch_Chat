@@ -83,6 +83,42 @@ function card(ui, t) {
   ]);
 }
 
+/** The base theme (Purple) has no `[data-palette="…"]` block: its tokens are the `:root`
+ *  defaults, so its card inherited whatever palette was active and showed a light
+ *  preview under a light theme. Its card gets those `:root` tokens from the stylesheet
+ *  itself (CSSOM, so CSP and the no-copied-colours rule both hold). */
+function eachStyleRule(rules, fn, inMedia = false) {
+  for (const r of rules) {
+    if (r.cssRules && !r.selectorText) {
+      // @layer always; @media only when it applies now (prefers-contrast: more re-points
+      // every palette's lines, and the base card must follow it like the others).
+      if (!r.media) eachStyleRule(r.cssRules, fn, inMedia);
+      else if (window.matchMedia(r.media.mediaText).matches) eachStyleRule(r.cssRules, fn, true);
+    } else if (r.selectorText) fn(r, inMedia);
+  }
+}
+function paintBaseCards(cards) {
+  const own = new Set();
+  let base = null;
+  const every = [];                       // rules for every palette inside a matching @media
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    eachStyleRule(rules, (r, inMedia) => {
+      for (const m of r.selectorText.matchAll(/\[data-palette="([^"]+)"\]/g)) own.add(m[1]);
+      if (!base && !inMedia && r.selectorText.trim() === ':root' && r.style.getPropertyValue('--surface-0')) base = r.style;
+      else if (inMedia && /\[data-palette\](?!=)/.test(r.selectorText)) every.push(r.style);
+    });
+  }
+  if (!base) return;
+  for (const c of cards) {
+    if (own.has(c.dataset.palette)) continue;
+    for (const style of [base, ...every]) {
+      for (const prop of style) if (prop.startsWith('--')) c.style.setProperty(prop, style.getPropertyValue(prop));
+    }
+  }
+}
+
 /** Move the checked state to `slug`. The checked card is the tab stop; the
  *  rest are reachable with the arrow keys, radio-group style. */
 function paintSelection(slug) {
@@ -111,6 +147,7 @@ function buildGallery(ui) {
     nodes.push(card(ui, t));
   });
   grid.replaceChildren(...nodes);
+  paintBaseCards(grid.querySelectorAll('.theme-card'));
   paintSelection(ui.current());
   // theme.js runs from <head>, before any dictionary exists, so the badges
   // carry English until the boot pass translates the document. Translating the

@@ -75,6 +75,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (450 ms, a finger that stays within 8 px) opens every action as a sheet at the bottom edge, 👍 👎 as one row on
   top. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
   `ui_fit.py --only rhythm` measures it; swipe-to-reply was left out.
+- **Small polish.** Settings -> Theme: the **Purple** card shows its own dark preview under a light theme (its
+  tokens are the `:root` defaults, so the card inherited the active palette; `theme.js` now gives it the `:root`
+  tokens from the stylesheet). A warning or error notice says **Warning** / **Error** beside its own icon, not only
+  as a coloured dot. A chat nobody wrote in is not listed once you leave it (the open one, pinned ones, one a bot
+  is working in and the Archived view still show; nothing is deleted, and New chat still reuses it). Search folds
+  identical hits in one chat into one row with "N more like this in this chat" (`search.more_same`). A Basic
+  profile's chat header shows a **Kids** chip (`chip.kids`; display only, nothing enforced changes).
+  `ui_fit.py --only polish` drives all five. In Arabic the search field no longer runs off the left edge of the
+  search dialog (`ui_fit.py --only search-rtl`).
 - **A long streamed reply no longer re-renders from the top on every frame.** The finished blocks of a reply
   (paragraphs, headings, lists, quotes, closed code blocks) are rendered once and kept; only the block still being
   written is rendered again (`streamSplit` in `markdown.js`). It never cuts inside a code fence, a `$$` block or an

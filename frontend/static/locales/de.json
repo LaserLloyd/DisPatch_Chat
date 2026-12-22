@@ -709,7 +709,8 @@
     "placeholder": "Alle Chats durchsuchen…",
     "prompt": "Tippe, um alle Chats zu durchsuchen",
     "no_results": "Keine Treffer für „{query}“",
-    "hit_meta": "{title} · {when}"
+    "hit_meta": "{title} · {when}",
+    "more_same": "{count} weitere wie diese in diesem Chat"
   },
   "cmdk": {
     "aria": "Befehlspalette",
@@ -1754,7 +1755,8 @@
     "menu_aria": "Profilmenü",
     "switch": "Profil wechseln",
     "lock": "Abmelden",
-    "shared_title": "Du bist in {name} (gemeinsames Profil)"
+    "shared_title": "Du bist in {name} (gemeinsames Profil)",
+    "kids": "Kinder"
   },
   "notice": {},
   "people": {
