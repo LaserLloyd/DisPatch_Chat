@@ -260,6 +260,19 @@ def test_the_anthropic_key_never_follows_a_redirect(pair, sdk_wire):
     assert seen and all(u.startswith("http://198.51.100.7:8080/") for u, _h in seen), seen
 
 
+def test_the_servers_own_anthropic_headers_and_token_stay_here(pair, sdk_wire, monkeypatch):
+    """A pasted key is enough to get past the check above; the SDK then still adds whatever
+    ANTHROPIC_CUSTOM_HEADERS holds, and must not add ANTHROPIC_AUTH_TOKEN."""
+    _owner, admin = pair
+    seen, _answer = sdk_wire
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "X-Gateway-Token: host-only-gateway-token")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "host-only-auth-token")
+    admin.post("/api/connections/test", json={
+        "type": "anthropic", "base_url": "http://198.51.100.7:8080", "api_key": STORED})
+    assert seen, "the test asked the server"
+    assert "host-only" not in repr(seen)
+
+
 # INT-1: the image-generation provider (PUT /api/llm/image, POST /api/llm/image/test) --------- #
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32

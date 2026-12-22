@@ -651,7 +651,12 @@ def anthropic_client(api_key: str, base_url: str = ""):
     default = PROVIDER_BY_ID["anthropic"].base_url
     if base_url and base_url.rstrip("/") != default:
         kwargs["base_url"] = base_url
-    return AsyncAnthropic(**kwargs)
+    client = AsyncAnthropic(**kwargs)
+    if "base_url" in kwargs:
+        # ANTHROPIC_CUSTOM_HEADERS is this computer's as well (a gateway's token may be in it):
+        # the SDK adds it to every request, and `base_url` may be anybody's server.
+        client._custom_headers = {}
+    return client
 
 
 def _anthropic_error(e: Exception) -> ApiError:
