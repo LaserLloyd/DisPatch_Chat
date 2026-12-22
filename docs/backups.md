@@ -8,7 +8,7 @@ generated recovery key again is the Owner's alone (see below).
 |---|---|---|
 | **Encrypted archive** (`archives/dispatch-<time>.dpbk`) | Everything you need on a new computer: a consistent copy of `chats.db`, the roster and settings files, avatars, the reaction pack, bot kits, each bot's picture-pool settings, what the apps keep (Image Studio's history), every stored key (see below), and (if asked) pictures, files and the faces older chats were started with. Not inside: generated pool pictures waiting to be used, and add-on programs | **Back up now**, or the schedule |
 | **Snapshot** (`chats-<time>.db`) | The rotating, plain SQLite copy of the database | DisPatch, every 6 hours (`system.backup_interval`, `system.backup_keep`) |
-| **Before upgrade** (`<new version>-<time>/`, e.g. `3.0.0-20261018-065040`) | The files a migration is about to change (`chats.db`, `config.yaml`, `security.yaml`, `trusted-devices.yaml`, `push-subscriptions.json`, `apps-data/imagestudio/images.jsonl`); written only when a step is pending | `uv run python -m app.migrate`, and the server on start; the newest 5 are kept |
+| **Before upgrade** (`<new version>-<time>/`, e.g. `3.0.0-20261018-065040`) | The files a migration is about to change (`chats.db`, `config.yaml`, `security.yaml`, `trusted-devices.yaml`, `push-subscriptions.json`, `apps-data/imagestudio/images.jsonl`); written only when a step is pending | `uv run python -m app.migrate`, and the server on start; the newest 3 are kept |
 | **Before restore** (`pre-restore-<time>/`) | What a restore is about to replace, `agents/secrets.json` included | A restore, just before it applies; the nightly maintenance keeps the newest 3 (never the newest one). Not deletable from Settings, and never counted as a pre-upgrade copy (4.3) |
 
 ## Encrypted archives
@@ -48,7 +48,8 @@ is never inside it.
 
 **The schedule**: turn on `system.encrypted_backup_enabled` (off by default). DisPatch checks every ten minutes and
 writes one when the last is older than `system.encrypted_backup_interval_hours` (24), keeping the newest
-`system.encrypted_backup_keep` (7). `system.encrypted_backup_include_media` adds the media, File Server and chat-face (`avatar-snapshots`) folders.
+`system.encrypted_backup_keep` (7). When one fails, `schedule.last_error` in `GET /api/backups` says why and
+`/api/health` turns `degraded` until one works. `system.encrypted_backup_include_media` adds the media, File Server and chat-face (`avatar-snapshots`) folders.
 
 ## Restoring
 

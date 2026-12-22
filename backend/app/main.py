@@ -8289,7 +8289,8 @@ async def health(request: Request):
     degraded = (_db_integrity_ok is False
                 or any(v["stale"] for v in loops.values())
                 or backup_stale or _last_backup_ok is False
-                or _file_sweep_skipped is not None or bool(config.roster_problem()))
+                or _file_sweep_skipped is not None or bool(config.roster_problem())
+                or backups.schedule_error() is not None)
     body = {
         # "ok" unless something we can actually name is wrong. A liveness
         # field nobody reads is the same as no field at all, so a stale loop

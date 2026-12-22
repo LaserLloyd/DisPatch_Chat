@@ -79,6 +79,7 @@ def _state() -> dict:
         "include_media": bool(settings_store.get("system.encrypted_backup_include_media", False)),
         "has_passphrase": bool(backups.configured_passphrase()),
         "last_archive_age_hours": backups.last_archive_age_hours(),
+        "last_error": backups.schedule_error(),       # why the schedule's last try failed, or None
         "pending_restore": backups.pending_path().exists(),
         # 4.3: is there a generated recovery key the protected Admin may show again (never the key)
         "generated_key": backups.generated_key() is not None,

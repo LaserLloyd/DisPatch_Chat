@@ -352,3 +352,23 @@ def test_other_database_trouble_is_not_called_damage(data, error, says):
 
 def test_an_unrelated_failure_gets_no_advice(data):
     assert backups.startup_advice(ValueError("something else")) == ""
+
+
+def test_a_failing_schedule_is_told_not_only_logged(world, monkeypatch):
+    from app import settings_store
+    owner = world.create_owner()
+    settings_store.set_many({"system.encrypted_backup_enabled": True,
+                             "system.backup_passphrase": PASS})
+
+    def full(*_a, **_k):
+        raise BackupError("backup_disk_full", "There is not enough free space for a backup", 507)
+    real = backups.create_archive
+    monkeypatch.setattr(backups, "create_archive", full)
+    with pytest.raises(BackupError):
+        backups._scheduled_pass()
+    assert "free space" in owner.get("/api/backups").json()["schedule"]["last_error"]["message"]
+    assert owner.get("/api/health").json()["status"] == "degraded"
+    monkeypatch.setattr(backups, "create_archive", real)
+    backups._scheduled_pass()
+    assert owner.get("/api/backups").json()["schedule"]["last_error"] is None
+    assert owner.get("/api/health").json()["status"] == "ok"

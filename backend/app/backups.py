@@ -1428,14 +1428,38 @@ def run_scheduled_once() -> dict | None:
     return row
 
 
+#: Why the last scheduled archive failed ({"at", "message"}), until one works.
+_schedule_error: dict[str, str] | None = None
+
+
+def schedule_error() -> dict[str, str] | None:
+    return _schedule_error
+
+
+def _scheduled_pass() -> None:
+    """One look at the schedule. A failure is kept for the Backups page and /api/health: it was
+    only logged, so somebody who had switched backups on had none and was never told."""
+    global _schedule_error
+    from . import settings_store
+    try:
+        sweep_unfinished()
+        if (run_scheduled_once() is not None
+                or not settings_store.get("system.encrypted_backup_enabled", False)):
+            _schedule_error = None
+    except Exception as e:
+        _schedule_error = {"at": datetime.now(UTC).isoformat(timespec="seconds"),
+                           "message": str(e) if isinstance(e, BackupError) else
+                           "The scheduled backup failed; the log has the details."}
+        raise
+
+
 async def scheduled_loop() -> None:
     """Started by the app at boot. Checks every ten minutes; never raises."""
     try:
         await asyncio.sleep(180)
         while True:
             try:
-                await asyncio.to_thread(sweep_unfinished)
-                await asyncio.to_thread(run_scheduled_once)
+                await asyncio.to_thread(_scheduled_pass)
             except Exception:
                 log.exception("scheduled backup failed; will retry")
             await asyncio.sleep(600)
