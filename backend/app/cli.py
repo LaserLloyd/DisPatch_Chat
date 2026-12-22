@@ -11,7 +11,7 @@ profile out.
     python -m app users passwd <name> [--kind pin|password] [--password-stdin | --password-env VAR]
     python -m app users delete <name> [--yes]
     python -m app admin reset [--yes]
-    python -m app token show | rotate
+    python -m app token show | rotate [--keep-old-hours N]
 
 A secret is NEVER a command-line argument (it would sit in the shell history and ``ps``). It comes
 from ``--password-stdin`` (one line), ``--password-env VAR``, or a hidden prompt on a terminal.
@@ -32,7 +32,6 @@ import argparse
 import getpass
 import json
 import os
-import secrets
 import sqlite3
 import sys
 from pathlib import Path
@@ -316,12 +315,14 @@ def cmd_token_show(args: argparse.Namespace) -> int:
 def cmd_token_rotate(args: argparse.Namespace) -> int:
     cfg = _writable_security()
     with auth._lock:
-        cfg.api_token = secrets.token_urlsafe(32)
+        auth.new_api_token(cfg, args.keep_old_hours)
         auth._write(cfg)
         auth._bust_cache()
     _audit("api_token_changed", accounts.get_owner(), "rotated (command line)")
     print(cfg.api_token)
-    print("New machine API key printed above; the old one stopped working. "
+    old = (f"the old one works for another {args.keep_old_hours} hour(s), then stops"
+           if auth.previous_api_token_until() else "the old one stopped working")
+    print(f"New machine API key printed above; {old}. "
           "Update OpenClaw and any cron that sends X-API-Key.", file=sys.stderr)
     return 0
 
@@ -390,6 +391,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = tv.add_parser("show", parents=[common], help="print the current key")
     p.set_defaults(fn=cmd_token_show)
     p = tv.add_parser("rotate", parents=[common], help="make a new key; the old one stops working")
+    p.add_argument("--keep-old-hours", type=int, default=0, metavar="N",
+                   choices=range(auth.ROTATE_OVERLAP_MAX_HOURS + 1),
+                   help="let the old key work for N more hours (0-168; default 0: it stops now)")
     p.set_defaults(fn=cmd_token_rotate)
     return ap
 

@@ -43,6 +43,9 @@ NON_DEFAULT = {
     "allowed_hosts": ["chat.example.net", "*.example.org"],
     "host_check": "enforce",
     "resume_hold_hours": 72,
+    # The replaced machine key while a rotation's overlap lasts (its SHA-256, the end in seconds).
+    "api_token_previous": "9a" * 32,
+    "api_token_previous_until": 4102444800,
 }
 
 FIELDS = [f.name for f in dataclasses.fields(auth.SecurityConfig)]

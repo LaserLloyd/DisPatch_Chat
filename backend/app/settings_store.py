@@ -570,7 +570,8 @@ _SECRETISH = re.compile(r"(key|token|secret|password|passwd|pin|hash|salt|creden
 
 #: security.yaml keys that are credentials / managed state, not settings.
 _SECURITY_INTERNAL = frozenset({"pin", "pin_hash", "salt", "iterations", "recovery_hash",
-                                "recovery_salt", "api_token"})
+                                "recovery_salt", "api_token",
+                                "api_token_previous", "api_token_previous_until"})
 _SECURITY_MAPPED = frozenset({"lock_timeout_seconds", "remember_device_days", "machine_loopback_trust",
                               "resume_hold_hours",
                               "session_timeout_user", "session_timeout_basic",

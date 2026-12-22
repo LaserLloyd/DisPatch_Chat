@@ -216,6 +216,11 @@ resume_hold_hours: {hold_hours}
 # REFUSED outright.
 api_token: {api_token}
 
+# After a rotation that asked for an overlap: the SHA-256 of the key it replaced and the time
+# (seconds since 1970) until which that key still works. Set both to null to end it now.
+api_token_previous: {api_token_previous}
+api_token_previous_until: {api_token_previous_until}
+
 # 3.x only (retired in 4.0; read once by migration 010, which turns it into lock_target
 # below). It no longer changes anything.
 anonymous_access: {anonymous_access}
@@ -279,6 +284,10 @@ class SecurityConfig:
     iterations: int = PBKDF2_ITERATIONS
     lock_timeout: int = DEFAULT_LOCK_TIMEOUT
     api_token: str | None = None
+    #: The replaced key while a rotation's overlap lasts: its SHA-256 (256 random bits need no
+    #: slow hash) and the wall-clock second it ends.
+    api_token_previous: str | None = None
+    api_token_previous_until: int = 0
     recovery_hash: str | None = None
     recovery_salt: str | None = None
     remember_days: int = 0
@@ -448,6 +457,8 @@ def _write(cfg: SecurityConfig, plaintext_pin: str | None = None, *,
         remember_days=cfg.remember_days,
         hold_hours=_hold_hours(cfg.resume_hold_hours),
         api_token=_y(cfg.api_token),
+        api_token_previous=_y(cfg.api_token_previous),
+        api_token_previous_until=_y(cfg.api_token_previous_until or None),
         machine_loopback_trust=_y(bool(cfg.machine_loopback_trust)),
         anonymous_access=_y(cfg.anonymous_access if cfg.anonymous_access in ("restricted", "none")
                             else "restricted"),
@@ -650,6 +661,8 @@ def load() -> SecurityConfig:
             iterations=_pos_int(raw.get("iterations"), PBKDF2_ITERATIONS),
             lock_timeout=_pos_int(raw.get("lock_timeout_seconds"), DEFAULT_LOCK_TIMEOUT),
             api_token=_clean(raw.get("api_token")),
+            api_token_previous=_clean(raw.get("api_token_previous")),
+            api_token_previous_until=_nonneg_int(raw.get("api_token_previous_until"), 0),
             recovery_hash=_clean(raw.get("recovery_hash")),
             recovery_salt=_clean(raw.get("recovery_salt")),
             remember_days=_nonneg_int(raw.get("remember_device_days"), 0),
@@ -842,9 +855,39 @@ def verify_api_token(token: str) -> bool:
     if not (cfg.api_token and token):
         return False
     try:
-        return hmac.compare_digest(token, cfg.api_token)
+        if hmac.compare_digest(token, cfg.api_token):
+            return True
     except TypeError:        # non-ASCII header value
         return False
+    return bool(previous_api_token_until(cfg)
+                and hmac.compare_digest(_token_hash(token), cfg.api_token_previous or ""))
+
+
+#: The longest a replaced machine key may go on working (hours).
+ROTATE_OVERLAP_MAX_HOURS = 168
+
+
+def previous_api_token_until(cfg: SecurityConfig | None = None) -> int:
+    """The second until which the replaced machine key still works, or 0 when none does."""
+    cfg = cfg or load()
+    until = cfg.api_token_previous_until
+    return until if cfg.api_token and cfg.api_token_previous and time.time() < until else 0
+
+
+def new_api_token(cfg: SecurityConfig, overlap_hours: int = 0) -> str:
+    """Put a fresh machine key into ``cfg`` (the caller writes it) and return it.
+
+    By default the old key stops at once, which is what a leaked key needs. With
+    ``overlap_hours`` it goes on working that long, so scripts on other machines can be
+    changed one by one; only its hash is kept. Never more than one old key."""
+    hours = max(0, min(int(overlap_hours), ROTATE_OVERLAP_MAX_HOURS))
+    if hours and cfg.api_token:
+        cfg.api_token_previous = _token_hash(cfg.api_token)
+        cfg.api_token_previous_until = int(time.time()) + hours * 3600
+    else:
+        cfg.api_token_previous, cfg.api_token_previous_until = None, 0
+    cfg.api_token = secrets.token_urlsafe(32)
+    return cfg.api_token
 
 
 # --------------------------------------------------------------------------- #

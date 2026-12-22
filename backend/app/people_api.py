@@ -563,6 +563,8 @@ async def auth_own_pin(request: Request, payload: OwnPinIn):
 class MachineIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rotate: bool = False
+    #: With ``rotate``: how many hours the replaced key still works. 0 = it stops now.
+    overlap_hours: int = Field(default=0, ge=0, le=auth.ROTATE_OVERLAP_MAX_HOURS)
     machine_loopback_trust: bool | None = None
     machine_scopes: list[str] | None = None
 
@@ -572,7 +574,10 @@ async def api_token_get(request: Request):
     if not _caller(request).is_admin:
         return _problem(403, "permission_denied", "Only Admins can manage the access key.")
     cfg = auth.load()
-    return {"has_token": bool(cfg.api_token), "machine_loopback_trust": cfg.machine_loopback_trust,
+    return {"has_token": bool(cfg.api_token),
+            # seconds since 1970, or null: the key replaced by the last rotation still works
+            "previous_until": auth.previous_api_token_until(cfg) or None,
+            "machine_loopback_trust": cfg.machine_loopback_trust,
             "machine_scopes": cfg.machine_scopes if cfg.machine_scopes is not None
             else sorted(s.value for s in MACHINE_DEFAULT_SCOPES),
             "all_scopes": sorted(s.value for s in MACHINE_DEFAULT_SCOPES)}
@@ -592,8 +597,7 @@ async def api_token_set(request: Request, payload: MachineIn):
     token = None
     with auth._lock:
         if payload.rotate:
-            token = secrets.token_urlsafe(32)
-            cfg.api_token = token
+            token = auth.new_api_token(cfg, payload.overlap_hours)
         if payload.machine_loopback_trust is not None:
             cfg.machine_loopback_trust = payload.machine_loopback_trust
         if payload.machine_scopes is not None:
@@ -609,6 +613,7 @@ async def api_token_set(request: Request, payload: MachineIn):
     out: dict[str, Any] = {"ok": True, "machine_loopback_trust": cfg.machine_loopback_trust}
     if token:
         out["api_token"] = token            # the only time it is ever returned
+        out["previous_until"] = auth.previous_api_token_until(cfg) or None
     return out
 
 

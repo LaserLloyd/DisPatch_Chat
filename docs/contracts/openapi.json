@@ -2470,6 +2470,13 @@
             ],
             "title": "Machine Scopes"
           },
+          "overlap_hours": {
+            "default": 0,
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Overlap Hours",
+            "type": "integer"
+          },
           "rotate": {
             "default": false,
             "title": "Rotate",
