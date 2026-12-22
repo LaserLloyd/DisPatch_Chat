@@ -150,6 +150,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   background: var(--bg-tertiary); color: var(--text-secondary);
   border: 1px solid var(--border-light);
 }
+/* Sprite icons (ThemeForge icons.svg) take the theme's stroke here: since 2.1 the symbols carry no
+   style attribute (strict CSP), and the library sets it only on .ui-icon. On the <use>, not the
+   <svg>, so a hand-drawn icon's own stroke-width attribute on its <svg> stays as drawn. */
+.rail-icon > use { stroke-width: var(--icon-stroke, 2); }
 .thread-avatar--system .rail-icon { width: 18px; height: 18px; display: block; }
 .thread-main { flex: 1; min-width: 0; }
 .thread-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }

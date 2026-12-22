@@ -23,6 +23,8 @@ Changes on phones you will notice, listed as they land:
 - **On a phone with DisPatch installed, press and hold its icon** for New chat and Search. The icon shows how
   many chats are waiting for you, the app reconnects as soon as you come back to it, and after an update it says
   "DisPatch was updated."
+- **Four themes look a little different:** Glacier, Midnight Gold and Forest colour their main buttons, Paper's
+  accent is ink blue, and buttons and boxes are a little taller and easier to tap.
 - **Give any of your bots a picture from its Details,** agent bots included: Settings → Characters → the bot →
   Details → Picture has Upload picture (you place the square over the face) and Remove picture.
 - **Pictures open in one viewer everywhere,** in a chat and in Image Studio, also when Studio is in its own

@@ -71,6 +71,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **ThemeForge 2.1.0** (`forgeui.json` pin 2.1, `frontend/static/ui-theme/` refreshed by `python -m forgeui vendor`,
+  never by hand). What changes on screen comes from the library: Glacier, Midnight Gold and Forest fill the main
+  button with their own colour and a dark label, Paper's accent is ink blue, the black (OLED) themes raise their
+  cards a step, buttons and fields are about 4 px taller with 14 px text, and a text field on a phone uses 16 px
+  so the phone does not zoom in on it. DisPatch's own text scale is unchanged: its `--step-*` values moved from
+  `theme.css` to the overlay (`frontend/overlays/dispatch-extra.css`), which loads after the bundle. Since 2.1
+  the sprite symbols carry no `style` (strict CSP); `.rail-icon > use` takes the theme's stroke width so the
+  rail and header icons keep their weight. The two new optional files `ui-layered.css` and `ui-icon-masks.css`
+  are vendored but not loaded yet (`frontend/tests/forgeui-21.test.js`, `theme-palettes.test.js`).
 - **Phone: an open conversation is a focused screen.** Inside a chat the tab bar hides, the chat takes the full
   height and the composer sits on the gesture inset (with the on-screen keyboard up the bar used to leave about
   190 px of a 508 px screen for the messages). The header's tools launcher moved into the chat's ⋯ menu as

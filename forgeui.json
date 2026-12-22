@@ -1,6 +1,6 @@
 {
   "dest": "frontend/static/ui-theme",
-  "version": "2.0",
+  "version": "2.1",
   "adapters": [],
   "extra_files": {
     "adapters/dispatch-extra.css": "frontend/overlays/dispatch-extra.css"

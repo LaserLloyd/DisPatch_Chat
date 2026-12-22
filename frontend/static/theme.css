@@ -50,11 +50,8 @@
      reading window. */
   --assistant-col: 100%;
 
-  /* Fluid, rem-anchored, zoom-safe; max <= 2.5x min for WCAG 1.4.4. */
-  --step--1: clamp(.8125rem, .78rem + .18vw, .9rem);
-  --step-0:  clamp(1rem, .97rem + .18vw, 1.0625rem);
-  --step-1:  clamp(1.0625rem, 1rem + .35vw, 1.1875rem);
-  --step-2:  clamp(1.25rem, 1.15rem + .5vw, 1.45rem);
+  /* The --step-* type scale moved to the overlay (adapters/dispatch-extra.css): ThemeForge 2.1
+     defines its own and ui-theme.css loads after this file. */
 
   --easing: cubic-bezier(.22, 1, .36, 1);   /* gentle "spring-ish" ease-out */
 

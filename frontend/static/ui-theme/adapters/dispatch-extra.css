@@ -79,3 +79,13 @@
 [data-contrast-profile="night"] {
   --tint-subtle: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
 }
+
+/* DisPatch's fluid type steps (rem-anchored, zoom-safe; max <= 2.5x min for WCAG 1.4.4).
+   ThemeForge 2.1 ships its own --step-* scale; until the app adopts it (S8, tokens), these
+   keep the text exactly as it was. Here, not in theme.css: the bundle loads after theme.css. */
+:root {
+  --step--1: clamp(.8125rem, .78rem + .18vw, .9rem);
+  --step-0:  clamp(1rem, .97rem + .18vw, 1.0625rem);
+  --step-1:  clamp(1.0625rem, 1rem + .35vw, 1.1875rem);
+  --step-2:  clamp(1.25rem, 1.15rem + .5vw, 1.45rem);
+}

@@ -84,9 +84,19 @@ const FORGEUI_12_DRIFT = {
   paper: new Set(['--text-secondary', '--accent-text', '--success-text', '--error-text', '--warning-text']),
   purple: new Set(['--accent-hover', '--accent-grad']),
 };
+// ThemeForge 2.1 (S8): Glacier and Midnight Gold fill the primary with their signature colour
+// (dark label) and raise their OLED card surfaces a step; Paper's accent, links and focus ring
+// are ink blue (its red stays as --accent-2 and --danger). Deliberate library changes.
+const OLED_21 = ['--bg-secondary', '--bg-tertiary', '--bg-elevated', '--bg-hover',
+  '--accent', '--accent-hover', '--accent-muted', '--accent-grad'];
+const FORGEUI_21_DRIFT = {
+  glacier: new Set(OLED_21),
+  'midnight-gold': new Set(OLED_21),
+  paper: new Set(['--accent', '--accent-hover', '--accent-muted', '--accent-grad', '--focus', '--ring']),
+};
 const drifted = (slug, name) => {
   const d = FORGEUI_12_DRIFT[slug];
-  return d === 'all' || (d instanceof Set && d.has(name));
+  return d === 'all' || (d instanceof Set && d.has(name)) || !!FORGEUI_21_DRIFT[slug]?.has(name);
 };
 
 // --- the set -----------------------------------------------------------------
@@ -123,7 +133,8 @@ test('ui-theme.css defines a block for every enabled theme', () => {
 
 test('every theme declares the color-scheme its registry entry states', () => {
   for (const t of THEMES) {
-    assert.equal(resolveToken(t.slug, 'color-scheme'), t.colorScheme,
+    // 2.1: a light theme says `only light` (no automatic dark adjustments), still the light side.
+    assert.equal(resolveToken(t.slug, 'color-scheme').replace(/^only /, ''), t.colorScheme,
       `${t.slug}: color-scheme does not match the registry — native controls and the light-dark() pairs would pick the wrong side`);
   }
 });
@@ -176,6 +187,11 @@ test('parity: the ForgeUI 1.2 drift is real, and Forest and Paper still read', (
       assert.deepEqual(same, [], `${slug}: ${same.join(', ')} no longer differ from the fixture - drop them from FORGEUI_12_DRIFT`);
     }
   }
+  for (const slug of Object.keys(FORGEUI_21_DRIFT)) {
+    const got = resolveAll(slug, LEGACY.map(now));
+    const same = [...FORGEUI_21_DRIFT[slug]].filter((n) => LEGACY.includes(n) && got[now(n)] === canon(FIXTURE.palettes[slug].tokens[n]));
+    assert.deepEqual(same, [], `${slug}: ${same.join(', ')} no longer differ from the fixture - drop them from FORGEUI_21_DRIFT`);
+  }
   // Paper's darkened inks must read at least as well as the old ones on the Paper ground.
   const bg = resolveToken('paper', '--bg-primary');
   for (const name of FORGEUI_12_DRIFT.paper) {
@@ -195,7 +211,11 @@ test('the hard-coded colours the sweep replaced keep their core values', () => {
   for (const slug of CORE) {
     const r = resolveAll(slug, ['--on-accent', '--code-card-bg', '--code-card-chrome',
       '--on-error-fill', '--on-warning-fill', '--danger', '--success', '--warning']);
-    assert.equal(r['--on-accent'], canon(imp['--on-accent']), `${slug} --on-accent`);
+    // 2.1: the label on a filled primary is the theme's own ink (dark on Glacier's and Midnight
+    // Gold's light fills), so the property is AA on the fill, not the old white literal.
+    const accent = resolveToken(slug, '--accent');
+    assert.ok(contrast(r['--on-accent'], accent) >= 4.5,
+      `${slug} --on-accent on --accent: ${contrast(r['--on-accent'], accent).toFixed(2)}`);
     assert.equal(r['--code-card-bg'], canon(imp['--code-card-bg']), `${slug} --code-card-bg`);
     assert.equal(r['--code-card-chrome'], canon(imp['--code-card-chrome']), `${slug} --code-card-chrome`);
     // The fill inks no longer keep the fixture's literals on purpose: white on
@@ -434,9 +454,9 @@ test('the vendored bundle files carry the ForgeUI stamp; the overlay is app-owne
   // The bundle files identify themselves by version; forgeui.json pins it and
   // the pytest drift check (tests/unit/test_forgeui_vendor.py) verifies every hash.
   const version = read('ui-theme/VERSION').trim();
-  assert.match(version, /^ThemeForge 2\.0\.\d+ [0-9a-f]{12}$/, 'VERSION is not a ThemeForge 2.0.x stamp');
+  assert.match(version, /^ThemeForge 2\.1\.\d+ [0-9a-f]{12}$/, 'VERSION is not a ThemeForge 2.1.x stamp');
   for (const f of ['ui-theme/ui-theme.js', 'ui-theme/ui-theme.css', 'ui-theme/ui-components.css', 'ui-theme/ui-components.js']) {
-    assert.match(read(f), /^\/\* GENERATED [^\n]*: ThemeForge 2\.0\.\d+, drop-in bundle/, `${f} header`);
+    assert.match(read(f), /^\/\* GENERATED [^\n]*: ThemeForge 2\.1\.\d+, drop-in bundle/, `${f} header`);
   }
   // The overlay is NOT a bundle file: no generated header, and it matches its source.
   const overlay = read('ui-theme/adapters/dispatch-extra.css');
