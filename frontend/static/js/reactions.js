@@ -385,13 +385,13 @@ let mgrBusy = false;
 /** Render the pack manager into `host` (Settings → Characters → Reactions). */
 export async function mountManager(host) {
   mgrEl = host;
-  host.innerHTML = '';
+  host.replaceChildren();
   host.append(el('p', { class: 'ui-setting__desc', text: t('common.loading') }));
   await loadReactions(true);
   // Belt-and-braces with the tab's own visibility rule: curation is Admin-only
   // server-side, so any other caller would only ever collect 403s.
   if (!R.canManage) {
-    host.innerHTML = '';
+    host.replaceChildren();
     host.append(el('p', { class: 'ui-setting__desc', text: t('reactions.locked') }));
     return;
   }
@@ -402,7 +402,7 @@ export async function mountManager(host) {
  *  only lets go of the host — `closeManager` is the name main.js has always
  *  imported, kept so the call sites don't have to care. */
 export function closeManager() {
-  if (mgrEl) mgrEl.innerHTML = '';
+  if (mgrEl) mgrEl.replaceChildren();
   mgrEl = null;
 }
 
@@ -441,7 +441,7 @@ const numIn = (id, value, min, max) => Object.assign(el('input', { class: 'ui-in
 
 function renderManager() {
   if (!mgrEl) return;
-  mgrEl.innerHTML = '';
+  mgrEl.replaceChildren();
 
   // ---- Behaviour (top, closed): applies when a field changes ----
   const s = R.settings;

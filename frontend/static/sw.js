@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v251';  // v251: PWA polish: home-screen shortcuts New chat and Search (manifest.webmanifest, no share target), the app badge counts waiting chats, coming back reconnects at once (ws.js?v=10->11 wake), one 'DisPatch was updated.' note after the hidden reload (main.js, locales toast.updated)
+const CACHE = 'local-chat-v252';  // v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
+// v251: PWA polish: home-screen shortcuts New chat and Search (manifest.webmanifest, no share target), the app badge counts waiting chats, coming back reconnects at once (ws.js?v=10->11 wake), one 'DisPatch was updated.' note after the hidden reload (main.js, locales toast.updated)
 // v250: small polish: the Purple card paints its own dark tokens under a light theme (theme.js?v=26->27), warning and error notices say their level beside an icon, a chat nobody wrote in leaves the list, identical search hits fold into one row, a Basic profile's chat header shows Kids (main.js, app.css, locales search.more_same, chip.kids)
 // v249: stream render: finished blocks render once, only the open tail re-renders per frame (markdown.js?v=39->40 streamSplit, importers checklist.js, viewer.js, main.js; app.css)
 // v248: message rhythm (S3): a thread opens on a New messages line above its first unread reply, one time per run of messages, touch shows a message's actions on a tap and all of them as a bottom sheet on a long press (the newest reply keeps them), a reply's text keeps about 72 characters a line above 900 px (main.js, app.css, thread-pager.js?v=3->4 clears the line with the list, locales msg.unread_divider)
@@ -450,6 +451,8 @@ const SHELL = [
   '/static/js/chatdrop.js',
   // 4.0 scale round: rail paging and the windowed message list, the Storage and image cards, the "image expired" placeholder.
   '/static/js/thread-pager.js', '/static/js/storage-card.js', '/static/js/media-expired.js',
+  // Trusted Types: the dispatch-html policy every HTML write goes through (2026-12 UI round, S5).
+  '/static/js/trusted-html.js',
   // 4.3: the outside sign-in (OIDC) card for the Owner and the People/Account link buttons.
   '/static/js/oidc-settings.js',
   // 4.4 settings: the Connections overview (cxn-overview.js) and Access for programs (machine-access.js), both lazy.
@@ -500,11 +503,11 @@ const VERSIONS = {
   '/static/js/bots-edit.js': '10',
   '/static/js/characters-page.js': '14',
   '/static/js/chatdrop.js': '5',
-  '/static/js/checklist.js': '20',
-  '/static/js/clients.js': '18',
+  '/static/js/checklist.js': '21',
+  '/static/js/clients.js': '19',
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
-  '/static/js/dashboard.js': '14',
+  '/static/js/dashboard.js': '15',
   '/static/js/ext-sdk.js': '30',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
@@ -518,8 +521,8 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '214',
-  '/static/js/markdown.js': '40',
+  '/static/js/main.js': '215',
+  '/static/js/markdown.js': '41',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
   '/static/js/modelchip.js': '2',
@@ -540,7 +543,7 @@ const VERSIONS = {
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
   '/static/js/railmenu.js': '7',
-  '/static/js/reactions.js': '35',
+  '/static/js/reactions.js': '36',
   '/static/js/settings-nav.js': '20',
   '/static/js/settings-resize.js': '2',
   '/static/js/settings-ui.js': '1',
@@ -554,10 +557,11 @@ const VERSIONS = {
   '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '4',
   '/static/js/tools.js': '35',
+  '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
-  '/static/js/viewer.js': '15',
+  '/static/js/viewer.js': '16',
   '/static/js/voice-absent.js': '26',
-  '/static/js/voice-heard.js': '1',
+  '/static/js/voice-heard.js': '2',
   '/static/js/w5-api.js': '6',
   '/static/js/wizard.js': '12',
   '/static/js/ws.js': '11',

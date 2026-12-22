@@ -65,11 +65,13 @@ runs after boot.
 
 ## Guards
 
-* `frontend/tests/startup-graph.test.js`: the startup graph stays within 72 modules,
+* `frontend/tests/startup-graph.test.js`: the startup graph stays within 73 modules (72 until
+  `js/trusted-html.js`, the one Trusted Types policy every HTML write goes through, which the
+  first render needs: under an enforced policy a lazy copy would be too late),
   1.98 MB raw, 648 KB gzip (raise only with a reason here; raised from 1.95 MB / 640 KB
   in the 2026-12 conversation round, whose status line, Send/Stop slot, unread line,
   touch actions and streaming render are first-screen behaviour of a chat, about
-  1 KB gzip each; the module count stays); the generated `VERSIONS`
+  1 KB gzip each); the generated `VERSIONS`
   table is current (`node frontend/scripts/startup-graph.mjs` after any `?v=` bump; the
   test fails until you do); the install revalidates and never uses `cache: 'reload'`; the
   worker registers after boot and re-checks privacy mode; no whole-graph modulepreload.

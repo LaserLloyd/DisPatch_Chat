@@ -114,3 +114,23 @@ def test_baseline_headers_are_on_every_answer(world, owner):
 def test_the_shell_cannot_be_framed(world):
     r = world.client().get("/")
     assert "frame-ancestors 'self'" in r.headers["content-security-policy"]
+
+
+def test_the_shell_reports_raw_html_writes_and_turns_off_unused_features(world, owner):
+    """Trusted Types in report-only mode and a Permissions-Policy on the shell, both added
+    on top: the enforced CSP and frame-ancestors stay as they were."""
+    for path in ("/", "/static/index.html"):
+        h = world.client().get(path).headers
+        tt = h["content-security-policy-report-only"]
+        assert "require-trusted-types-for 'script'" in tt, path
+        assert "trusted-types dispatch-html dompurify" in tt, path
+        assert "frame-ancestors 'self'" in h["content-security-policy"], path
+        pp = h["permissions-policy"]
+        for feature in ("camera=()", "geolocation=()", "payment=()", "usb=()", "display-capture=()"):
+            assert feature in pp, (path, feature)
+        assert "microphone" not in pp, "the voice add-on keeps the microphone"
+    # API answers do not carry the shell's document policies.
+    h = owner.get("/api/bots").headers
+    assert "content-security-policy-report-only" not in h
+    assert "permissions-policy" not in h
+

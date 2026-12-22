@@ -63,8 +63,8 @@ test('a reference definition or an HTML block anywhere: render it all (0)', () =
 test('main.js renders the finished part once and only the tail again', () => {
   const f = MAIN.slice(MAIN.indexOf('function renderStreamMarkdown('), MAIN.indexOf('function openFromPing('));
   assert.match(f, /const cut = streamSplit\(text\);/);
-  assert.match(f, /done\.insertAdjacentHTML\('beforeend', renderMarkdown\(text\.slice\(at, cut\), opts\)\);/);
-  assert.match(f, /tail\.innerHTML = renderMarkdown\(text\.slice\(at\), opts\);/);
+  assert.match(f, /insertHTML\(done, 'beforeend', renderMarkdown\(text\.slice\(at, cut\), opts\)\);/);
+  assert.match(f, /setHTML\(tail, renderMarkdown\(text\.slice\(at\), opts\)\);/);
   assert.match(f, /if \(frozen && \(!text\.startsWith\(frozen\.text\) \|\| cut < frozen\.text\.length \|\| frozen\.optKey !== optKey\)\) \{\s*done\.replaceChildren\(\); frozen = null; streamFrozen\.delete\(md\);/);
   assert.match(MAIN, /const streamFrozen = new WeakMap\(\);/);
 });

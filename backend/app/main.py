@@ -822,6 +822,11 @@ def _versioned_static_cache(path: str, query: str) -> str | None:
     return "public, max-age=31536000, immutable"
 
 
+SHELL_TRUSTED_TYPES = "require-trusted-types-for 'script'; trusted-types dispatch-html dompurify"
+SHELL_PERMISSIONS_POLICY = ("camera=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), "
+                            "midi=(), display-capture=()")
+
+
 @app.middleware("http")
 async def media_security_headers(request: Request, call_next):
     """Defense-in-depth: never let a served file execute as an active document.
@@ -883,6 +888,14 @@ async def media_security_headers(request: Request, call_next):
     # meta policy's script/style rules.
     elif path in ("/", "/static/index.html"):
         response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        # Trusted Types, REPORT-ONLY (2026-12 UI round): every HTML write in the shell's
+        # chat code goes through the `dispatch-html` policy (js/trusted-html.js), DOMPurify
+        # uses its own. Report-only reports a raw sink in the console and does not block it;
+        # enforcing waits until a full drive shows none (docs/design/trusted-types.md).
+        response.headers.setdefault("Content-Security-Policy-Report-Only", SHELL_TRUSTED_TYPES)
+        # Powerful features the shell never uses are off for it and for every frame it
+        # holds. The microphone is left alone: the voice add-on owns it.
+        response.headers.setdefault("Permissions-Policy", SHELL_PERMISSIONS_POLICY)
     # The HTML entry point and the service worker must ALWAYS revalidate, or the
     # browser heuristically caches a stale index.html (no Cache-Control => it may
     # serve from cache without hitting us) and keeps loading old `?v=` assets — so

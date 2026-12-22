@@ -16,6 +16,7 @@
 import { api } from './api.js?v=39';
 import { t } from './i18n.js?v=5';
 import { acquireInert, releaseInert, spriteIconHtml } from './util.js?v=24';
+import { setHTML } from './trusted-html.js?v=1';
 
 const JOB_POLL_MS = 1500;
 const JOB_TIMEOUT_MS = 30 * 60 * 1000;
@@ -44,7 +45,7 @@ function escapeHtml(s) {
 
 function el(html) {
   const tpl = document.createElement('template');
-  tpl.innerHTML = html.trim();
+  setHTML(tpl, html.trim());
   return tpl.content.firstElementChild;
 }
 
@@ -117,7 +118,7 @@ export async function openClientDetail(clientId) {
 async function renderClientsRoute() {
   const root = state.root;
   if (!root) return;
-  root.innerHTML = '';
+  root.replaceChildren();
   try {
     if (state.tab === 'overview') await renderOverview(root);
     else if (state.tab === 'active' || state.tab === 'completed') await renderClientsList(root, state.tab);
@@ -154,7 +155,7 @@ async function renderOverview(root) {
       <div class="health-card-glyph">${norm === 'ok' ? '●' : spriteIconHtml(norm === 'warn' ? 'triangle-alert' : 'square', 22)}</div>
       <div>
         <h3>${escapeHtml((doctor.status || 'UNKNOWN').toString().toUpperCase())}</h3>
-        <p class="empty-note">${doctor.rows_bad ? `${doctor.rows_bad} check(s) need attention. ` : 'All checks clean. '}${escapeHtml(t('clients.last_checked') || 'Last checked')} ${escapeHtml(doctor.ts || '—')}.</p>
+        <p class="empty-note">${doctor.rows_bad ? `${Number(doctor.rows_bad) || 0} check(s) need attention. ` : 'All checks clean. '}${escapeHtml(t('clients.last_checked') || 'Last checked')} ${escapeHtml(doctor.ts || '—')}.</p>
       </div>
     </section>
   `));
@@ -271,7 +272,7 @@ async function renderClientsList(root, bucket) {
 }
 
 function paintClientList(holder, items, bucket, query) {
-  holder.innerHTML = '';
+  holder.replaceChildren();
   if (!items.length) {
     const msg = query
       ? (t('clients.no_matches') || 'No clients match that search.')
@@ -312,7 +313,7 @@ async function renderClientDetail(root, clientId) {
     client = await api.practiceGet(`clients/${encodeURIComponent(clientId)}`);
   } catch (e) {
     if (e && e.status === 401) return;
-    view.innerHTML = `<button type="button" class="secondary clients-inline-back" id="cd-back">${spriteIconHtml('arrow-left', 14)} ${escapeHtml(t('common.back') || 'Back')}</button><p class="empty-note">${escapeHtml(t('clients.load_error') || 'Could not load this client.')}</p>`;
+    setHTML(view, `<button type="button" class="secondary clients-inline-back" id="cd-back">${spriteIconHtml('arrow-left', 14)} ${escapeHtml(t('common.back') || 'Back')}</button><p class="empty-note">${escapeHtml(t('clients.load_error') || 'Could not load this client.')}</p>`);
     view.querySelector('#cd-back').addEventListener('click', () => goBackToClients());
     return;
   }
@@ -349,7 +350,7 @@ function goBackToClients() {
 
 async function reloadClientDetail(clientId) {
   const root = state.root;
-  root.innerHTML = '';
+  root.replaceChildren();
   await renderClientDetail(root, clientId);
 }
 
@@ -404,7 +405,7 @@ function formatPreviewExpiry(iso) {
 }
 
 async function renderSiteLinks(slot, client) {
-  slot.innerHTML = '';
+  slot.replaceChildren();
   const clientId = client.client.id;
   const card = el(`<section class="ov-card site-links-card"><h3>${escapeHtml(t('clients.site_links') || 'Site links')}</h3></section>`);
   const body = el('<div class="site-links-body"></div>');
@@ -530,7 +531,7 @@ function paintManualForm(sect, clientId, links) {
 }
 
 function renderHoldBanner(slot, client) {
-  slot.innerHTML = '';
+  slot.replaceChildren();
   if (!client || !client.hold || !client.hold.active) return;
   const hold = client.hold;
   const banner = el(`
@@ -560,10 +561,10 @@ function renderHoldBanner(slot, client) {
 const STATUS_GLYPH = { done: spriteIconHtml('check', 14), current: spriteIconHtml('play', 14), upcoming: '○' };
 
 function renderSteps(container, client) {
-  container.innerHTML = '';
+  container.replaceChildren();
   const steps = (client && client.steps) || [];
   if (!steps.length) {
-    container.innerHTML = `<p class="empty-note">${escapeHtml(t('clients.no_steps') || 'This client has no steps yet.')}</p>`;
+    setHTML(container, `<p class="empty-note">${escapeHtml(t('clients.no_steps') || 'This client has no steps yet.')}</p>`);
     return;
   }
   steps.forEach((step) => container.appendChild(renderStep(client, step)));
@@ -827,25 +828,25 @@ function renderJobStrip() {
   const strip = state.strip;
   if (!strip) return;
   const job = state.job;
-  if (!job) { strip.classList.add('hidden'); strip.innerHTML = ''; return; }
+  if (!job) { strip.classList.add('hidden'); strip.replaceChildren(); return; }
   strip.classList.remove('hidden');
   if (job.status === 'running') {
-    strip.innerHTML = `<div class="job-headline"><span class="job-spinner" aria-hidden="true"></span><span>${escapeHtml(t('clients.working') || 'Working…')} ${escapeHtml(job.label || '')}</span></div>`;
+    setHTML(strip, `<div class="job-headline"><span class="job-spinner" aria-hidden="true"></span><span>${escapeHtml(t('clients.working') || 'Working…')} ${escapeHtml(job.label || '')}</span></div>`);
     return;
   }
   if (job.status === 'timeout') {
-    strip.innerHTML = `<div class="job-headline"><span class="verdict-pill verdict-hold">${escapeHtml(t('clients.timed_out') || 'TIMED OUT')}</span><button type="button" class="close-job secondary">${escapeHtml(t('common.dismiss') || 'Dismiss')}</button></div>`;
+    setHTML(strip, `<div class="job-headline"><span class="verdict-pill verdict-hold">${escapeHtml(t('clients.timed_out') || 'TIMED OUT')}</span><button type="button" class="close-job secondary">${escapeHtml(t('common.dismiss') || 'Dismiss')}</button></div>`);
     strip.querySelector('.close-job').addEventListener('click', () => { state.job = null; renderJobStrip(); });
     return;
   }
   const verdict = job.verdict || (job.rc === 0 ? 'OK' : 'FAIL');
-  strip.innerHTML = `
+  setHTML(strip, `
     <div class="job-headline">
       <span class="verdict-pill ${verdictClass(verdict)}">${escapeHtml(verdict)}</span>
       <span>${escapeHtml(job.label || '')}</span>
       <button type="button" class="close-job secondary">${escapeHtml(t('common.dismiss') || 'Dismiss')}</button>
     </div>
     <details class="job-console"><summary>${escapeHtml(t('clients.console_output') || 'Console output')}</summary><pre>${escapeHtml(job.tail || '(no output)')}</pre></details>
-  `;
+  `);
   strip.querySelector('.close-job').addEventListener('click', () => { state.job = null; renderJobStrip(); });
 }

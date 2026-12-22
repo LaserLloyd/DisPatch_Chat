@@ -54,6 +54,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   origin that is exactly this install (no look-alike name, other port or downgrade to plain http), and redeeming
   one is throttled like a PIN. See
   [docs/security.md](docs/security.md), "Signing in on another address".
+- **Trusted Types, report-only, and a Permissions-Policy on the shell.** `/` and `/static/index.html` now send
+  `Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types dispatch-html dompurify`
+  and a `Permissions-Policy` that turns off camera, geolocation, payment, USB, serial, HID, MIDI and screen capture
+  for the shell and its frames (the microphone stays with the voice add-on). Both are added on top; the enforced
+  CSP, cookies, CSRF and WebSocket checks are unchanged. Every HTML write in the chat code now goes through one
+  policy module (`js/trusted-html.js`), and clearing writes use `replaceChildren()`. Nothing is enforced yet: the
+  report-only drive still shows the service-worker registration and the vendor script loader, listed in
+  [docs/design/trusted-types.md](docs/design/trusted-types.md) with what enforcing needs.
 
 ### Changed
 

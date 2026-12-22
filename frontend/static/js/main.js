@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=40';
-import { installChecklists, applyChecklistState } from './checklist.js?v=20';
+import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=41';
+import { installChecklists, applyChecklistState } from './checklist.js?v=21';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
 import { row as setRow } from './settings-ui.js?v=1';
@@ -22,9 +22,9 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=35';
-import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=14';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=18';
+} from './reactions.js?v=36';
+import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=15';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=19';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
@@ -46,7 +46,7 @@ import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
 } from './ext-sdk.js?v=30';
-import { renderVoiceHeard } from './voice-heard.js?v=1';
+import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
   noticeStack,
@@ -106,7 +106,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=15';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=16';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -132,6 +132,7 @@ import { mountAgentsSettings } from './agents.js?v=8';
 import { pushRow, rebindPushAfterResume } from './push.js?v=6';
 import { imageJobMessageEl } from './imagejobs.js?v=9';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=6';
+import { setHTML, insertHTML } from './trusted-html.js?v=1';
 import {
   THINKING_LEVELS, normalizeModelOptions, meterText, prefsPatchFrom, latestContextBudget,
 } from './modelchip.js?v=2';
@@ -426,7 +427,7 @@ function setI18nHtml(node, key, vars) {
   // (see i18n.js). Call sites pass RAW values — escaping at the call site
   // would double-escape, and would be undone by applyDom's language-switch
   // repaint anyway.
-  node.innerHTML = tHtml(key, vars);
+  setHTML(node, tHtml(key, vars));
 }
 
 // ===================== Avatars / bots helpers =====================
@@ -1012,7 +1013,7 @@ function syncAppBadge() {
 }
 function renderSidebarInner() {
   const list = dom['bot-list'];
-  list.innerHTML = '';
+  list.replaceChildren();
   const thinkingBots = new Set(
     Object.entries(state.thinking).filter(([, v]) => v).map(([tid]) => state.threadBot[tid])
   );
@@ -1250,7 +1251,7 @@ function listedThreads() {
 
 function renderThreadsInner() {
   const wrap = dom['threads'];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   state._renderedIds = [];
   const bot = botById(state.selectedBotId);
   if (!bot) {
@@ -1678,7 +1679,7 @@ function clearChatView() {
   else dom['ch-avatar'].textContent = '';
   delete dom['ch-avatar'].dataset.full;
   dom['ch-avatar']._zoomWired = null;
-  dom['messages'].innerHTML = '';
+  dom['messages'].replaceChildren();
   dom['messages'].append(el('div', { class: 'empty-state', id: 'chat-empty' },
     offerFirstRun()
       ? [firstRunCard(() => openLlm())]
@@ -1938,7 +1939,7 @@ function altPagerEl(msg, bubble, mdOpts) {
   const paint = () => {
     // What Copy reads: the page on screen, not always the live reply.
     msg._shownContent = pages[idx].content || '';
-    bubble.innerHTML = renderMarkdown(pages[idx].content || '', mdOpts);
+    setHTML(bubble, renderMarkdown(pages[idx].content || '', mdOpts));
     enhanceContent(bubble, { noLocal: noLocalPaths() });
     label.textContent = t('msg.alt_pos', { n: idx + 1, total: pages.length });
     prev.disabled = idx === 0;
@@ -2363,7 +2364,7 @@ function messageEl(msg) {
     // indistinguishable. "Working…" stays only for a row with no text.
     details.append(el('summary', { dir: 'auto', text: subSummary(msg.content) }));
     const inner = el('div', { class: 'sub-content' });
-    inner.innerHTML = renderMarkdown(msg.content || '', mdOpts);
+    setHTML(inner, renderMarkdown(msg.content || '', mdOpts));
     enhanceContent(inner, { noLocal: noLocalPaths() });
     details.append(inner);
     bubble.append(details);
@@ -2390,7 +2391,7 @@ function messageEl(msg) {
         el, railIcon, t,
       });
       if (!drewVoice) {
-        bubble.innerHTML = renderMarkdown(handoffMd ?? (msg.content || ''), mdOpts);
+        setHTML(bubble, renderMarkdown(handoffMd ?? (msg.content || ''), mdOpts));
         enhanceContent(bubble, { noLocal: noLocalPaths() });
       }
       // ...plus its state and, while it is still a proposal, Send / Dismiss.
@@ -2407,7 +2408,7 @@ function messageEl(msg) {
     userMedia = media;
     // Plain text with line breaks — but a pasted URL becomes a real link
     // (linkifyPlain escapes everything else exactly as escapeHtml did).
-    bubble.innerHTML = linkifyPlain(text).replace(/\n/g, '<br>');
+    setHTML(bubble, linkifyPlain(text).replace(/\n/g, '<br>'));
     retargetLinks(bubble);
     markSpeech(bubble);
     markParens(bubble);
@@ -2585,7 +2586,7 @@ function noticeMessageEl(msg, notice) {
   details.addEventListener('toggle', () => {
     if (!details.open || body.dataset.filled) return;
     body.dataset.filled = '1';
-    body.innerHTML = renderMarkdown(msg.content || '', { noMedia: mediaHidden(), noLocal: noLocalPaths() });
+    setHTML(body, renderMarkdown(msg.content || '', { noMedia: mediaHidden(), noLocal: noLocalPaths() }));
     enhanceContent(body, { noLocal: noLocalPaths() });
     const actions = el('div', { class: 'msg-actions notice-actions' }, [copyMsgBtn(msg)]);
     actions.append(moreMsgBtn([{ icon: 'trash', label: t('msg.delete'), title: t('msg.delete_title'),
@@ -2630,7 +2631,7 @@ function prefillComposer(text) {
 // Shimmer placeholder rows while a thread's history loads (no blank flash).
 function renderSkeleton() {
   const box = dom['messages'];
-  box.innerHTML = '';
+  box.replaceChildren();
   const wrap = el('div', { class: 'skeleton-wrap' });
   const rows = [
     { me: false, w: ['62%', '40%'] }, { me: true, w: ['70%'] },
@@ -2713,7 +2714,7 @@ function renderMessages(stick = true) {
   closeMsgMenu();
   const quickOk = syncQuickAllowed();
   const box = dom['messages'];
-  box.innerHTML = '';   // takes any cached-tail rows with it
+  box.replaceChildren();   // takes any cached-tail rows with it
   cachedPainted.delete(state.activeThreadId);
   if (!state.messages.length) {
     const wbot = botById(state.activeThread?.bot_id) || botById(state.selectedBotId);
@@ -3424,7 +3425,7 @@ function paintCachedMessages(threadId, rows) {
     painted += 1;
   }
   if (!painted) return;
-  box.innerHTML = '';                 // replaces the shimmer
+  box.replaceChildren();                 // replaces the shimmer
   box.append(frag);
   cachedPainted.add(threadId);
   scrollToBottom();
@@ -3710,7 +3711,7 @@ function handleSendRejected(p, reason) {
 // ===================== Attachments =====================
 function renderAttachments() {
   const p = dom['attach-preview'];
-  p.innerHTML = '';
+  p.replaceChildren();
   p.classList.toggle('hidden', state.attachments.length === 0);
   state.attachments.forEach((a, i) => {
     let thumb;
@@ -5054,7 +5055,7 @@ function viewerSection() {
   });
 
   const paint = () => {
-    list.innerHTML = '';
+    list.replaceChildren();
     for (const root of cfg.roots) {
       list.append(el('div', { class: 'bm-links-item' }, [
         el('span', { class: 'bm-links-glyph', 'aria-hidden': 'true' }, [railIcon(RAIL_ICONS['viewer-folder'])]),
@@ -6225,7 +6226,7 @@ function openFileServer() {
 
 async function renderFileServer() {
   const list = dom['fs-list'];
-  list.innerHTML = '';
+  list.replaceChildren();
   let files = [];
   // Upload only (a Basic profile): there is no list to read, so none is asked for.
   if (!sessionCan('files_read')) {
@@ -6472,7 +6473,7 @@ function renderHarnessSessionPanel() {
   dom['tl-botname'].textContent = t('harness.name');
   dom['tl-model'].textContent = t('harness.session_panel_title');
   const wrap = dom['threads'];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   wrap.append(el('div', { class: 'empty-list terminal-session-note' }, [
     el('div', { class: 'empty-emoji', text: 'dsh' }),
     el('p', { text: t('harness.session_panel_heading') }),
@@ -6606,7 +6607,7 @@ function renderHarnessModelSelect() {
   const models = state.harness.status && state.harness.status.models;
   const cur = models && models.current;
   const curKey = cur ? `${cur.provider} ${cur.model}` : '';
-  sel.innerHTML = '';
+  sel.replaceChildren();
   if (!models || !Array.isArray(models.providers)) { sel.disabled = true; return; }
   let matched = false;
   let hasStudioForge = false;   // scrub-ok: public project, article live on laserlloyd.com
@@ -6682,7 +6683,7 @@ function renderHarnessJobs() {
   }
   if (!running && harnessTick) { clearInterval(harnessTick); harnessTick = null; }
   const list = jobs.history || [];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   if (!list.length) {
     wrap.append(el('div', { class: 'empty-list' }, [el('p', { class: 'muted', text: t('harness.job_empty') })]));
     return;
@@ -6717,7 +6718,7 @@ function renderHarnessJobs() {
       // bubble, the streaming painter). This one was missed, so a dsh answer
       // containing an image built a real <img> and fetched it on a No-Image
       // device — the one surface where the source-strip chokepoint was bypassed.
-      if (out) { outEl.innerHTML = renderMarkdown(out, { noMedia: mediaHidden(), noLocal: noLocalPaths() }); enhanceContent(outEl, { noLocal: noLocalPaths() }); }
+      if (out) { setHTML(outEl, renderMarkdown(out, { noMedia: mediaHidden(), noLocal: noLocalPaths() })); enhanceContent(outEl, { noLocal: noLocalPaths() }); }
       else outEl.textContent = '(no output)';
       card.append(outEl);
       if ((body.error || '').trim()) {
@@ -6842,7 +6843,7 @@ function renderHarnessSessionModelSelect() {
   if (!sel) return;
   const keep = sel.value;
   const models = state.harness.status && state.harness.status.models;
-  sel.innerHTML = '';
+  sel.replaceChildren();
   sel.append(el('option', { value: '', text: t('harness.session_model_default') }));
   if (models && Array.isArray(models.providers)) {
     for (const pr of models.providers) {
@@ -6947,7 +6948,7 @@ function renderHarnessSessions() {
     }, 1000);
   }
   if (!anyLive && harnessSessionTick) { clearInterval(harnessSessionTick); harnessSessionTick = null; }
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   if (!list.length) {
     wrap.append(el('div', { class: 'empty-list' }, [
       el('p', { class: 'muted', text: t('harness.session_empty') }),
@@ -7179,7 +7180,7 @@ function renderStudioForgeSessionPanel() {
   dom['tl-botname'].textContent = t('studioforge.name');
   dom['tl-model'].textContent = t('studioforge.session_panel_title');
   const wrap = dom['threads'];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   wrap.append(el('div', { class: 'empty-list terminal-session-note' }, [
     el('div', { class: 'empty-emoji', text: 'SF' }),
     el('p', { text: t('studioforge.session_panel_heading') }),
@@ -7331,7 +7332,7 @@ function renderMailSessionPanel() {
   dom['tl-botname'].textContent = t('mail.name');
   dom['tl-model'].textContent = t('mail.session_panel_title');
   const wrap = dom['threads'];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   wrap.append(el('div', { class: 'empty-list terminal-session-note' }, [
     el('div', { class: 'empty-emoji' }, [spriteIcon('mail', 60)]),
     el('p', { text: t('mail.session_panel_heading') }),
@@ -7471,7 +7472,7 @@ function renderClientsSessionPanel() {
   dom['tl-botname'].textContent = t('clients.name');
   dom['tl-model'].textContent = t('clients.session_panel_title');
   const wrap = dom['threads'];
-  wrap.innerHTML = '';
+  wrap.replaceChildren();
   wrap.append(el('div', { class: 'empty-list terminal-session-note' }, [
     el('div', { class: 'empty-emoji' }, [spriteIcon('users', 60)]),
     el('p', { text: t('clients.session_panel_heading') }),
@@ -7772,11 +7773,11 @@ function renderStreamMarkdown(id) {
   }
   let at = frozen ? frozen.text.length : 0;
   if (cut > at) {
-    done.insertAdjacentHTML('beforeend', renderMarkdown(text.slice(at, cut), opts));
+    insertHTML(done, 'beforeend', renderMarkdown(text.slice(at, cut), opts));
     at = cut;
     streamFrozen.set(md, { text: text.slice(0, at), optKey });
   }
-  tail.innerHTML = renderMarkdown(text.slice(at), opts);
+  setHTML(tail, renderMarkdown(text.slice(at), opts));
   // Instant scroll — smooth would fight itself across rapid streaming frames.
   if (isNearBottom(220)) scrollToBottom(true);
 }
@@ -8496,7 +8497,7 @@ function wireEvents() {
       dom['tl-botname'].textContent = title;
       dom['tl-model'].textContent = t('tools.session_panel_title');
       const wrap = dom['threads'];
-      wrap.innerHTML = '';
+      wrap.replaceChildren();
       wrap.append(el('div', { class: 'empty-list terminal-session-note' }, [
         el('div', { class: 'empty-emoji' }, [glyph]),
         el('p', { text: t('tools.session_panel_body') }),
@@ -9995,7 +9996,7 @@ let lockPin = '';
 
 function renderLockDots() {
   const d = dom['lock-dots'];
-  d.innerHTML = '';
+  d.replaceChildren();
   const n = lockPin.length;
   for (let i = 0; i < Math.max(n, 4); i++) {
     d.append(el('span', { class: 'lock-dot' + (i < n ? ' filled' : '') }));
@@ -10151,7 +10152,7 @@ function closeAllOverlays() {
   // reboot(), before the next profile's app starts. Same posture as the lightbox
   // teardown above: assume a frame slips through and leave nothing behind it.
   for (const k of ['tx-list', 'search-results', 'fs-list', 'harness-jobs', 'avatar-pool-panel']) {
-    if (dom[k]) dom[k].innerHTML = '';
+    if (dom[k]) dom[k].replaceChildren();
   }
   txState = { items: [], filter: null, threadId: null, sessionKey: null, botId: null, missing: 0 };
   searchHits = [];
@@ -11090,7 +11091,7 @@ let searchHits = [];
 function openSearch() {
   dom['search-backdrop'].classList.remove('hidden');
   dom['search-input'].value = '';
-  dom['search-results'].innerHTML = '';
+  dom['search-results'].replaceChildren();
   dom['search-results'].append(el('div', { class: 'cmdk-empty', text: t('search.prompt') }));
   searchHits = [];
   // Suppress the section heads while the search modal is up (the threads
@@ -11114,7 +11115,7 @@ async function runSearch(q) {
   // overwrite the newer results (Enter would then open a hit from stale text).
   const seq = ++searchSeq;
   const box = dom['search-results'];
-  box.innerHTML = '';
+  box.replaceChildren();
   if (!q) { box.append(el('div', { class: 'cmdk-empty', text: t('search.prompt') })); return; }
   try {
     const r = await api.search(q);
@@ -11136,7 +11137,7 @@ function highlightSnippet(snippet) {
   return span;
 }
 function renderSearchResults(q) {
-  const box = dom['search-results']; box.innerHTML = '';
+  const box = dom['search-results']; box.replaceChildren();
   if (!searchHits.length) { box.append(el('div', { class: 'cmdk-empty', text: t('search.no_results', { query: q }) })); return; }
   // The same words found again in the same chat (a repeated answer) are one row with
   // a count: six identical "Route Distance Hut…" rows could not be told apart.
@@ -11213,8 +11214,8 @@ async function openThreadTranscript(threadId) {
   const botId = (th && th.bot_id) || state.selectedBotId;
   setI18nText(dom['tx-title'].querySelector('[data-i18n]') || dom['tx-title'], 'transcript.title');
   dom['tx-import'].hidden = true;
-  dom['tx-filter'].innerHTML = '';
-  dom['tx-list'].innerHTML = '';
+  dom['tx-filter'].replaceChildren();
+  dom['tx-list'].replaceChildren();
   dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: t('transcript.loading') }));
   dom['tx-backdrop'].classList.remove('hidden');
   try {
@@ -11223,7 +11224,7 @@ async function openThreadTranscript(threadId) {
       sessionKey: r.session_key, botId, missing: r.missing_from_dispatch || 0 };
     renderTranscript(r);
   } catch (e) {
-    dom['tx-list'].innerHTML = '';
+    dom['tx-list'].replaceChildren();
     dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: e.message }));
   }
 }
@@ -11231,7 +11232,7 @@ function renderTranscript(meta) {
   dom['tx-summary'].textContent = meta.found
     ? t('transcript.summary', { items: txState.items.length, missing: meta.missing_from_dispatch || 0 })
     : t('transcript.none');
-  const fwrap = dom['tx-filter']; fwrap.innerHTML = '';
+  const fwrap = dom['tx-filter']; fwrap.replaceChildren();
   for (const [k, labelKey, icon] of TX_KINDS) {
     const chip = el('button', { class: 'tx-chip' + (txState.filter.has(k) ? ' on' : '') }, iconLabel(icon, t(labelKey)));
     chip.addEventListener('click', () => {
@@ -11246,7 +11247,7 @@ function renderTranscript(meta) {
   renderTxList();
 }
 function renderTxList() {
-  const box = dom['tx-list']; box.innerHTML = '';
+  const box = dom['tx-list']; box.replaceChildren();
   const items = txState.items.filter((it) => txState.filter.has(it.kind));
   if (!items.length) { box.append(el('div', { class: 'cmdk-empty', text: t('transcript.filter_empty') })); return; }
   for (const it of items) {
@@ -11298,21 +11299,21 @@ async function openSessionBrowser() {
   const bot = botById(botId);
   setI18nText(dom['tx-title'].querySelector('[data-i18n]') || dom['tx-title'], 'sessions.title', { name: (bot && bot.name) || botId });
   dom['tx-summary'].textContent = t('sessions.summary');
-  dom['tx-filter'].innerHTML = '';
+  dom['tx-filter'].replaceChildren();
   dom['tx-import'].hidden = true;
-  dom['tx-list'].innerHTML = '';
+  dom['tx-list'].replaceChildren();
   dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: t('sessions.loading') }));
   dom['tx-backdrop'].classList.remove('hidden');
   try {
     const r = await api.ocSessions(botId);
     renderSessionList(botId, r.sessions || []);
   } catch (e) {
-    dom['tx-list'].innerHTML = '';
+    dom['tx-list'].replaceChildren();
     dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: e.message }));
   }
 }
 function renderSessionList(botId, sessions) {
-  const box = dom['tx-list']; box.innerHTML = '';
+  const box = dom['tx-list']; box.replaceChildren();
   if (!sessions.length) { box.append(el('div', { class: 'cmdk-empty', text: t('sessions.empty') })); return; }
   for (const s of sessions) {
     let when = '';
@@ -11337,14 +11338,14 @@ function renderSessionList(botId, sessions) {
 }
 async function viewSession(botId, sessionKey) {
   dom['tx-import'].hidden = true;
-  dom['tx-list'].innerHTML = '';
+  dom['tx-list'].replaceChildren();
   dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: t('transcript.loading') }));
   try {
     const r = await api.ocTranscript({ botId, sessionKey });
     txState = { items: r.items || [], filter: txDefaultFilter(), threadId: null, sessionKey, botId, missing: 0 };
     renderTranscript(r);
   } catch (e) {
-    dom['tx-list'].innerHTML = '';
+    dom['tx-list'].replaceChildren();
     dom['tx-list'].append(el('div', { class: 'cmdk-empty', text: e.message }));
   }
 }
@@ -11510,7 +11511,7 @@ function cmdkBuild(q) {
 }
 function cmdkRender() {
   const list = $('cmdk-list'); if (!list) return;
-  list.innerHTML = '';
+  list.replaceChildren();
   if (!cmdkItems.length) { list.append(el('div', { class: 'cmdk-empty', text: t('cmdk.empty') })); return; }
   let group = null;
   cmdkItems.forEach((it, i) => {

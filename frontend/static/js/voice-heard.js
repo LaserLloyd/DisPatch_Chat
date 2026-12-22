@@ -14,6 +14,8 @@
 // chat" note. Pure helpers plus one DOM builder; DisPatch-owned strings only
 // (msg.not_heard, msg.voice_cut): the shell never reads an add-on's keys.
 
+import { setHTML } from './trusted-html.js?v=1';
+
 /** lucide-style "mic-off" line art (24×24), drawn through util.railIcon. */
 export const MIC_OFF_ICON = [
   'M2 2l20 20',
@@ -88,7 +90,7 @@ export function renderVoiceHeard(bubble, content, metadata, { render, enhance, e
   const parts = voiceHeardParts(content, metadata);
   if (!parts) return false;
   const heard = el('div', { class: 'msg-heard' });
-  heard.innerHTML = parts.heard ? render(parts.heard) : '';
+  setHTML(heard, parts.heard ? render(parts.heard) : '');
   if (enhance) enhance(heard);
   bubble.replaceChildren(heard);
   if (parts.cut) {
@@ -101,7 +103,7 @@ export function renderVoiceHeard(bubble, content, metadata, { render, enhance, e
   const mark = el('span', { class: 'msg-unheard-mark', role: 'img', 'aria-label': label, title: label },
     [railIcon(MIC_OFF_ICON)]);
   const rest = el('div', { class: 'msg-unheard' });
-  rest.innerHTML = render(parts.unheard);
+  setHTML(rest, render(parts.unheard));
   if (enhance) enhance(rest);
   // The mark sits at the start of the first block of the unheard text, inline.
   const first = rest.firstElementChild;

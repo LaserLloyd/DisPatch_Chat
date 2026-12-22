@@ -6,6 +6,7 @@ import { loadScript, loadStyle, escapeHtml, spriteIconHtml } from './util.js?v=2
 // user-facing attributes below can't be reached by the data-i18n pass — they are
 // translated inline instead. i18n.js imports nothing, so there is no cycle.
 import { t } from './i18n.js?v=5';
+import { setHTML } from './trusted-html.js?v=1';
 //
 // The rendering rules here are a port of the OpenClaw Control UI's markdown
 // module (openclaw 2026.7.1, `dist/control-ui/assets/markdown-*.js`) so the same
@@ -1067,7 +1068,7 @@ function rehighlight(container) {
     const lang = (codeEl.className.match(/language-([\w+#.-]+)/) || [])[1] || '';
     const { html } = highlightCode(codeEl.textContent || '', lang);
     if (html.includes('hljs-')) {
-      codeEl.innerHTML = html;
+      setHTML(codeEl, html);
       codeEl.classList.add('hljs');
     }
   });

@@ -835,6 +835,52 @@ def c_pwa(browser, s, fails):
     p.close()
 
 
+
+TT_JS = """
+(() => { window.__ttv = [];
+  document.addEventListener('securitypolicyviolation', (e) => {
+    if (!/trusted-types/.test(e.violatedDirective || e.effectiveDirective || '')) return;
+    window.__ttv.push({d: e.effectiveDirective || e.violatedDirective, sample: (e.sample || '').slice(0, 60),
+                       src: (e.sourceFile || '').replace(location.origin, ''), line: e.lineNumber});
+  }); })();
+"""
+# Raw sinks still open (docs/design/trusted-types.md): the service worker registration in
+# index.html's inline script, the on-demand vendor script loader (util.js loadScript) and
+# i18n.js's data-i18n-html.
+TT_KNOWN = (("/", "ServiceWorkerContainer register|/static/sw.js"),
+            ("/static/js/util.js", "HTMLScriptElement src|/static/vendor/"),
+            ("/static/js/i18n.js", "Element innerHTML|"))
+
+
+def c_tt(browser, s, fails):
+    """Report-only Trusted Types: walk the main flows and list every report. Only the known
+    open sinks may report; anything else is a raw HTML write that slipped past js/trusted-html.js."""
+    seen = []
+    p = Page(browser, s, "desktop", init=TT_JS)
+    p.open_thread("Atlas", "Trail notes")                     # markdown, tables, code (highlight.js on demand)
+    p.wait(1500)
+    p.pg.locator("#input").fill("Tell me about the beds")
+    p.pg.locator("#send").click(); p.wait(2500)                # a streamed reply
+    p.open_thread("Nova", "System")
+    p.pg.locator("summary.notice-summary").first.click(); p.wait(500)   # a notice body renders on open
+    p.pg.locator("#search-btn").click(); p.pg.locator("#search-input").fill("trail"); p.wait(1200)
+    p.pg.keyboard.press("Escape"); p.wait(300)
+    p.click_if("#manage-bots"); p.wait(1200)
+    p.pg.keyboard.press("Escape"); p.wait(300)
+    seen += p.pg.evaluate("() => window.__ttv")
+    p.close()
+    p = Page(browser, s, "phone", init=TT_JS)
+    p.open_thread("Atlas", "Quick question")
+    p.wait(800)
+    seen += p.pg.evaluate("() => window.__ttv")
+    p.close()
+    other = [v for v in seen if not any((v.get("src") or "") == src and (v.get("sample") or "").startswith(pre)
+                                        for src, pre in TT_KNOWN)]
+    check(not other, f"tt: Trusted Types reports from a sink that should go through js/trusted-html.js: {other[:5]}", fails)
+    if os.environ.get("UI_FIT_TT_LIST"):
+        print("tt reports:", sorted({(v.get("src"), v.get("line"), v.get("sample")) for v in seen}))
+
+
 def c_menus(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
@@ -1022,7 +1068,7 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

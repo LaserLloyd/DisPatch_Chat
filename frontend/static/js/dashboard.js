@@ -429,7 +429,7 @@ function paintBanner() {
   // `summary` is the server's own sentence (English, like the findings).
   nodes.bannerSub.textContent = d ? d.summary : T('dash.checking_sub');
 
-  nodes.bannerCounts.innerHTML = '';
+  nodes.bannerCounts.replaceChildren();
   if (d && d.counts) {
     for (const lv of ['fail', 'warn', 'ok']) {
       const n = d.counts[lv] || 0;
@@ -684,7 +684,7 @@ function paintFindings() {
   if (sig === findingsSig) return;
   findingsSig = sig;
 
-  nodes.findings.innerHTML = '';
+  nodes.findings.replaceChildren();
   if (!list.length) {
     nodes.findings.append(el('div', { class: 'dash-empty muted', text: T('dash.no_checks') }));
     return;
