@@ -127,6 +127,8 @@ SERVER_WAIT_S = 180.0
 SERVER_POLL_S = 2.0
 #: The gallery routes on the image server's own web API. Read-only, no redirect, no token.
 GALLERY_TIMEOUT_S = 15.0
+#: a listing of the image server (names, links and states); it is read no further than this
+GALLERY_JSON_MAX = 16 * 1024 * 1024
 #: The biggest picture the thumbnail proxy will pass through.
 THUMB_MAX_BYTES = 8 * 1024 * 1024
 
@@ -1083,9 +1085,14 @@ async def _gallery_get(path: str) -> dict:
     try:
         async with httpx.AsyncClient(follow_redirects=False, trust_env=False,
                                      timeout=httpx.Timeout(GALLERY_TIMEOUT_S)) as client:
-            resp = await client.get(base + path, headers={"Accept": "application/json"})
-            resp.raise_for_status()
-            data = resp.json()
+            async with client.stream("GET", base + path, headers={"Accept": "application/json"}) as resp:
+                resp.raise_for_status()
+                raw = bytearray()
+                async for chunk in http_body.decoded(resp):
+                    raw += chunk
+                    if len(raw) > GALLERY_JSON_MAX:
+                        raise HTTPException(502, "The image server did not answer")
+            data = json.loads(raw)
     except httpx.HTTPError:
         raise HTTPException(502, "The image server did not answer") from None
     except ValueError:
