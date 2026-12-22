@@ -440,6 +440,14 @@
       "status": 507
     },
     {
+      "code": "backup_keys_unreadable",
+      "docs": "backup_keys_unreadable",
+      "fix": "Repair agents/secrets.json in the data folder, or put it back from a backup. No backup is written until then: it would lack every key. The older backups are untouched.",
+      "message": "The stored keys cannot be read",
+      "patterns": [],
+      "status": 503
+    },
+    {
       "code": "backup_newer_version",
       "docs": "backup_newer_version",
       "fix": "Update DisPatch first, then restore the backup.",

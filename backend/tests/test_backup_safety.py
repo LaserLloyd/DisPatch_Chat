@@ -397,3 +397,94 @@ def test_an_apps_database_restores_without_the_old_write_ahead_log(data, name):
     backups.stage_restore(row["id"], PASS)
     assert backups.apply_pending_restore()["applied"]
     assert not wal.exists() and _title(path) == "in the archive"
+
+
+def _wal_database(path, first, later):
+    """A database whose newest row is only in its -wal, as after a killed server."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    con = sqlite3.connect(path)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA wal_autocheckpoint=0")
+    con.execute("CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT)")
+    con.execute("INSERT INTO threads VALUES ('t1', ?)", (first,))
+    con.commit()
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.execute("UPDATE threads SET title=?", (later,))
+    con.commit()
+    wal = path.with_name(path.name + "-wal")
+    main, log = path.read_bytes(), wal.read_bytes()
+    con.close()
+    path.write_bytes(main)
+    wal.write_bytes(log)
+
+
+@pytest.mark.parametrize("rel", ["advisor.db", "apps-data/jobs/jobs.db", "apps-data/jobs/store"])
+def test_the_copy_before_a_restore_has_the_newest_rows(data, rel):
+    """The restore removes the -wal of the file it replaces; the copy it made first was of the
+    plain file, so rows that were only in the -wal were nowhere any more."""
+    path = data / rel
+    _wal_database(path, "old", "old")
+    row = backups.create_archive(PASS)
+    _wal_database(path, "old", "the newest row")
+    backups.stage_restore(row["id"], PASS)
+    done = backups.apply_pending_restore()
+    assert done["applied"] and _title(path) == "old"
+    pre = next(backups.backup_root().glob("pre-restore-*"))
+    assert _title(pre / rel) == "the newest row"
+
+
+def test_an_app_database_of_any_name_is_archived_with_its_newest_rows(data):
+    _wal_database(data / "apps-data" / "jobs" / "store", "old", "the newest row")
+    p = _archive(backups.create_archive(PASS))
+    backups.read_archive(p, PASS, extract_to=data / "out")
+    assert _title(data / "out" / "apps-data" / "jobs" / "store") == "the newest row"
+    assert not (data / "out" / "apps-data" / "jobs" / "store-wal").exists()
+
+
+def test_a_damaged_side_database_does_not_stop_the_backup_of_the_chats(data):
+    (data / "advisor.db").write_bytes(b"SQLite format 3\x00" + b"junk" * 2000)
+    p = _archive(backups.create_archive(PASS))
+    backups.read_archive(p, PASS, extract_to=data / "out")
+    assert _title(data / "out" / "chats.db") == "today"
+    assert (data / "out" / "advisor.db").read_bytes() == (data / "advisor.db").read_bytes()
+
+
+@pytest.fixture
+def scheduled(data, monkeypatch):
+    from app import secret_store, settings_store
+    monkeypatch.setenv("DISPATCH_SECRET_STORE", "file")
+    secret_store.reset_for_tests()
+    values = {"system.encrypted_backup_enabled": True, "system.encrypted_backup_interval_hours": 0,
+              "system.encrypted_backup_keep": 1}
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: values.get(k, d))
+    monkeypatch.setattr(backups, "_schedule_error", None)
+    secret_store.put(backups.PASSPHRASE_REF, PASS)
+    secret_store.put("connection.one", "value-number-one")
+    assert backups.run_scheduled_once()
+    yield data / "agents" / "secrets.json"
+    secret_store.reset_for_tests()
+
+
+@pytest.mark.parametrize("fault", ["damaged", "unreadable"])
+def test_the_schedule_never_replaces_a_passphrase_it_could_not_read(scheduled, monkeypatch, fault):
+    """"No passphrase" and "cannot tell" were one answer: a key was generated over the Owner's, and
+    archives that lack every stored key pushed out the ones that had them."""
+    from pathlib import Path
+    before, had = scheduled.read_bytes(), sorted(backups.archive_dir().glob("*.dpbk"))
+    held = before[:-3] if fault == "damaged" else before
+    scheduled.write_bytes(held)
+    with monkeypatch.context() as m:
+        if fault == "unreadable":
+            real = Path.read_bytes
+
+            def busy(self):
+                if self == scheduled:
+                    raise OSError(24, "Too many open files")
+                return real(self)
+            m.setattr(Path, "read_bytes", busy)
+        with pytest.raises(BackupError) as e:
+            backups._scheduled_pass()
+    assert e.value.code == "backup_keys_unreadable" and backups.schedule_error()["message"] == str(e.value)
+    assert scheduled.read_bytes() == held
+    assert sorted(backups.archive_dir().glob("*.dpbk")) == had

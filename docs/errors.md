@@ -60,6 +60,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`backup_corrupt`](#backup_corrupt) | 400 | The backup file is damaged |
 | [`backup_database_damaged`](#backup_database_damaged) | 500 | The chat database failed its check |
 | [`backup_disk_full`](#backup_disk_full) | 507 | Not enough free space for a backup |
+| [`backup_keys_unreadable`](#backup_keys_unreadable) | 503 | The stored keys cannot be read |
 | [`backup_newer_version`](#backup_newer_version) | 409 | This backup was made by a newer DisPatch |
 | [`backup_not_found`](#backup_not_found) | 404 | Unknown backup |
 | [`backup_passphrase_required`](#backup_passphrase_required) | 400 | A backup passphrase is required |
@@ -709,6 +710,14 @@ HTTP **500** - The chat database failed its check
 HTTP **507** - Not enough free space for a backup
 
 **Fix:** Free some space on the disk that holds the data folder and try again. The older backups are untouched.
+
+## backup_keys_unreadable
+
+<a id="backup_keys_unreadable"></a>
+
+HTTP **503** - The stored keys cannot be read
+
+**Fix:** Repair agents/secrets.json in the data folder, or put it back from a backup. No backup is written until then: it would lack every key. The older backups are untouched.
 
 ## backup_newer_version
 

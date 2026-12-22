@@ -86,10 +86,6 @@ ALLOWED_TOP = frozenset({"chats.db", "MANIFEST.json", "secrets.json", *DATA_FILE
                          *(d.split("/")[0] for d in DATA_DIRS + MEDIA_DIRS)})
 
 
-#: What an SQLite database is called here (an app picks its own name).
-_DB_SUFFIXES = (".db", ".sqlite", ".sqlite3")
-
-
 def _allowed_top(name: str) -> bool:
     return name in ALLOWED_TOP or bool(_PER_BOT_RE.match(name))
 
@@ -156,6 +152,17 @@ PASSPHRASE_REF = "setting.system.backup_passphrase"
 #: passphrase only while it is still that generated key, never one a person chose.
 GENERATED_REF = "backup.generated_key_sha256"
 _RECOVERY_SHAPE = re.compile(r"^[A-HJKMNP-Z2-9]{5}(?:-[A-HJKMNP-Z2-9]{5}){4}$")
+
+
+def require_keys() -> None:
+    """Refuse (:class:`BackupError`) while the stored keys cannot be read. Read as "none", the backup
+    passphrase was replaced by a generated one, and archives without any key in them pushed out
+    the ones that had them."""
+    try:
+        secret_store.require_readable()
+    except secret_store.SecretError as e:
+        raise BackupError("backup_keys_unreadable", f"No backup was made: {e}. The older backups are untouched. Repair "
+                          "that file or put it back from a backup.", 503) from e
 
 
 def configured_passphrase() -> str | None:
@@ -341,6 +348,48 @@ def _sqlite_snapshot(src: Path, dst: Path) -> None:
         s.close()
 
 
+def _is_database(path: Path) -> bool:
+    """Is ``path`` an SQLite database, whatever an app called it? Its newest rows may be in the
+    ``-wal`` beside it, so it is never copied as a plain file."""
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(16) == b"SQLite format 3\x00"
+    except OSError:
+        return False
+
+
+def _db_copy(src: Path, dst: Path) -> Path:
+    """What to archive for the database ``src``: a consistent copy in ``dst``, or, when it is too
+    damaged for SQLite to copy, the file as it is (the chats are in another one, and must not go
+    without a backup because of it). A locked database or a full disk is raised."""
+    try:
+        _sqlite_snapshot(src, dst)
+        return dst
+    except sqlite3.OperationalError:
+        raise
+    except sqlite3.DatabaseError as e:
+        log.warning("%s is damaged (%s); the backup has it as it is", src, e)
+        return src
+
+
+def _keep_database(src: Path, dst: Path) -> None:
+    """Copy the database ``src``, its newest rows included, to ``dst`` before it is replaced. One
+    too damaged for SQLite to copy is kept byte for byte, with its ``-wal``."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if _is_database(src):
+        try:
+            _sqlite_snapshot(src, dst)
+            return
+        except sqlite3.OperationalError:            # disk full, locked: nothing was saved
+            raise
+        except sqlite3.DatabaseError as e:
+            log.warning("%s is damaged (%s); keeping it byte for byte", src, e)
+    dst.unlink(missing_ok=True)
+    for suffix in ("", "-wal"):
+        if Path(f"{src}{suffix}").is_file():
+            shutil.copy2(f"{src}{suffix}", f"{dst}{suffix}")
+
+
 class _HashingReader:
     """A file whose bytes are hashed as they are read: the checksum is of what went INTO the
     archive, whatever happens to the file on disk meanwhile."""
@@ -458,7 +507,9 @@ def _secrets_document() -> dict[str, str]:
     Generic: the shared file is listed whole, so a name no code here knows (a later feature's)
     travels too; names a keyring hides are found through what refers to them."""
     out: dict[str, str] = {}
-    names = _file_names() | _known_store_names() | _known_agent_names()
+    require_keys()
+    listed = _file_names()
+    names = listed | _known_store_names() | _known_agent_names()
     for name in sorted(names - _NOT_ARCHIVED):
         try:
             v = _store_for(name).get(name)
@@ -467,6 +518,8 @@ def _secrets_document() -> dict[str, str]:
             continue
         if v:
             out[name] = v
+        elif name in listed:
+            require_keys()                   # an archive that lacks a key must not pass for a whole one
     return out
 
 
@@ -579,22 +632,18 @@ def _create_archive(passphrase: str, *, include_media: bool, dest_dir: Path | No
             files.append((snap, "chats.db"))
         for name in _data_files(data):
             p = data / name
-            if p.suffix == ".db":              # live and in WAL mode: a plain copy misses the WAL
-                _sqlite_snapshot(p, work / name)
-                p = work / name
-            files.append((p, name))
+            files.append((_db_copy(p, work / name) if _is_database(p) else p, name))
         for d in DATA_DIRS + (MEDIA_DIRS if include_media else ()):
             files += _walk(data, d)
         faces = Path(config.AVATAR_DIR)
         if faces != data / "avatars" and faces.is_dir():   # an older install: beside the web files
             have = {rel for _p, rel in files}
             files += [(p, f"avatars/{rel}") for p, rel in _walk(faces, ".") if f"avatars/{rel}" not in have]
-        files = [f for f in files if not (f[1].startswith("apps-data/") and f[1].endswith(("-wal", "-shm")))]
+        own = {rel for p, rel in files if rel.startswith("apps-data/") and _is_database(p)}
+        files = [f for f in files if not (f[1].endswith(("-wal", "-shm")) and f[1][:-4] in own)]
         for i, (p, rel) in enumerate(files):
-            if rel.startswith("apps-data/") and p.suffix in _DB_SUFFIXES:    # an app's own, open now
-                with contextlib.suppress(sqlite3.DatabaseError):     # not really one: as it is
-                    _sqlite_snapshot(p, work / f"app-{i}.db")
-                    files[i] = (work / f"app-{i}.db", rel)
+            if rel in own:                                                   # an app's own, open now
+                files[i] = (_db_copy(p, work / f"app-{i}.db"), rel)
         sec = _secrets_document()
         if sec:
             sp = work / "secrets.json"
@@ -1239,24 +1288,24 @@ def _copy_current(pre: Path, stage: Path, staged: list[str]) -> None:
     make_private(pre, directory=True)
     cur = data / "chats.db"
     if cur.is_file():
-        try:
-            _sqlite_snapshot(cur, pre / "chats.db")
-        except sqlite3.OperationalError:            # disk full, locked: nothing was saved
-            raise
-        except sqlite3.DatabaseError as e:
-            # Too damaged for SQLite to copy - which is why somebody is restoring. Keep its bytes
-            # as they are; refusing here left a broken install with no way to use its backups.
-            log.warning("the current chats.db is damaged (%s); keeping it byte for byte in %s", e, pre)
-            for suffix in ("", "-wal"):
-                if Path(f"{cur}{suffix}").is_file():
-                    shutil.copy2(f"{cur}{suffix}", pre / f"chats.db{suffix}")
-                    make_private(pre / f"chats.db{suffix}")
-        make_private(pre / "chats.db")
+        # A damaged one too, as its bytes: that is why somebody is restoring, and refusing here left
+        # a broken install with no way to use its backups.
+        _keep_database(cur, pre / "chats.db")
+        for suffix in ("", "-wal"):
+            if Path(f"{pre / 'chats.db'}{suffix}").is_file():
+                make_private(Path(f"{pre / 'chats.db'}{suffix}"))
     for name in _data_files(data):
-        shutil.copy2(data / name, pre / name)
+        if _is_database(data / name):
+            _keep_database(data / name, pre / name)
+        else:
+            shutil.copy2(data / name, pre / name)
         make_private(pre / name)
     for rel in staged:
-        if "/" in rel and (data / rel).is_file() and not filecmp.cmp(data / rel, stage / rel, shallow=False):
+        if "/" not in rel or not (data / rel).is_file():
+            continue
+        if _is_database(data / rel):                # compared, it would hide rows still in its -wal
+            _keep_database(data / rel, pre / rel)
+        elif not filecmp.cmp(data / rel, stage / rel, shallow=False):
             (pre / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(data / rel, pre / rel)
     sec_now = _secrets_file()
@@ -1274,7 +1323,9 @@ def _put_in_place(src: Path, dst: Path, *, private: bool) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if private:
         make_private(src)               # before it is published: no moment when it is world-readable
-    if dst.suffix in _DB_SUFFIXES:           # a -wal left from the old file would be read into the new one
+    # A -wal left from the old file would be read into the new one. (Its rows are in the copy
+    # _copy_current made first.)
+    if dst.suffix == ".db" or _is_database(dst) or _is_database(src):
         for suffix in ("-wal", "-shm"):
             Path(str(dst) + suffix).unlink(missing_ok=True)
     try:
@@ -1419,8 +1470,10 @@ def run_scheduled_once() -> dict | None:
     interval = float(settings_store.get("system.encrypted_backup_interval_hours", 24))
     if age is not None and age < interval:
         return None
+    require_keys()
     pw = configured_passphrase()
     if not pw:
+        require_keys()                       # that read may have failed alone
         pw = recovery_key()
         store_generated_key(pw)
         log.warning("no backup passphrase was set, so a recovery key was generated and saved in this install's secret "
