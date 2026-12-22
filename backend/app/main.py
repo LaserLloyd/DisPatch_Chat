@@ -9913,6 +9913,14 @@ async def get_personas():
 async def create_bot(request: Request, payload: BotCreateIn):
     """Add a bot to the roster (direct-API or agent). Operator only."""
     _require_full_access(request)
+    if payload.backend != "direct":
+        # R1, as POST /api/characters: an agent runs on this computer and its bot is the
+        # protected Admin's own, so no other Admin puts one in that person's list.
+        owner = ownership.protected_admin_id()
+        if owner and policy.of(request).principal.profile_id != owner:
+            raise api_common.fail(403, "agent_create_owner_only",
+                                  "Only the Owner can make a bot that runs an agent on the "
+                                  "DisPatch computer.")
     try:
         saved = await asyncio.to_thread(characters.create, **payload.model_dump())
     except characters.CharacterError as e:
