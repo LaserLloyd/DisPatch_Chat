@@ -66,3 +66,11 @@ test('the library dialog has what the app\'s lacked: a name, a description, IME-
   const old = fnIn(MAIN, 'uiDialog');
   assert.doesNotMatch(old, /aria-labelledby/, 'documents why: the fallback has no accessible name');
 });
+
+test('the app\'s .ui-dialog rule is scoped to its own dialogs, so the library dialog keeps its padding', () => {
+  const css = readFileSync(join(STATIC, 'app.css'), 'utf8');
+  assert.doesNotMatch(css, /(^|\n)\.ui-dialog \{/, 'a bare .ui-dialog rule set the library dialog\'s padding to 0');
+  assert.match(css, /\n\.ui-dialog\.dp-dialog \{[^}]*padding: 0;/);
+  assert.match(MAIN, /el\('dialog', \{ class: 'ui-dialog dp-dialog' \}\)/);
+  assert.match(readFileSync(join(STATIC, 'js/railmenu.js'), 'utf8'), /class: 'ui-dialog dp-dialog rail-arrange'/);
+});

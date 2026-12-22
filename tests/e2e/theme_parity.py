@@ -151,7 +151,7 @@ def open_lock(page) -> bool:
 DIALOG_JS = """
 () => {
   const dlg = document.createElement('dialog');
-  dlg.className = 'ui-dialog';
+  dlg.className = 'ui-dialog dp-dialog';
   dlg.innerHTML = '<div class="ui-dialog-body">'
     + '<h3 class="ui-dialog-title">Delete this chat?</h3>'
     + '<p class="ui-dialog-msg">The conversation and its attachments are removed for everyone.</p>'

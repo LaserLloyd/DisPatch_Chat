@@ -247,7 +247,7 @@ export function wireRailDrag({ rail, menu, toolList, openMenu, onMove }) {
  *  and a move-across button, plus Reset. Every press applies at once.
  *  opts: t, el, labelOf(id) -> string, visible(id) -> bool, onChange(layout). */
 export function openArrangeDialog({ t, el, labelOf, visible, onChange }) {
-  const dlg = el('dialog', { class: 'ui-dialog rail-arrange', 'aria-labelledby': 'rail-arrange-title' });
+  const dlg = el('dialog', { class: 'ui-dialog dp-dialog rail-arrange', 'aria-labelledby': 'rail-arrange-title' });
   const body = el('div', { class: 'ui-dialog-body' });
   const lists = el('div', { class: 'rail-arrange-lists' });
   const done = el('button', { type: 'button', class: 'ui-dialog-btn primary', text: t('common.done') });

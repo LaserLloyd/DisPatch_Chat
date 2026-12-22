@@ -1812,7 +1812,7 @@ function displayPrefs() {
 
 function uiDialog({ title, message, defaultValue, danger, okText, cancelText, prompt }) {
   return new Promise((resolve) => {
-    const dlg = el('dialog', { class: 'ui-dialog' });
+    const dlg = el('dialog', { class: 'ui-dialog dp-dialog' });
     const body = el('div', { class: 'ui-dialog-body' });
     if (title) body.append(el('h3', { class: 'ui-dialog-title', text: title }));
     if (message) body.append(el('p', { class: 'ui-dialog-msg', text: message }));

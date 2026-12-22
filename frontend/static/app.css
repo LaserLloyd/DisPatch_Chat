@@ -1659,7 +1659,10 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .cmdk-item.sel, .cmdk-item:hover { background: var(--bg-hover); }
 
 /* ===================== Themed prompt/confirm dialog ===================== */
-.ui-dialog {
+/* DisPatch's own dialogs (the uiDialog fallback, Arrange the bar) carry .dp-dialog. Since S8 the
+   confirm and rename dialogs are ThemeForge's .ui-dialog, laid out by the library (its padding,
+   title and actions): a bare .ui-dialog rule here set their padding to 0. */
+.ui-dialog.dp-dialog {
   border: 1px solid var(--border-light); border-radius: var(--radius-lg);
   background: var(--bg-secondary); color: var(--text-primary); padding: 0;
   width: min(400px, 92vw); box-shadow: 0 24px 70px rgba(0,0,0,.55);
