@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v260';  // v260: tablet: the bot switcher has the list header's first row; the profile menu opens above its button below 1024px (app.css; signin.js and its importers)
+const CACHE = 'local-chat-v261';  // v261: tablet drawer fixes from the review (new js/rail-drawer.js, loaded on a tablet only); Text size and Motion reach tool pages (theme.css, app-sdk.js); the library's words in the app's language
+// v260: tablet: the bot switcher has the list header's first row; the profile menu opens above its button below 1024px (app.css; signin.js and its importers)
 // v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
 // v258: the delete confirm is named in the reader's language (main.js)
 // v257: S9: tablets 600-1023px get two panes with the rail as a drawer behind the list header's Switch bot button (phone layout ends at 599px); the desktop rail's foot folds Settings, Switch profile and Sign out into the profile button; the shared profile's card says where Switch profile is per layout
@@ -494,7 +495,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '149',
+  '/static/app.css': '150',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '8',
   '/static/favicon.svg': '3',
@@ -504,7 +505,7 @@ const VERSIONS = {
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '8',
   '/static/js/api.js': '39',
-  '/static/js/app-sdk.js': '12',
+  '/static/js/app-sdk.js': '13',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '4',
@@ -521,13 +522,13 @@ const VERSIONS = {
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '15',
   '/static/js/display-prefs.js': '1',
-  '/static/js/ext-sdk.js': '33',
+  '/static/js/ext-sdk.js': '34',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '9',
   '/static/js/i18n.js': '5',
-  '/static/js/image-viewer.js': '2',
+  '/static/js/image-viewer.js': '3',
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
   '/static/js/lightbox-nav.js': '7',
@@ -535,7 +536,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '224',
+  '/static/js/main.js': '225',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -548,10 +549,10 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '12',
   '/static/js/people.js': '24',
-  '/static/js/pins.js': '34',
+  '/static/js/pins.js': '35',
   '/static/js/plugins.js': '33',
   '/static/js/pool-setup.js': '1',
-  '/static/js/privacy.js': '25',
+  '/static/js/privacy.js': '26',
   '/static/js/profile-picture.js': '10',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
@@ -571,7 +572,7 @@ const VERSIONS = {
   '/static/js/theme.js': '28',
   '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '5',
-  '/static/js/tools.js': '37',
+  '/static/js/tools.js': '38',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '17',
@@ -583,7 +584,7 @@ const VERSIONS = {
   '/static/profiles.css': '17',
   '/static/settings.css': '2',
   '/static/tasks.css': '5',
-  '/static/theme.css': '10',
+  '/static/theme.css': '11',
   '/static/w5.css': '7',
 };
 // startup-versions:end

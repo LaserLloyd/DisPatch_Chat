@@ -14,8 +14,8 @@
 
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
-} from '/static/js/app-sdk.js?v=12';
-import { openImageViewer, loadViewerStrings, ensureViewerStyles } from '/static/js/image-viewer.js?v=2';
+} from '/static/js/app-sdk.js?v=13';
+import { openImageViewer, loadViewerStrings, ensureViewerStyles } from '/static/js/image-viewer.js?v=3';
 import { normalizeGalleryRequest } from '/static/js/lightbox-nav.js?v=7';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */

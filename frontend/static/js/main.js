@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=24';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=25';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=26';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=8';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { renderPinnedRail, pinToggle } from './pins.js?v=34';
+import { renderPinnedRail, pinToggle } from './pins.js?v=35';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=34';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=33';
+} from './ext-sdk.js?v=34';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -94,10 +94,10 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=37';
+} from './tools.js?v=38';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=12';
+import { forApp, api as appApi } from './app-sdk.js?v=13';
 import { renderLinkRail, linksSection } from './links.js?v=13';
 import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -3865,7 +3865,7 @@ function openLightbox(src, { video = false, downloadUrl = null, downloadName = n
   // Loaded on the first picture, not at startup (the first screen does not need it); the
   // service worker precaches it, so it opens offline too.
   if (viewerModule) { viewerModule.openImageViewer(req, viewerDeps()); return; }
-  import('./image-viewer.js?v=2')
+  import('./image-viewer.js?v=3')
     .then((m) => { viewerModule = m; m.openImageViewer(req, viewerDeps()); })
     .catch((e) => { console.warn('[viewer]', e); toast(t('lightbox.load_failed')); });
 }

@@ -14,7 +14,7 @@
 
 import { railIcon, RAIL_ICONS } from './util.js?v=24';
 import { nimEnabled, setNim, canDisableNim, minimalAvatarsEnabled, setMinimalAvatars } from './nim.js?v=9';
-import { privacyEnabled, setPrivacy } from './privacy.js?v=25';
+import { privacyEnabled, setPrivacy } from './privacy.js?v=26';
 import { loadLayout, saveLayout, moveItem, themeOnRail } from './railmenu.js?v=8';
 
 const KEY = 'dispatch-pinned-settings';
