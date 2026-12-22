@@ -63,7 +63,8 @@ test('dashboard: a real downgrade (403 locked) still hands off to the lock handl
 });
 
 test('main.js imports the fixed dashboard at a new ?v=', () => {
-  assert.match(MAIN, /from '\.\/dashboard\.js\?v=14'/);
+  // the fix shipped at dashboard.js?v=14; later changes only raise it
+  assert.ok(Number(MAIN.match(/from '\.\/dashboard\.js\?v=(\d+)'/)[1]) >= 14);
 });
 
 test('main.js: since 2026-10-19 Health is an Admin\'s tab too (Admins hold admin_system)', () => {
