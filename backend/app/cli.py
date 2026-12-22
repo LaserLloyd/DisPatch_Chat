@@ -12,6 +12,7 @@ profile out.
     python -m app users delete <name> [--yes]
     python -m app admin reset [--yes]
     python -m app token show | rotate [--keep-old-hours N]
+    python -m app keys list | set <name> | test <name> | remove <name>
 
 A secret is NEVER a command-line argument (it would sit in the shell history and ``ps``). It comes
 from ``--password-stdin`` (one line), ``--password-env VAR``, or a hidden prompt on a terminal.
@@ -36,7 +37,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import accounts, auth, config, credentials, recovery
+from . import accounts, auth, config, credentials, keys, recovery
 from .contracts.permissions import Role, normalise_role
 
 #: Lowest first. ``users add`` without ``--profile`` gets ``basic``. ``main-admin`` = the protected
@@ -328,6 +329,63 @@ def cmd_token_rotate(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# keys (every key DisPatch holds for another service, and its own)
+# --------------------------------------------------------------------------- #
+
+
+def cmd_keys_list(args: argparse.Namespace) -> int:
+    rows = keys.inventory()
+    if args.json:
+        print(json.dumps([r.public() for r in rows], indent=2))
+        return 0
+    table = [("NAME", "WHAT IT IS FOR", "STATUS", "KEPT IN", "LAST TEST")]
+    table += [(r.name, r.purpose, r.status(), r.kept_in, r.last_test or "-") for r in rows]
+    widths = [max(len(r[i]) for r in table) for i in range(len(table[0]))]
+    for r in table:
+        print("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)).rstrip())
+    print("Set or replace one: python -m app keys set <name>", file=sys.stderr)
+    return 0
+
+
+def _keys(fn, *a):
+    try:
+        return fn(*a)
+    except keys.KeyProblem as e:
+        raise CliError(str(e)) from e
+
+
+def cmd_keys_set(args: argparse.Namespace) -> int:
+    row = _keys(keys.settable, args.name)
+    value = (read_secret(args, what=f"value for {row.name}") or "").strip()
+    if not value:
+        raise CliError("The value is empty; nothing was changed. To remove a key: python -m app keys remove <name>")
+    _keys(keys.set_key, row, value)
+    _audit("key_set", accounts.get_owner(), row.name)
+    print(f"Saved {row.name} ({row.purpose}). A running DisPatch uses it from the next request on.")
+    if row.testable:
+        print(f"Check it with: python -m app keys test {row.name}")
+    return 0
+
+
+def cmd_keys_test(args: argparse.Namespace) -> int:
+    ok, text = _keys(keys.test_key, _keys(keys.find, args.name))
+    print(text)
+    return 0 if ok else 1
+
+
+def cmd_keys_remove(args: argparse.Namespace) -> int:
+    row = _keys(keys.settable, args.name)
+    if not row.is_set:
+        print(f"{row.name} is not set; nothing to remove.")
+        return 0
+    _confirm(f"Remove {row.name} ({row.purpose})? What uses it stops working until a new one is set.", args)
+    _keys(keys.remove_key, row)
+    _audit("key_removed", accounts.get_owner(), row.name)
+    print(f"Removed {row.name}.")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
 # Parser
 # --------------------------------------------------------------------------- #
 
@@ -348,7 +406,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="DisPatch accounts and lock-out recovery. Run on the machine DisPatch lives on "
                     "(in Docker: docker compose exec app python -m app ...).")
     ap.add_argument("--data-dir", metavar="DIR", dest="data_dir", default=None, help=help_dir)
-    top = ap.add_subparsers(dest="noun", required=True, metavar="{users,admin,token}")
+    top = ap.add_subparsers(dest="noun", required=True, metavar="{users,admin,token,keys}")
 
     users = top.add_parser("users", help="list, add, change or delete profiles")
     uv = users.add_subparsers(dest="verb", required=True)
@@ -395,6 +453,23 @@ def build_parser() -> argparse.ArgumentParser:
                    choices=range(auth.ROTATE_OVERLAP_MAX_HOURS + 1),
                    help="let the old key work for N more hours (0-168; default 0: it stops now)")
     p.set_defaults(fn=cmd_token_rotate)
+
+    kv = top.add_parser("keys", help="the keys DisPatch holds: which are set, where, and changing them"
+                        ).add_subparsers(dest="verb", required=True)
+    p = kv.add_parser("list", parents=[common], help="every key by name: set or not, where it is kept (never the value)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_keys_list)
+    p = kv.add_parser("set", parents=[common], allow_abbrev=False, help="set or replace a key (asked for, never an argument)")
+    p.add_argument("name", help="a name from `keys list`")
+    _secret_flags(p)
+    p.set_defaults(fn=cmd_keys_set)
+    p = kv.add_parser("test", parents=[common], help="ask the service whether the key works")
+    p.add_argument("name", help="a name from `keys list`")
+    p.set_defaults(fn=cmd_keys_test)
+    p = kv.add_parser("remove", parents=[common], help="remove a stored key")
+    p.add_argument("name", help="a name from `keys list`")
+    p.add_argument("--yes", action="store_true", help="do not ask")
+    p.set_defaults(fn=cmd_keys_remove)
     return ap
 
 

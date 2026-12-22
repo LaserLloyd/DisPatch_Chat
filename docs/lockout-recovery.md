@@ -28,6 +28,7 @@ users passwd <name> [--kind pin|password]   # signs that profile out everywhere
 users delete <name> [--yes]                 # never the main Admin
 admin reset [--yes]                         # lost the first Admin's password AND PIN: opens setup again
 token show | token rotate                   # the machine API key (X-API-Key) for agents and crons
+keys list | set | test | remove <name>      # the keys for other services (docs/keys.md)
 ```
 
 `users add` makes the lowest profile, Basic, unless you pass `--profile`; a User needs a PIN, an

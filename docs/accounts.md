@@ -16,7 +16,8 @@ python -m app [--data-dir DIR] users add <name> [--profile basic|user|admin|main
 python -m app [--data-dir DIR] users passwd <name> [--kind pin|password] [--password-stdin | --password-env VAR]
 python -m app [--data-dir DIR] users delete <name> [--yes]
 python -m app [--data-dir DIR] admin reset [--yes]
-python -m app [--data-dir DIR] token show | rotate
+python -m app [--data-dir DIR] token show | rotate [--keep-old-hours N]
+python -m app [--data-dir DIR] keys list | set <name> | test <name> | remove <name>
 ```
 
 (`--data-dir` may also come after the verb.) Where to run it:
@@ -96,7 +97,8 @@ new password for that Admin without touching anything else.
 
 The machine API key (`X-API-Key`, the `api_token` in `security.yaml`) that OpenClaw, crons and the image server send.
 `token show` prints it (or says none is set). `token rotate` makes a new one, prints it once more, and the old one stops
-working immediately. These are the same operations as Settings, Security, API key.
+working immediately (`--keep-old-hours N` lets it work N more hours, at most 168). The keys for other services are under
+`keys`: see [keys.md](keys.md). These are the same operations as Settings, Security, API key.
 
 ### A running server follows
 

@@ -65,6 +65,7 @@ To reach it from outside your home, use Tailscale first (`tailscale serve --bg 8
 | Install, every platform | [docs/install.md](docs/install.md), [Docker](docs/deploy-docker.md), [Raspberry Pi](docs/deploy-raspberry-pi.md), [Windows](docs/deploy-windows.md), [bare metal](docs/deploy-bare-metal.md) |
 | First run and settings | [docs/first-run.md](docs/first-run.md), [docs/settings.md](docs/settings.md), [docs/configuration.md](docs/configuration.md) |
 | Models and connections | [docs/llm-providers.md](docs/llm-providers.md), [docs/connections.md](docs/connections.md) |
+| API keys: where they are, setting and replacing them | [docs/keys.md](docs/keys.md) |
 | Accounts and lockout recovery | [docs/accounts.md](docs/accounts.md), [commands](docs/lockout-recovery.md) |
 | Security, privacy, data | [docs/security.md](docs/security.md), [SECURITY.md](SECURITY.md), [docs/privacy.md](docs/privacy.md), [docs/about.md](docs/about.md) |
 | Features and add-ons | [docs/features.md](docs/features.md), [docs/overview.md](docs/overview.md), [docs/extensions.md](docs/extensions.md) |
