@@ -95,9 +95,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The gate, the add-on routes and the sign-in page read the same path as the router.** A `%3F` or `%23` in an id cut the
   path short in the gate, so the route's permission and its upload limit were skipped (the handlers' own checks held).
 - **Nothing one person sends can stop the app for everybody:** a message of unfinished markers, a search of hundreds of
-  short words, an animated profile picture, a very large request body (64 MB, uploads keep their own limits), a PDF that
-  unpacks to gigabytes, a long export; and a fetched page can no longer choose a slow text decoder or unpack without
-  limit.
+  short words, an animated profile picture, a very large request body (now 64 KB for sign-in and 8 MB for the rest; an
+  app's routes 64 MB, uploads keep their own limits), a PDF that unpacks to gigabytes, a long export; a fetched page can no
+  longer choose a slow text decoder, and what a page, a provider or a picture link sends compressed is unpacked in bounded
+  pieces. A validation error no longer sends a long input back.
 - **Addresses:** a bot's inline address and "Connect an AI" get the same check as a connection (no link-local or cloud
   metadata address), and a picture provider on the internet can no longer point DisPatch at the home network.
 - A `[[doc:id]]` reference reads only files of the chat's owner; an avatar has one address, so another spelling no longer
@@ -262,12 +263,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written back with only the newest key. Now nothing is replaced: the running app keeps the bots it had, a change answers
   503 `roster_unreadable`, sign-in closes only for as long as the file cannot be opened, and a damaged file is kept as
   `<name>.damaged-<time>` before anything is written in its place. The same holds for the push key, bot kits, picture
-  settings, `tools.yaml` and the local viewer's refused folders. `/api/health` has `roster_ok`.
+  settings, `tools.yaml` and the local viewer's refused folders. `/api/health` has `roster_ok`. While `security.yaml` is
+  damaged no setting in it can be saved (503 `security_file_unreadable`), so the damage stays repairable, and a schedule that
+  cannot read the stored keys makes no backup (503 `backup_keys_unreadable`) instead of a new passphrase.
 - **Regenerate, then Stop, keeps the old reply;** so does a restart or a crash in the middle. Regenerate and Edit work on
   advisor bots (Atlas and every bot made in the app).
 - **Backups that always restore.** The checksums are of what went into the archive, so a file that changed meanwhile no longer
   spoils it; a damaged database is not archived and cannot push the good archives out; bot kits, picture settings, what the
-  apps keep and `oidc.yaml` are inside. A restore that is cut off carries on at the next start. The mirror of pictures is
+  apps keep and `oidc.yaml` are inside, databases with their newest rows. A restore that is cut off carries on at the next start. The mirror of pictures is
   not emptied when the storage comes up empty, and half-written snapshots no longer count.
 - **A chat says when something was cut off:** an answer that hit the length limit or lost its connection ends with a line that
   says so, and a message whose answer a restart took gets "DisPatch restarted before it could answer." A provider that never
