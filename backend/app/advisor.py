@@ -119,6 +119,9 @@ knowledge, and say plainly when something is unverified.
 
 DEFAULT_TOOL_ROUNDS = 4
 DEFAULT_TOOL_RESULT_CHARS = 4000
+#: Lookups run per round; the rest are answered with TOOL_NOTE_LIMIT. Calls run one after the
+#: other and web searches are spaced, so an unbounded round could hold a chat for a long time.
+MAX_CALLS_PER_ROUND = 10
 #: Told to a bot with pictures switched on, when an image generator exists.
 PICTURE_RULES = (
     "You can show a picture. When the user asks for one, or a picture would "
@@ -1115,7 +1118,10 @@ async def _tool_rounds(cfg: AdvisorConfig, res: llm_api.Resolved, entry: dict,
             continue
         rounds += 1
         prev = sigs
-        for c in r.tool_calls:
+        for i, c in enumerate(r.tool_calls):
+            if i >= MAX_CALLS_PER_ROUND:
+                convo.append({"role": "tool", "tool_call_id": c["id"], "content": TOOL_NOTE_LIMIT})
+                continue
             wrap = True
             try:
                 result = await registry.call(c["name"], c["arguments"], enabled=offered,

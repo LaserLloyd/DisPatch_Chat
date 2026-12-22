@@ -274,3 +274,22 @@ def test_a_research_marker_copied_from_a_fetched_page_starts_no_agent(adv_env, m
     asked, texts = _asked_agents(adv_env, monkeypatch, speculate=speculate)
     assert asked == [], asked
     assert "Here is the news." in texts and not any("Asked **" in t for t in texts), texts
+
+
+def test_one_round_runs_a_bounded_number_of_tool_calls(adv_env, monkeypatch):
+    """The limit was on rounds only. A model that asks for hundreds of lookups in one round (a
+    page can ask it to) had them all run, one after the other, before the person got an answer."""
+    tmp_path, _ = adv_env
+    _with_tools(["weather"])
+    reg = _Registry()
+    _install(monkeypatch, reg)
+    many = [{"id": f"c{i}", "name": "weather", "arguments": json.dumps({"location": f"Town {i}"})}
+            for i in range(50)]
+    seen = _rounds(monkeypatch, [llm_api.StreamResult(text="", tool_calls=many),
+                                 llm_api.StreamResult(text="Done.")])
+    advisor.bind(_rec_hooks(tmp_path)[0])
+    asyncio.run(advisor.run_turn("t1", "adv", "q"))
+    assert len(reg.calls) == advisor.MAX_CALLS_PER_ROUND
+    results = [m for m in seen[1][0] if m["role"] == "tool"]
+    assert [m["tool_call_id"] for m in results] == [c["id"] for c in many], "every call is answered"
+    assert results[-1]["content"] == advisor.TOOL_NOTE_LIMIT
