@@ -13,6 +13,7 @@ import codecs
 import ipaddress
 import re
 import socket
+import zlib
 from collections.abc import Awaitable, Callable
 
 import httpx
@@ -179,6 +180,45 @@ async def _fetch(
     return ToolResult(True, content, f"Fetched {current.host} ({len(body) // 1024 or 1} KB)")
 
 
+async def _read_body(response: httpx.Response, max_bytes: int) -> bytes:
+    """At most ``max_bytes`` of the decoded body.
+
+    A compressed body is inflated here, not by httpx: httpx inflates a whole network chunk
+    before handing it over, and once per listed ``Content-Encoding``, so a few kilobytes of
+    twice-compressed zeros became gigabytes of memory before any cap was looked at."""
+    listed = response.headers.get("content-encoding", "").lower().split(",")
+    encodings = [e for e in (part.strip() for part in listed) if e and e != "identity"]
+    if not encodings:
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in response.aiter_bytes():
+            chunks.append(chunk)
+            size += len(chunk)
+            if size >= max_bytes:
+                break
+        return b"".join(chunks)[:max_bytes]
+    if len(encodings) > 1 or encodings[0] not in ("gzip", "x-gzip", "deflate"):
+        raise FetchError("The page is compressed in a way that is not supported.")
+    out = bytearray()
+    # +32: a gzip or a zlib header, whichever is there. Some servers send "deflate" with no
+    # header at all, which the first bytes show.
+    inflate = zlib.decompressobj(zlib.MAX_WBITS | 32)
+    async for chunk in response.aiter_raw():
+        try:
+            try:
+                out += inflate.decompress(chunk, max_bytes - len(out))
+            except zlib.error:
+                if out or encodings[0] != "deflate":
+                    raise
+                inflate = zlib.decompressobj(-zlib.MAX_WBITS)
+                out += inflate.decompress(chunk, max_bytes - len(out))
+        except zlib.error:
+            raise FetchError("The page's compressed data is damaged.") from None
+        if len(out) >= max_bytes:
+            break
+    return bytes(out)
+
+
 def _host_header(host: str, port: int | None) -> str:
     name = f"[{host}]" if ":" in host else host
     return f"{name}:{port}" if port else name
@@ -219,14 +259,7 @@ async def _one_hop(
         try:
             if response.status_code in _REDIRECT_CODES:
                 return response, b""
-            chunks: list[bytes] = []
-            size = 0
-            async for chunk in response.aiter_bytes():
-                chunks.append(chunk)
-                size += len(chunk)
-                if size >= max_bytes:
-                    break
-            return response, b"".join(chunks)[:max_bytes]
+            return response, await _read_body(response, max_bytes)
         finally:
             await response.aclose()
     raise FetchError(f"Could not connect to '{host}'.") from last_error

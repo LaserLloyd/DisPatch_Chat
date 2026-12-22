@@ -344,7 +344,9 @@ async def test_size_cap_stops_reading(net):
 async def test_size_cap_applies_to_decompressed_bytes(net):
     bomb = gzip.compress(b"b" * 5_000_000)
     net.handler = lambda request: httpx.Response(
-        200, content=bomb, headers={"content-type": "text/plain", "content-encoding": "gzip"}
+        200,
+        stream=httpx.ByteStream(bomb),  # unread, as from a socket (content= is inflated at once)
+        headers={"content-type": "text/plain", "content-encoding": "gzip"},
     )
     r = await do_fetch(net, "http://example.com/", max_chars=10**7)
     assert r.ok
@@ -492,3 +494,47 @@ async def test_a_page_cannot_pick_a_codec_that_is_not_a_web_charset(net, charset
                                            headers={"content-type": ctype})
     result = await do_fetch(net, "http://example.com/")
     assert result.ok and result.content.endswith(text)
+
+
+async def test_a_nested_compression_bomb_is_refused_unread(net):
+    """httpx undoes every listed Content-Encoding on a whole network chunk at once, so a few
+    kilobytes of twice-compressed zeros became gigabytes before the size cap was looked at."""
+    bomb = gzip.compress(gzip.compress(b"\0" * 30_000_000))
+    assert len(bomb) < 2_000
+    net.handler = lambda r: httpx.Response(200, stream=httpx.ByteStream(bomb), headers={
+        "content-type": "text/plain", "content-encoding": "gzip, gzip"})
+    result = await do_fetch(net, "http://example.com/")
+    assert not result.ok and "compress" in result.content
+
+
+@pytest.mark.parametrize("encoding", ["gzip", "x-gzip", "deflate", "raw-deflate"])
+async def test_decompression_stops_at_the_byte_cap(net, encoding):
+    """One small compressed chunk must not be inflated past the cap (memory, not only the
+    text that is kept)."""
+    import tracemalloc
+    import zlib
+    plain = b"a" * 40_000_000
+    if encoding.endswith("gzip"):
+        body = gzip.compress(plain)
+    else:
+        body = zlib.compress(plain)
+        if encoding == "raw-deflate":
+            body, encoding = body[2:-4], "deflate"
+    net.handler = lambda r: httpx.Response(200, stream=httpx.ByteStream(body), headers={
+        "content-type": "text/plain", "content-encoding": encoding})
+    del plain
+    tracemalloc.start()
+    try:
+        result = await do_fetch(net, "http://example.com/", max_bytes=100_000)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert result.ok and "aaaa" in result.content
+    assert peak < 5_000_000
+
+
+async def test_a_corrupt_compressed_page_is_a_plain_failure(net):
+    net.handler = lambda r: httpx.Response(200, stream=httpx.ByteStream(b"not gzip"), headers={
+        "content-type": "text/plain", "content-encoding": "gzip"})
+    result = await do_fetch(net, "http://example.com/")
+    assert not result.ok and "compress" in result.content
