@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v259';  // v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
+const CACHE = 'local-chat-v260';  // v260: tablet: the bot switcher has the list header's first row; the profile menu opens above its button below 1024px (app.css; signin.js and its importers)
+// v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
 // v258: the delete confirm is named in the reader's language (main.js)
 // v257: S9: tablets 600-1023px get two panes with the rail as a drawer behind the list header's Switch bot button (phone layout ends at 599px); the desktop rail's foot folds Settings, Switch profile and Sign out into the profile button; the shared profile's card says where Switch profile is per layout
 // v256: S8 slices 1, 3-5: ThemeForge 2.1 vendored (layers off; app look kept), rem type scale with Text size and Motion settings (new js/display-prefs.js), z-index ladder, status colours, confirm/prompt through UIComponents, Purple card by its own palette block
@@ -492,7 +493,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '148',
+  '/static/app.css': '149',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '8',
   '/static/favicon.svg': '3',
@@ -533,7 +534,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '223',
+  '/static/js/main.js': '224',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -560,7 +561,7 @@ const VERSIONS = {
   '/static/js/settings-resize.js': '2',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '14',
-  '/static/js/signin.js': '14',
+  '/static/js/signin.js': '15',
   '/static/js/storage-card.js': '3',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
