@@ -14,7 +14,7 @@
 
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
-} from '/static/js/app-sdk.js?v=11';
+} from '/static/js/app-sdk.js?v=12';
 import { openImageViewer, loadViewerStrings, ensureViewerStyles } from '/static/js/image-viewer.js?v=2';
 import { normalizeGalleryRequest } from '/static/js/lightbox-nav.js?v=7';
 

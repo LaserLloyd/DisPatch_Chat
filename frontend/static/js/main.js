@@ -45,12 +45,12 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=32';
+} from './ext-sdk.js?v=33';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
   noticeStack,
-} from './host-notice.js?v=8';
+} from './host-notice.js?v=9';
 import { renderLockSplit } from './lock-split.js?v=3';
 import { createChatDrop } from './chatdrop.js?v=5';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
@@ -85,7 +85,7 @@ import { maybeStartWizard } from './wizard.js?v=12';
 import {
   bucketThreads, compareThreads, filterSignature, isSystemThread, isSystemId,
   shouldShowThreadSections, threadSectionHeadEl, systemSectionHeadEl, visibleOrder,
-} from './thread-sections.js?v=4';
+} from './thread-sections.js?v=5';
 import { isMenuBot, toggleMenuBot, pruneMenuBots, menuBotIds, setMenuScope } from './menubots.js?v=4';
 import {
   loadTools, renderToolRail, openTool, closeTool, wireTools, isToolId, railToolDot,
@@ -97,7 +97,7 @@ import {
 } from './tools.js?v=37';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=11';
+import { forApp, api as appApi } from './app-sdk.js?v=12';
 import { renderLinkRail, linksSection } from './links.js?v=13';
 import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -111,8 +111,8 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=13';
-import { mountPeopleSettings } from './people.js?v=23';
+} from './signin.js?v=14';
+import { mountPeopleSettings } from './people.js?v=24';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=8';

@@ -30,7 +30,7 @@ import { el } from './util.js?v=24';
 import { section, card, row, check, more, button, actions, band } from './settings-ui.js?v=1';
 import { nimEnabled } from './nim.js?v=9';
 import { pictureRow, isUploadedPicture } from './profile-picture.js?v=10';
-import { disclosureText } from './host-notice.js?v=8';
+import { disclosureText } from './host-notice.js?v=9';
 import { linkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } from './profiles.js?v=6';
 import {
