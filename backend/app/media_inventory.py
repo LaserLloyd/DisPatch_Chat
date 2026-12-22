@@ -841,6 +841,8 @@ def find_orphans(con: sqlite3.Connection, data_dir: Path | str | None, *, grace_
     # ---- avatars/: only the data folder's own avatars (never the shipped fallback folder)
     try:
         from . import accounts, config
+        if config.roster_problem():      # load_bots then answers with a stand-in roster, and
+            raise RuntimeError("config.yaml cannot be read")      # every real picture looks unused
         used = set()
         bot_ids = set()
         for b in config.load_bots():

@@ -2821,6 +2821,14 @@
       "status": 409
     },
     {
+      "code": "roster_unreadable",
+      "docs": "roster_unreadable",
+      "fix": "Repair config.yaml in the data folder (the log names the line), or put it back from a backup. Nothing was changed.",
+      "message": "The bot list could not be read",
+      "patterns": [],
+      "status": 503
+    },
+    {
       "code": "route_undeclared",
       "docs": "route_undeclared",
       "fix": "This is a bug: the endpoint has no declared permission. Report it; it is refused until it has one.",

@@ -300,6 +300,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`reset_stale`](#reset_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`retention_invalid`](#retention_invalid) | 422 | That retention setting is not valid. |
 | [`role_change_stale`](#role_change_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
+| [`roster_unreadable`](#roster_unreadable) | 503 | The bot list could not be read |
 | [`route_undeclared`](#route_undeclared) | 403 | This endpoint has no access policy. |
 | [`routes_unavailable`](#routes_unavailable) | 503 | That way of connecting Claude isn't set up on the DisPatch computer. |
 | [`schedule_invalid`](#schedule_invalid) | 422 | That schedule is not valid. |
@@ -2622,6 +2623,14 @@ HTTP **422** - That retention setting is not valid.
 HTTP **409** - What would be deleted has changed. Look at the numbers again before confirming.
 
 **Fix:** Fetch the role-change preview again and confirm with its new token.
+
+## roster_unreadable
+
+<a id="roster_unreadable"></a>
+
+HTTP **503** - The bot list could not be read
+
+**Fix:** Repair config.yaml in the data folder (the log names the line), or put it back from a backup. Nothing was changed.
 
 ## route_undeclared
 

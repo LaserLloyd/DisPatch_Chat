@@ -1165,8 +1165,71 @@ def _roster_entries(bots: list[Bot]) -> list[dict]:
     return [_bot_entry(b, templates.get(b.template) if b.template else None) for b in bots]
 
 
+class RosterUnreadable(RuntimeError):
+    """config.yaml is there but cannot be used, so nothing may replace it. The message is
+    shown to people (main's exception handler)."""
+
+    code = "roster_unreadable"
+
+
+#: What :func:`load_bots` found in the file as it is: ``(path, mtime_ns, size, problem)``.
+_roster_checked: tuple[str, int, int, str] | None = None
+#: The path whose last read failed in the operating system (a lock, an I/O error). Not kept in
+#: ``_roster_checked``: the next read may work, but the roster handed out was not the file's.
+_roster_read_failed: str | None = None
+#: The last roster this process read successfully: ``(path, bots)``.
+_last_good_bots: tuple[str, list[Bot]] | None = None
+
+
+def _read_roster() -> tuple[list, str]:
+    """``(entries, problem)`` from config.yaml; an ``OSError`` is the caller's. ``problem`` is ""
+    when the file is usable: an absent file, an empty one and ``bots: []`` hold nothing that
+    could be lost, so they are."""
+    try:
+        raw = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [], ""
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        return [], "it is not valid YAML" + (f" (line {mark.line + 1})" if mark else "")
+    except ValueError:                       # not UTF-8
+        return [], "it is not a text file"
+    if not raw:
+        return [], ""
+    if not isinstance(raw, dict) or "bots" not in raw:
+        return [], "it has no 'bots:' list"
+    entries = raw["bots"]
+    if entries is not None and not isinstance(entries, list):
+        return [], "'bots:' is not a list"
+    return entries or [], ""
+
+
+def roster_problem() -> str:
+    """Why config.yaml cannot be used, or "". One stat while the file has not changed."""
+    path = str(CONFIG_PATH)
+    try:
+        st = CONFIG_PATH.stat()
+    except FileNotFoundError:
+        return ""
+    except OSError as e:
+        return f"it cannot be opened ({type(e).__name__})"
+    for again in (False, True):
+        c = _roster_checked
+        if c is not None and c[:3] == (path, st.st_mtime_ns, st.st_size):
+            return c[3]
+        if not again:
+            _invalidate_bots_cache()
+            load_bots()                      # reads it, and notes what it found
+    return "it cannot be opened" if _roster_read_failed == path else ""
+
+
 def _write_bots(entries: list[dict]) -> None:
     """Persist the roster, then lock the file down to the file's owner only (0600).
+
+    Refuses (:class:`RosterUnreadable`) while the file on disk cannot be read: every writer
+    starts from :func:`load_bots`, which then answers with the last good or the shipped
+    roster, and writing THAT back replaced every bot in the house, keys included, because
+    of one typo in a hand edit (or one read error).
 
     config.yaml can now hold provider API keys, so it is treated as a secret
     even when it does not happen to contain one today — a chmod that only
@@ -1181,6 +1244,11 @@ def _write_bots(entries: list[dict]) -> None:
     length of the write, and a crash in the middle truncated the roster
     instead of leaving the previous file intact.
     """
+    problem = "it cannot be opened" if _roster_read_failed == str(CONFIG_PATH) else roster_problem()
+    if problem:
+        raise RosterUnreadable(
+            f"The bot list (config.yaml) could not be read: {problem}. Nothing was changed. "
+            "An Admin needs to repair that file or put it back from a backup.")
     ensure_dirs()
     text = yaml.safe_dump({"bots": entries}, sort_keys=False, allow_unicode=True)
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1189,6 +1257,10 @@ def _write_bots(entries: list[dict]) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
+            # On disk before it replaces the old file: after a power cut some filesystems
+            # keep the rename and lose the bytes, which leaves an empty roster.
+            f.flush()
+            os.fsync(f.fileno())
         try:
             os.chmod(tmp_name, 0o600)
         except OSError:
@@ -1242,47 +1314,8 @@ def _resolve_templates(bots: list[Bot]) -> None:
         b.resolved_view = _view(b)
 
 
-def load_bots() -> list[Bot]:
-    """Return bots ordered by `order`, from config.yaml over DEFAULT_BOTS.
-
-    config.yaml may override any field and add brand-new bots. Missing fields
-    fall back to the default for that id, then to safe generic values.
-
-    The shipped roster seeds a FIRST RUN and nothing else. It used to be merged
-    into every load — any DEFAULT_BOTS id absent from config.yaml was appended
-    back — which meant an existing install grew phantom bots on upgrade: entries
-    that map to no agent, that the operator never chose, and (if a shipped
-    default exists) that nobody asked for. Removing a
-    bot from config.yaml is a decision; this function must respect it.
-    """
-    global _bots_cache
-    defaults = {b.id: b for b in DEFAULT_BOTS}
-
-    first_run = not CONFIG_PATH.exists()
-    if first_run:
-        _write_default_config()
-
-    try:
-        mtime = CONFIG_PATH.stat().st_mtime
-        if _bots_cache and _bots_cache[0] == mtime:
-            # Copies on every hit — callers must never share mutable instances.
-            return [replace(b) for b in _bots_cache[1]]
-    except OSError:
-        mtime = 0.0
-
-    raw: dict = {}
-    try:
-        raw = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")) or {}
-    except (yaml.YAMLError, OSError):
-        raw = {}
-
-    entries = raw.get("bots") if isinstance(raw, dict) else None
-    if not isinstance(entries, list) or not entries:
-        # Copies, never the DEFAULT_BOTS singletons — callers may mutate.
-        result = sorted((replace(b) for b in defaults.values()), key=lambda b: b.order)
-        _bots_cache = (mtime, [replace(b) for b in result])
-        return result
-
+def _parse_roster(entries: list, defaults: dict[str, Bot]) -> tuple[list[Bot], set[str]]:
+    """The bots of config.yaml's ``bots:`` list, each over its shipped default, and their ids."""
     bots: list[Bot] = []
     seen: set[str] = set()
     for i, e in enumerate(entries):
@@ -1351,6 +1384,69 @@ def load_bots() -> list[Bot]:
             )
         )
         seen.add(bid)
+    return bots, seen
+
+
+def load_bots() -> list[Bot]:
+    """Return bots ordered by `order`, from config.yaml over DEFAULT_BOTS.
+
+    config.yaml may override any field and add brand-new bots. Missing fields
+    fall back to the default for that id, then to safe generic values.
+
+    The shipped roster seeds a FIRST RUN and nothing else. It used to be merged
+    into every load — any DEFAULT_BOTS id absent from config.yaml was appended
+    back — which meant an existing install grew phantom bots on upgrade: entries
+    that map to no agent, that the operator never chose, and (if a shipped
+    default exists) that nobody asked for. Removing a
+    bot from config.yaml is a decision; this function must respect it.
+    """
+    global _bots_cache, _last_good_bots, _roster_checked, _roster_read_failed
+    defaults = {b.id: b for b in DEFAULT_BOTS}
+
+    first_run = not CONFIG_PATH.exists()
+    if first_run:
+        _write_default_config()
+
+    try:
+        mtime = CONFIG_PATH.stat().st_mtime
+        if _bots_cache and _bots_cache[0] == mtime:
+            # Copies on every hit — callers must never share mutable instances.
+            return [replace(b) for b in _bots_cache[1]]
+    except OSError:
+        mtime = 0.0
+
+    bots: list[Bot] = []
+    seen: set[str] = set()
+    entries: list = []
+    _roster_read_failed = None
+    try:
+        st = CONFIG_PATH.stat()
+        entries, problem = _read_roster()
+        if not problem:
+            try:
+                bots, seen = _parse_roster(entries, defaults)
+            except (TypeError, ValueError) as e:     # `order: first`: one bad value in a hand edit
+                problem = f"a bot has a value that cannot be used ({str(e)[:120]})"
+        _roster_checked = (str(CONFIG_PATH), st.st_mtime_ns, st.st_size, problem)
+    except OSError as e:
+        problem = f"it cannot be opened ({type(e).__name__})"
+        _roster_checked, _roster_read_failed = None, str(CONFIG_PATH)
+    if problem:
+        # Never "no bots": keep what this process last read, else show the shipped roster.
+        # _write_bots refuses until the file can be read, so neither can replace it.
+        log.error("config.yaml cannot be used: %s. The file is left as it is and no bot can be "
+                  "changed until it is repaired: %s", problem, CONFIG_PATH)
+        held = _last_good_bots if _last_good_bots and _last_good_bots[0] == str(CONFIG_PATH) else None
+        result = sorted((replace(b) for b in (held[1] if held else defaults.values())),
+                        key=lambda b: b.order)
+        # A failed read is tried again next time; a damaged file is not re-parsed until it changes.
+        _bots_cache = None if _roster_read_failed else (mtime, [replace(b) for b in result])
+        return result
+    if not entries:
+        # Copies, never the DEFAULT_BOTS singletons — callers may mutate.
+        result = sorted((replace(b) for b in defaults.values()), key=lambda b: b.order)
+        _bots_cache = (mtime, [replace(b) for b in result])
+        return result
 
     _resolve_templates(bots)
 
@@ -1367,6 +1463,7 @@ def load_bots() -> list[Bot]:
 
     result = sorted(bots, key=lambda b: b.order)
     _bots_cache = (mtime, [replace(b) for b in result])
+    _last_good_bots = (str(CONFIG_PATH), [replace(b) for b in result])
     return result
 
 

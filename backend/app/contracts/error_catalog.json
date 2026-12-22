@@ -3693,6 +3693,15 @@
     "Only a program using the API key can change a thread's kind."
    ],
    "seeded": false
+  },
+  {
+   "code": "roster_unreadable",
+   "status": 503,
+   "message": "The bot list could not be read",
+   "fix": "Repair config.yaml in the data folder (the log names the line), or put it back from a backup. Nothing was changed.",
+   "docs": "roster_unreadable",
+   "patterns": [],
+   "seeded": false
   }
  ]
 }

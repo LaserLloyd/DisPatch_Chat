@@ -714,6 +714,12 @@ async def _http_exception_handler(request: Request, exc: StarletteHTTPException)
                         status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
+@app.exception_handler(config.RosterUnreadable)
+async def _roster_unreadable_handler(request: Request, exc: config.RosterUnreadable):
+    """config.yaml is damaged: every change to a bot is refused, and says so in plain words."""
+    return JSONResponse(_error_body(503, str(exc), exc), status_code=503)
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_exception_handler(request: Request, exc: RequestValidationError):
     """Same treatment for FastAPI's own 422s.
@@ -8262,7 +8268,7 @@ async def health(request: Request):
     degraded = (_db_integrity_ok is False
                 or any(v["stale"] for v in loops.values())
                 or backup_stale or _last_backup_ok is False
-                or _file_sweep_skipped is not None)
+                or _file_sweep_skipped is not None or bool(config.roster_problem()))
     body = {
         # "ok" unless something we can actually name is wrong. A liveness
         # field nobody reads is the same as no field at all, so a stale loop
@@ -8286,6 +8292,8 @@ async def health(request: Request):
         # The boot File Server sweep found storage missing and purged nothing
         # (counts only, never names or paths). None = it ran normally.
         "file_sweep_skipped": _file_sweep_skipped,
+        # False: config.yaml cannot be read, so every bot change is refused (config.roster_problem).
+        "roster_ok": not config.roster_problem(),
         # Additive companions to the two latching fields above: how long ago
         # the last attempt was, and whether that is longer than the cadence
         # allows. Existing consumers reading last_backup_ok are untouched.
