@@ -529,6 +529,27 @@ def _provider_message(payload: Any) -> str:
     return ""
 
 
+#: What somebody who does not run DisPatch is told instead (main._error_detail_for): what it
+#: means for them and who can help. "Rejected the API key" is for the Admin, who holds the key.
+_ASK_ADMIN = "Please tell the person who looks after DisPatch."
+PLAIN_MESSAGES = {
+    "The provider rejected the API key":
+        f"This bot can't answer right now: its AI service did not accept DisPatch's key. {_ASK_ADMIN}",
+    "The provider account has no balance left":
+        f"This bot can't answer right now: its AI account has run out of credit. {_ASK_ADMIN}",
+    "The provider could not find that model or endpoint":
+        f"This bot can't answer right now: its AI model was not found. {_ASK_ADMIN}",
+    "The provider rejected the request": "The AI service did not accept this message. Try a new chat or a shorter message.",
+    "The provider is rate-limiting this key": "The AI service is busy. Wait a minute, then try again.",
+    "The provider had an error": "The AI service had a problem. Try again in a moment.",
+    "Could not reach the provider":
+        "This bot's AI service can't be reached right now. Try again in a few minutes. If that doesn't help: "
+        + _ASK_ADMIN[0].lower() + _ASK_ADMIN[1:],
+    "The provider took too long to answer": "The AI service took too long to answer. Try again.",
+    "The connection to the provider failed": "The connection to the AI service broke. Try again.",
+}
+
+
 def _status_error(status: int, payload: Any, *, url: str, model: str = "",
                   key_used: bool = False) -> ApiError:
     """Map an HTTP status onto something that names the actual fix."""

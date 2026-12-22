@@ -2330,10 +2330,13 @@ def _error_detail_for(frame: dict, principal) -> dict:
     """A turn error's ``detail`` names the provider's address and what it said (llm_api
     ApiError.detail): for the Admin role to read, never a User's, a Basic profile's or the
     shared landing's (SPEC §5: connections are the Admin's). This only ever REMOVES a field
-    (it lets nothing through that the ownership rule dropped); the short message stays."""
+    (it lets nothing through that the ownership rule dropped); the short message stays, in the
+    words of llm_api.PLAIN_MESSAGES where it was written for whoever holds the key."""
     if getattr(principal, "kind", "") == "open" or getattr(principal, "role", "") == Role.ADMIN.value:
         return frame
-    return {k: v for k, v in frame.items() if k != "detail"}
+    out = {k: v for k, v in frame.items() if k != "detail"}
+    out["message"] = llm_api.PLAIN_MESSAGES.get(str(out.get("message")), out.get("message"))
+    return out
 
 
 def _roster_row_visible(row: dict, principal) -> bool:
