@@ -372,6 +372,7 @@ const SHELL = [
   // ThemeForge 2.0 icon sprite: railIcon()/uiIcon() draw every chrome icon from it.
   '/static/ui-theme/icons.svg',
   '/static/ui-theme/locales/en.json', '/static/ui-theme/locales/ja.json',
+  '/static/ui-theme/locales/ar.json', '/static/ui-theme/locales/de.json', '/static/ui-theme/locales/es.json', '/static/ui-theme/locales/fr.json', '/static/ui-theme/locales/pt.json', '/static/ui-theme/locales/zh.json',
   '/static/theme.css',
   '/static/app.css',
   '/static/dashboard.css', '/static/w5.css', '/static/tasks.css',
@@ -445,7 +446,7 @@ const SHELL = [
   // The bar vs the Tools & more popup (which static rail buttons sit where), main.js.
   '/static/js/railmenu.js',
   // 3.2: the Settings sections, the old tab ids (aliases) and the settings search.
-  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/display-prefs.js',
+  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/display-prefs.js', '/static/js/rail-drawer.js',
   // 4.0 chat-first profiles (Foundation scaffolding): My bots, the bot editor, Reset to
   // default and People permissions, statically imported by main.js and settings-nav.js.
   '/static/js/my-bots.js', '/static/js/bot-editor.js', '/static/js/account-reset.js', '/static/js/profile-picture.js',
@@ -555,6 +556,7 @@ const VERSIONS = {
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
+  '/static/js/rail-drawer.js': '1',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '37',
   '/static/js/settings-nav.js': '22',

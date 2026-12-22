@@ -89,7 +89,8 @@
     },
     "pinned_mark": "Épinglé en haut",
     "unread_mark": "Nouveaux messages",
-    "switch_bot": "Changer de bot"
+    "switch_bot": "Changer de bot",
+    "unread_others": "Nouveaux messages d’un autre bot"
   },
   "chat": {
     "select": "Choisis une conversation",

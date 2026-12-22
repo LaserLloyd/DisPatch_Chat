@@ -93,7 +93,7 @@ import {
   toolCoversChat, closeAllTools, setToolProfile, notifyActiveThread,
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
-  openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
+  openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
 } from './tools.js?v=37';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
@@ -320,7 +320,7 @@ async function refreshUnread() {
 
 const $ = (id) => document.getElementById(id);
 const dom = {};
-['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle', 'tl-bot-switch', 'rail-scrim',
+['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle', 'tl-bot-switch', 'tl-switch-dot', 'rail-scrim',
  'tl-avatar', 'tl-botname', 'tl-model', 'new-chat',
  'threads', 'back-btn', 'ch-avatar', 'ch-title', 'ch-sub', 'ch-model', 'popout-btn', 'thread-menu-btn',
  'thread-menu', 'messages', 'chat-empty', 'scroll-bottom', 'composer', 'input', 'send', 'stop',
@@ -391,12 +391,13 @@ const dom = {};
 ].forEach((id) => { dom[id] = $(id); });
 
 const botById = (id) => state.bots.find((b) => b.id === id);
-// The phone layout (one pane and a tab bar) ends at 599px; from 600px a tablet has two panes and
-// a desktop from 1024px adds the bot rail (S9). app.css and signin.js use the same edge.
+// Phone (one pane, tab bar) to 599px, tablet (two panes) to 1023px, then the desktop's rail; as app.css.
 const PHONE_MQ = '(max-width: 599px)';
 const isMobile = () => window.matchMedia(PHONE_MQ).matches;
 const TABLET_MQ = '(min-width: 600px) and (max-width: 1023px)';
 const isTablet = () => window.matchMedia(TABLET_MQ).matches;
+const lessMotion = () => document.documentElement.getAttribute('data-motion') === 'reduce'
+  || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touchOnly = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
 
 // ===================== i18n helpers =====================
@@ -419,16 +420,13 @@ function setI18nText(node, key, vars) {
   node.textContent = t(key, vars);
 }
 
-/** Same contract for the two strings that legitimately carry our own markup. */
+/** The same for the two strings that carry our own markup. */
 function setI18nHtml(node, key, vars) {
   if (!node) return;
   node.setAttribute('data-i18n-html', key);
   if (vars) node.setAttribute('data-i18n-vars', JSON.stringify(vars));
   else node.removeAttribute('data-i18n-vars');
-  // tHtml, not t: vars land in innerHTML here, so they are escaped by default
-  // (see i18n.js). Call sites pass RAW values — escaping at the call site
-  // would double-escape, and would be undone by applyDom's language-switch
-  // repaint anyway.
+  // tHtml escapes the vars (see i18n.js), so call sites pass RAW values.
   setHTML(node, tHtml(key, vars));
 }
 
@@ -660,8 +658,7 @@ function paintHeaderAvatar(key, bot, thread) {
   const keepMood = key === 'ch-avatar' && cur.tagName === 'IMG' && !!url
     && cur._moodActive && cur.dataset.base === url;
   if (key === 'ch-avatar' && !keepMood) moodHeaderEpoch += 1;
-  // The list header's picture sits inside the bot switcher <button> (S9), where only phrasing
-  // content belongs: its letter block is a <span>.
+  // Inside the bot switcher <button> only phrasing content belongs: a <span>.
   const letterTag = key === 'tl-avatar' ? 'SPAN' : 'DIV';
   if (!url) {
     if (cur.tagName !== letterTag) {
@@ -994,6 +991,7 @@ try {
 
 function renderSidebar() {
   repaintPreserving(dom['bot-list'], '.bot-btn', () => renderSidebarInner());
+  paintSwitchDot();
   syncAppBadge();
 }
 
@@ -1225,6 +1223,14 @@ function updateThreadListHeader() {
   paintHeaderAvatar('tl-avatar', bot);
   dom['tl-botname'].textContent = bot.name;
   dom['tl-model'].textContent = botModelLine(bot);
+  paintSwitchDot();
+}
+
+/** Tablet: the rail's unread dots are behind the drawer, so its button says when another bot has news. */
+function paintSwitchDot() {
+  const dot = dom['tl-switch-dot'];
+  if (!dot) return;
+  dot.hidden = !Object.keys(oldestUnreadByBot()).some((id) => id !== state.selectedBotId);
 }
 
 /** The model id under a bot's name: useful to an Admin, noise to everyone else. */
@@ -1838,25 +1844,38 @@ function uiDialog({ title, message, defaultValue, danger, okText, cancelText, pr
     else ok.focus();
   });
 }
-// S8: confirm and prompt are ThemeForge's (UIComponents.confirm / .prompt): the dialog is named by
-// its title and described by its message, a danger confirm starts on Cancel, Enter that commits
-// an IME composition never submits, focus goes back to where it was, and below 600 px it is a
-// bottom sheet. Same resolve values as before (true/false, the text or null); the words are
-// DisPatch's own. uiDialog stays as the fallback for a page where ui-components.js did not load.
+// Confirm and prompt are ThemeForge's (named, IME-safe, Cancel first when dangerous, a sheet on a
+// phone), with DisPatch's words; uiDialog is the fallback when ui-components.js did not load.
 const uiKit = () => (typeof window !== 'undefined' && window.UIComponents) || null;
+// The library's own words (Close, Copied...) follow the reader's language.
+const syncKitWords = () => { uiKit()?.loadLocale?.(document.documentElement.lang || 'en'); };
+document.addEventListener('i18n:change', syncKitWords);
+syncKitWords();
+/** A press outside the box cancels: both its ends, so a selection dragged out of the field does not. */
+function cancelOnBackdrop(answer) {
+  const dlg = [...document.querySelectorAll('dialog.ui-dialog[open]')].pop();
+  if (!dlg) return answer;
+  const outside = (e) => {
+    const r = dlg.getBoundingClientRect();
+    return e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
+  let down = false;
+  dlg.addEventListener('pointerdown', (e) => { down = outside(e); });
+  dlg.addEventListener('click', (e) => { if (down && outside(e)) dlg.close('cancel'); });
+  return answer;
+}
 function uiConfirm(message, opts = {}) {
   const okText = opts.okText || t('common.confirm');
   const kit = uiKit();
   if (kit && typeof kit.confirm === 'function') {
-    // label: the dialog's accessible name when it has no title (the library's default is English)
-    return kit.confirm({ title: opts.title, label: opts.title || t('common.confirm'), message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') });
+    return cancelOnBackdrop(kit.confirm({ title: opts.title, label: opts.title || t('common.confirm'), message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') }));
   }
   return uiDialog({ message, danger: opts.danger, okText, cancelText: t('common.cancel'), title: opts.title });
 }
 function uiPrompt(title, defaultValue = '') {
   const kit = uiKit();
   if (kit && typeof kit.prompt === 'function') {
-    return kit.prompt({ title, value: defaultValue, confirmLabel: t('common.save'), cancelLabel: t('common.cancel') });
+    return cancelOnBackdrop(kit.prompt({ title, value: defaultValue, confirmLabel: t('common.save'), cancelLabel: t('common.cancel') }));
   }
   return uiDialog({ title, defaultValue, prompt: true, okText: t('common.save'), cancelText: t('common.cancel') });
 }
@@ -2063,7 +2082,7 @@ function jumpToMessage(id) {
     target = dom['messages'].querySelector(`[data-id="${CSS.escape(id)}"]`);
     if (!target) return;
   }
-  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.scrollIntoView({ block: 'center', behavior: lessMotion() ? 'auto' : 'smooth' });
   target.classList.add('flash');
   setTimeout(() => target.classList.remove('flash'), 1000);
 }
@@ -3054,9 +3073,9 @@ function scrollToBottom(instant = false) {
     // Use the standard scrollTo API for a smooth scroll that reliably reaches
     // the absolute bottom. A second rAF pass catches any layout shifts from
     // lazy-loaded images or code blocks that change height after the first frame.
-    b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' });
+    b.scrollTo({ top: b.scrollHeight, behavior: lessMotion() ? 'auto' : 'smooth' });
     requestAnimationFrame(() => {
-      b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' });
+      b.scrollTo({ top: b.scrollHeight, behavior: lessMotion() ? 'auto' : 'smooth' });
     });
   }
   showScrollButton(false);
@@ -4295,6 +4314,9 @@ function syncNewChatTab() {
 
 // ===================== Thread menu (rename / archive / delete) =====================
 function toggleThreadMenu(show) {
+  // The row in focus is about to vanish: its button takes the focus (and gets it back after a dialog).
+  const closing = show === undefined ? !dom['thread-menu'].hidden : !show;
+  if (closing && !dom['thread-menu'].hidden && dom['thread-menu'].contains(document.activeElement)) dom['thread-menu-btn']?.focus({ preventScroll: true });
   dom['thread-menu'].hidden = show === undefined ? !dom['thread-menu'].hidden : !show;
   if (!dom['thread-menu'].hidden) paintCopyMenuItem();
   const btn = dom['thread-menu-btn'];
@@ -8176,14 +8198,12 @@ function wireEvents() {
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
   // preference, not roster state. Same keys the no-FOUC <head> script reads.
-  // Text size and motion: device settings, applied at once (js/display-prefs.js). The head script
-  // applies them before first paint, so the module is loaded only when Appearance is used (it is
-  // not in the startup graph; the service worker precaches it).
+  // Text size and motion (js/display-prefs.js, loaded on first use; the head script applies them).
   dom['bm-text-size']?.addEventListener('change', () => {
-    displayPrefs().then((d) => { dom['bm-text-size'].value = d.setTextSize(dom['bm-text-size'].value); }).catch(() => {});
+    displayPrefs().then((d) => { dom['bm-text-size'].value = d.setTextSize(dom['bm-text-size'].value); syncAppFrame(); }).catch(() => {});
   });
   dom['bm-motion']?.addEventListener('change', () => {
-    displayPrefs().then((d) => { dom['bm-motion'].value = d.setMotion(dom['bm-motion'].value); }).catch(() => {});
+    displayPrefs().then((d) => { dom['bm-motion'].value = d.setMotion(dom['bm-motion'].value); syncAppFrame(); }).catch(() => {});
   });
   dom['bm-avatar-select'].addEventListener('change', () => {
     // Belt to syncMinimalAvatarRow's braces: `disabled` is a DOM property anyone
@@ -9026,7 +9046,15 @@ function applyRailLayout() {
     rail: document.getElementById('gear-row'),
     menu: document.getElementById('tools-more'),
   });
+  paintRailFold();
   renderToolRail();
+}
+
+// Desktop: Settings, Switch profile and Sign out fold into the profile button (app.css .rail-folded),
+// while there is one on the bar ("Arrange the bar" can move it).
+function paintRailFold() {
+  const chip = dom['profile-chip'];
+  dom.app?.classList.toggle('rail-folded', !!chip && !chip.classList.contains('hidden') && !!chip.closest('#gear-row'));
 }
 
 function moveRailButton(id, zone, beforeId) {
@@ -9327,61 +9355,34 @@ function paintAccountBlock() {
   host.hidden = !host.childNodes.length;
 }
 
-// ---- Tablet (600-1023px): the rail is a drawer, opened from the list header (S9) ----
-// Two panes, the chat list and the chat; the bot switcher in the list header opens the whole rail
-// (every bot, tools, settings, profile) over a scrim. Picking a bot, a full-page rail button, the
-// scrim or Esc closes it; focus goes into it on open and back to the switcher on close.
-const RAIL_CLOSERS = '.bot-btn, #manage-bots, #theme-toggle, #tasks-btn, #fs-chip, #lock-now, #switch-profile';
-function railOpen() { return !!dom.app?.classList.contains('rail-open'); }
-function setRailOpen(open, { focus = true } = {}) {
-  const was = railOpen();
-  const on = !!open && isTablet();
-  dom.app?.classList.toggle('rail-open', on);
-  dom['tl-bot-switch']?.setAttribute('aria-expanded', String(on));
-  if (dom['rail-scrim']) dom['rail-scrim'].hidden = !on;
-  if (!focus || on === was) return;
-  if (on) {
-    const list = dom['bot-list'];
-    const target = list && (list.querySelector('.bot-btn.active') || list.querySelector('.bot-btn'));
-    // after the slide starts: a visibility:hidden element cannot take focus
-    requestAnimationFrame(() => (target || dom.sidebar)?.focus?.());
-  } else dom['tl-bot-switch']?.focus();
-}
-function paintRailSwitch() {
-  const b = dom['tl-bot-switch'];
-  if (!b) return;
-  b.disabled = !isTablet();
-  if (!isTablet()) setRailOpen(false, { focus: false });
+// ---- Tablet (600-1023px): the rail is a drawer (js/rail-drawer.js) ----
+// Loaded the first time the window is a tablet's; until then its button stays disabled.
+let railDrawer = null;
+let railDrawerLoading = false;
+function setRailOpen(open, opts) { railDrawer?.setOpen(open, opts); }
+function loadRailDrawer() {
+  if (railDrawer || railDrawerLoading || !isTablet()) return;
+  railDrawerLoading = true;
+  import('./rail-drawer.js?v=1').then((m) => {
+    railDrawer = m.createRailDrawer({
+      app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
+      isTablet, mq: TABLET_MQ, historyPush, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
+    });
+  }).catch((e) => { railDrawerLoading = false; console.warn('[rail]', e); });
 }
 function wireRailDrawer() {
-  const b = dom['tl-bot-switch'];
-  if (!b) return;
-  // Capture: on a tablet the whole header is the switcher, so the picture's own click-to-zoom
-  // (setFullRes) does not also fire; elsewhere the button is disabled and the zoom stays.
-  b.addEventListener('click', (e) => {
-    if (b.disabled) return;
-    e.stopPropagation();
-    setRailOpen(!railOpen());
-  }, true);
-  dom['rail-scrim']?.addEventListener('click', () => setRailOpen(false));
-  // a click that leaves the drawer for a full page closes it; menus inside it (Tools, the
-  // profile chip) keep it open while they are up
-  dom.sidebar?.addEventListener('click', (e) => {
-    if (railOpen() && e.target.closest && e.target.closest(RAIL_CLOSERS)) setRailOpen(false, { focus: false });
+  loadRailDrawer();
+  // The profile menu is placed beside its button once: a rotation or resize would leave it behind.
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    chipMenuCtl?.close();
+    loadRailDrawer();
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !railOpen() || e.defaultPrevented) return;
-    const menuUp = [...document.querySelectorAll('#tools-menu, #profile-menu')].some((m) => !m.hidden);
-    if (menuUp) return;
-    e.preventDefault();
-    setRailOpen(false);
-  });
-  try { window.matchMedia(TABLET_MQ).addEventListener('change', paintRailSwitch); } catch { /* old engine */ }
-  paintRailSwitch();
 }
 
-/** Where Switch profile is in this layout, for the shared profile's first-visit card: the phone's
- *  bar (true), the tablet's rail drawer, or the desktop's folded profile menu. */
+/** Where Switch profile is in this layout, for the shared profile's first-visit card. */
 function switchHintWhere() {
   if (isMobile()) return true;
   if (isTablet()) return 'host_notice.shared_switch_drawer';
@@ -9395,15 +9396,13 @@ function wireProfileChip() {
   chipMenuCtl = attachChipMenu(dom['profile-chip'], dom['profile-menu'], {
     header: () => chipLabel(state.auth.profile, state.role),
     items: () => {
-      // Settings first: on a desktop the rail folds Settings, Switch profile and Sign out into
-      // this one button (S9, paintProfileChrome), so its menu carries all three.
       const items = [{ act: 'settings', label: t('nav.settings'), onSelect: () => dom['manage-bots']?.click() }];
       if (state.auth.claimed && signInMode(state.auth) === 'tiles') {
-        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => openSwitcher() });
+        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => { setRailOpen(false, { focus: false }); openSwitcher(); } });
       }
       // The same rule and name as the rail's lock button (paintLockButton): "Go to <default
       // profile>" when a lock lands there, and nothing while that profile is the one in use.
-      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => lockNow() });
+      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => { setRailOpen(false, { focus: false }); lockNow(); } });
       return items;
     },
   });
@@ -9473,9 +9472,6 @@ function paintProfileChrome() {
   const chip = dom['profile-chip'];
   const p = state.auth.profile;
   const showChip = !!(chip && state.auth.claimed && p && !gateActive());
-  // S9: with a profile in use the desktop rail's foot is the one profile button (app.css
-  // .rail-folded, 1024px and up); with none, Settings keeps its own button.
-  dom.app?.classList.toggle('rail-folded', showChip);
   if (chip) {
     chip.classList.toggle('hidden', !showChip);
     if (showChip) {
@@ -9485,6 +9481,7 @@ function paintProfileChrome() {
     }
     else if (chipMenuCtl) chipMenuCtl.close();
   }
+  paintRailFold();
   // The sign-in notice says what others can see (js/host-notice.js); there is no permanent strip.
   paintFirstRun();
   paintAccountBlock();
@@ -9839,6 +9836,7 @@ function hideSignInOverlay({ force = false } = {}) {
 // Close every overlay that can float above the app — locking must never leave
 // Settings avatars, File Server thumbnails, or a lightboxed image on screen.
 function closeAllOverlays() {
+  setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
   // Settings carries Security, Reactions, Health and AI models as tabs now, so
   // hiding its one backdrop closes all five — the tab observer stops whatever
   // the active pane had running.

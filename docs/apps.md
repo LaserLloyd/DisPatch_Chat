@@ -458,7 +458,9 @@ An app page imports **only** `/static/js/app-sdk.js` from the shell:
   `document.documentElement` (the same localStorage keys the shell's no-FOUC
   script reads) and links the theme stylesheets the way `index.html` does;
   listens for `storage` events so a palette change in the shell re-themes the
-  app.
+  app. It also carries the device's Text size and Motion settings
+  (`data-text-size`, `data-motion`; the rules are in `theme.css`): size your text
+  in `rem` and it follows.
 - `openThread(threadId)`, `close()`, `toast(text)`, `setTitle(text)`: post
   `{type: 'dispatch:<name>', …}` to the parent shell, same origin only.
 - `onMessage(fn)`: messages from the shell (`dispatch:theme`, `dispatch:lang`).

@@ -87,7 +87,8 @@
     },
     "pinned_mark": "上部に固定",
     "unread_mark": "新しいメッセージ",
-    "switch_bot": "ボットを切り替え"
+    "switch_bot": "ボットを切り替え",
+    "unread_others": "別のボットから新しいメッセージ"
   },
   "chat": {
     "select": "チャットを選択",

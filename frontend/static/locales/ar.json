@@ -92,7 +92,8 @@
     },
     "pinned_mark": "مثبّتة في الأعلى",
     "unread_mark": "رسائل جديدة",
-    "switch_bot": "تبديل البوت"
+    "switch_bot": "تبديل البوت",
+    "unread_others": "رسائل جديدة من بوت آخر"
   },
   "chat": {
     "select": "اختر محادثة",

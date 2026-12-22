@@ -2,7 +2,7 @@
  * linked by app-sdk.js theme(); everything is namespaced st-*. */
 body.st-page {
   margin: 0; min-height: 100vh; background: var(--bg-primary); color: var(--text-primary);
-  font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; line-height: 1.45;
+  font-family: var(--font-sans, system-ui, sans-serif); font-size: 0.875rem; line-height: 1.45;
 }
 body.st-page:not(.st-ready) { visibility: hidden; }
 body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: border-box; }
@@ -12,7 +12,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-head { display: flex; align-items: baseline; justify-content: flex-end; gap: 12px; margin-bottom: 8px; }
 .st-page [hidden] { display: none !important; }
 .st-today { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.st-muted { color: var(--text-secondary); font-size: 12.5px; }
+.st-muted { color: var(--text-secondary); font-size: 0.7812rem; }
 .st-error { color: var(--danger, #e5484d); }
 .st-layout { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 20px; align-items: start; }
 /* The controls column keeps its own scroll: a tall form (the gallery open)
@@ -29,7 +29,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 }
 .st-form { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
 .st-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.st-field > label { font-weight: 600; font-size: 12.5px; }
+.st-field > label { font-weight: 600; font-size: 0.7812rem; }
 .st-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 /* One field in the row (the count is hidden when the provider makes one picture). */
 .st-two.st-one { grid-template-columns: 1fr; }
@@ -38,13 +38,13 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
   border-radius: var(--radius-md, 10px); padding: 8px 10px;
 }
 .st-page textarea { resize: vertical; min-height: 120px; }
-.st-counter { align-self: flex-end; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.st-counter { align-self: flex-end; font-size: 0.75rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .st-counter.st-over { color: var(--danger, #e5484d); font-weight: 600; }
-.st-recentwrap summary { cursor: pointer; font-size: 12.5px; color: var(--text-secondary); }
+.st-recentwrap summary { cursor: pointer; font-size: 0.7812rem; color: var(--text-secondary); }
 .st-recents { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
 .st-recent {
   width: 100%; text-align: start; background: var(--bg-tertiary); border: 1px solid var(--border-strong);
-  border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 12.5px;
+  border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 0.7812rem;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .st-recent:hover { border-color: var(--accent); }
@@ -87,16 +87,16 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; max-height: 240px; overflow: auto; }
 .st-pick { padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; background: none; cursor: pointer; aspect-ratio: 1; overflow: hidden; }
 .st-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.st-cost { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 12.5px; }
+.st-cost { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.7812rem; }
 .st-status { min-height: 1.4em; margin: 8px 0 0; color: var(--text-secondary); }
 .st-status.st-error { color: var(--danger, #e5484d); }
 .st-none, .st-locked { padding: 16px; border-radius: 10px; background: var(--bg-tertiary); color: var(--text-secondary); }
-.st-results h2 { font-size: 15px; margin: 0 0 10px; }
+.st-results h2 { font-size: 0.9375rem; margin: 0 0 10px; }
 .st-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .st-tile { background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
 .st-open { display: block; padding: 0; border: 0; background: #000; cursor: zoom-in; width: 100%; }
 .st-open img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
-.st-noimg { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); padding: 8px; text-align: center; font-size: 12.5px; }
+.st-noimg { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); padding: 8px; text-align: center; font-size: 0.7812rem; }
 .st-actions { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--border-strong); }
 .st-icon {
   width: 34px; height: 34px; border-radius: 8px; border: 0; background: none; cursor: pointer;
@@ -106,15 +106,15 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-page .st-icon:hover, .st-icon:hover { background: var(--accent); color: var(--on-accent); }
 .st-icon .rail-icon, .st-icon svg { width: 17px; height: 17px; }
 .st-tilemeta { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.st-tileprompt { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.st-tileprompt { font-size: 0.7812rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; }
 .st-dlgwrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
 .st-dlgwrap[hidden] { display: none; }
 .st-dlg { background: var(--bg-primary); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: min(460px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.st-dlg h2 { margin: 0 0 4px; font-size: 16px; }
+.st-dlg h2 { margin: 0 0 4px; font-size: 1rem; }
 .st-dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .st-radios { border: 0; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 4px; }
-.st-radios legend { font-weight: 600; font-size: 12.5px; padding: 0; }
+.st-radios legend { font-weight: 600; font-size: 0.7812rem; padding: 0; }
 .st-av-row { display: flex; gap: 14px; align-items: flex-start; }
 .st-av-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .st-av-row input[type="range"] { width: 100%; }
@@ -149,7 +149,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 /* Results header: title + the sort control ("Sort: [select]"). */
 .st-resultshead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .st-resultshead h2 { margin: 0; }
-.st-sortwrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
+.st-sortwrap { display: inline-flex; align-items: center; gap: 6px; font-size: 0.7812rem; color: var(--text-secondary); }
 .st-page select.st-sort { width: auto; padding: 5px 8px; }
 /* The danger action on a tile and in the confirmation. */
 .st-icon-danger:hover { background: var(--danger, #e5484d); color: var(--on-danger, #2a0808); }
@@ -161,7 +161,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .media-expired {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 120px;
   padding: 10px 14px; border-bottom: 1px dashed var(--border-strong);
-  color: var(--text-muted, var(--text-secondary)); font-size: 13px; text-align: center;
+  color: var(--text-muted, var(--text-secondary)); font-size: 0.8125rem; text-align: center;
 }
 .media-expired > svg.rail-icon { flex: none; width: 18px; height: 18px; }
 .media-expired-text { overflow-wrap: anywhere; }
@@ -170,7 +170,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-headtools { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .st-danger-outline { border-color: var(--danger, #e5484d); color: var(--danger, #e5484d); }
 .st-pending { border-style: dashed; }
-.st-pendface { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center; font-size: 12.5px; overflow-wrap: anywhere; }
+.st-pendface { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center; font-size: 0.7812rem; overflow-wrap: anywhere; }
 .st-pendactions { display: flex; gap: 6px; padding: 0 8px 4px; justify-content: center; flex-wrap: wrap; }
 .st-dots { display: inline-flex; gap: 4px; }
 .st-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); animation: st-bounce 1.3s infinite; }
@@ -182,24 +182,24 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 }
 
 /* Civitai: Buzz type, balance line and the model browser. */
-.st-small { padding: 4px 10px; font-size: 12.5px; }
-.st-buzz { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--bg-tertiary); font-size: 12.5px; }
+.st-small { padding: 4px 10px; font-size: 0.7812rem; }
+.st-buzz { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--bg-tertiary); font-size: 0.7812rem; }
 .st-buzz-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .st-buzz-text { color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .st-buzz-scope { margin: 0; }
 .st-buzz-links { display: flex; gap: 12px; flex-wrap: wrap; }
-.st-link { color: var(--accent); font-size: 12.5px; text-decoration: underline; }
+.st-link { color: var(--accent); font-size: 0.7812rem; text-decoration: underline; }
 .st-linkbtn { background: none; border: 0; padding: 0; cursor: pointer; }
-.st-browse-btn { align-self: flex-start; padding: 5px 12px; font-size: 12.5px; }
+.st-browse-btn { align-self: flex-start; padding: 5px 12px; font-size: 0.7812rem; }
 .st-browse-filter { width: 100%; box-sizing: border-box; }
 .st-browse-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
 .st-browse-row {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start;
-  background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 12.5px;
+  background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.7812rem;
 }
 .st-browse-row:hover { border-color: var(--accent); }
 .st-browse-name { min-width: 0; overflow-wrap: anywhere; }
-.st-badge { flex: none; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 7px; font-size: 11px; color: var(--text-secondary); }
+.st-badge { flex: none; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 7px; font-size: 0.6875rem; color: var(--text-secondary); }
 .st-modelnote { margin: -4px 0 0; }
 /* The image server's gallery: a tile per workflow, with the picture it made last. */
 .st-workflows { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
@@ -207,7 +207,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-wf-tile {
   width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: start;
   background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 8px;
-  padding: 6px; cursor: pointer; font-size: 12.5px;
+  padding: 6px; cursor: pointer; font-size: 0.7812rem;
 }
 .st-wf-tile:hover { border-color: var(--accent); }
 .st-wf-tile img { width: 100%; height: auto; border-radius: 6px; display: block; }
@@ -224,9 +224,9 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 /* The card's header: the title, the count, the chosen workflow and the small
    arrow that opens and closes the body. */
 .st-pickerhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.st-pickertitle { font-size: 12.5px; margin: 0; font-weight: 600; }
+.st-pickertitle { font-size: 0.7812rem; margin: 0; font-weight: 600; }
 .st-picker-chosen {
-  font-size: 12.5px; color: var(--text-secondary);
+  font-size: 0.7812rem; color: var(--text-secondary);
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* The arrow: small, but a real button with a name, a state and a focus ring. */
@@ -246,14 +246,14 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-picker-row {
   width: 100%; display: block; text-align: start; overflow-wrap: anywhere;
   background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 8px;
-  padding: 8px 10px; cursor: pointer; font-size: 12.5px;
+  padding: 8px 10px; cursor: pointer; font-size: 0.7812rem;
 }
 .st-picker-row:hover { border-color: var(--accent); }
 /* The chosen one: the accent border, in the tile itself. */
 .st-picker-row[aria-pressed="true"], .st-wf-tile[aria-pressed="true"] {
   border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
 }
-.st-wf-selected { font-size: 11px; color: var(--accent); }
+.st-wf-selected { font-size: 0.6875rem; color: var(--accent); }
 .st-wf-tile[aria-pressed="true"] .st-wf-selected { font-weight: 600; }
 
 /* The model control: the dropdown of the provider's names, or the text box for
@@ -269,7 +269,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 /* Advanced settings of the image server: a closed disclosure under the seed. */
 .st-advanced { border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px 10px; background: var(--bg-secondary, var(--bg-tertiary)); }
 .st-advanced[open] { display: flex; flex-direction: column; gap: 10px; }
-.st-advanced > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; }
+.st-advanced > summary { cursor: pointer; font-weight: 600; font-size: 0.7812rem; }
 .st-advanced[open] > summary { margin-bottom: 0; }
 
 /* The image server's options: a status line, the pinned buttons and a full list. */
@@ -278,11 +278,11 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--text-secondary); }
 .st-dot.st-ok { background: var(--success, #3aa676); }
 .st-dot.st-bad { background: var(--danger, #e5484d); }
-.st-server-text { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+.st-server-text { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; font-size: 0.7812rem; }
 .st-options-btn { margin-left: auto; }
 .st-pins { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
 .st-pin-item { display: flex; flex-direction: column; gap: 2px; max-width: 100%; }
-.st-pin-hint { font-size: 11.5px; overflow-wrap: anywhere; max-width: 220px; }
+.st-pin-hint { font-size: 0.7188rem; overflow-wrap: anywhere; max-width: 220px; }
 .st-server-invoke-note, .st-server-note { margin: 0; overflow-wrap: anywhere; }
 .st-btn.st-pin, .st-btn.st-opt-act { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: start; overflow-wrap: anywhere; }
 /* The option that is in effect: the same accent mark the chosen workflow has. */
@@ -294,14 +294,14 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 @keyframes st-spin { to { transform: rotate(360deg); } }
 .st-server-panel { gap: 10px; }
 .st-server-panelbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.st-opt-grouptitle { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.st-opt-grouptitle { margin: 0 0 6px; font-size: 0.7812rem; font-weight: 600; color: var(--text-secondary); }
 .st-opt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .st-opt-row { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-strong); padding-top: 8px; min-width: 0; }
 .st-opt-row:first-child { border-top: 0; padding-top: 0; }
 .st-opt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .st-opt-desc, .st-opt-reason { margin: 0; overflow-wrap: anywhere; }
 .st-opt-params { display: flex; flex-direction: column; gap: 6px; }
-.st-opt-param { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.st-opt-param { display: flex; flex-direction: column; gap: 3px; font-size: 0.7812rem; }
 .st-opt-param.st-opt-check { flex-direction: row; align-items: center; gap: 8px; }
 @media (max-width: 860px) {
   .st-pin, .st-options-btn, .st-opt-act, .st-opt-pin { min-height: 40px; }
@@ -311,7 +311,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 /* A prompt over the provider's limit: what happens to it, and "Send anyway". */
 .st-long { display: flex; flex-direction: column; gap: 4px; margin-top: -4px; padding: 8px 12px; border-radius: 8px; border-inline-start: 3px solid var(--warning, var(--accent)); background: var(--bg-tertiary, rgb(127 127 127 / 0.12)); }
 .st-long[hidden] { display: none; }
-.st-long-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-primary); }
+.st-long-note { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--text-primary); }
 .st-long-ok { min-height: 44px; }
 .st-long-ok[hidden] { display: none; }
 .st-long-ok input { width: 20px; height: 20px; margin: 0; }

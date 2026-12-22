@@ -87,7 +87,8 @@
     },
     "pinned_mark": "已置顶",
     "unread_mark": "新消息",
-    "switch_bot": "切换机器人"
+    "switch_bot": "切换机器人",
+    "unread_others": "其他机器人有新消息"
   },
   "chat": {
     "select": "选择一个对话",

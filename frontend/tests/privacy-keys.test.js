@@ -99,7 +99,8 @@ function keysWrittenBy(src) {
     consts.set(m[1], m[3]);
   }
   let unresolved = false;
-  for (const m of src.matchAll(/localStorage\.setItem\(\s*([^,]+?)\s*,/g)) {
+  // `store()?.setItem(` is display-prefs.js's form: storage behind a try, the same writer.
+  for (const m of src.matchAll(/(?:localStorage|store\(\)\?)\.setItem\(\s*([^,]+?)\s*,/g)) {
     const arg = m[1].trim();
     const lit = STR.exec(arg);
     if (lit) { found.add(lit[2]); continue; }

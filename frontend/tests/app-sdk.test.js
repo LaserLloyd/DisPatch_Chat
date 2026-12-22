@@ -249,6 +249,16 @@ test('theme(): framed, it copies the shell’s own attributes and links the toke
   win.dispatchEvent(new win.StorageEvent('storage', { key: 'dispatch-palette' }));
   assert.equal(root.getAttribute('data-palette'), 'daylight');
   assert.equal(root.getAttribute('data-theme'), 'light');
+
+  // Text size and Motion travel the same two ways; a message that does not name them changes nothing.
+  shell.document.documentElement.setAttribute('data-text-size', 'larger');
+  win.dispatchEvent(new win.StorageEvent('storage', { key: 'dispatch-text-size' }));
+  assert.equal(root.getAttribute('data-text-size'), 'larger');
+  sdk.applyTheme({ palette: 'forest', theme: 'dark', contrast: 'standard' });
+  assert.equal(root.getAttribute('data-text-size'), 'larger', 'an older shell does not reset it');
+  sdk.applyTheme({ palette: 'forest', theme: 'dark', contrast: 'standard', textSize: null, motion: 'reduce' });
+  assert.equal(root.hasAttribute('data-text-size'), false);
+  assert.equal(root.getAttribute('data-motion'), 'reduce');
 });
 
 test('theme(): standalone, it follows the stored palette and learns its ground', { skip: dom.skip }, async () => {

@@ -85,9 +85,9 @@ test('Appearance has the two rows, labelled, with an option for every value; mai
 });
 
 test('app.css: the root carries the text size; Motion: Reduce gets the device rule', () => {
-  assert.match(APP, /html\[data-text-size="large"\] \{ font-size: 112\.5%; \}/);
-  assert.match(APP, /html\[data-text-size="larger"\] \{ font-size: 125%; \}/);
-  assert.match(APP, /html\[data-motion="reduce"\] \*, html\[data-motion="reduce"\] \*::before, html\[data-motion="reduce"\] \*::after \{\s*animation-duration: \.001ms !important;/);
+  assert.match(read('theme.css'), /html\[data-text-size="large"\] \{ font-size: 112\.5%; \}/);
+  assert.match(read('theme.css'), /html\[data-text-size="larger"\] \{ font-size: 125%; \}/);
+  assert.match(read('theme.css'), /html\[data-motion="reduce"\] \*, html\[data-motion="reduce"\] \*::before, html\[data-motion="reduce"\] \*::after \{\s*animation-duration: \.001ms !important;/);
   for (const f of ['js/appwin.js', 'js/reactions.js']) {
     assert.match(read(f), /getAttribute\('data-motion'\) === 'reduce'/, `${f} honours the setting in JS motion`);
   }

@@ -1824,17 +1824,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
     scroll-behavior: auto !important;
   }
 }
-/* The same, from Settings -> Appearance -> Motion: Reduce (js/display-prefs.js). */
-html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
-  animation-duration: .001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: .001ms !important;
-  scroll-behavior: auto !important;
-}
-/* Text size (Settings -> Appearance): every text size here is in rem, so the root carries it.
-   A percentage of the browser's own size, so the phone's or browser's text setting still counts. */
-html[data-text-size="large"] { font-size: 112.5%; }
-html[data-text-size="larger"] { font-size: 125%; }
+/* Settings -> Appearance -> Motion: Reduce and Text size are in theme.css, which the tool pages load too. */
 
 /* ========================================================================= *
  * REDESIGN 2026 — slicker surfaces, motion, skeletons, status, recovery UI.
@@ -5249,7 +5239,7 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .tl-bot-switch:disabled { cursor: default; opacity: 1; color: inherit; }
 .tl-headinfo, .tl-botname, .tl-model { display: block; }
 .tl-switch-chevron { display: none; flex: none; color: var(--text-secondary); transition: transform .15s ease; }
-.rail-scrim { display: none; }
+.rail-scrim, .tl-switch-dot { display: none; }
 
 /* ===================== S9: tablet, 600-1023px: two panes, the rail is a drawer =====================
    The chat list and the chat side by side; the bot rail (bots, tools, settings, profile) slides in
@@ -5262,6 +5252,11 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   .app.tl-collapsed, body.tool-full .app.tl-collapsed, body.appwin-dock-nolist .app.tl-collapsed {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The rail is out of the grid here, so a page tool or a docked tool that hides the list leaves
+     ONE column: the desktop's "rail, then chat" pair put the chat into the rail's 0px track. */
+  body.tool-full .app, body.appwin-dock-nolist .app { grid-template-columns: minmax(0, 1fr); }
+  /* No rail, no list: a full-page tool's own ‹ is its way out. */
+  body.tool-full .terminal-view .back-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 
   /* The switcher has the header's first row to itself: beside four 36px buttons in a 280px list it
      had about 70px, and the bot's name was cut to nothing. The buttons take the second row. */
@@ -5286,6 +5281,14 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   .rail-scrim:not([hidden]) {
     display: block; position: fixed; inset: 0; z-index: calc(var(--dp-z-sheet) - 1);
     background: rgb(0 0 0 / .4);
+  }
+  /* "Tools & more" opens from inside the drawer: above it, not under its scrim. */
+  .app .tools-menu { z-index: calc(var(--dp-z-sheet) + 1); }
+
+  /* Another bot has news: the rail's dots are behind the drawer, so the switcher carries one. */
+  .tl-switch-dot:not([hidden]) {
+    display: block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--notify);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--notify) 55%, transparent);
   }
 
   /* The roster: a row per bot, picture and name. */

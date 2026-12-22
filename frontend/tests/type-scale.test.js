@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
-const SHEETS = ['theme.css', 'app.css', 'dashboard.css', 'tasks.css', 'w5.css', 'profiles.css', 'settings.css', 'image-viewer.css'];
+const SHEETS = ['theme.css', 'app.css', 'dashboard.css', 'tasks.css', 'w5.css', 'profiles.css', 'settings.css', 'image-viewer.css', 'portal.css', '../../apps/imagestudio/static/studio.css'];
 
 test('no app stylesheet sets a font-size or line-height in px', () => {
   for (const f of SHEETS) {
@@ -31,5 +31,5 @@ test('the root keeps the reader\'s size: <html> sets no font-size of its own exc
     if (!sels.some((x) => /^(html|:root)$/.test(x.trim()))) continue;
     assert.doesNotMatch(m[2], /font-size/, `"${m[1].trim()}" sets the root font-size, so a rem would not be the reader's size`);
   }
-  assert.match(app, /html\[data-text-size="large"\] \{ font-size: 112\.5%; \}/);
+  assert.match(readFileSync(join(STATIC, 'theme.css'), 'utf8'), /html\[data-text-size="large"\] \{ font-size: 112\.5%; \}/);
 });

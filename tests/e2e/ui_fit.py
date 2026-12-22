@@ -71,6 +71,8 @@ from _scratch import DEFAULT_DATA_ROOT, LLMStub, STUB_REPLY, Scratch, find_headl
 
 PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
 DESKTOP = dict(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+TABLET = dict(viewport={"width": 820, "height": 1180}, device_scale_factor=1, is_mobile=True, has_touch=True)
+TABLET_WIDTHS = (600, 744, 820, 1023)     # both edges of the two-pane layout, and two real portrait tablets
 
 # Cumulative layout shift, summed by the page itself; read and reset by cls().
 INIT_JS = """
@@ -148,7 +150,7 @@ def seed_content(s: Scratch) -> dict:
 class Page:
     def __init__(self, browser, s: Scratch, kind: str, *, width: int | None = None, profile: str | None = "Owner",
                  lang: str = "en", path: str = "/", init: str = ""):
-        opts = dict(PHONE if kind == "phone" else DESKTOP)
+        opts = dict({"phone": PHONE, "tablet": TABLET}.get(kind, DESKTOP))
         if width:
             opts["viewport"] = {"width": width, "height": opts["viewport"]["height"]}
         self.phone = kind == "phone"
@@ -1197,7 +1199,136 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+def c_tablet(browser, s, fails):
+    """600 to 1023px: the chat list and the chat side by side, the bot rail a drawer. A tool opened from
+    the drawer is reachable and leaves the chat a usable width, Back and Tab stay in the drawer, a
+    sign-out shuts it, and another bot's news shows on the button."""
+    o = s.api("Owner")
+    bots = o.ok("GET", "/api/bots")
+    bots = bots.get("bots", bots) if isinstance(bots, dict) else bots
+    scribe = next(b["id"] for b in bots if b["name"] == "Scribe")
+    news = o.ok("POST", "/api/threads", {"bot_id": scribe, "title": "Tablet news"})["id"]
+    rail_open = "() => document.getElementById('app').classList.contains('rail-open')"
+    width_of = "(id) => Math.round(document.getElementById(id).getBoundingClientRect().width)"
+
+    for width, lang in [(w, "en") for w in TABLET_WIDTHS] + [(820, "ar")]:
+        tag = f"tablet/{width}/{lang}"
+        p = Page(browser, s, "tablet", width=width, lang=lang)
+        p.open_thread("Atlas", "Quick question")
+        m = p.pg.evaluate("""() => ({list: document.getElementById('threadlist').getBoundingClientRect().width,
+            chat: document.getElementById('messages').getBoundingClientRect().width, over: document.documentElement.scrollWidth - innerWidth})""")
+        check(m["list"] >= 240 and m["chat"] >= 300, f"{tag}: not two usable panes ({m})", fails)
+        check(m["over"] <= 0, f"{tag}: the page scrolls sideways by {m['over']}px", fails)
+
+        # another bot has news: the button says so, and stops once it is read
+        dot = "() => { const d = document.getElementById('tl-switch-dot'); return !!d && !d.hidden && d.getBoundingClientRect().width > 0; }"
+        o.ok("POST", f"/api/threads/{news}/messages", {"role": "assistant", "content": f"News {width}"})
+        p.wait(900)
+        check(p.pg.evaluate(dot), f"{tag}: another bot's new message does not show on the Switch bot button", fails)
+        o.ok("POST", f"/api/threads/{news}/read")
+        p.wait(900)
+
+        # Tab stays inside the open drawer
+        p.bots_view()
+        out = []
+        for _ in range(30):
+            p.pg.keyboard.press("Tab")
+            where = p.pg.evaluate("""() => { const a = document.activeElement;
+                return !a || a === document.body || a.closest('#sidebar') ? '' : (a.id || a.className || a.tagName); }""")
+            if where:
+                out.append(where)
+        check(not out, f"{tag}: Tab leaves the open drawer for {out[:3]}", fails)
+
+        # Back closes the drawer and stays in the app
+        if not p.pg.evaluate(rail_open):
+            p.bots_view()
+        url = p.pg.url
+        try:
+            p.pg.go_back()
+        except Exception:      # it left the page: the url below says so
+            pass
+        p.wait(700)
+        here = p.pg.url == url
+        check(here, f"{tag}: Back with the drawer open leaves the app ({p.pg.url})", fails)
+        if not here:
+            p.close()
+            p = Page(browser, s, "tablet", width=width, lang=lang)
+            p.open_thread("Atlas", "Quick question")
+        check(not p.pg.evaluate(rail_open), f"{tag}: Back does not close the drawer", fails)
+
+        # a tool from Tools & more: on top, opens, the drawer shuts, the chat keeps its room
+        p.bots_view()
+        p.pg.locator("#tools-menu-btn").click()
+        p.wait(400)
+        hit = p.pg.evaluate("""() => { const r = document.querySelector("#tools-menu [data-tool='app:imagestudio'], #tools-menu [data-tool*='imagestudio']");
+            if (!r) return null; const b = r.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+            const top = document.elementFromPoint(x, y); return {x, y, on: r.contains(top), top: top && (top.id || top.className)}; }""")
+        check(hit is not None, f"{tag}: Image Studio is not in Tools & more", fails)
+        if hit:
+            check(hit["on"], f"{tag}: a tool's row is covered by '{hit['top']}'", fails)
+            p.pg.mouse.click(hit["x"], hit["y"])
+            p.wait(1500)
+            check(not p.pg.evaluate(rail_open), f"{tag}: the drawer stays open over the tool", fails)
+            w = p.pg.evaluate("""() => { const a = [...document.querySelectorAll('.appwin')].find((e) => e.getBoundingClientRect().width > 0);
+                const cs = getComputedStyle(document.getElementById('chatview')), c = document.getElementById('chatview').getBoundingClientRect();
+                const r = a && a.getBoundingClientRect();
+                return {win: r ? [Math.round(r.left), Math.round(r.right)] : null, chat: Math.round(document.getElementById('messages').getBoundingClientRect().width),
+                        input: Math.round(document.getElementById('input').getBoundingClientRect().width), vw: innerWidth, cl: Math.round(c.left), cr: Math.round(c.right),
+                        docked: document.body.className.includes('appwin-dock'), pad: cs.paddingLeft + '/' + cs.paddingRight}; }""")
+            check(bool(w["win"]), f"{tag}: the tool did not open", fails)
+            if w["win"]:
+                check(w["win"][0] >= -1 and w["win"][1] <= w["vw"] + 1, f"{tag}: the tool leaves the screen ({w})", fails)
+                check(w["chat"] >= 260 and w["input"] >= 80, f"{tag}: with the tool open the chat is {w['chat']}px and its box {w['input']}px wide ({w})", fails)
+        p.close()
+
+        # a full-page tool (the class the built-in panes put on <body>) gives the page the whole width
+        p = Page(browser, s, "tablet", width=width, lang=lang)
+        p.open_thread("Atlas", "Quick question")
+        p.pg.evaluate("() => document.body.classList.add('tool-full')")
+        p.wait(200)
+        got = p.pg.evaluate(width_of, "chatview")
+        check(got >= width - 2, f"{tag}: a full-page tool gets {got}px of {width}", fails)
+        p.pg.evaluate("() => document.body.classList.remove('tool-full')")
+
+        # the profile menu does not stay behind when the window changes size, and sign-out shuts the drawer
+        p.bots_view()
+        p.pg.locator("#profile-chip").click()
+        p.wait(300)
+        p.pg.set_viewport_size({"width": 1180, "height": 820})
+        p.wait(400)
+        check(not p.visible("#profile-menu"), f"{tag}: the profile menu stays where it was after a rotation", fails)
+        p.pg.set_viewport_size({"width": width, "height": 1180})
+        p.wait(400)
+        p.bots_view()
+        p.pg.locator("#profile-chip").click()
+        p.pg.wait_for_selector("#profile-menu [data-act='lock']", state="visible")
+        p.pg.locator("#profile-menu [data-act='lock']").click()
+        p.wait(2500)
+        check(not p.pg.evaluate(rail_open), f"{tag}: the drawer is still open for the next profile after Sign out", fails)
+        p.close()
+
+
+def c_textsize(browser, s, fails):
+    """Text size: Larger reaches a tool window of ours too, at once and after a reload; and the
+    library's own words are in the reader's language."""
+    p = Page(browser, s, "desktop", lang="ar", init="try{localStorage.setItem('dispatch-text-size','larger')}catch(e){}")
+    words = p.pg.evaluate("() => window.UIComponents.strings()")
+    check(words["close"] == "إغلاق" and words["copied"] != "Copied", f"textsize: the library still speaks English in Arabic ({words['close']}, {words['copied']})", fails)
+    p.pg.locator("#tools-menu-btn").click()
+    p.pg.locator("#tools-menu [data-tool*='imagestudio']").first.click()
+    p.wait(2500)
+    fr = next((f for f in p.pg.frames if "/apps/imagestudio" in f.url), None)
+    check(fr is not None, "textsize: Image Studio did not open", fails)
+    if fr:
+        size = "() => [getComputedStyle(document.documentElement).fontSize, getComputedStyle(document.querySelector('.st-page')).fontSize]"
+        check(fr.evaluate(size) == ["20px", "17.5px"], f"textsize: Image Studio draws at {fr.evaluate(size)}, not 125 %", fails)
+        p.pg.evaluate("""async () => { const s = document.getElementById('bm-text-size'); s.value = 'standard'; s.dispatchEvent(new Event('change')); }""")
+        p.wait(600)
+        check(fr.evaluate(size) == ["16px", "14px"], f"textsize: back to Standard, Image Studio stays at {fr.evaluate(size)}", fails)
+    p.close()
+
+
+CHECKS = {"tablet": c_tablet, "textsize": c_textsize, "focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

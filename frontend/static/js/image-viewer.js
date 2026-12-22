@@ -128,7 +128,8 @@ async function copyImage(url) {
 }
 
 const media = (q) => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch { return false; } };
-const reducedMotion = () => media('(prefers-reduced-motion: reduce)');
+// the device's setting, or Settings -> Appearance -> Motion: Reduce
+const reducedMotion = () => document.documentElement.getAttribute('data-motion') === 'reduce' || media('(prefers-reduced-motion: reduce)');
 const narrow = () => media('(max-width: 720px)');
 
 // History for a page outside the shell (the shell passes its own historyPush, the same

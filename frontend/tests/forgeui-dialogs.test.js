@@ -43,7 +43,7 @@ test('uiConfirm and uiPrompt use UIComponents with DisPatch\'s words, and fall b
     prompt: async (o) => { calls.push(['prompt', o]); return 'new name'; } } };
   const t = (k) => `T(${k})`;
   const uiDialog = async (o) => { calls.push(['fallback', o]); return 'fb'; };
-  const make = new Function('window', 't', 'uiDialog', `${src}; return { uiConfirm, uiPrompt };`);
+  const make = new Function('window', 't', 'uiDialog', `const cancelOnBackdrop = (a) => a; ${src}; return { uiConfirm, uiPrompt };`);
   const { uiConfirm, uiPrompt } = make(window, t, uiDialog);
   assert.equal(await uiConfirm('Delete it?', { danger: true, okText: 'Delete', title: 'Delete chat' }), true);
   assert.deepEqual(calls[0], ['confirm', { title: 'Delete chat', label: 'Delete chat', message: 'Delete it?', danger: true, confirmLabel: 'Delete', cancelLabel: 'T(common.cancel)' }]);
@@ -73,4 +73,14 @@ test('the app\'s .ui-dialog rule is scoped to its own dialogs, so the library di
   assert.match(css, /\n\.ui-dialog\.dp-dialog \{[^}]*padding: 0;/);
   assert.match(MAIN, /el\('dialog', \{ class: 'ui-dialog dp-dialog' \}\)/);
   assert.match(readFileSync(join(STATIC, 'js/railmenu.js'), 'utf8'), /class: 'ui-dialog dp-dialog rail-arrange'/);
+});
+
+test('the library\'s own words follow the reader\'s language: at start and on a switch', () => {
+  assert.match(MAIN, /const syncKitWords = \(\) => \{ uiKit\(\)\?\.loadLocale\?\.\(document\.documentElement\.lang \|\| 'en'\); \};\s*document\.addEventListener\('i18n:change', syncKitWords\);\s*syncKitWords\(\);/);
+  const sw = readFileSync(join(STATIC, 'sw.js'), 'utf8');
+  for (const l of ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh']) {
+    assert.ok(sw.includes(`'/static/ui-theme/locales/${l}.json'`), `${l} is precached, so it is there offline`);
+    const words = JSON.parse(readFileSync(join(STATIC, `ui-theme/locales/${l}.json`), 'utf8'));
+    for (const k of ['close', 'dismiss', 'copied', 'confirm']) assert.ok(words[k], `${l}.${k}`);
+  }
 });

@@ -88,7 +88,8 @@
     },
     "pinned_mark": "Oben angeheftet",
     "unread_mark": "Neue Nachrichten",
-    "switch_bot": "Bot wechseln"
+    "switch_bot": "Bot wechseln",
+    "unread_others": "Neue Nachrichten von einem anderen Bot"
   },
   "chat": {
     "select": "Wähle einen Chat",

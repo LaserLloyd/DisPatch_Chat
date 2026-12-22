@@ -15,7 +15,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   thread's id and history stay the same, so programs that post or read it need no change; the current week moves with
   the next notice. Empty, or an id nobody here has, means the lead character. Pushes and the unread rules are unchanged.
 - **Text size and Motion in Settings → Appearance** (per device). Text size: Standard, Large (112.5 %) or Larger
-  (125 %) of the browser's own size, for everything in DisPatch; Motion: "As the device is set" or Reduce, which
+  (125 %) of the browser's own size, in DisPatch and in the tool pages that take its theme (Image Studio; a page
+  of someone else's keeps its own size); Motion: "As the device is set" or Reduce, which
   stops sliding and fading here even when the device allows it. Both are attributes on `<html>`
   (`data-text-size`, `data-motion`) set by the new `js/display-prefs.js` and by the `<head>` no-FOUC script
   before first paint (its CSP hash moved). Every font-size and line-height in the app's stylesheets is now rem,
@@ -91,7 +92,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The phone layout now ends at 599 px (`PHONE_MQ` in `main.js`, the same edge in `app.css` and
   `profiles.css`); `--sidebar-width` is 0 on a tablet (`theme.css`), so
   window docking and the collapsed list need no rules of their own
-  (`frontend/tests/tablet-rail.test.js`, the drive's `tabletrail` surface).
+  (`frontend/tests/tablet-rail.test.js`, `tests/e2e/ui_fit.py --only tablet` at 600, 744, 820 and
+  1023 px). While the drawer is open the page behind it is inert and Back closes it; Tools & more
+  opens above it; a profile change shuts it; and a dot on the button (with words for a screen
+  reader) says when another bot has a new message. The drawer is its own module
+  (`js/rail-drawer.js`), loaded only on a tablet. `roles_axe.py` signs in and works at the four
+  tablet widths too.
 - **The desktop rail's foot is one profile button.** With a profile in use, Profile, Settings, Switch
   profile and Sign out (four 26 to 38 px bars) fold into the 44 px profile button; its menu has
   Settings, Switch profile and Sign out (menu items carry `data-act`). With no profile, Settings keeps
@@ -102,7 +108,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `uiPrompt`, with DisPatch's own words). They are named by their title and described by their message for a
   screen reader, a dangerous confirm (Delete chat) starts on Cancel, the Enter that finishes a Japanese or Chinese
   IME word no longer submits a rename, focus returns where it was, and on a phone they are a bottom sheet. The
-  app's own dialog stays as the fallback. Kept as DisPatch's, because the library's are not equal for these
+  app's own dialog stays as the fallback. A press outside the box cancels, as before. The library's
+  own words (Close, Copied, Dismiss) follow the app's language. Kept as DisPatch's, because the library's are not equal for these
   uses: the counted confirm with a third button (People, Characters), the toast (one line spoken through the
   app's live region; the library's toast region is no longer a live region), the menus (their own placement and
   the phone sheet) and the settings switches (`frontend/tests/forgeui-dialogs.test.js`).

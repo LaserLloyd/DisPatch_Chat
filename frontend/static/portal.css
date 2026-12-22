@@ -21,13 +21,13 @@ body.portal-body {
   padding: 24px 16px;
 }
 .portal-card { max-width: min(460px, 100%); width: 100%; }
-.portal-title { font-size: 21px; margin: 0 0 4px; text-align: center; }
+.portal-title { font-size: 1.3125rem; margin: 0 0 4px; text-align: center; }
 .portal .lock-sub { text-align: center; }
 .portal-tiles { width: 100%; margin-top: 8px; }
-.portal-links { margin: 16px 0 0; font-size: 13px; }
+.portal-links { margin: 16px 0 0; font-size: 0.8125rem; }
 .portal-home { color: var(--text-secondary, #a0a4ad); }
 .portal-home:hover { color: var(--accent, #6ea8fe); }
 .portal-actions { display: flex; flex-direction: column; gap: 10px; width: min(300px, 100%); margin-top: 12px; align-items: stretch; }
 .portal-actions[hidden] { display: none; }
-.portal-actions a { text-align: center; font-size: 13px; color: var(--text-secondary, #a0a4ad); }
-.portal-who { font-weight: 600; font-size: 17px; text-align: center; margin: 6px 0 0; }
+.portal-actions a { text-align: center; font-size: 0.8125rem; color: var(--text-secondary, #a0a4ad); }
+.portal-who { font-weight: 600; font-size: 1.0625rem; text-align: center; margin: 6px 0 0; }

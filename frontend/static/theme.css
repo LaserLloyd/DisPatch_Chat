@@ -133,3 +133,20 @@
   --code-card-chrome: var(--syn-comment);
   --code-block-text:  var(--syn-fg);
 }
+
+/* ----------------------------------------------------------------------------
+   Display settings of this device: Motion and Text size
+   ---------------------------------------------------------------------------- */
+/* Less motion, from Settings -> Appearance -> Motion: Reduce (js/display-prefs.js): what the
+   device's own reduce-motion setting does (app.css). Here, not in app.css, so a tool page that
+   takes the theme from app-sdk.js follows both settings. */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  scroll-behavior: auto !important;
+}
+/* Text size (Settings -> Appearance): every text size here is in rem, so the root carries it.
+   A percentage of the browser's own size, so the phone's or browser's text setting still counts. */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="larger"] { font-size: 125%; }

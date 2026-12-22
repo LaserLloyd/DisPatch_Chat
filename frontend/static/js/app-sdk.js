@@ -60,6 +60,9 @@ const THEME_CSS = [
   '/static/ui-theme/adapters/dispatch-extra.css',
 ];
 const THEME_ATTRS = ['data-palette', 'data-theme', 'data-contrast-profile'];
+/** Text size and Motion (js/display-prefs.js; rules in theme.css): a page sized in rem follows. */
+const PREF_ATTRS = ['data-text-size', 'data-motion'];
+const PREF_KEYS = { 'data-text-size': ['dispatch-text-size', ['large', 'larger']], 'data-motion': ['dispatch-motion', ['reduce']] };
 const ID_RE = /^[a-z0-9-]{1,40}$/;
 
 /** `/apps/<id>/…` → `<id>`, else null. */
@@ -475,7 +478,7 @@ function readShellTheme() {
     try {
       const root = window.parent.document.documentElement;
       const out = {};
-      for (const a of THEME_ATTRS) out[a] = root.getAttribute(a);
+      for (const a of [...THEME_ATTRS, ...PREF_ATTRS]) out[a] = root.getAttribute(a);
       return out;
     } catch { /* not readable — fall through to storage */ }
   }
@@ -483,7 +486,14 @@ function readShellTheme() {
   try { slug = localStorage.getItem(PALETTE_KEY); } catch { /* blocked */ }
   slug = slug || DEFAULT_PALETTE;
   const ground = groundBySlug && groundBySlug[slug];
+  const prefs = {};
+  for (const [a, [key, ok]] of Object.entries(PREF_KEYS)) {
+    let v = null;
+    try { v = localStorage.getItem(key); } catch { /* blocked */ }
+    prefs[a] = ok.includes(v) ? v : null;
+  }
   return {
+    ...prefs,
     // Purple is the :root base in ui-theme.css and carries no attribute.
     'data-palette': slug === 'purple' ? null : slug,
     'data-theme': DATA_THEME[ground] || 'dark',
@@ -492,15 +502,17 @@ function readShellTheme() {
 }
 
 /** Put a theme on this document. Accepts either the attribute map or the
- *  shell's `dispatch:theme` message ({palette, theme, contrast}). */
+ *  shell's `dispatch:theme` message ({palette, theme, contrast, textSize, motion}; an absent
+ *  textSize or motion is left as it is). */
 export function applyTheme(src) {
   if (typeof document === 'undefined' || !src) return;
   const attrs = 'palette' in src || 'theme' in src
-    ? { 'data-palette': src.palette, 'data-theme': src.theme, 'data-contrast-profile': src.contrast }
+    ? { 'data-palette': src.palette, 'data-theme': src.theme, 'data-contrast-profile': src.contrast, 'data-text-size': src.textSize, 'data-motion': src.motion }
     : src;
   const root = document.documentElement;
-  for (const a of THEME_ATTRS) {
+  for (const a of [...THEME_ATTRS, ...PREF_ATTRS]) {
     const v = attrs[a];
+    if (v === undefined && PREF_ATTRS.includes(a)) continue;
     if (v == null || v === '') root.removeAttribute(a);
     else root.setAttribute(a, String(v));
   }
@@ -534,7 +546,7 @@ export function theme() {
   themeWired = true;
   wireMessages();
   window.addEventListener('storage', (ev) => {
-    if (ev.key === null || ev.key === PALETTE_KEY) applyTheme(readShellTheme());
+    if (ev.key === null || ev.key === PALETTE_KEY || Object.values(PREF_KEYS).some(([k]) => k === ev.key)) applyTheme(readShellTheme());
   });
   if (!inFrame()) {
     // Standalone: learn each palette's ground so light palettes read light.

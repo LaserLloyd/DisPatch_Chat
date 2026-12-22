@@ -2,7 +2,7 @@
 """Role-matrix e2e + axe-core + icon/label inventory (+ the service-worker upgrade path).
 
 What it does, per seeded profile (Owner = protected Admin, Admin, User, Basic and the
-PIN-less default "DisPatch"), per viewport (1280x800 desktop, 390x844 phone) and per
+PIN-less default "DisPatch"), per viewport (1280x800 desktop, 390x844 phone, tablets at 600, 744, 820 and 1023px) and per
 language (``en``; ``ar`` = RTL, phone only by default):
 
   signin       land on the app; sign in through the profile tiles + PIN form (the default
@@ -62,7 +62,11 @@ AXE_JS = Path(os.environ.get("DISPATCH_E2E_AXE")
               or (REPO / "frontend" / "node_modules" / "axe-core" / "axe.min.js"))
 ALLOWLIST = Path(__file__).resolve().parent / "axe-allowlist.json"
 GATE_IMPACTS = ("serious", "critical")
-VIEWPORTS = {1280: {"width": 1280, "height": 800}, 390: {"width": 390, "height": 844}}
+VIEWPORTS = {1280: {"width": 1280, "height": 800}, 390: {"width": 390, "height": 844},
+             # tablets: two panes, the bot rail is a drawer behind the "Switch bot" button
+             600: {"width": 600, "height": 960}, 744: {"width": 744, "height": 1133},
+             820: {"width": 820, "height": 1180}, 1023: {"width": 1023, "height": 768}}
+PHONE_BELOW = 600      # the app's phone layout ends at 599px
 
 # The controls the inventory lists (the clickable surface a person has to understand).
 _CONTROLS = ("button, a[href], [role=button], [role=tab], [role=menuitem], [role=menuitemradio],"
@@ -212,9 +216,9 @@ class Driver:
         self.base, self.seed, self.run, self.args = base, seed, run, args
         self.role, self.width, self.lang = role, width, lang
         vp = VIEWPORTS[width]
-        phone = width < 700
+        phone, touch = width < PHONE_BELOW, width < 1024
         self.ctx = browser.new_context(viewport=vp, locale=("ar" if lang == "ar" else "en-US"),
-                                       is_mobile=phone, has_touch=phone,
+                                       is_mobile=touch, has_touch=touch,
                                        device_scale_factor=2 if phone else 1)
         self.ctx.add_init_script(script=axe_source)
         self.ctx.add_init_script(script=(
@@ -367,7 +371,8 @@ class Driver:
         pg.goto(self.base + "/")
         pg.wait_for_function("() => document.readyState === 'complete'")
         # S9: on a desktop with a profile in use Switch profile is in the profile button's menu
-        pg.wait_for_selector("#switch-profile, #profile-chip, #lock-screen:not(.hidden) .signin-tile", state="visible")
+        pg.wait_for_selector("#switch-profile, #profile-chip, #tl-bot-switch:not([disabled]), "
+                             "#lock-screen:not(.hidden) .signin-tile", state="visible")
         self.settle(500)
         self.dismiss_cards()
         want = self.seed["profiles"][self.role]
@@ -399,8 +404,10 @@ class Driver:
         atlas = pg.locator("#bot-list .bot-btn[aria-label='Atlas']")
         if atlas.count() == 0:
             atlas = pg.locator(".bot-btn", has_text="Atlas")
-        if self.width < 700 and not atlas.first.is_visible():
+        if self.width < PHONE_BELOW and not atlas.first.is_visible():
             self.phone_home()
+        if self.rail_drawer():
+            self.check(st, "rail-drawer")
         atlas.first.click()
         self.settle(500)
         # A fresh chat with the bot: the thread list's + (desktop) or the phone's New chat tab.
@@ -427,10 +434,22 @@ class Driver:
             self.settle(300)
         self.click_if("#mobile-tabs .tab:first-child")
 
+    def rail_drawer(self) -> bool:
+        """Tablet: open the bot rail, a drawer behind the list header's button. False elsewhere."""
+        if self.page.evaluate("() => { const b = document.getElementById('tl-bot-switch');"
+                              " return !b || b.disabled || document.getElementById('app').classList.contains('rail-open'); }"):
+            return False
+        if not self.visible("#tl-bot-switch"):       # a docked tool or a collapsed list hides it
+            self.click_if("#expand-threads") or self.click_if(".appwin-list-btn")
+        self.page.locator("#tl-bot-switch").click()
+        self.settle(400)
+        return True
+
     def rail_item(self, sel: str, act: str) -> None:
         """Press a rail-foot button, or its item in the profile button's menu where the desktop rail
         folds it (S9)."""
         pg = self.page
+        self.rail_drawer()
         if self.visible(sel):
             pg.locator(sel).click()
             return
@@ -440,7 +459,7 @@ class Driver:
 
     def open_settings(self) -> None:
         pg = self.page
-        if self.width < 700 and not self.visible("#manage-bots"):
+        if self.width < PHONE_BELOW and not self.visible("#manage-bots"):
             self.phone_home()
         if not self.visible("#botmanager"):
             self.rail_item("#manage-bots", "settings")
@@ -455,7 +474,7 @@ class Driver:
 
     def to_section_list(self) -> None:
         # Phone: Settings is a drill-in list; Back returns to it.
-        if self.width < 700 and self.visible("#settings-back"):
+        if self.width < PHONE_BELOW and self.visible("#settings-back"):
             self.page.locator("#settings-back").click()
             self.settle(300)
 
@@ -552,8 +571,9 @@ class Driver:
         if self.visible("#botmanager"):              # an earlier step left Settings open
             pg.keyboard.press("Escape")
             self.settle(300)
-        if self.width < 700 and not self.visible("#tools-menu-btn"):
+        if self.width < PHONE_BELOW and not self.visible("#tools-menu-btn"):
             self.phone_home()
+        self.rail_drawer()
         pg.locator("#tools-menu-btn").click()
         pg.wait_for_selector("#tools-menu", state="visible")
         self.settle(400)
@@ -621,7 +641,7 @@ def sw_upgrade(args, browser_type, axe_source: str) -> int:
     problems: list[str] = []
     report: dict[str, Any] = {"changed": changed}
     vp = VIEWPORTS[args.sw_width]
-    phone = args.sw_width < 700
+    phone = args.sw_width < PHONE_BELOW
     with Scratch(args.port, args.data, static_dir=base_static, fresh=args.fresh,
                  fake_voice=not args.no_voice) as s:
         seed = s.seed()
@@ -754,9 +774,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", help="e2e-seed.json of that instance")
     ap.add_argument("--no-voice", action="store_true", help="no fake voice add-on")
     ap.add_argument("--roles", default=",".join(ROLE_ORDER))
-    ap.add_argument("--widths", default="1280,390")
+    ap.add_argument("--widths", default="1280,390,600,744,820,1023")
     ap.add_argument("--langs", default="en,ar")
-    ap.add_argument("--ar-widths", default="390", help="widths the ar (RTL) pass runs at")
+    ap.add_argument("--ar-widths", default="390,820", help="widths the ar (RTL) pass runs at")
     ap.add_argument("--shots", help="screenshot dir (test data only)")
     ap.add_argument("--shot-prefix", default="")
     ap.add_argument("--inventory", help="write the icon/label inventory markdown here")

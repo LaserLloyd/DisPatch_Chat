@@ -1630,6 +1630,8 @@ function shellTheme() {
     palette: root.getAttribute('data-palette'),
     theme: root.getAttribute('data-theme'),
     contrast: root.getAttribute('data-contrast-profile'),
+    textSize: root.getAttribute('data-text-size'),
+    motion: root.getAttribute('data-motion'),
   };
 }
 

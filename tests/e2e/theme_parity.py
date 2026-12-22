@@ -23,25 +23,27 @@ Surfaces (each at 1280x800 and 390x844):
                strong, quote, mark, inline code, callouts) and a user message
     chat-end   the same thread at its natural bottom: table, fenced code,
                task list, the composer
-    theme      Settings -> Theme (the palette gallery)
-    device     Settings -> Device
-    dashboard  Settings -> Health (the host dashboard) — its numbers are LIVE
-               host stats, so expect small diffs in the figures themselves
-    lock       the PIN keypad
+    appearance Settings -> Appearance (the palette gallery, text size, motion)
+    people     Settings -> People (cards, chips, switches)
+    system     Settings -> System — its numbers are LIVE host stats, so expect
+               small diffs in the figures themselves
+    lock       the sign-in tiles, as a browser nobody signed in on shows them
     minimal    the chat surface with minimal avatars (dispatch-avatar-style)
     dialog     a themed ui-dialog (the in-app confirm/prompt), built with the
                app's own markup and classes so it is painted by app.css
     cmdk       the command palette (Ctrl+K)
 
-A surface that cannot be reached is logged as SKIP with the reason and the run
-continues; the exit code is 1 only if nothing at all was captured.
+Besides the pictures it measures two things a palette can get wrong on each
+surface: the page really wears the palette asked for (its --surface-0 differs
+from every other palette's), and the text of the surface keeps its contrast
+(4.5:1, large text 3:1, against the first opaque background behind it).
 
-    python3 tests/e2e/theme_parity.py --port 8812 --out /tmp/shots/before
+It starts its own scratch instance with invented data (_scratch.py), signs in as
+its Owner and never talks to a running install. A surface that cannot be reached
+is a failure: exit 1 when anything was skipped, a page threw, or a check failed.
 
-Refuses port 8765 (the family app): it unlocks, opens Settings and types into
-the command palette. Screenshots of a running instance show its data, so the
-default output directory is gitignored — see mobile_layout.py for why that
-matters. Fixed argv only; no subprocess calls at all.
+    cd backend && uv run --with playwright python ../tests/e2e/theme_parity.py --fresh --out <dir>
+    ... --static <another frontend/static tree>     # the BEFORE run
 """
 from __future__ import annotations
 
@@ -49,22 +51,57 @@ import argparse
 import json
 import os
 import sys
-import urllib.request
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _scratch import DEFAULT_DATA_ROOT, LLMStub, Scratch, find_headless_shell, free_port  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+from ui_fit import seed_content  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / ".screenshots-local" / "theme-parity"
-PALETTES = ["glacier", "midnight-gold", "forest", "paper", "daylight", "purple"]
-# The four opt-in themes the shared theme package adds; pass --palettes all.
-OPT_IN = ["electric-yellow", "laserlloyd", "laserlloyd-light", "night-red"]
-SURFACES = ["chat", "chat-end", "theme", "device", "dashboard", "lock", "minimal", "dialog", "cmdk"]
+PALETTES = json.loads((REPO / "forgeui.json").read_text(encoding="utf-8"))["settings"]["themes"]
+SURFACES = ["chat", "chat-end", "appearance", "people", "system", "lock", "minimal", "dialog", "cmdk"]
 VIEWPORTS = [(1280, 800), (390, 844)]
 # 2026-09-23 03:00 UTC. Anything after the seeded data works; it only has to be
 # the SAME in both runs.
 FIXED_CLOCK_MS = 1790132400000
-DEFAULT_PIN = "246810"
+# Assistant markdown with everything a palette colours: emphasis, a quote, a mark, code, the five
+# callouts, a link, a table and a task list.
+SAMPLE = """Here is *a plan* with **three steps**, ==one to remember== and `make tea`.
+
+> Water in the morning, not in the evening.
+
+> [!NOTE]
+> The beds get morning sun.
+
+> [!TIP]
+> Water before nine.
+
+> [!IMPORTANT]
+> Tomatoes need a stake.
+
+> [!WARNING]
+> Frost is possible until May.
+
+> [!CAUTION]
+> Slug pellets harm hedgehogs.
+
+| Bed | Plant |
+|---|---|
+| Left | Tomato |
+| Right | Basil |
+
+```python
+for bed in ("left", "right"):
+    print(f"water {bed}")  # twice a week
+```
+
+- [x] Clear the beds
+- [ ] Sow lettuce
+
+See the [planting calendar](https://example.com/).
+"""
 
 
 def log(msg: str) -> None:
@@ -89,19 +126,13 @@ def wait_ready(page) -> None:
     page.wait_for_timeout(400)
 
 
-def unlock_via_api(page, base: str, pin: str) -> bool:
-    r = page.request.post(base + "/api/auth/unlock", data={"pin": pin})
-    return r.ok
-
-
 def pick_thread(page, thread_id: str, mobile: bool) -> bool:
     if mobile:
         tab = page.query_selector('.mobile-tabs button[data-view="bots"]')
         if tab:
             tab.click()
             page.wait_for_timeout(300)
-    bot = page.query_selector('#bot-list .bot-btn[data-id="quick"]') or \
-        page.query_selector("#bot-list .bot-btn")
+    bot = page.query_selector("#bot-list .bot-btn[aria-label='Atlas']")
     if bot is None:
         return False
     bot.click()
@@ -129,23 +160,54 @@ def open_settings(page, tab: str) -> bool:
     if t is None or not t.is_visible():
         return False
     t.click()
-    page.wait_for_timeout(1200 if tab == "health" else 600)
+    page.wait_for_timeout(1500 if tab == "system" else 700)
     return page.query_selector(f"#spane-{tab}:not(.hidden)") is not None
 
 
 def open_lock(page) -> bool:
-    for sel in ("#unlock-btn", "#manage-bots"):
-        btn = page.query_selector(f"{sel}:not(.hidden)")
-        if btn and btn.is_visible():
-            btn.click()
-            page.wait_for_timeout(400)
-            break
-    if page.query_selector("#lock-screen:not(.hidden)") is None:
-        more = page.query_selector("#comp-more")
-        if more and more.is_visible():
-            more.click()
-            page.wait_for_timeout(400)
-    return page.query_selector("#lock-screen:not(.hidden)") is not None
+    """The sign-in tiles: Switch profile, on a browser nobody signed in on (the shared profile)."""
+    page.evaluate("document.getElementById('switch-profile').click()")
+    page.wait_for_timeout(700)
+    return page.query_selector("#lock-screen:not(.hidden) .signin-tile") is not None
+
+
+# WCAG contrast of the visible text, against the first opaque background behind it. Text over a
+# picture or a gradient is left out (there is no one background to measure), as is disabled text.
+CONTRAST_JS = """
+(rootSel) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', {willReadFrequently: true});
+  const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3])).concat(1);
+  const lum = (c) => { const v = c.slice(0, 3).map((x) => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const bad = []; let n = 0;
+  for (const root of document.querySelectorAll(rootSel)) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const e = w.currentNode.parentElement, text = w.currentNode.textContent.trim();
+      if (!text || !/[\\p{L}\\p{N}]/u.test(text) || e.closest(':disabled, [aria-disabled="true"], [aria-hidden="true"], .letter-avatar, .bot-avatar, .sr-only, .hljs')) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || !e.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
+      let op = 1, skip = false; const layers = [];
+      for (let p = e; p; p = p.parentElement) {
+        const cs = getComputedStyle(p); op *= +cs.opacity;
+        if (cs.backgroundImage !== 'none') { skip = true; break; }
+        const b = rgba(cs.backgroundColor); if (b[3] > 0) layers.push(b); if (b[3] > .99) break;
+      }
+      if (skip || op < .99) continue;
+      let bg = [0, 0, 0, 1]; for (const l of layers.reverse()) bg = over(l, bg);
+      const cs = getComputedStyle(e), fg = over(rgba(cs.color), bg), a = lum(fg), b = lum(bg);
+      const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(cs.fontSize);
+      const need = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5; n += 1;
+      if (ratio < need - .05) bad.push([ratio.toFixed(2), text.slice(0, 30), e.className || e.tagName]);
+    }
+  }
+  return {n, bad};
+}
+"""
+# Where the text to measure is, per surface (the rest of the page is under a scrim or repeated).
+TEXT_ROOT = {"appearance": "#botmanager", "people": "#botmanager", "system": "#botmanager",
+             "lock": "#lock-screen", "dialog": "dialog[open]", "cmdk": "#cmdk"}
 
 
 DIALOG_JS = """
@@ -189,133 +251,140 @@ def shoot(page, path: Path) -> list:
     return page.evaluate(MASK_JS)
 
 
-def run(args) -> int:
-    base = f"http://127.0.0.1:{args.port}"
-    ids = json.loads(Path(args.ids).read_text()) if args.ids else None
-    if ids is None:
-        log("no --ids file: the chat surfaces open the first thread of the first bot")
+def seed(s: Scratch) -> str:
+    """Atlas gets the shared seed's chats plus one long sample; returns the sample's id."""
+    s.seed()
+    atlas = seed_content(s)["atlas"]
+    o = s.api("Owner")
+    tid = o.ok("POST", "/api/threads", {"bot_id": atlas, "title": "Theme sample"})["id"]
+    for role, text in (("user", "What should I do in the garden?"), ("assistant", SAMPLE)):
+        o.ok("POST", f"/api/threads/{tid}/messages", {"role": role, "content": text})
+    return tid
+
+
+def capture(page, base: str, surface: str, tid: str, mobile: bool) -> str:
+    """Put ``surface`` on screen; returns why it could not be reached, or ""."""
+    if surface in ("chat", "chat-end", "minimal", "dialog", "cmdk") and not pick_thread(page, tid, mobile):
+        return "thread did not open"
+    if surface == "chat":
+        page.evaluate("() => { document.getElementById('messages').scrollTop = 0; }")
+        page.wait_for_timeout(400)
+    elif surface in ("appearance", "people", "system"):
+        if not open_settings(page, surface):
+            return f"Settings -> {surface} not reachable"
+    elif surface == "lock":
+        if not open_lock(page):
+            return "the sign-in tiles did not open"
+    elif surface == "dialog":
+        page.evaluate(DIALOG_JS)
+        page.wait_for_timeout(300)
+    elif surface == "cmdk":
+        page.keyboard.press("Control+k")
+        page.wait_for_timeout(500)
+        if not page.evaluate("() => !!document.getElementById('cmdk')?.open"):
+            return "Ctrl+K did not open the palette"
+    return ""
+
+
+def run(args, s: Scratch) -> int:
+    tid = seed(s)
     out = Path(args.out)
-    palettes = PALETTES + OPT_IN if args.palettes == "all" else \
-        [p.strip() for p in args.palettes.split(",") if p.strip()]
-    surfaces = [s.strip() for s in args.surfaces.split(",") if s.strip()]
-    captured, skipped, errors = [], [], []
+    out.mkdir(parents=True, exist_ok=True)
+    palettes = [p.strip() for p in args.palettes.split(",") if p.strip()]
+    surfaces = [x.strip() for x in args.surfaces.split(",") if x.strip()]
+    captured, skipped, errors, faint = [], [], [], []
     masks: dict[str, list] = {}
-
+    ground: dict[str, str] = {}
+    measured = 0
+    cookies = s.api("Owner").cookies_for_playwright(s.base)
     with sync_playwright() as p:
-        launch = {"headless": True}
-        explicit = args.chromium_path or os.environ.get("E2E_CHROMIUM_PATH")
-        if explicit:
-            launch["executable_path"] = explicit
-        browser = p.chromium.launch(**launch)
-
+        browser = p.chromium.launch(executable_path=args.chromium_path or find_headless_shell())
         for palette in palettes:
             for (vw, vh) in VIEWPORTS:
-                mobile = vw < 700
+                mobile = vw < 600
                 for surface in surfaces:
                     tag = f"{palette}/{surface}-{vw}"
                     extra = {"dispatch-avatar-style": "minimal"} if surface == "minimal" else {}
                     ctx = browser.new_context(
-                        viewport={"width": vw, "height": vh},
-                        device_scale_factor=1,
-                        is_mobile=mobile,
-                        has_touch=mobile,
-                        reduced_motion="reduce",
-                        color_scheme="dark",
-                        locale="en-US",
-                        timezone_id="UTC",
-                    )
+                        viewport={"width": vw, "height": vh}, device_scale_factor=1, is_mobile=mobile,
+                        has_touch=mobile, reduced_motion="reduce", color_scheme="dark", locale="en-US",
+                        timezone_id="UTC")
+                    if surface != "lock":       # the sign-in screen is for a browser nobody signed in on
+                        ctx.add_cookies(cookies)
                     ctx.clock.set_fixed_time(FIXED_CLOCK_MS)
                     ctx.add_init_script(init_script(palette, extra))
                     page = ctx.new_page()
+                    page.set_default_timeout(15000)
                     page.on("pageerror", lambda e, tag=tag: errors.append(f"{tag}: {e}"))
                     try:
-                        if surface != "lock" and not unlock_via_api(page, base, args.pin):
-                            skipped.append(f"{tag}: unlock failed")
-                            log(f"SKIP {tag}: unlock failed")
-                            continue
-                        page.goto(base + "/", wait_until="domcontentloaded", timeout=20000)
+                        page.goto(s.base + "/", wait_until="domcontentloaded")
                         wait_ready(page)
-                        # The theme runtime REMOVES data-palette for the base
-                        # theme (Purple), so ask it when it is there.
-                        stamped = page.evaluate(
-                            "() => (window.UITheme && window.UITheme.current())"
-                            " || document.documentElement.dataset.palette")
-                        if stamped != palette:
-                            skipped.append(f"{tag}: html carries data-palette={stamped!r}")
-                            log(f"SKIP {tag}: palette not applied ({stamped!r})")
-                            continue
-                        ok, why = True, ""
-                        if surface in ("chat", "chat-end", "minimal"):
-                            tid = (ids or {}).get("sample", "")
-                            ok = pick_thread(page, tid, mobile)
-                            why = "thread did not open"
-                            if ok and surface == "chat":
-                                page.evaluate("() => { const m = document.getElementById('messages');"
-                                              " if (m) m.scrollTop = 0; }")
-                                page.wait_for_timeout(400)
-                        elif surface in ("theme", "device"):
-                            ok = open_settings(page, surface)
-                            why = f"Settings -> {surface} not reachable"
-                        elif surface == "dashboard":
-                            ok = open_settings(page, "health")
-                            why = "Settings -> Health not reachable"
-                        elif surface == "lock":
-                            ok = open_lock(page)
-                            why = "lock screen did not open"
-                        elif surface == "dialog":
-                            tid = (ids or {}).get("sample", "")
-                            pick_thread(page, tid, mobile)
-                            ok = page.evaluate(DIALOG_JS)
-                            page.wait_for_timeout(300)
-                        elif surface == "cmdk":
-                            tid = (ids or {}).get("sample", "")
-                            pick_thread(page, tid, mobile)
-                            page.keyboard.press("Control+k")
-                            page.wait_for_timeout(500)
-                            ok = page.evaluate("() => !!document.getElementById('cmdk')?.open")
-                            why = "Ctrl+K did not open the palette"
-                        if not ok:
+                        page.wait_for_selector("#bot-list .bot-btn", state="attached")
+                        page.wait_for_timeout(500)
+                        for _ in range(5):          # the first-run cards
+                            card = page.query_selector(".privacy-card-ok, .privacy-card-later")
+                            if card is None or not card.is_visible():
+                                break
+                            card.click()
+                            page.wait_for_timeout(200)
+                        worn, tone = page.evaluate(
+                            "() => [window.UITheme.current(), ['--surface-0', '--accent', '--text-primary']"
+                            ".map((k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim()).join(' ')]")
+                        why = "" if worn == palette else f"the page wears {worn!r}"
+                        ground[palette] = tone
+                        why = why or capture(page, s.base, surface, tid, mobile)
+                        if why:
                             skipped.append(f"{tag}: {why}")
                             log(f"SKIP {tag}: {why}")
                             continue
                         page.wait_for_timeout(250)
+                        text = page.evaluate(CONTRAST_JS, TEXT_ROOT.get(surface, "#app"))
+                        measured += text["n"]
+                        if not text["n"]:
+                            faint.append(f"{tag}: no text to measure")
+                        faint += [f"{tag}: {r}:1 '{t}' ({c})" for r, t, c in text["bad"]]
                         masks[tag] = shoot(page, out / palette / f"{surface}-{vw}.png")
                         captured.append(tag)
                     except Exception as exc:  # one surface never sinks the run
-                        skipped.append(f"{tag}: {exc}")
-                        log(f"SKIP {tag}: {exc}")
+                        skipped.append(f"{tag}: {str(exc).splitlines()[0]}")
+                        log(f"SKIP {skipped[-1]}")
                     finally:
                         ctx.close()
             log(f"{palette}: done ({len(captured)} captured so far)")
         browser.close()
-
-    report = {"captured": captured, "skipped": skipped, "page_errors": errors, "masks": masks}
-    (out).mkdir(parents=True, exist_ok=True)
+    twins = [f"{a} and {b} have the same colours" for i, a in enumerate(palettes) for b in palettes[i + 1:]
+             if ground.get(a) and ground.get(a) == ground.get(b)]
+    report = {"captured": captured, "skipped": skipped, "page_errors": errors, "contrast": faint, "twins": twins, "masks": masks}
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    log(f"{len(captured)} captured, {len(skipped)} skipped, {len(errors)} page errors -> {out}")
-    return 0 if captured else 1
+    for line in sorted({x.split(": ", 1)[0].split("/")[0] + ": " + x.split(": ", 1)[1] for x in faint}):
+        log(f"FAINT {line}")
+    for line in errors + twins:
+        log(f"FAIL {line}")
+    log(f"{len(palettes)} themes, {len(captured)} captured, {len(skipped)} skipped, {len(errors)} page errors, "
+        f"{len(faint)} of {measured} texts too faint -> {out}")
+    return 1 if skipped or errors or faint or twins or not captured else 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--port", type=int, required=True, help="a SCRATCH instance on loopback")
+    ap.add_argument("--port", type=int, default=0, help="the scratch instance's loopback port (default: a free one)")
+    ap.add_argument("--data", default=str(DEFAULT_DATA_ROOT / "theme-parity"), help="its data dir")
+    ap.add_argument("--fresh", action="store_true", help="delete the data dir first")
+    ap.add_argument("--static", default=None, help="serve this frontend/static tree instead of the checkout's")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="output root: <out>/<palette>/<surface>-<vw>.png")
-    ap.add_argument("--palettes", default=",".join(PALETTES), help="comma list, or \"all\" for all ten (default: the six core palettes)")
+    ap.add_argument("--palettes", default=",".join(PALETTES), help="comma list (default: every theme in forgeui.json)")
     ap.add_argument("--surfaces", default=",".join(SURFACES), help="comma list (default: all)")
-    ap.add_argument("--ids", default=None, help='JSON file {"sample": <thread id>} from the seeding step')
-    ap.add_argument("--pin", default=DEFAULT_PIN, help="the scratch instance's PIN (never a real one)")
-    ap.add_argument("--chromium-path", default=None)
+    ap.add_argument("--chromium-path", default=os.environ.get("E2E_CHROMIUM_PATH"))
     args = ap.parse_args()
     if args.port == 8765:
-        print("refusing to drive :8765 — that is the family app")
+        print("refusing :8765 — that is the port of an installed DisPatch")
         return 2
-    # Probe first: a dead port would otherwise produce 96 identical SKIPs.
+    stub = LLMStub().start()
     try:
-        urllib.request.urlopen(f"http://127.0.0.1:{args.port}/api/auth/status", timeout=5).read()
-    except Exception as exc:
-        print(f"no DisPatch answering on 127.0.0.1:{args.port}: {exc}")
-        return 2
-    return run(args)
+        with Scratch(args.port or free_port(), args.data, fresh=args.fresh, stub=stub, static_dir=args.static) as s:
+            return run(args, s)
+    finally:
+        stub.stop()
 
 
 if __name__ == "__main__":

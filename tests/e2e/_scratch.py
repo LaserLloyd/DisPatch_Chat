@@ -384,7 +384,7 @@ class Scratch:
         env.update(self.extra_env)
         return env
 
-    def start(self, *, timeout: float = 90) -> Scratch:
+    def start(self, *, timeout: float = 300) -> Scratch:
         if self.fresh and self.data.exists():
             shutil.rmtree(self.data)
         self.fresh = False

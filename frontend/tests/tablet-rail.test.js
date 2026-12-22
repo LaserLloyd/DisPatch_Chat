@@ -6,13 +6,17 @@
 //   2. From 1024px the rail's foot is one 44px profile button when a profile is in use; its menu
 //      has Settings, Switch profile and Sign out (they were four 26-38px bars).
 //
-// Behaviour in a browser: the drive's "tabletrail" and "railfold" surfaces (capture.py).
+// The layout itself (who is on top, how wide the chat is, what Back and Tab do) is measured in a
+// browser at 600, 744, 820 and 1023px by tests/e2e/ui_fit.py --only tablet; roles_axe.py signs in
+// and works at 744 and 820. The drawer's own behaviour is driven here in jsdom.
 //
 // Run: node --test frontend/tests/tablet-rail.test.js
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { domSkip } from './_require-dom.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -66,10 +70,6 @@ test('the list header is the bot switcher; main.js drives it', () => {
   assert.doesNotMatch(btn[0], /<div/, 'only phrasing content inside a button');
   assert.match(HTML, /<div class="rail-scrim" id="rail-scrim" hidden><\/div>/);
   assert.match(MAIN, /const TABLET_MQ = '\(min-width: 600px\) and \(max-width: 1023px\)';/);
-  assert.match(MAIN, /b\.disabled = !isTablet\(\);/, 'disabled outside a tablet');
-  assert.match(MAIN, /dom\['tl-bot-switch'\]\?\.setAttribute\('aria-expanded', String\(on\)\);/);
-  assert.match(MAIN, /if \(e\.key !== 'Escape' \|\| !railOpen\(\) \|\| e\.defaultPrevented\) return;/);
-  assert.match(MAIN, /e\.stopPropagation\(\);\s*setRailOpen\(!railOpen\(\)\);\s*\}, true\);/, 'the header picture does not also zoom');
   assert.match(MAIN, /wireRailDrawer\(\);/);
   assert.match(MAIN, /const letterTag = key === 'tl-avatar' \? 'SPAN' : 'DIV';/);
   for (const l of LOCALES) {
@@ -83,7 +83,7 @@ test('desktop: the rail foot folds into the profile button, whose menu has Setti
   assert.match(desk, /\.app\.rail-folded \.gear-row > #manage-bots,\s*\.app\.rail-folded \.gear-row > #lock-now,\s*\.app\.rail-folded \.gear-row > #switch-profile \{ display: none; \}/);
   assert.match(desk, /\.app\.rail-folded \.gear-row > \.profile-chip \{[^}]*height: 44px;/);
   assert.match(MAIN, /const items = \[\{ act: 'settings', label: t\('nav\.settings'\), onSelect: \(\) => dom\['manage-bots'\]\?\.click\(\) \}\];/);
-  assert.match(MAIN, /dom\.app\?\.classList\.toggle\('rail-folded', showChip\);/);
+  assert.match(MAIN, /classList\.toggle\('rail-folded', !!chip && !chip\.classList\.contains\('hidden'\) && !!chip\.closest\('#gear-row'\)\);/, 'only while the profile button is on the bar');
 });
 
 test('the shared profile\'s card says where Switch profile is in each layout', () => {
@@ -93,4 +93,85 @@ test('the shared profile\'s card says where Switch profile is in each layout', (
     const h = JSON.parse(read(`locales/${l}.json`)).host_notice;
     assert.ok(h.shared_switch_menu && h.shared_switch_drawer, `${l}: both new hints`);
   }
+});
+
+test('tablet: a tool page or a docked tool leaves the chat one full column, and Tools & more is above the drawer', () => {
+  const tab = block(CSS, '@media (min-width: 600px) and (max-width: 1023px) {');
+  assert.match(tab, /body\.tool-full \.app, body\.appwin-dock-nolist \.app \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(tab, /\.app \.tools-menu \{ z-index: calc\(var\(--dp-z-sheet\) \+ 1\); \}/);
+});
+
+const require = createRequire(import.meta.url);
+let jsdom = null;
+try { jsdom = require('jsdom'); } catch { /* DOM tests skip */ }
+const dom = { skip: domSkip(jsdom ? false : 'jsdom is not installed') };
+
+async function drawer() {
+  const { createRailDrawer } = await import('../static/js/rail-drawer.js');
+  const { window: win } = new jsdom.JSDOM(`<div id="app">
+    <nav id="sidebar"><div id="bot-list"><button class="bot-btn active" id="b1"></button><button class="bot-btn" id="b2"></button></div>
+      <button class="bot-btn tool-btn" id="tools-menu-btn"></button><button class="gear-btn" id="manage-bots"></button>
+      <button class="gear-btn" id="profile-chip" aria-haspopup="menu"></button></nav>
+    <div id="rail-scrim" hidden></div><div id="tools-menu" hidden><button role="menuitem" id="row"></button><button role="menuitem" id="tools-arrange"></button></div>
+    <section id="threadlist"><button id="sw" disabled></button></section><section id="chatview"></section><div id="other" inert></div></div>
+    <div class="appwin-layer"></div><div id="profile-menu" hidden></div>`, { pretendToBeVisual: true });
+  const $ = (id) => win.document.getElementById(id);
+  let tablet = true; const mqs = []; const log = { pushed: [], popped: 0, menus: 0 };
+  win.matchMedia = () => ({ addEventListener: (_t, fn) => mqs.push(fn) });
+  const api = createRailDrawer({ app: $('app'), sidebar: $('sidebar'), scrim: $('rail-scrim'), btn: $('sw'), list: $('bot-list'),
+    isTablet: () => tablet, mq: 'x', doc: win.document, closeMenus: () => { log.menus += 1; },
+    historyPush: (_o, tag, onBack) => { log.pushed.push({ tag, onBack }); return () => { log.popped += 1; }; } });
+  return { win, $, api, log, leave: () => { tablet = false; mqs.forEach((f) => f()); } };
+}
+
+test('the drawer is modal: what is under the scrim is inert, and only that is given back', dom, async () => {
+  const { $, api, win } = await drawer();
+  assert.equal($('sw').disabled, false);
+  $('sw').click();
+  assert.ok(api.isOpen());
+  for (const n of [$('threadlist'), $('chatview'), win.document.querySelector('.appwin-layer')]) assert.ok(n.hasAttribute('inert'), n.id || n.className);
+  for (const id of ['sidebar', 'rail-scrim', 'tools-menu', 'profile-menu']) assert.ok(!$(id).hasAttribute('inert'), id);
+  $('rail-scrim').click();
+  assert.ok(!api.isOpen() && !$('threadlist').hasAttribute('inert'));
+  assert.ok($('other').hasAttribute('inert'), 'another overlay\'s hold is not ours to lift');
+  assert.equal(win.document.activeElement.id, 'sw');
+});
+
+test('Back closes the drawer; closing it any other way drops its history entry', dom, async () => {
+  const { $, api, log } = await drawer();
+  $('sw').click();
+  assert.equal(log.pushed.length, 1);
+  log.pushed[0].onBack();
+  assert.ok(!api.isOpen());
+  assert.equal(log.popped, 0, 'Back already took the entry');
+  $('sw').click();
+  api.setOpen(false, { focus: false });
+  assert.equal(log.popped, 1);
+  api.setOpen(false);
+  assert.equal(log.popped, 1, 'closing a closed drawer does nothing');
+});
+
+test('what closes the drawer: a bot, Settings, a tool row, leaving the tablet width; not the menu buttons', dom, async () => {
+  const { $, api, leave, win } = await drawer();
+  for (const [id, stays] of [['b2', false], ['manage-bots', false], ['row', false], ['tools-menu-btn', true], ['profile-chip', true], ['tools-arrange', true]]) {
+    api.setOpen(true);
+    let inertAtClick = null;
+    $(id).addEventListener('click', () => { inertAtClick = $('chatview').hasAttribute('inert'); }, { once: true });
+    $(id).click();
+    assert.equal(api.isOpen(), stays, id);
+    assert.equal(inertAtClick, stays, `${id}: the page is usable again before the click acts`);
+    api.setOpen(false);
+  }
+  api.setOpen(true);
+  win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.ok(!api.isOpen(), 'Esc');
+  api.setOpen(true);
+  leave();
+  assert.ok(!api.isOpen() && $('sw').disabled);
+});
+
+test('a profile change shuts the drawer, from every way out', () => {
+  assert.match(MAIN, /function closeAllOverlays\(\) \{\s*setRailOpen\(false, \{ focus: false \}\);/);
+  assert.match(MAIN, /act: 'switch',[^\n]*setRailOpen\(false, \{ focus: false \}\); openSwitcher\(\);/);
+  assert.match(MAIN, /act: 'lock',[^\n]*setRailOpen\(false, \{ focus: false \}\); lockNow\(\);/);
 });
