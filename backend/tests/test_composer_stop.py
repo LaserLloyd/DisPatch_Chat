@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-from _extfake import ext_env, thread_for  # noqa: F401  (pytest fixture)
+from _extfake import ext_env, thread_for
 from test_turn_hooks import _install_holding_turn, add_bots
 
 from app import main
