@@ -1099,7 +1099,7 @@ async def _tool_rounds(cfg: AdvisorConfig, res: llm_api.Resolved, entry: dict,
                 continue
             raise
         if final or not r.tool_calls:
-            return r.text
+            return llm_api.said_if_cut(r)
         sigs = {(c["name"], _canon_args(c["arguments"])) for c in r.tool_calls}
         convo.append({"role": "assistant", "content": r.text or "",
                       "tool_calls": [{"id": c["id"], "type": "function",

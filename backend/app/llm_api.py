@@ -1068,6 +1068,28 @@ class StreamResult:
     #: arguments as the JSON text the model wrote (advisor tool loop,
     #: 2026-10-13). Empty for a plain reply.
     tool_calls: list = field(default_factory=list)
+    #: The stream ended with neither ``[DONE]`` nor a finish_reason: the server went away in the
+    #: middle of its answer. On a connection that closes tidily nothing else tells.
+    broke_off: bool = False
+
+
+CUT_BROKE_OFF = "*(The answer broke off here: the connection to the model ended early. Ask again to get all of it.)*"
+CUT_LENGTH = '*(The answer stopped here because it reached the length limit. Say "continue" for the rest.)*'
+
+
+def _with_note(text: str, note: str) -> str:
+    fence = "\n```" if text.count("```") % 2 else ""        # or the note lands inside the code
+    return f"{text.rstrip()}{fence}\n\n{note}"
+
+
+def said_if_cut(res: StreamResult) -> str:
+    """The reply's text; when the model did not get to the end of it, with a line that says so.
+    Half an answer must never pass for a whole one."""
+    if not res.text.strip():
+        return res.text
+    if res.broke_off:
+        return _with_note(res.text, CUT_BROKE_OFF)
+    return _with_note(res.text, CUT_LENGTH) if res.finish_reason == "length" else res.text
 
 
 # Adapted from ChatForge llm/client.py (MIT, LaserLloyd), itself from CrucibleForge.
@@ -1214,12 +1236,14 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                             url, resp.status_code, cfg)
                     else:
                         model, tokens, reason = cfg.model, None, ""
+                        done = False
                         tool_deltas: list[dict] = []
                         async for line in _stream_lines(resp):
                             if not line.startswith("data:"):
                                 continue
                             data = line[5:].strip()
                             if data == "[DONE]":
+                                done = True
                                 break
                             try:
                                 obj = json.loads(data)
@@ -1249,6 +1273,7 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                         await on_text(raw)
                         return StreamResult(text=raw, model=model, tokens=tokens,
                                             finish_reason=reason,
+                                            broke_off=not (done or reason),
                                             tool_calls=merge_tool_call_deltas(tool_deltas))
                 finally:
                     await resp.aclose()
@@ -1272,7 +1297,7 @@ async def stream_openai(cfg: Resolved, entry: dict, messages: list[dict],
         cfg, messages, on_text, max_tokens=_int_or_none(entry.get("max_tokens")),
         extra_body=entry.get("extra_body") if isinstance(entry.get("extra_body"), dict) else None,
         read_timeout=float(entry.get("read_timeout_s") or 60))
-    return res.text
+    return said_if_cut(res)
 
 
 async def stream_round(cfg: Resolved, entry: dict, messages: list[dict],
@@ -1393,6 +1418,7 @@ async def complete_streaming(cfg: Resolved, history: list[dict], api: dict,
             read_timeout=float(api.get("read_timeout_s") or READ_TIMEOUT_S))
     except StreamFailed as e:
         raise e.error from e
+    res.text = said_if_cut(res)
     return _require_text(res, cfg), res.streamed
 
 
@@ -1418,6 +1444,8 @@ async def _complete_anthropic(cfg: Resolved, history: list[dict]) -> Reply:
             "The model replied with nothing",
             f"Anthropic returned no text blocks "
             f"(stop_reason: {getattr(resp, 'stop_reason', None)}).")
+    if getattr(resp, "stop_reason", None) == "max_tokens":
+        text = _with_note(text, CUT_LENGTH)
     usage = getattr(resp, "usage", None)
     tokens = None
     if usage is not None:
