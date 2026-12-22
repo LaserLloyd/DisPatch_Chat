@@ -1825,8 +1825,27 @@ function uiDialog({ title, message, defaultValue, danger, okText, cancelText, pr
     else ok.focus();
   });
 }
-function uiConfirm(message, opts = {}) { return uiDialog({ message, danger: opts.danger, okText: opts.okText || t('common.confirm'), cancelText: t('common.cancel'), title: opts.title }); }
-function uiPrompt(title, defaultValue = '') { return uiDialog({ title, defaultValue, prompt: true, okText: t('common.save'), cancelText: t('common.cancel') }); }
+// S8: confirm and prompt are ThemeForge's (UIComponents.confirm / .prompt): the dialog is named by
+// its title and described by its message, a danger confirm starts on Cancel, Enter that commits
+// an IME composition never submits, focus goes back to where it was, and below 600 px it is a
+// bottom sheet. Same resolve values as before (true/false, the text or null); the words are
+// DisPatch's own. uiDialog stays as the fallback for a page where ui-components.js did not load.
+const uiKit = () => (typeof window !== 'undefined' && window.UIComponents) || null;
+function uiConfirm(message, opts = {}) {
+  const okText = opts.okText || t('common.confirm');
+  const kit = uiKit();
+  if (kit && typeof kit.confirm === 'function') {
+    return kit.confirm({ title: opts.title, message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') });
+  }
+  return uiDialog({ message, danger: opts.danger, okText, cancelText: t('common.cancel'), title: opts.title });
+}
+function uiPrompt(title, defaultValue = '') {
+  const kit = uiKit();
+  if (kit && typeof kit.prompt === 'function') {
+    return kit.prompt({ title, value: defaultValue, confirmLabel: t('common.save'), cancelLabel: t('common.cancel') });
+  }
+  return uiDialog({ title, defaultValue, prompt: true, okText: t('common.save'), cancelText: t('common.cancel') });
+}
 
 // `regenerate`, not `retry`. They are two different things and both exist:
 // retry re-asks inside the session already there (the button under a failed
@@ -5007,6 +5026,8 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       // Reflect the LIVE attribute, not just localStorage (see syncMinimalAvatarRow:
       // No-Image Mode BORROWS that attribute, and this control must not claim it).
       syncMinimalAvatarRow();
+      if (dom['bm-text-size']) dom['bm-text-size'].value = textSize();
+      if (dom['bm-motion']) dom['bm-motion'].value = motion();
       paintAppearanceAdvanced();
       break;
     case 'account':
@@ -5026,8 +5047,6 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       await mountConnectionsSection(pane);
       break;
     case 'help':
-      if (dom['bm-text-size']) dom['bm-text-size'].value = textSize();
-      if (dom['bm-motion']) dom['bm-motion'].value = motion();
       paintHelpPane();
       break;
     case 'people':
@@ -8138,6 +8157,9 @@ function wireEvents() {
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
   // preference, not roster state. Same keys the no-FOUC <head> script reads.
+  // Text size and motion: device settings, applied at once (js/display-prefs.js).
+  dom['bm-text-size']?.addEventListener('change', () => { dom['bm-text-size'].value = setTextSize(dom['bm-text-size'].value); });
+  dom['bm-motion']?.addEventListener('change', () => { dom['bm-motion'].value = setMotion(dom['bm-motion'].value); });
   dom['bm-avatar-select'].addEventListener('change', () => {
     // Belt to syncMinimalAvatarRow's braces: `disabled` is a DOM property anyone
     // can clear, and this handler writes a stored preference. setMinimalAvatars
@@ -8157,9 +8179,6 @@ function wireEvents() {
   // newest message was in view it stays in view (the list kept its top, which hid
   // the end of the conversation behind the keyboard).
   dom['messages'].addEventListener('scroll', () => { msgAtEnd = isNearBottom(); }, { passive: true });
-  // Text size and motion: device settings, applied at once (js/display-prefs.js).
-  dom['bm-text-size']?.addEventListener('change', () => { dom['bm-text-size'].value = setTextSize(dom['bm-text-size'].value); });
-  dom['bm-motion']?.addEventListener('change', () => { dom['bm-motion'].value = setMotion(dom['bm-motion'].value); });
   new ResizeObserver(() => { if (msgAtEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
   wireMessageTouch(dom['messages']);
   dom['messages'].addEventListener('scroll', () => {

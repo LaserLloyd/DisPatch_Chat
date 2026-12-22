@@ -80,6 +80,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Confirm and rename dialogs are ThemeForge's** (`UIComponents.confirm` / `.prompt`, through `uiConfirm` and
+  `uiPrompt`, with DisPatch's own words). They are named by their title and described by their message for a
+  screen reader, a dangerous confirm (Delete chat) starts on Cancel, the Enter that finishes a Japanese or Chinese
+  IME word no longer submits a rename, focus returns where it was, and on a phone they are a bottom sheet. The
+  app's own dialog stays as the fallback. Kept as DisPatch's, because the library's are not equal for these
+  uses: the counted confirm with a third button (People, Characters), the toast (one line spoken through the
+  app's live region; the library's toast region is no longer a live region), the menus (their own placement and
+  the phone sheet) and the settings switches (`frontend/tests/forgeui-dialogs.test.js`).
 - **One z-index ladder.** The 21 loose stacking numbers in four stylesheets are named once in `theme.css`
   (`--dp-z-raised` up to `--dp-z-wizard`) with the values they had, so nothing moves
   (`frontend/tests/z-ladder.test.js`).
