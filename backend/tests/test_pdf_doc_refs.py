@@ -320,3 +320,27 @@ async def test_a_ref_to_another_profiles_file_reads_as_a_missing_one(pdf_env):
     out = await main._resolve_doc_refs(text, owners_chat.id)
     assert "diary" in out and "homework" not in out
     accounts.reset_for_tests()
+
+
+def test_a_pdf_that_unpacks_to_a_huge_text_is_read_only_as_far_as_it_is_used(monkeypatch, tmp_path):
+    """A few KB of PDF can hold gigabytes of text; all of it used to be collected in memory
+    before the first 150,000 characters were kept."""
+    import sys
+    import tracemalloc
+    pdf = tmp_path / "bomb.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    spew = "import sys\nfor _ in range(64): sys.stdout.write('x' * (1 << 20))"
+    real = main.subprocess.Popen
+
+    def fake(argv, *a, **kw):
+        return real([sys.executable, "-c", spew], *a, **kw)
+    monkeypatch.setattr(main.shutil, "which", lambda name: "pdftotext")
+    monkeypatch.setattr(main.subprocess, "Popen", fake)
+    tracemalloc.start()
+    try:
+        text, truncated = main._pdf_head_text(pdf, 1000)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert text == "x" * 1000 and truncated is True
+    assert peak < 8 * 1024 * 1024, f"{peak / 1e6:.0f} MB held for 1000 characters"

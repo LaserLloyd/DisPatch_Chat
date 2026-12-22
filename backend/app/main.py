@@ -7122,6 +7122,26 @@ _PDF_OCR_DPI = 150
 _PDF_OCR_TIMEOUT = 120       # per-file budget for pdftoppm rendering
 
 
+def _output_head(argv: list[str], max_bytes: int, timeout: float) -> tuple[bytes, bool, int]:
+    """Run ``argv`` and read at most ``max_bytes`` of what it prints, then stop it: ``(bytes,
+    was there more, exit code)``. For a converter fed somebody's file, whose output can be
+    thousands of times the size of its input. Killed after ``timeout`` seconds."""
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as proc:
+        timer = threading.Timer(timeout, proc.kill)
+        timer.start()
+        try:
+            out = proc.stdout.read(max_bytes + 1)
+            more = len(out) > max_bytes
+            if more:
+                proc.kill()
+            return out[:max_bytes], more, proc.wait()
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+
+
 def _pdf_head_text(path: Path, max_chars: int) -> tuple[str, bool]:
     """Extract up to `max_chars` characters of text from a PDF.
 
@@ -7135,15 +7155,13 @@ def _pdf_head_text(path: Path, max_chars: int) -> tuple[str, bool]:
     try:
         exe = shutil.which("pdftotext")
         if exe:
-            out = subprocess.run(
-                [exe, "-enc", "UTF-8", "-q", str(path), "-"],
-                capture_output=True, timeout=60)
-            if out.returncode == 0:
-                text = out.stdout.decode("utf-8", errors="replace").strip()
+            # A UTF-8 character is at most 4 bytes, so this is always enough for max_chars.
+            out, more, code = _output_head(
+                [exe, "-enc", "UTF-8", "-q", str(path), "-"], 4 * max_chars, 60)
+            if code == 0 or more:
+                text = out.decode("utf-8", errors="ignore" if more else "replace").strip()
                 if text:
-                    if len(text) > max_chars:
-                        return text[:max_chars], True
-                    return text, False
+                    return text[:max_chars], more or len(text) > max_chars
     except (OSError, subprocess.SubprocessError):
         pass
     # No text layer — try OCR.
