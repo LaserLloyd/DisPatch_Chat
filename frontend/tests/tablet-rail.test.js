@@ -116,10 +116,10 @@ async function drawer() {
     <section id="threadlist"><button id="sw" disabled></button></section><section id="chatview"></section><div id="other" inert></div></div>
     <div class="appwin-layer"></div><div id="profile-menu" hidden></div>`, { pretendToBeVisual: true });
   const $ = (id) => win.document.getElementById(id);
-  let tablet = true; const mqs = []; const log = { pushed: [], popped: 0, menus: 0 };
+  let tablet = true; const mqs = []; const log = { pushed: [], popped: 0, menus: 0, later: [] };
   win.matchMedia = () => ({ addEventListener: (_t, fn) => mqs.push(fn) });
   const api = createRailDrawer({ app: $('app'), sidebar: $('sidebar'), scrim: $('rail-scrim'), btn: $('sw'), list: $('bot-list'),
-    isTablet: () => tablet, mq: 'x', doc: win.document, closeMenus: () => { log.menus += 1; },
+    isTablet: () => tablet, mq: 'x', doc: win.document, closeMenus: () => { log.menus += 1; }, afterBacks: (fn) => log.later.push(fn),
     historyPush: (_o, tag, onBack) => { log.pushed.push({ tag, onBack }); return () => { log.popped += 1; }; } });
   return { win, $, api, log, leave: () => { tablet = false; mqs.forEach((f) => f()); } };
 }
@@ -152,12 +152,15 @@ test('Back closes the drawer; closing it any other way drops its history entry',
 });
 
 test('what closes the drawer: a bot, Settings, a tool row, leaving the tablet width; not the menu buttons', dom, async () => {
-  const { $, api, leave, win } = await drawer();
+  const { $, api, leave, win, log } = await drawer();
   for (const [id, stays] of [['b2', false], ['manage-bots', false], ['row', false], ['tools-menu-btn', true], ['profile-chip', true], ['tools-arrange', true]]) {
     api.setOpen(true);
-    let inertAtClick = null;
-    $(id).addEventListener('click', () => { inertAtClick = $('chatview').hasAttribute('inert'); }, { once: true });
+    let inertAtClick = null; let acted = 0;
+    $(id).addEventListener('click', () => { acted += 1; inertAtClick = $('chatview').hasAttribute('inert'); });
     $(id).click();
+    assert.equal(acted, stays ? 1 : 0, `${id}: waits for the drawer's history entry to go`);
+    log.later.splice(0).forEach((f) => f());
+    assert.equal(acted, 1, `${id}: acts once`);
     assert.equal(api.isOpen(), stays, id);
     assert.equal(inertAtClick, stays, `${id}: the page is usable again before the click acts`);
     api.setOpen(false);
@@ -172,6 +175,6 @@ test('what closes the drawer: a bot, Settings, a tool row, leaving the tablet wi
 
 test('a profile change shuts the drawer, from every way out', () => {
   assert.match(MAIN, /function closeAllOverlays\(\) \{\s*setRailOpen\(false, \{ focus: false \}\);/);
-  assert.match(MAIN, /act: 'switch',[^\n]*setRailOpen\(false, \{ focus: false \}\); openSwitcher\(\);/);
-  assert.match(MAIN, /act: 'lock',[^\n]*setRailOpen\(false, \{ focus: false \}\); lockNow\(\);/);
+  assert.match(MAIN, /act: 'switch',[^\n]*leaveRail\(\(\) => openSwitcher\(\)\)/);
+  assert.match(MAIN, /act: 'lock',[^\n]*leaveRail\(\(\) => lockNow\(\)\)/);
 });

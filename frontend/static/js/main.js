@@ -8912,6 +8912,9 @@ function extBack() {
   setTimeout(() => { if (extBacks) { extBacks = 0; flushExtPushes(); } }, 400);   // a browser that never pops
 }
 
+/** Run fn once our own backs have landed (one still on its way would pop an entry fn pushes). */
+function afterBacks(fn) { if (extBacks) extPushQueue.push(fn); else fn(); }
+
 function historyPush(owner, tag, onBack) {
   const entry = { seq: ++extHistorySeq, onBack, active: true, owner, pushed: false };
   const doPush = () => {
@@ -9360,13 +9363,14 @@ function paintAccountBlock() {
 let railDrawer = null;
 let railDrawerLoading = false;
 function setRailOpen(open, opts) { railDrawer?.setOpen(open, opts); }
+function leaveRail(fn) { setRailOpen(false, { focus: false }); afterBacks(fn); }
 function loadRailDrawer() {
   if (railDrawer || railDrawerLoading || !isTablet()) return;
   railDrawerLoading = true;
   import('./rail-drawer.js?v=1').then((m) => {
     railDrawer = m.createRailDrawer({
       app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
-      isTablet, mq: TABLET_MQ, historyPush, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
+      isTablet, mq: TABLET_MQ, historyPush, afterBacks, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
     });
   }).catch((e) => { railDrawerLoading = false; console.warn('[rail]', e); });
 }
@@ -9398,11 +9402,10 @@ function wireProfileChip() {
     items: () => {
       const items = [{ act: 'settings', label: t('nav.settings'), onSelect: () => dom['manage-bots']?.click() }];
       if (state.auth.claimed && signInMode(state.auth) === 'tiles') {
-        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => { setRailOpen(false, { focus: false }); openSwitcher(); } });
+        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => leaveRail(() => openSwitcher()) });
       }
-      // The same rule and name as the rail's lock button (paintLockButton): "Go to <default
-      // profile>" when a lock lands there, and nothing while that profile is the one in use.
-      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => { setRailOpen(false, { focus: false }); lockNow(); } });
+      // The rail lock button's rule and name (paintLockButton).
+      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => leaveRail(() => lockNow()) });
       return items;
     },
   });

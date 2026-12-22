@@ -1256,6 +1256,20 @@ def c_tablet(browser, s, fails):
             p.open_thread("Atlas", "Quick question")
         check(not p.pg.evaluate(rail_open), f"{tag}: Back does not close the drawer", fails)
 
+        # Settings from the drawer opens and stays (its own history entry is not taken by the drawer's)
+        for how in ("tile", "menu"):
+            p.bots_view()
+            if how == "menu":
+                p.pg.locator("#profile-chip").click()
+                p.wait(300)
+            p.pg.locator("#manage-bots" if how == "tile" else "#profile-menu [data-act='settings']").click()
+            p.wait(1200)
+            check(p.visible("#botmanager"), f"{tag}: Settings from the drawer ({how}) does not open", fails)
+            check(not p.pg.evaluate(rail_open), f"{tag}: the drawer stays open under Settings ({how})", fails)
+            if p.visible("#botmanager"):
+                p.pg.locator("#bm-close").click()
+                p.wait(500)
+
         # a tool from Tools & more: on top, opens, the drawer shuts, the chat keeps its room
         p.bots_view()
         p.pg.locator("#tools-menu-btn").click()

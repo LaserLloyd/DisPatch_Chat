@@ -15,7 +15,7 @@ const CLOSERS = '.bot-btn:not(#tools-menu-btn), #manage-bots, #theme-toggle, #ta
 const MENU_CLOSERS = '[role="menuitem"]:not(#tools-arrange):not([aria-haspopup]), .gear-btn:not([aria-haspopup])';
 const KEEPS = ['sidebar', 'rail-scrim', 'tools-menu'];
 
-export function createRailDrawer({ app, sidebar, scrim, btn, list, isTablet, mq, historyPush, closeMenus, doc = document }) {
+export function createRailDrawer({ app, sidebar, scrim, btn, list, isTablet, mq, historyPush, afterBacks, closeMenus, doc = document }) {
   const win = doc.defaultView;
   let pop = null;        // drops the history entry when the drawer closes by itself
   let held = [];         // what the drawer made inert (never what another overlay did)
@@ -58,9 +58,17 @@ export function createRailDrawer({ app, sidebar, scrim, btn, list, isTablet, mq,
     setOpen(!isOpen());
   }, true);
   scrim.addEventListener('click', () => setOpen(false));
-  // Capture again: the drawer closes first, so what the click opens starts from a page that is no
-  // longer inert.
-  const closeFor = (sel) => (e) => { if (isOpen() && e.target.closest?.(sel)) setOpen(false, { focus: false }); };
+  // Capture again: the drawer closes first and the click goes on once its history entry is gone.
+  // What it opens then starts from a page that is no longer inert, and an entry of its own (Settings
+  // pushes one) is not taken by the drawer's back.
+  const closeFor = (sel) => (e) => {
+    const hit = isOpen() && e.target.closest?.(sel);
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setOpen(false, { focus: false });
+    afterBacks(() => hit.click());
+  };
   sidebar.addEventListener('click', closeFor(CLOSERS), true);
   doc.getElementById('tools-menu')?.addEventListener('click', closeFor(MENU_CLOSERS), true);
   doc.addEventListener('keydown', (e) => {
