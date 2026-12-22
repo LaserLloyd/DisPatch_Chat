@@ -47,6 +47,7 @@ message that says exactly that rather than a provider 401.
 from __future__ import annotations
 
 import asyncio
+import codecs
 import contextlib
 import dataclasses
 import functools
@@ -65,7 +66,7 @@ from urllib.parse import urlparse, urlunparse
 
 import httpx
 
-from . import config, personas
+from . import config, http_body, personas
 
 log = logging.getLogger("local-chat.llm")
 
@@ -337,12 +338,21 @@ def _check_reply_time(started: float) -> None:
                        "and was given up.")
 
 
+async def _decoded(resp: httpx.Response) -> AsyncIterator[bytes]:
+    """The body, inflated in bounded pieces (app/http_body.py), its trouble as an ApiError."""
+    try:
+        async for chunk in http_body.decoded(resp):
+            yield chunk
+    except http_body.BadEncoding as e:
+        raise ApiError("The provider sent something that cannot be read", f"The answer is {e}.") from None
+
+
 async def _read_capped(resp: httpx.Response) -> bytes:
     """Body bytes, refusing to buffer more than MAX_RESPONSE_BYTES."""
     chunks: list[bytes] = []
     total = 0
     started = time.monotonic()
-    async for chunk in resp.aiter_bytes():
+    async for chunk in _decoded(resp):
         _check_reply_time(started)
         total += len(chunk)
         if total > MAX_RESPONSE_BYTES:
@@ -364,15 +374,16 @@ async def _stream_lines(resp: httpx.Response) -> AsyncIterator[str]:
     parts: list[str] = []
     seen = 0
     started = time.monotonic()
-    async for chunk in resp.aiter_text():
+    text = codecs.getincrementaldecoder("utf-8")(errors="replace")      # what an event stream is
+    async for data in _decoded(resp):
         _check_reply_time(started)
-        seen += len(chunk)
+        seen += len(data)
         if seen > MAX_RESPONSE_BYTES:
             raise ApiError(
                 "The provider sent far too much data",
                 f"The stream passed {MAX_RESPONSE_BYTES // (1024 * 1024)}MB "
                 "and was abandoned.")
-        first, *rest = chunk.split("\n")
+        first, *rest = text.decode(data).split("\n")
         parts.append(first)
         if rest:
             yield "".join(parts).rstrip("\r")

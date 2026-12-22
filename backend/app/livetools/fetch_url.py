@@ -13,11 +13,11 @@ import codecs
 import ipaddress
 import re
 import socket
-import zlib
 from collections.abc import Awaitable, Callable
 
 import httpx
 
+from .. import http_body
 from . import htmltext
 from .registry import ToolResult
 
@@ -181,42 +181,16 @@ async def _fetch(
 
 
 async def _read_body(response: httpx.Response, max_bytes: int) -> bytes:
-    """At most ``max_bytes`` of the decoded body.
-
-    A compressed body is inflated here, not by httpx: httpx inflates a whole network chunk
-    before handing it over, and once per listed ``Content-Encoding``, so a few kilobytes of
-    twice-compressed zeros became gigabytes of memory before any cap was looked at."""
-    listed = response.headers.get("content-encoding", "").lower().split(",")
-    encodings = [e for e in (part.strip() for part in listed) if e and e != "identity"]
-    if not encodings:
-        chunks: list[bytes] = []
-        size = 0
-        async for chunk in response.aiter_bytes():
-            chunks.append(chunk)
-            size += len(chunk)
-            if size >= max_bytes:
-                break
-        return b"".join(chunks)[:max_bytes]
-    if len(encodings) > 1 or encodings[0] not in ("gzip", "x-gzip", "deflate"):
-        raise FetchError("The page is compressed in a way that is not supported.")
+    """At most ``max_bytes`` of the decoded body (:mod:`app.http_body` inflates it)."""
     out = bytearray()
-    # +32: a gzip or a zlib header, whichever is there. Some servers send "deflate" with no
-    # header at all, which the first bytes show.
-    inflate = zlib.decompressobj(zlib.MAX_WBITS | 32)
-    async for chunk in response.aiter_raw():
-        try:
-            try:
-                out += inflate.decompress(chunk, max_bytes - len(out))
-            except zlib.error:
-                if out or encodings[0] != "deflate":
-                    raise
-                inflate = zlib.decompressobj(-zlib.MAX_WBITS)
-                out += inflate.decompress(chunk, max_bytes - len(out))
-        except zlib.error:
-            raise FetchError("The page's compressed data is damaged.") from None
-        if len(out) >= max_bytes:
-            break
-    return bytes(out)
+    try:
+        async for chunk in http_body.decoded(response):
+            out += chunk
+            if len(out) >= max_bytes:
+                break
+    except http_body.BadEncoding as e:
+        raise FetchError(f"The page is {e}.") from None
+    return bytes(out[:max_bytes])
 
 
 def _host_header(host: str, port: int | None) -> str:

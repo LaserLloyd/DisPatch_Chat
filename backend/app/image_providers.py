@@ -79,7 +79,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import yaml
 
-from . import config, fsperm, image_jobs, image_spend, llm_api, secret_store, statefile
+from . import config, fsperm, http_body, image_jobs, image_spend, llm_api, secret_store, statefile
 
 log = logging.getLogger("local-chat.image_providers")
 
@@ -673,11 +673,14 @@ async def _download(client: httpx.AsyncClient, url: str, base_url: str) -> bytes
             if resp.status_code != 200:
                 raise image_jobs.ImageJobError(
                     f"could not download the picture (HTTP {resp.status_code})")
-            async for chunk in resp.aiter_bytes():
-                total += len(chunk)
-                if total > image_jobs.FETCH_MAX_BYTES:
-                    raise image_jobs.ImageJobError("image is implausibly large")
-                chunks.append(chunk)
+            try:
+                async for chunk in http_body.decoded(resp):
+                    total += len(chunk)
+                    if total > image_jobs.FETCH_MAX_BYTES:
+                        raise image_jobs.ImageJobError("image is implausibly large")
+                    chunks.append(chunk)
+            except http_body.BadEncoding as e:
+                raise image_jobs.ImageJobError(f"the picture is {e}") from None
         return b"".join(chunks)
     raise image_jobs.ImageJobError("the picture link redirected too many times")
 
