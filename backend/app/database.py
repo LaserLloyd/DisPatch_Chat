@@ -768,6 +768,12 @@ THREAD_KINDS = ("chat", "system")
 THREAD_KIND_MIGRATION = "012_thread_kind"
 
 
+#: The most distinct words one search looks up. Each is a prefix match over the whole index, on
+#: the one connection every request shares: a few hundred one-letter words kept it busy for
+#: 20 s on 60,000 messages. A pasted paragraph still finds its message by its longest words.
+SEARCH_TERMS_MAX = 12
+
+
 class CursorError(ValueError):
     """A thread-list cursor that is not one this server handed out."""
 
@@ -1038,7 +1044,12 @@ class Database:
         FTS5 syntax errors on punctuation, and the trailing * gives prefix match.
         """
         import re as _re
-        terms = _re.findall(r"\w+", q or "")
+        terms = list(dict.fromkeys(t.lower() for t in _re.findall(r"\w+", q or "")))
+        if len(terms) > SEARCH_TERMS_MAX:
+            # The longest words: the rarest, so the best at finding the message, and the
+            # cheapest to look up.
+            keep = set(sorted(terms, key=len, reverse=True)[:SEARCH_TERMS_MAX])
+            terms = [t for t in terms if t in keep]
         return " ".join(f'"{t}"*' for t in terms)
 
     async def search_messages(
