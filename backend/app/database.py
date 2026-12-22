@@ -2142,6 +2142,30 @@ class Database:
         row = await cur.fetchone()
         return row["source_id"] if row else None
 
+    # -- replies a regenerate took away, until it ends (main._regenerate_turn_inner) ---- #
+
+    _HELD = "regenerate:"
+
+    async def hold_replies(self, thread_id: str, user_msg_id: str, rows: list[dict],
+                           kept: list[str]) -> None:
+        """Keep a copy of ``rows`` (about to be deleted) in ``maintenance_state``."""
+        await self.db.execute(
+            "INSERT INTO maintenance_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (self._HELD + thread_id,
+             _json.dumps({"user_msg_id": user_msg_id, "rows": rows, "kept": kept})))
+        await self.db.commit()
+
+    async def held_replies(self) -> dict[str, dict]:
+        """``{thread_id: {"user_msg_id", "rows", "kept"}}`` of the ones never dropped."""
+        cur = await self.db.execute(
+            "SELECT key, value FROM maintenance_state WHERE key LIKE 'regenerate:%'")
+        return {r["key"][len(self._HELD):]: _json.loads(r["value"]) for r in await cur.fetchall()}
+
+    async def drop_held_replies(self, thread_id: str) -> None:
+        await self.db.execute("DELETE FROM maintenance_state WHERE key = ?", (self._HELD + thread_id,))
+        await self.db.commit()
+
     async def delete_message(self, msg_id: str) -> None:
         await self.db.execute("DELETE FROM messages WHERE id = ?", (msg_id,))
         await self.db.commit()

@@ -6609,6 +6609,7 @@ async def _startup_recovery() -> None:
     if not _db_integrity_ok:
         log.error("DB quick_check did NOT return 'ok' — data may be corrupt; "
                   "consider restoring from %s", config.BACKUP_DIR)
+    await _recover_superseded()
     try:
         stranded = await db.reset_inflight_threads()
     except Exception:
@@ -14946,10 +14947,14 @@ async def _snapshot_rows(rows: list[MessageOut]) -> list[dict]:
     return out
 
 
-async def _restore_rows(thread_id: str, snapshot: list[dict]) -> None:
-    """Put superseded rows back exactly as they were, and say so on the wire."""
+async def _restore_rows(thread_id: str, snapshot: list[dict]) -> bool:
+    """Put superseded rows back exactly as they were, and say so on the wire.
+    False when one could not be written (its copy in the database is then kept)."""
     bot_id = await _bot_of_thread(thread_id)
+    ok = True
     for row in snapshot:
+        if await db.get_message(row["id"]) is not None:
+            continue                 # interrupted before it was deleted
         try:
             msg = await db.add_message(
                 thread_id, row["role"], row["content"],
@@ -14959,9 +14964,34 @@ async def _restore_rows(thread_id: str, snapshot: list[dict]) -> None:
         except Exception:
             log.exception("could not restore message %s after a failed "
                           "regenerate", row["id"])
+            ok = False
             continue
         await manager.broadcast({"type": "message", "thread_id": thread_id,
                                  "bot_id": bot_id, "message": msg.model_dump()})
+    return ok
+
+
+async def _recover_superseded() -> None:
+    """At start: a regenerate the last process never finished (a crash, a power cut). The old
+    reply was already deleted and the new one never came, so the old one goes back."""
+    try:
+        held_by_thread = await db.held_replies()
+    except Exception:
+        log.exception("startup: could not read interrupted regenerates")
+        return
+    for thread_id, held in held_by_thread.items():
+        try:
+            if await db.get_thread(thread_id) is not None:
+                skip = {*held["kept"], *(r["id"] for r in held["rows"])}
+                fresh = [m for m in await db.messages_after(thread_id, held["user_msg_id"])
+                         if m.id not in skip]
+                if not any(_is_reply_row(m) and _is_turn_row(m) for m in fresh) \
+                        and not await _restore_rows(thread_id, held["rows"]):
+                    continue
+                log.info("startup recovery: regenerate on %s was interrupted", thread_id)
+            await db.drop_held_replies(thread_id)
+        except Exception:
+            log.exception("could not finish an interrupted regenerate on %s", thread_id)
 
 
 async def _regenerate_turn(thread_id: str, bot_id: str, user_msg: MessageOut,
@@ -15022,10 +15052,9 @@ async def _regenerate_turn_inner(thread_id: str, bot_id: str,
     superseded = [m for m in after if _is_turn_row(m)]
     kept_ids = {m.id for m in after if not _is_turn_row(m)}
     snapshot = await _snapshot_rows(superseded)
-    for m in superseded:
-        await db.delete_message(m.id)
-        await manager.broadcast({"type": "message_deleted", "thread_id": thread_id,
-                                 "bot_id": bot_id, "message_id": m.id})
+    # In the database before anything is deleted: the only other copy is this function's
+    # memory, and a restart in the middle of the new answer lost the old one for good.
+    await db.hold_replies(thread_id, user_msg.id, snapshot, sorted(kept_ids))
 
     # The quote rides along: a regenerated or re-run message that quoted
     # another must still read as a reply to it, or the agent answers a
@@ -15034,12 +15063,34 @@ async def _regenerate_turn_inner(thread_id: str, bot_id: str,
                        replaces=tuple(m.id for m in superseded),
                        reply_to=(user_msg.metadata or {}).get("reply_to") or None,
                        action=_action_of(user_msg.metadata), dispatch=dispatch)
+    def settle(*, stopped: bool):
+        return _settle_regenerate(
+            thread_id, bot_id, user_msg, superseded, snapshot, kept_ids,
+            session_key=session_key, leaf=None if is_api else leaf, stopped=stopped)
+
     try:
+        for m in superseded:
+            await db.delete_message(m.id)
+            await manager.broadcast({"type": "message_deleted", "thread_id": thread_id,
+                                     "bot_id": bot_id, "message_id": m.id})
         await run_agent_turn(thread_id, bot_id,
                              user_msg.content if text is None else text, opts)
+    except asyncio.CancelledError:
+        # Stop, or a shutdown. The same settling as any other end, and one more cancel must
+        # not skip it: stopping before the first word used to lose the old reply for good.
+        await llm_api.finish_uncancellable(settle(stopped=True))
+        raise
     except Exception:
         log.exception("regenerate turn failed (%s/%s)", bot_id, thread_id)
+    await settle(stopped=False)
 
+
+async def _settle_regenerate(thread_id: str, bot_id: str, user_msg: MessageOut,
+                             superseded: list[MessageOut], snapshot: list[dict],
+                             kept_ids: set[str], *, session_key: str, leaf: str | None,
+                             stopped: bool) -> None:
+    """The end of a regenerate, however its turn ended: the new reply gets the old one as an
+    alternate, or, when there is no new reply, the old one goes back."""
     fresh = [m for m in await db.messages_after(thread_id, user_msg.id)
              if m.id not in kept_ids]
     replies = [m for m in fresh if _is_reply_row(m)]
@@ -15047,17 +15098,20 @@ async def _regenerate_turn_inner(thread_id: str, bot_id: str,
         # Nothing came back. Put the thread back the way it was — BOTH sides
         # of it: the rows the family could read, and the gateway branch they
         # were written from.
-        await _restore_rows(thread_id, snapshot)
-        if leaf and not is_api:
+        if await _restore_rows(thread_id, snapshot):
+            await db.drop_held_replies(thread_id)
+        if leaf:
             client = _gateway_client
             if client is not None and client.supports("sessions.branches.switch"):
                 with contextlib.suppress(Exception):
                     await client.switch_branch(session_key, leaf)
         await manager.broadcast(
             {"type": "error", "thread_id": thread_id, "bot_id": bot_id,
-             "message": "Regenerate failed — the previous reply is back."})
+             "message": ("Stopped. The previous reply is back." if stopped
+                         else "Regenerate failed — the previous reply is back.")})
         return
 
+    await db.drop_held_replies(thread_id)
     old_replies = [m for m in superseded if _is_reply_row(m)]
     if not old_replies:
         return
