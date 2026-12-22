@@ -46,7 +46,11 @@ test('uiConfirm and uiPrompt use UIComponents with DisPatch\'s words, and fall b
   const make = new Function('window', 't', 'uiDialog', `${src}; return { uiConfirm, uiPrompt };`);
   const { uiConfirm, uiPrompt } = make(window, t, uiDialog);
   assert.equal(await uiConfirm('Delete it?', { danger: true, okText: 'Delete', title: 'Delete chat' }), true);
-  assert.deepEqual(calls[0], ['confirm', { title: 'Delete chat', message: 'Delete it?', danger: true, confirmLabel: 'Delete', cancelLabel: 'T(common.cancel)' }]);
+  assert.deepEqual(calls[0], ['confirm', { title: 'Delete chat', label: 'Delete chat', message: 'Delete it?', danger: true, confirmLabel: 'Delete', cancelLabel: 'T(common.cancel)' }]);
+  // no title: the dialog is still named in the reader's language, not the library's English default
+  await uiConfirm('Sure?');
+  assert.equal(calls.at(-1)[1].label, 'T(common.confirm)');
+  calls.pop();
   assert.equal(await uiPrompt('Rename', 'old'), 'new name');
   assert.deepEqual(calls[1], ['prompt', { title: 'Rename', value: 'old', confirmLabel: 'T(common.save)', cancelLabel: 'T(common.cancel)' }]);
   const bare = make({}, t, uiDialog);

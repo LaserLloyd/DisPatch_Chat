@@ -1848,7 +1848,8 @@ function uiConfirm(message, opts = {}) {
   const okText = opts.okText || t('common.confirm');
   const kit = uiKit();
   if (kit && typeof kit.confirm === 'function') {
-    return kit.confirm({ title: opts.title, message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') });
+    // label: the dialog's accessible name when it has no title (the library's default is English)
+    return kit.confirm({ title: opts.title, label: opts.title || t('common.confirm'), message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') });
   }
   return uiDialog({ message, danger: opts.danger, okText, cancelText: t('common.cancel'), title: opts.title });
 }
