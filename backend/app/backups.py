@@ -29,6 +29,7 @@ import argparse
 import asyncio
 import base64
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -317,12 +318,18 @@ def _sqlite_snapshot(src: Path, dst: Path) -> None:
         s.close()
 
 
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
+class _HashingReader:
+    """A file whose bytes are hashed as they are read: the checksum is of what went INTO the
+    archive, whatever happens to the file on disk meanwhile."""
+
+    def __init__(self, fh) -> None:
+        self._fh = fh
+        self.sha = hashlib.sha256()
+
+    def read(self, n: int = -1) -> bytes:
+        b = self._fh.read(n)
+        self.sha.update(b)
+        return b
 
 
 def _walk(root: Path, rel: str) -> list[tuple[Path, str]]:
@@ -498,10 +505,23 @@ def encrypted_tar(path: Path, passphrase: str, *, created: str = ""):
         with tarfile.open(fileobj=writer, mode="w|gz") as tf:
             yield tf
         writer.close()
+        fh.flush()
+        os.fsync(fh.fileno())        # on disk before it counts (older archives are pruned next)
 
 
 def create_archive(passphrase: str, *, include_media: bool = False, dest_dir: Path | None = None) -> dict:
     """Write one encrypted archive and return its listing row. Blocking: run it in a thread."""
+    try:
+        return _create_archive(passphrase, include_media=include_media, dest_dir=dest_dir)
+    except (OSError, sqlite3.Error) as e:
+        if getattr(e, "errno", None) == errno.ENOSPC or "disk is full" in str(e):
+            raise BackupError("backup_disk_full", "There is not enough free space for a backup, so none was "
+                              "written. The older backups are untouched. Free some space and try again.",
+                              507) from e
+        raise
+
+
+def _create_archive(passphrase: str, *, include_media: bool, dest_dir: Path | None) -> dict:
     if not passphrase or len(passphrase) < 8:
         raise BackupError("backup_passphrase_required", "A backup passphrase of at least 8 characters is required.")
     data = Path(config.DATA_DIR)
@@ -522,12 +542,26 @@ def create_archive(passphrase: str, *, include_media: bool = False, dest_dir: Pa
         dbp = data / "chats.db"
         if dbp.is_file():
             snap = work / "chats.db"
-            _sqlite_snapshot(dbp, snap)
+            try:
+                _sqlite_snapshot(dbp, snap)
+                _quick_check(snap)
+            except (sqlite3.DatabaseError, BackupError) as e:
+                if isinstance(e, sqlite3.OperationalError):     # locked, disk full: not damage
+                    raise
+                # A copy of a damaged database restores to a damaged database, and each new one
+                # pushed a good archive out of the "keep the newest N".
+                raise BackupError("backup_database_damaged", "The chat database failed its check, so no backup was "
+                                  "written and the older backups are kept. Restore the newest backup that "
+                                  "works, or ask whoever runs this server.", 500) from e
             files.append((snap, "chats.db"))
         for name in DATA_FILES:
             p = data / name
-            if p.is_file():
-                files.append((p, name))
+            if not p.is_file():
+                continue
+            if p.suffix == ".db":              # live and in WAL mode: a plain copy misses the WAL
+                _sqlite_snapshot(p, work / name)
+                p = work / name
+            files.append((p, name))
         for d in DATA_DIRS + (MEDIA_DIRS if include_media else ()):
             files += _walk(data, d)
         sec = _secrets_document()
@@ -538,24 +572,31 @@ def create_archive(passphrase: str, *, include_media: bool = False, dest_dir: Pa
         manifest = {
             "format": 1, "app_version": __version__, "created": datetime.now(UTC).isoformat(timespec="seconds"),
             "include_media": bool(include_media),
-            "files": [{"path": rel, "size": p.stat().st_size,
-                       "sha256": _sha256(p) if rel in ("chats.db", "secrets.json") or p.stat().st_size < 64 * 1024 ** 2 else None}
-                      for p, rel in files],
+            "files": [],
         }
         try:
             with encrypted_tar(tmp, passphrase, created=manifest["created"]) as tf:
+                # The checksums are taken from the bytes as they are written, and the manifest goes
+                # last (a reader takes it wherever it is). Hashing first and copying later made an
+                # archive nobody could restore whenever a file changed in between: one saved
+                # setting or a new picture during the minutes a media backup takes.
+                for p, rel in files:
+                    try:
+                        src = open(p, "rb")
+                    except FileNotFoundError:          # deleted since it was listed
+                        continue
+                    with src:
+                        ti = tarfile.TarInfo(rel)      # not gettarinfo(): it stores a hard link as a link
+                        st = os.fstat(src.fileno())
+                        ti.size, ti.mtime, ti.mode = st.st_size, int(st.st_mtime), 0o600
+                        body = _HashingReader(src)
+                        tf.addfile(ti, body)
+                        manifest["files"].append({"path": rel, "size": ti.size, "sha256": body.sha.hexdigest()})
                 raw = json.dumps(manifest, indent=1).encode()
                 ti = tarfile.TarInfo("MANIFEST.json")
                 ti.size = len(raw)
                 ti.mtime = int(datetime.now(UTC).timestamp())
                 tf.addfile(ti, io.BytesIO(raw))
-                for p, rel in files:
-                    ti = tf.gettarinfo(str(p), arcname=rel)
-                    ti.uid = ti.gid = 0
-                    ti.uname = ti.gname = ""
-                    ti.mode = 0o600
-                    with open(p, "rb") as src:
-                        tf.addfile(ti, src)
             os.replace(tmp, out)
         except BaseException:
             with contextlib.suppress(OSError):
@@ -563,7 +604,8 @@ def create_archive(passphrase: str, *, include_media: bool = False, dest_dir: Pa
             raise
     with contextlib.suppress(OSError):
         os.chmod(out, 0o600)
-    log.info("encrypted backup written: %s (%d bytes, %d files)", out.name, out.stat().st_size, len(files))
+    log.info("encrypted backup written: %s (%d bytes, %d files)", out.name, out.stat().st_size,
+             len(manifest["files"]))
     return _archive_row(out)
 
 

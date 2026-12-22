@@ -3702,6 +3702,24 @@
    "docs": "roster_unreadable",
    "patterns": [],
    "seeded": false
+  },
+  {
+   "code": "backup_disk_full",
+   "status": 507,
+   "message": "Not enough free space for a backup",
+   "fix": "Free some space on the disk that holds the data folder and try again. The older backups are untouched.",
+   "docs": "backup_disk_full",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "backup_database_damaged",
+   "status": 500,
+   "message": "The chat database failed its check",
+   "fix": "Restore the newest backup that works. No new backup is written while the database is damaged, so the good ones are kept.",
+   "docs": "backup_database_damaged",
+   "patterns": [],
+   "seeded": false
   }
  ]
 }

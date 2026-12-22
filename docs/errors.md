@@ -58,6 +58,8 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`backends_unknown_connection`](#backends_unknown_connection) | 422 | Unknown connection. |
 | [`backup_confirm_required`](#backup_confirm_required) | 422 | Restoring replaces your current data |
 | [`backup_corrupt`](#backup_corrupt) | 400 | The backup file is damaged |
+| [`backup_database_damaged`](#backup_database_damaged) | 500 | The chat database failed its check |
+| [`backup_disk_full`](#backup_disk_full) | 507 | Not enough free space for a backup |
 | [`backup_not_found`](#backup_not_found) | 404 | Unknown backup |
 | [`backup_passphrase_required`](#backup_passphrase_required) | 400 | A backup passphrase is required |
 | [`backup_protected`](#backup_protected) | 409 | That backup is protected |
@@ -687,6 +689,22 @@ HTTP **422** - Restoring replaces your current data
 HTTP **400** - The backup file is damaged
 
 **Fix:** Try another backup; this one cannot be read or failed its checks.
+
+## backup_database_damaged
+
+<a id="backup_database_damaged"></a>
+
+HTTP **500** - The chat database failed its check
+
+**Fix:** Restore the newest backup that works. No new backup is written while the database is damaged, so the good ones are kept.
+
+## backup_disk_full
+
+<a id="backup_disk_full"></a>
+
+HTTP **507** - Not enough free space for a backup
+
+**Fix:** Free some space on the disk that holds the data folder and try again. The older backups are untouched.
 
 ## backup_not_found
 

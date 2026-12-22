@@ -424,6 +424,22 @@
       "status": 400
     },
     {
+      "code": "backup_database_damaged",
+      "docs": "backup_database_damaged",
+      "fix": "Restore the newest backup that works. No new backup is written while the database is damaged, so the good ones are kept.",
+      "message": "The chat database failed its check",
+      "patterns": [],
+      "status": 500
+    },
+    {
+      "code": "backup_disk_full",
+      "docs": "backup_disk_full",
+      "fix": "Free some space on the disk that holds the data folder and try again. The older backups are untouched.",
+      "message": "Not enough free space for a backup",
+      "patterns": [],
+      "status": 507
+    },
+    {
       "code": "backup_not_found",
       "docs": "backup_not_found",
       "fix": "List the backups with GET /api/backups.",
