@@ -107,3 +107,40 @@ def test_a_full_disk_is_said_in_plain_words_and_leaves_nothing_behind(data, monk
         backups.create_archive(PASS)
     assert e.value.code == "backup_disk_full" and e.value.status == 507
     assert list(backups.archive_dir().iterdir()) == []
+
+
+def test_everything_people_made_is_in_it(data, tmp_path, monkeypatch):
+    """"Everything you need on a new computer" left out the kits people wrote, every bot's
+    picture prompts, Image Studio's history and the outside sign-in's settings."""
+    made = {"bot-kits/state.json": "{}", "bot-kits/sam.yaml": "chats: []\n",
+            "reaction-prompts-sam.yaml": "base: x\n", "reaction-pool-sam.yaml": "version: 2\n",
+            "avatar-prompts-sam.yaml": "base: x\n", "avatar-pool-sam.yaml": "version: 1\n",
+            "apps-data/imagestudio/images.jsonl": "{}\n", "oidc.yaml": "enabled: false\n",
+            "profile-notices.json": "{}"}
+    for rel, text in made.items():
+        (data / rel).parent.mkdir(parents=True, exist_ok=True)
+        (data / rel).write_text(text, encoding="utf-8")
+    _chats(data / "apps-data" / "imagestudio" / "index.sqlite", "an app's own rows")
+    (data / "avatar-snapshots").mkdir()
+    (data / "avatar-snapshots" / "f-face.png").write_bytes(b"face")
+    old_faces = tmp_path / "web" / "avatars"
+    old_faces.mkdir(parents=True)
+    (old_faces / "sam-face.png").write_bytes(b"sam")
+    monkeypatch.setattr(config, "AVATAR_DIR", old_faces)
+    names = {f["path"] for f in backups.read_archive(_archive(backups.create_archive(PASS)), PASS)["files"]}
+    assert set(made) <= names, set(made) - names
+    assert {"avatars/alpha.png", "avatars/sam-face.png"} <= names
+    assert "avatar-snapshots/f-face.png" not in names
+    row = backups.create_archive(PASS, include_media=True)
+    out = data / "out"
+    names = {f["path"] for f in backups.read_archive(_archive(row), PASS, extract_to=out)["files"]}
+    assert "avatar-snapshots/f-face.png" in names
+    assert _title(out / "apps-data" / "imagestudio" / "index.sqlite") == "an app's own rows"
+
+
+def test_only_known_names_may_be_restored():
+    for ok in ("reaction-pool-sam.yaml", "bot-kits/state.json", "apps-data/x/y.json"):
+        assert backups._safe_member(ok) == ok
+    for bad in ("reaction-pool-../x.yaml", "avatar-pool-a/b.yaml", "agents/secrets.json", "apps/evil/app.yaml",
+                "ext/voice/run.py", "avatar-pool-x.py", "bot-kits/../security.yaml"):
+        assert backups._safe_member(bad) is None, bad

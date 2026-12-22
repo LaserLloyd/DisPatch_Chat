@@ -70,13 +70,29 @@ DATA_FILES = (
     "image.yaml", "quick-actions.yaml", "local-viewer.yaml", "reactions.yaml", "reaction-pool.yaml",
     "reaction-prompts.yaml", "push-vapid.json", "push-subscriptions.json", "client-links.json",
     "gateway-mirror.json", "media-origins.json", "voice.yaml", "voice-acks.yaml", "advisor.db",
-    "RECOVERY-CODE.txt",
+    "RECOVERY-CODE.txt", "oidc.yaml", "profile-notices.json",
 )
-DATA_DIRS = ("avatars", "profile-avatars", "reactions/pack", "voices")
-MEDIA_DIRS = ("media", "files")
-#: top-level names a restore may write; anything else in an archive is refused.
+#: One file per bot: the picture pools' settings and prompts (``reactions.py``, ``avatar_pool.py``).
+_PER_BOT_RE = re.compile(r"^(?:reaction-pool|reaction-prompts|avatar-pool|avatar-prompts)"
+                         r"-[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.yaml$")
+#: ``bot-kits``: the kits people wrote and which copies were deleted; ``apps-data``: what the apps
+#: keep (Image Studio's history and saved prompts).
+DATA_DIRS = ("avatars", "profile-avatars", "reactions/pack", "voices", "bot-kits", "apps-data")
+#: Only with "include pictures and files": these grow with every chat.
+MEDIA_DIRS = ("media", "files", "avatar-snapshots")
+#: top-level names a restore may write (and the per-bot files); anything else is refused.
 ALLOWED_TOP = frozenset({"chats.db", "MANIFEST.json", "secrets.json", *DATA_FILES,
-                         "avatars", "profile-avatars", "reactions", "voices", "media", "files"})
+                         *(d.split("/")[0] for d in DATA_DIRS + MEDIA_DIRS)})
+
+
+def _allowed_top(name: str) -> bool:
+    return name in ALLOWED_TOP or bool(_PER_BOT_RE.match(name))
+
+
+def _data_files(data: Path) -> list[str]:
+    """The top-level files of ``data`` a backup carries, by name."""
+    per_bot = sorted(p.name for p in data.glob("*.yaml") if _PER_BOT_RE.match(p.name))
+    return [n for n in (*DATA_FILES, *per_bot) if (data / n).is_file()]
 
 
 def make_private(path: Path, *, directory: bool = False) -> None:
@@ -338,7 +354,7 @@ def _walk(root: Path, rel: str) -> list[tuple[Path, str]]:
         return []
     out = []
     for p in sorted(base.rglob("*")):
-        if p.is_file() and not p.is_symlink():
+        if p.is_file() and not p.is_symlink() and not p.name.endswith(".part"):    # half an upload
             out.append((p, p.relative_to(root).as_posix()))
     return out
 
@@ -554,16 +570,24 @@ def _create_archive(passphrase: str, *, include_media: bool, dest_dir: Path | No
                                   "written and the older backups are kept. Restore the newest backup that "
                                   "works, or ask whoever runs this server.", 500) from e
             files.append((snap, "chats.db"))
-        for name in DATA_FILES:
+        for name in _data_files(data):
             p = data / name
-            if not p.is_file():
-                continue
             if p.suffix == ".db":              # live and in WAL mode: a plain copy misses the WAL
                 _sqlite_snapshot(p, work / name)
                 p = work / name
             files.append((p, name))
         for d in DATA_DIRS + (MEDIA_DIRS if include_media else ()):
             files += _walk(data, d)
+        faces = Path(config.AVATAR_DIR)
+        if faces != data / "avatars" and faces.is_dir():   # an older install: beside the web files
+            have = {rel for _p, rel in files}
+            files += [(p, f"avatars/{rel}") for p, rel in _walk(faces, ".") if f"avatars/{rel}" not in have]
+        files = [f for f in files if not (f[1].startswith("apps-data/") and f[1].endswith(("-wal", "-shm")))]
+        for i, (p, rel) in enumerate(files):
+            if rel.startswith("apps-data/") and p.suffix in (".db", ".sqlite"):    # an app's own, open now
+                with contextlib.suppress(sqlite3.DatabaseError):     # not really one: as it is
+                    _sqlite_snapshot(p, work / f"app-{i}.db")
+                    files[i] = (work / f"app-{i}.db", rel)
         sec = _secrets_document()
         if sec:
             sp = work / "secrets.json"
@@ -856,7 +880,7 @@ def _safe_member(name: str) -> str | None:
     if not name or name.startswith(("/", "\\")) or "\x00" in name or re.match(r"^[A-Za-z]:", name):
         return None
     parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".")]
-    if not parts or ".." in parts or parts[0] not in ALLOWED_TOP:
+    if not parts or ".." in parts or not _allowed_top(parts[0]):
         return None
     return "/".join(parts)
 
@@ -1024,7 +1048,7 @@ def stage_restore(backup_id: str, passphrase: str | None = None) -> dict:
         else:
             what = []
             for f in p.iterdir():
-                if f.is_file() and f.name in ALLOWED_TOP and f.name != "secrets.json":
+                if f.is_file() and _allowed_top(f.name) and f.name != "secrets.json":
                     shutil.copy2(f, stage / f.name)
                     what.append(f.name)
             # A pre-migration / pre-restore copy holds the secret file itself ({name: value}, the
@@ -1132,11 +1156,9 @@ def apply_pending_restore() -> dict | None:
         if cur.is_file():
             _sqlite_snapshot(cur, pre / "chats.db")
             make_private(pre / "chats.db")
-        for name in DATA_FILES:
-            p = data / name
-            if p.is_file():
-                shutil.copy2(p, pre / name)
-                make_private(pre / name)
+        for name in _data_files(data):
+            shutil.copy2(data / name, pre / name)
+            make_private(pre / name)
         sec_now = _secrets_file()
         if sec_now.is_file():                     # the keys the restore is about to overwrite
             (pre / "agents").mkdir(exist_ok=True)
