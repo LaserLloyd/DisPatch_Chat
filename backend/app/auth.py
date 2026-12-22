@@ -914,28 +914,31 @@ def _trusted_store() -> dict[str, dict]:
         _trusted_sig = _trusted_file_sig()
         _trusted_unread = False
         _trusted = {}
-        if TRUSTED_PATH.exists():
-            try:
-                raw = yaml.safe_load(TRUSTED_PATH.read_text(encoding="utf-8"))
-                if isinstance(raw, dict) and isinstance(raw.get("devices"), dict):
-                    for h, meta in raw["devices"].items():
-                        if isinstance(h, str) and isinstance(meta, dict):
-                            _trusted[h] = {
-                                "created": float(meta.get("created") or 0.0),
-                                "last_seen": float(meta.get("last_seen") or 0.0),
-                                "ua": str(meta.get("ua") or "")[:160],
-                                "profile_id": str(meta.get("profile_id") or ""),
-                            }
-                else:
-                    log.error("trusted-devices.yaml is not the expected mapping "
-                              "— ignoring it (devices must re-enter the PIN)")
-            except OSError as e:
-                _trusted_unread = True
-                log.error("trusted-devices.yaml could not be opened (%s): no device is "
-                          "remembered until it can be", e)
-            except (yaml.YAMLError, TypeError, ValueError) as e:
-                log.error("trusted-devices.yaml unreadable (%s) — ignoring it "
-                          "(devices must re-enter the PIN)", e)
+        # Opened, not asked for first: from Python 3.14 on ``Path.exists()`` answers "no" for a
+        # file it could not look at, and "no such file" is the one answer that may be saved over.
+        try:
+            raw = yaml.safe_load(TRUSTED_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw, dict) and isinstance(raw.get("devices"), dict):
+                for h, meta in raw["devices"].items():
+                    if isinstance(h, str) and isinstance(meta, dict):
+                        _trusted[h] = {
+                            "created": float(meta.get("created") or 0.0),
+                            "last_seen": float(meta.get("last_seen") or 0.0),
+                            "ua": str(meta.get("ua") or "")[:160],
+                            "profile_id": str(meta.get("profile_id") or ""),
+                        }
+            else:
+                log.error("trusted-devices.yaml is not the expected mapping "
+                          "— ignoring it (devices must re-enter the PIN)")
+        except (FileNotFoundError, NotADirectoryError):
+            pass
+        except OSError as e:
+            _trusted_unread = True
+            log.error("trusted-devices.yaml could not be opened (%s): no device is "
+                      "remembered until it can be", e)
+        except (yaml.YAMLError, TypeError, ValueError) as e:
+            log.error("trusted-devices.yaml unreadable (%s) — ignoring it "
+                      "(devices must re-enter the PIN)", e)
         return _trusted
 
 

@@ -333,7 +333,7 @@ def load() -> ViewerConfig:
             return _cache[2]
 
         try:
-            loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+            loaded = yaml.safe_load(statefile.read_text(path))
             if loaded is None:
                 loaded = {}
             if not isinstance(loaded, dict):
@@ -342,7 +342,8 @@ def load() -> ViewerConfig:
             log.error("local-viewer.yaml cannot be read/parsed (%s) — the local "
                       "viewer is OFF until it is fixed or deleted: %s", e, path)
             cfg = ViewerConfig()
-            _cache = (str(path), mtime, cfg)
+            if not isinstance(e, OSError):   # a failed read is tried again next time
+                _cache = (str(path), mtime, cfg)
             return cfg
 
         raw_roots = loaded.get("roots") or []
@@ -910,11 +911,11 @@ def local_config(request: Request, body: ViewerConfigIn):
             raise HTTPException(400, "That folder is too broad to share — pick a folder inside it")
         cleaned.append(str(p))
 
-    if statefile.damaged(config_path(), yaml.safe_load):
+    keep = load()
+    if statefile.unread(config_path()) or statefile.damaged(config_path(), yaml.safe_load):
         # load() answers "off" with no refused folders, and saving that would drop the deny list.
         raise HTTPException(409, "local-viewer.yaml cannot be read, so the folders it refuses are not known. "
                                  "Repair or delete that file, then save again.")
-    keep = load()
     _write_config(cleaned, body.show_hidden, keep)
     cfg = load()
     return {"roots": _roots_body(cfg), "enabled": cfg.enabled,

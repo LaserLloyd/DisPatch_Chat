@@ -44,6 +44,33 @@ def test_a_failed_read_refuses_the_write_and_keeps_every_key(tmp_path, monkeypat
     assert p.get("connection.one") == "value-number-one"
 
 
+@pytest.mark.parametrize("nth", [1, 2, 3])
+def test_no_single_failed_read_costs_a_key(tmp_path, monkeypatch, nth):
+    """Whichever read of the write fails, alone: refused or done, never written from nothing."""
+    p = _provider(tmp_path)
+    calls = [0]
+
+    def flaky(real):
+        def read(self, *a, **kw):
+            if self == p.path:
+                calls[0] += 1
+                if calls[0] == nth:
+                    raise OSError(24, "Too many open files")
+            return real(self, *a, **kw)
+        return read
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "open", flaky(Path.open))
+        m.setattr(Path, "read_bytes", flaky(Path.read_bytes))
+        m.setattr(Path, "read_text", flaky(Path.read_text))
+        try:
+            p.set("connection.three", "value-number-three")
+        except OSError:
+            pass
+    stored = json.loads(p.path.read_text(encoding="utf-8"))
+    assert {"connection.one", "system.backup_passphrase"} <= set(stored)
+
+
 def test_a_damaged_file_is_kept_beside_the_new_one(tmp_path):
     p = _provider(tmp_path)
     broken = p.path.read_text(encoding="utf-8")[:-5]

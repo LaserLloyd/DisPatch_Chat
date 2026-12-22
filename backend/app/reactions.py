@@ -598,10 +598,11 @@ def load() -> Pack:
         return _cache
     raw: dict = {}
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = yaml.safe_load(statefile.read_text(path)) or {}
     except (OSError, yaml.YAMLError) as e:
         log.error("reactions.yaml unreadable (%s) — serving an empty pack", e)
         raw = {}
+        mtime = -1.0 if isinstance(e, OSError) else mtime            # read it again next time
     if not isinstance(raw, dict):
         raw = {}
     _cache = _parse(raw)
@@ -1923,10 +1924,11 @@ def bank_load(bot_id: str | None = None) -> dict:
     fallback = _default_bank() if bot_id == default_bot_id() else dict(_EMPTY_BANK)
     raw: dict = {}
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = yaml.safe_load(statefile.read_text(path)) or {}
     except (OSError, yaml.YAMLError) as e:
         log.error("%s unreadable (%s) — using defaults", path.name, e)
         raw = fallback
+        mtime = -1.0 if isinstance(e, OSError) else mtime            # read it again next time
     if not isinstance(raw, dict):
         raw = fallback
 
@@ -2373,10 +2375,11 @@ def pool_load(bot_id: str | None = None) -> PoolState:
     raw: dict = {}
     if mtime is not None:
         try:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = yaml.safe_load(statefile.read_text(path)) or {}
         except (OSError, yaml.YAMLError) as e:
             log.error("%s unreadable (%s) — starting empty", path.name, e)
             raw = {}
+            mtime = -1.0 if isinstance(e, OSError) else mtime        # read it again next time
     if not isinstance(raw, dict):
         raw = {}
     st = _pool_parse(raw, bot_id)

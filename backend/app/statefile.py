@@ -23,6 +23,31 @@ from . import fsperm
 log = logging.getLogger("local-chat.statefile")
 
 
+#: Files whose last read failed in the operating system. What was read then is "nothing", which is
+#: not what the file holds, so nothing built on it may replace the file (:func:`keep_damaged`).
+_unread: set[str] = set()
+
+
+def read_text(path: Path) -> str:
+    """``path.read_text()`` for a lenient loader: a failure other than "no such file" is remembered
+    until a read works. (The loader must not cache such a failure, or no read is ever tried again.)"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        _unread.discard(str(path))
+        raise
+    except OSError:
+        _unread.add(str(path))
+        raise
+    _unread.discard(str(path))
+    return text
+
+
+def unread(path: Path) -> bool:
+    """Did the last :func:`read_text` of ``path`` fail (other than "no such file")?"""
+    return str(path) in _unread
+
+
 def _parses(raw: bytes, parse: Callable[[str], Any]) -> bool:
     try:
         doc = parse(raw.decode("utf-8"))
@@ -42,8 +67,10 @@ def damaged(path: Path, parse: Callable[[str], Any] = json.loads) -> bool:
 
 def keep_damaged(path: Path, parse: Callable[[str], Any] = json.loads) -> Path | None:
     """Call just before replacing ``path``. A damaged file is copied to ``<name>.damaged-<time>``
-    (owner only) and the copy returned. A file that cannot be read at all raises ``OSError``: what
-    is about to be written was not based on it."""
+    (owner only) and the copy returned. A file that cannot be read at all, or whose last
+    :func:`read_text` failed, raises ``OSError``: what is about to be written was not based on it."""
+    if unread(path):
+        raise OSError(f"{path.name} could not be read just now, so it is not replaced; nothing was changed")
     if not damaged(path, parse):
         return None
     dst = path.with_name(f"{path.name}.damaged-{datetime.now(UTC):%Y%m%d-%H%M%S}")

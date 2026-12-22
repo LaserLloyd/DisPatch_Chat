@@ -177,7 +177,7 @@ def load_household(bot_id: str) -> dict | None:
     if path is None or not path.is_file():
         return None
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        doc = yaml.safe_load(statefile.read_text(path)) or {}
     except (OSError, yaml.YAMLError):
         log.warning("could not read the kit %s", path, exc_info=True)
         return None

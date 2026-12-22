@@ -557,10 +557,11 @@ def load_state(bot_id: str) -> PoolState:
     raw: dict = {}
     if mtime is not None:
         try:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = yaml.safe_load(statefile.read_text(path)) or {}
         except (OSError, yaml.YAMLError) as e:
             log.error("%s unreadable (%s) — starting empty", path.name, e)
             raw = {}
+            mtime = -1.0 if isinstance(e, OSError) else mtime        # read it again next time
     if not isinstance(raw, dict):
         raw = {}
     cdata = raw.get("config") if isinstance(raw.get("config"), dict) else {}
@@ -877,10 +878,11 @@ def bank_load(bot_id: str) -> dict:
     raw: dict = {}
     if mtime is not None:
         try:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = yaml.safe_load(statefile.read_text(path)) or {}
         except (OSError, yaml.YAMLError) as e:
             log.error("%s unreadable (%s) — treating as empty", path.name, e)
             raw = {}
+            mtime = -1.0 if isinstance(e, OSError) else mtime        # read it again next time
     bank = _clean_bank(raw if isinstance(raw, dict) else {})
     if bank is None:                    # malformed — _clean_bank logged loudly
         bank = dict(_EMPTY_BANK)

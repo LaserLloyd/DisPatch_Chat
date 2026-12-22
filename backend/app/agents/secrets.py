@@ -198,18 +198,26 @@ class FileSecretProvider:
 
     def _load(self) -> dict[str, str]:
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+            return self._parsed(self.path.read_bytes())
+        except OSError:
             return {}
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
     def _load_for_write(self) -> dict[str, str]:
-        """:meth:`_load`, except that "could not be opened" is an error (``OSError``)."""
+        """:meth:`_load`, except that "could not be opened" is an error (``OSError``). ONE read: with
+        a second one to parse, that one could fail alone and the write start from "no secrets"."""
         try:
-            self.path.read_bytes()
+            raw = self.path.read_bytes()
         except FileNotFoundError:
             return {}
-        return self._load()
+        return self._parsed(raw)
+
+    @staticmethod
+    def _parsed(raw: bytes) -> dict[str, str]:
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except ValueError:                   # damaged: _store keeps a copy before it is replaced
+            return {}
+        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
     def _store(self, data: dict[str, str]) -> None:
         from .. import statefile

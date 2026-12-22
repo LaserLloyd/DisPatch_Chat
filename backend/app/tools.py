@@ -549,7 +549,7 @@ def load_tools() -> list[Tool]:
                 and _cache[2] == st.st_size):
             return _cache[3]
         try:
-            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            doc = yaml.safe_load(statefile.read_text(path))
             if doc is None:
                 doc = {}
             if not isinstance(doc, dict):
@@ -562,6 +562,8 @@ def load_tools() -> list[Tool]:
         except (yaml.YAMLError, OSError, ValueError) as e:
             log.error("tools.yaml cannot be used (%s) — no tools until it is fixed: %s",
                       e, path)
+            if isinstance(e, OSError):
+                return []                    # not cached: the next look may work
             result = []
         _cache = (str(path), st.st_mtime_ns, st.st_size, result)
         return result
@@ -584,7 +586,7 @@ def _raw_doc() -> dict:
     """tools.yaml as a plain mapping ({} when absent). Raises ValueError when
     the file cannot be read as one."""
     try:
-        doc = yaml.safe_load(manifest_path().read_text(encoding="utf-8"))
+        doc = yaml.safe_load(statefile.read_text(manifest_path()))
     except FileNotFoundError:
         return {}
     except (yaml.YAMLError, OSError) as e:
