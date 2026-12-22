@@ -9,6 +9,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Choose which character keeps the system notices.** The weekly System thread (`channel: "system"`) always sat in the
+  lead character's chat list, so machine notices looked like that character's own messages. The setting
+  `system.notices_character` (Settings, System; `DISPATCH_NOTICES_CHARACTER`) names another character to keep it. The
+  thread's id and history stay the same, so programs that post or read it need no change; the current week moves with
+  the next notice. Empty, or an id nobody here has, means the lead character. Pushes and the unread rules are unchanged.
 - **System notices: threads made by programs stay out of the way.** A thread now has a `kind`, `chat` (default) or
   `system`. A program using the API key marks its own threads with `POST /api/threads {"kind": "system"}` (or later
   with `PATCH /api/threads/<id> {"kind": ...}`); the weekly System thread (`channel: "system"`) is one, and existing

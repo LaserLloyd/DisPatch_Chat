@@ -264,6 +264,13 @@ _CORE: tuple[SettingDef, ...] = (
        "An email address (mailto:…) the notification services can contact about your DisPatch. Optional.",
        "system", section="Notifications", level="advanced", env="DISPATCH_PUSH_SUBJECT",
        legacy_prefix_alias=True, placeholder="mailto:you@example.com"),
+    _d("system.notices_character", "string", "", "Character that keeps the system notices",
+       "The id of the character whose chat list holds the weekly System thread, where programs post their "
+       "notices. Empty: the lead character (main). An id nobody here has, or a hidden character, falls back to "
+       "the lead character, so no notice is lost. Deleting a personal character deletes its chats: choose another "
+       "one here first.",
+       "system", section="Notifications", level="advanced", env="DISPATCH_NOTICES_CHARACTER",
+       placeholder="ops"),
 
     # ============================ PEOPLE ================================= #
     _d("people.lock_timeout_seconds", "integer", 600, "Admins: sign out after idle",

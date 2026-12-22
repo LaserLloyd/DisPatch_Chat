@@ -155,6 +155,7 @@ Network, backups, logs and limits.
 | `system.backups.keep_daily` | integer | `7` | advanced |  |  | System → Advanced | How many daily copies (the last of each day) to keep beyond the recent ones. Range 0..400. *(Owner only)* |
 | `system.backups.keep_weekly` | integer | `4` | advanced |  |  | System → Advanced | How many weekly copies (the last of each week) to keep beyond the daily ones. Range 0..400. *(Owner only)* |
 | `system.push_subject` | string |  | advanced |  | `DISPATCH_PUSH_SUBJECT` / `LOCAL_CHAT_PUSH_SUBJECT` | System → Advanced | An email address (mailto:…) the notification services can contact about your DisPatch. Optional. *(Owner only)* |
+| `system.notices_character` | string |  | advanced |  | `DISPATCH_NOTICES_CHARACTER` / `LOCAL_CHAT_NOTICES_CHARACTER` | System → Advanced | The id of the character whose chat list holds the weekly System thread, where programs post their notices. Empty: the lead character (main). An id nobody here has, or a hidden character, falls back to the lead character, so no notice is lost. Deleting a personal character deletes its chats: choose another one here first. *(Owner only)* |
 
 ## How the store works
 

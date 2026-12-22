@@ -447,7 +447,10 @@ curl -X POST http://127.0.0.1:8765/api/threads -H "X-API-Key: $KEY" \
   `PATCH /api/threads/<id> {"kind": "chat" | "system"}`; a signed-in person
   of any profile gets 403 `thread_kind_machine_only`, an unknown value 400
   `thread_kind_invalid`. The weekly System thread (`"channel": "system"`) is
-  always a system thread.
+  always a system thread. It sits with the lead character (`main`) unless the
+  setting `system.notices_character` names another one; its id
+  (`system-main-<monday>`) is the same either way, and `"bot_id": "main"` beside
+  the channel stays accepted.
 - In the chat list, system threads sit in a **System notices** section below
   Today, collapsed by default, with a count. They wear a gear icon instead of
   the character's face, draw no picture from the avatar pool, get no greeting

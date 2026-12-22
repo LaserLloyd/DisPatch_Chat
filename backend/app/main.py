@@ -12518,7 +12518,9 @@ def _machine_target_bot(raw_id: str | None):
 # The weekly System thread (channel: "system")
 # --------------------------------------------------------------------------- #
 
-#: The character the System thread belongs to: the lead dispatcher ("main").
+#: The lead dispatcher. Its id is the fixed part of the System thread's id
+#: (``system-main-<monday>``), and it keeps the thread in its chat list unless the
+#: setting ``system.notices_character`` names another character.
 #: The thread is the OWNER's — machine notices are the Owner's business, and
 #: no other profile sees them (4.0 ownership decides that, not this name).
 SYSTEM_BOT_ID = "main"
@@ -12574,21 +12576,43 @@ def _system_push_decision(payload: InjectIn) -> tuple[str | None, str]:
     return None, "not_requested"
 
 
-def _system_bot():
-    """The character the System thread belongs to, or the refusal.
+def _system_target():
+    """``(key, bot, refusal)``: the id the System thread's id is built from, and the
+    character whose chat list holds it.
 
     The same gate every machine route uses (``_machine_target_bot``): a
     template resolves to the Owner's copy, another profile's personal
-    character is refused like an unknown id. An install with no such
-    character says so plainly instead of posting into a thread nobody sees.
+    character is refused like an unknown id. An install with no lead character
+    says so plainly instead of posting into a thread nobody sees.
+
+    ``system.notices_character`` names another character to keep the thread. One that
+    cannot be used falls back to the lead character: a notice must land somewhere, never
+    be refused over a setting. The key stays the lead's either way, so senders and readers
+    that compute ``system-main-<monday>`` keep working.
     """
+    from . import settings_store
+    home = None
+    wanted = str(settings_store.get("system.notices_character", "") or "").strip()
+    if wanted and wanted.lower() != SYSTEM_BOT_ID:
+        with contextlib.suppress(HTTPException):
+            home, refused = _machine_target_bot(wanted)
+            # a hidden character is off the rail: nobody would see a quiet notice there
+            home = home if refused is None and not characters.is_hidden(home) else None
+        if home is None:
+            log.warning("system.notices_character: %r cannot keep the system notices; using %s",
+                        wanted[:60], SYSTEM_BOT_ID)
     try:
-        return _machine_target_bot(SYSTEM_BOT_ID)
+        lead, refused = _machine_target_bot(SYSTEM_BOT_ID)
     except HTTPException as exc:
+        if home is not None:
+            return SYSTEM_BOT_ID, home, None
         raise HTTPException(
             exc.status_code,
             f"This install has no '{SYSTEM_BOT_ID}' character — the system "
             f"channel needs one.") from exc
+    if refused is not None:
+        return (SYSTEM_BOT_ID, home, None) if home is not None else (None, None, refused)
+    return lead.id, home or lead, None
 
 
 def _read_bound(value: str | None, *, end: bool) -> str | None:
@@ -12647,16 +12671,17 @@ async def inject_message(request: Request, payload: InjectIn):
         # week's thread, and posts there. A body that also named a thread_id
         # was refused by the model (422) — two targets are never resolved
         # silently to one of them.
-        bot, refused = _system_bot()
+        system_key, bot, refused = _system_target()
         if refused is not None:
             return refused
-        if payload.bot_id:
+        if payload.bot_id and payload.bot_id != SYSTEM_BOT_ID:
             # A bot_id alongside the channel is only allowed when it IS the
-            # system character; anything else names a second, different target.
+            # system character, or the lead's id (what senders name, wherever the
+            # notices are kept); anything else names a second, different target.
             other, other_refused = _machine_target_bot(payload.bot_id)
             if other_refused is not None:
                 return other_refused
-            if other.id != bot.id:
+            if other.id not in (bot.id, system_key):
                 raise HTTPException(
                     422, "the system channel posts to the system thread of "
                          f"'{bot.id}', not to '{other.id}'")
@@ -12664,7 +12689,7 @@ async def inject_message(request: Request, payload: InjectIn):
         # (host-local) week. The channel owns the thread's title: a sender's
         # `title` labels its message, never renames the week.
         thread, created = await db.find_or_create_system_thread(
-            bot.id, date=payload.date, owner=ownership.owner_id()
+            system_key, date=payload.date, owner=ownership.owner_id(), home=bot.id
         )
     elif payload.thread_id:
         # Case-insensitive: the gateway lowercases whole session keys, so an
@@ -12694,6 +12719,7 @@ async def inject_message(request: Request, payload: InjectIn):
     else:
         raise HTTPException(400, "Provide thread_id or bot_id")
 
+    _thread_bot[thread.id] = thread.bot_id      # the System thread may just have moved to another character
     if created:
         await manager.broadcast({"type": "thread_created", "thread": thread.model_dump()})
 
@@ -12857,13 +12883,13 @@ async def ensure_system_thread(request: Request, payload: SystemThreadIn | None 
     without it, the current week. The reply carries the week bounds, so a
     reader can ask the messages route for exactly that week.
     """
-    bot, refused = _system_bot()
+    system_key, bot, refused = _system_target()
     if refused is not None:
         return refused
     _require_bot_use(request, bot.id)
     date = payload.date if payload else None
     thread, created = await db.find_or_create_system_thread(
-        bot.id, date=date, owner=ownership.owner_id()
+        system_key, date=date, owner=ownership.owner_id(), home=bot.id
     )
     if created:
         await manager.broadcast({"type": "thread_created", "thread": thread.model_dump()})

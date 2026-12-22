@@ -372,3 +372,98 @@ def test_a_warn_notice_is_a_quiet_dot_not_a_page(house, sent):
     assert r.json()["push"]["sent"] is False
     house["owner"].portal.call(asyncio.sleep, 0.2)
     assert sent == []
+
+
+# --------------------------------------------------------------------------- #
+# 7. Which character keeps it (system.notices_character)
+# --------------------------------------------------------------------------- #
+
+@pytest.fixture
+def helper(house):
+    """A second character of the Owner, and one that belongs to another profile."""
+    doc = yaml.safe_load(config.CONFIG_PATH.read_text())
+    doc["bots"].append({"id": "caretaker", "name": "Moss", "advisor": PROV})
+    uma_id = next(p.id for p in accounts.list_profiles() if p.name == "Uma")
+    doc["bots"].append({"id": "umas", "name": "Private", "advisor": PROV, "scope": "personal",
+                        "owner_profile": uma_id})
+    doc["bots"].append({"id": "unseen", "name": "Hidden", "advisor": PROV, "hidden": True})
+    config.CONFIG_PATH.write_text(yaml.safe_dump(doc))
+    config._invalidate_bots_cache()
+
+    def keep(value):
+        r = house["owner"].patch("/api/settings", json={"set": {"system.notices_character": value}})
+        assert r.status_code == 200, r.text
+    return keep
+
+
+def _threads(house, bot):
+    return {t["id"] for t in house["owner"].get("/api/threads", params={"bot_id": bot}).json()["threads"]}
+
+
+def _notice(house, text="notice", **body):
+    r = house["machine"].post("/api/inject", json={"channel": "system", "content": text, **body})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_the_setting_moves_the_week_out_of_the_lead_characters_chats(house, helper):
+    """The id and the history stay; the chat list it shows in changes, at the next notice."""
+    tid = _notice(house, "before")["thread_id"]
+    assert tid in _threads(house, "main")
+    helper("caretaker")
+    # What every sender on an install sends today: the lead's id beside the channel.
+    after = _notice(house, "after", bot_id="main")
+    assert after["thread_id"] == tid == f"system-main-{_this_monday()}" and after["created"] is False
+    assert tid in _threads(house, "caretaker") and tid not in _threads(house, "main")
+    thread = house["owner"].get(f"/api/threads/{tid}").json()
+    assert thread["bot_id"] == "caretaker" and thread["kind"] == "system"
+    texts = [m["content"] for m in house["owner"].get(f"/api/threads/{tid}/messages").json()["messages"]]
+    assert texts == ["before", "after"]
+    assert _notice(house, bot_id="caretaker")["thread_id"] == tid
+    r = house["machine"].post("/api/system/thread", json={}).json()
+    assert r["thread_id"] == tid and r["bot_id"] == "caretaker"
+    helper("")
+    assert _notice(house)["thread_id"] == tid and tid in _threads(house, "main")
+
+
+def test_a_new_week_starts_with_the_chosen_character(house, helper):
+    helper("caretaker")
+    first = _notice(house, date=MONDAY)
+    assert first["created"] is True and first["thread_id"] == f"system-main-{MONDAY}"
+    assert first["thread_id"] in _threads(house, "caretaker")
+
+
+@pytest.mark.parametrize("bad", ["nobody-here", "umas", "unseen"])
+def test_a_character_that_cannot_keep_it_never_loses_a_notice(house, helper, sent, bad):
+    helper(bad)
+    body = _notice(house, "backup failed", metadata={"notice": {"level": "error"}})
+    assert body["push"]["sent"] is True
+    assert house["owner"].get(f"/api/threads/{body['thread_id']}").json()["bot_id"] == "main"
+
+
+def test_a_moved_notice_still_pushes_and_asks_for_attention(house, helper, sent):
+    helper("caretaker")
+    body = _notice(house, "backup failed", metadata={"notice": {"level": "error"}})
+    assert body["push"]["sent"] is True
+    house["owner"].portal.call(asyncio.sleep, 0.2)
+    assert sent and "action needed" in sent[0]["data"]["title"]
+    unread = {u["thread_id"]: u for u in house["owner"].get("/api/unread").json()["unread"]}
+    assert unread[body["thread_id"]]["bot_id"] == "caretaker" and unread[body["thread_id"]]["attention_since"]
+
+
+def test_another_target_beside_the_channel_is_still_refused(house, helper):
+    helper("caretaker")
+    house["machine"].post("/api/daily", json={"bot_id": "main"})
+    doc = yaml.safe_load(config.CONFIG_PATH.read_text())
+    doc["bots"].append({"id": "third", "name": "Third", "advisor": PROV})
+    config.CONFIG_PATH.write_text(yaml.safe_dump(doc))
+    config._invalidate_bots_cache()
+    r = house["machine"].post("/api/inject", json={"channel": "system", "bot_id": "third", "content": "x"})
+    assert r.status_code == 422, r.text
+
+
+def test_only_an_admin_may_choose_who_keeps_the_notices(house, helper):
+    r = house["uma"].patch("/api/settings", json={"set": {"system.notices_character": "main"}})
+    assert r.status_code == 403
+    from app import settings_schema
+    assert settings_schema.get_def("system.notices_character").owner_only is True

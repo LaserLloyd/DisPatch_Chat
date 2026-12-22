@@ -1904,9 +1904,14 @@ class Database:
 
     async def find_or_create_system_thread(
         self, bot_id: str, date: str | None = None, title: str | None = None,
-        *, owner: str | None,
+        *, owner: str | None, home: str | None = None,
     ) -> tuple[ThreadOut, bool]:
         """Find-or-create the System thread of the week that contains ``date``.
+
+        ``home``: the character whose chat list shows the thread (default ``bot_id``). It never
+        changes the id: senders and readers compute ``system-<bot_id>-<monday>``, so the
+        week keeps one thread and its history when the home changes. An existing thread
+        that sits with another character is moved to ``home`` here.
 
         One thread per calendar week, with a deterministic id
         (``system-<bot>-<monday>``) so a sender can compute it and two
@@ -1927,24 +1932,37 @@ class Database:
         """
         week = week_start(date or local_date())
         tid = system_thread_id(bot_id, week)
-        existing = await self.get_thread(tid)
+        home = home or bot_id
+        existing = await self._system_thread_at(tid, home)
         if existing:
             return existing, False
         try:
             thread = await self.create_thread(
-                bot_id=bot_id, title=title or system_thread_title(week),
+                bot_id=home, title=title or system_thread_title(week),
                 thread_id=tid, avatar_from_pool=False, kind="system",
                 owner_profile_id=owner,
             )
         except sqlite3.IntegrityError:
             # Concurrent create (two cron pushes hitting the same Monday id at
             # once) — the other writer won the race. Return its thread.
-            existing = await self.get_thread(tid)
+            existing = await self._system_thread_at(tid, home)
             if existing:
                 return existing, False
             raise
         await self.archive_previous_system_thread(bot_id, week)
         return thread, True
+
+    async def _system_thread_at(self, tid: str, home: str) -> ThreadOut | None:
+        """The System thread ``tid`` in ``home``'s chat list (moved there when it sits elsewhere), or
+        None. The old character's frozen face does not move with it."""
+        existing = await self.get_thread(tid)
+        if existing is None or existing.bot_id == home:
+            return existing
+        await self.db.execute(
+            "UPDATE threads SET bot_id = ?, avatar_snapshot = NULL, avatar_pinned = 0 WHERE id = ?", (home, tid))
+        await self.db.commit()
+        log.info("thread %s: system notices moved from %s to %s", tid, existing.bot_id, home)
+        return await self.get_thread(tid)
 
     async def archive_previous_system_thread(self, bot_id: str, week: str) -> None:
         """Retire the week before ``week`` (archived, unpinned). One line."""
