@@ -292,3 +292,31 @@ async def test_pdf_reaches_agent_gateway_boundary(pdf_env, monkeypatch):
     assert "ARBOLEAF SCALE REPORT" in agent_text
     assert "207.7" in agent_text
     assert "Attached file" not in agent_text
+
+
+# --------------------------------------------------------------------------- #
+# Whose document, and how much of it
+# --------------------------------------------------------------------------- #
+
+async def test_a_ref_to_another_profiles_file_reads_as_a_missing_one(pdf_env):
+    """``[[doc:<id>]]`` follows the rule of ``GET /api/files/<id>``: only the owner's own files.
+    The bot used to be handed anybody's document, and would read it out to whoever asked."""
+    from app import accounts
+    from app.contracts.permissions import Role
+    db, files_dir = pdf_env
+    accounts.reset_for_tests()
+    owner = accounts.create_profile("Ada", Role.ADMIN, protected=True)
+    kid = accounts.create_profile("Kim", Role.USER)
+    (files_dir / "a.md").write_text("the owner's diary", encoding="utf-8")
+    (files_dir / "k.md").write_text("Kim's homework", encoding="utf-8")
+    theirs = await db.add_file("a.md", "a.md", 17, "text/markdown", owner_profile_id=owner.id)
+    mine = await db.add_file("k.md", "k.md", 14, "text/markdown", owner_profile_id=kid.id)
+    chat = await db.create_thread("nova", owner_profile_id=kid.id)
+    text = f"[[doc:{theirs['id']}|a.md]] [[doc:{mine['id']}|k.md]]"
+    out = await main._resolve_doc_refs(text, chat.id)
+    assert "diary" not in out and f"[[doc:{theirs['id']}|a.md]]" in out
+    assert "Kim's homework" in out
+    owners_chat = await db.create_thread("nova", owner_profile_id=owner.id)
+    out = await main._resolve_doc_refs(text, owners_chat.id)
+    assert "diary" in out and "homework" not in out
+    accounts.reset_for_tests()

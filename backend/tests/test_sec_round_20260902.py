@@ -63,6 +63,10 @@ async def test_doc_ref_with_a_traversing_stored_name_is_not_read(tmp_path, monke
         return {"id": file_id, "name": "x.txt", "stored_name": "../outside.txt",
                 "mime": "text/plain", "size": 14}
     monkeypatch.setattr(main.db, "get_file", fake_get_file)
+
+    async def fake_file_owner(file_id):
+        return None
+    monkeypatch.setattr(main.db, "file_owner", fake_file_owner)
     out = await main._resolve_doc_refs("[[doc:abc|x.txt]]")
     assert "SECRET CONTENT" not in out
     assert "x.txt" in out

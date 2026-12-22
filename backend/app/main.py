@@ -7207,14 +7207,20 @@ def _pdf_ocr_head_text(path: Path, max_chars: int) -> tuple[str, bool]:
         return "\n\n".join(chunks).strip(), truncated
 
 
-async def _resolve_doc_refs(text: str) -> str:
+async def _resolve_doc_refs(text: str, thread_id: str | None = None) -> str:
     """Resolve [[doc:file_id|name]] refs to inline content (text docs) or download links.
 
     Kept a separate pass from _ingest_content_media so [[doc:…]] stays intact in
     the DB for frontend rendering — only the agent-facing copy is resolved here.
+
+    Only the files of the profile that owns ``thread_id`` (no thread: the protected Admin's)
+    are read, the rule ``GET /api/files/<id>`` has: a ref to anybody else's file is left as
+    it is, word for word what a ref to a file that does not exist gets. Without it a bot read
+    another profile's document out to whoever knew its id.
     """
     if not text or "[[doc:" not in text:
         return text
+    chat_owner = await db.thread_owner(thread_id) if thread_id else None
 
     parts: list[str] = []
     last_end = 0
@@ -7238,6 +7244,9 @@ async def _resolve_doc_refs(text: str) -> str:
             continue
 
         rec = await db.get_file(file_id)
+        if rec and (ownership.effective_owner(await db.file_owner(file_id))
+                    != ownership.effective_owner(chat_owner)):
+            rec = None
         if not rec:
             parts.append(m.group(0))  # keep original
         else:
@@ -7871,7 +7880,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
             # anything _compose_agent_text prepended or appended is part of
             # what the agent reads, and re-deriving from `text` here would
             # silently drop it. One chain, one answer.
-            agent_text = await _resolve_doc_refs(agent_text)
+            agent_text = await _resolve_doc_refs(agent_text, thread_id)
             # Same absent-is-not-null rule as the transports below: a turn
             # with no override calls this exactly as it always did.
             over = {}
@@ -8066,7 +8075,7 @@ async def _run_unified_agent_turn(thread_id: str, bot_id: str, bot: config.Bot, 
         await _broadcast_thread_update(thread_id)
         delivered = False
         try:
-            agent_text = await _resolve_doc_refs(agent_text)
+            agent_text = await _resolve_doc_refs(agent_text, thread_id)
             outcome = await agents_service.get_manager().run_chat_turn(
                 thread_id=thread_id, agent_seat=agent_id, text=agent_text,
                 model=opts.model if opts and opts.model else None,
