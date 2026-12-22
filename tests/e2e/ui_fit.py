@@ -7,6 +7,8 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
     focus       a phone conversation has no tab bar, the composer at the bottom edge (also
                 with the keyboard up), tools in the ⋯ menu, Reconnecting clear of the name
     enter       on a touch-only phone Enter is a new line and Send sends; with a mouse Enter sends
+    rhythm      a thread opens on its New messages line; one time per run; touch actions on a tap
+                and as a bottom sheet on a long press; a reply's measure <= 80ch at 1440 px
     search      the message-search dialog does not move while results arrive, change
                 to "no results" or clear (the field stays put; no layout shift)
     composer    while a reply runs Stop stands in Send's place (Send returns beside it when a
@@ -638,6 +640,9 @@ def c_menus(browser, s, fails):
     p.pg.evaluate("() => { const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight; }")
     p.wait(500)
     for who in ("assistant", "user"):
+        # On touch a message's ⋯ shows once you tap the message (the newest reply always has it).
+        p.pg.locator(f"#messages .msg.{who}").last.locator(".bubble").tap()
+        p.wait(300)
         p.pg.locator(f"#messages .msg.{who}").last.locator(".msg-more-btn").click()
         p.wait(400)
         m = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu:not([hidden])'); if (!m) return null; const r = m.getBoundingClientRect();
@@ -749,7 +754,74 @@ def c_enter(browser, s, fails):
         p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+def c_rhythm(browser, s, fails):
+    """Message rhythm: a thread opens on its unread line, one time per run, touch actions on
+    demand (tap, long press as a sheet), a readable reply measure on a wide screen."""
+    o = s.api("Owner")
+    bots = o.ok("GET", "/api/bots")
+    atlas = next(b["id"] for b in (bots.get("bots", bots) if isinstance(bots, dict) else bots) if b["name"] == "Atlas")
+    tid = o.ok("POST", "/api/threads", {"bot_id": atlas, "title": "Run of replies"})["id"]
+    o.ok("POST", f"/api/threads/{tid}/messages", {"role": "user", "content": "Three things, please."})
+    for i in range(3):
+        o.ok("POST", f"/api/threads/{tid}/messages", {"role": "assistant", "content": f"Thing {i + 1}: water the beds."})
+    o.ok("POST", f"/api/threads/{tid}/read", None)
+    lt = o.ok("POST", "/api/threads", {"bot_id": atlas, "title": "Long reply"})["id"]
+    o.ok("POST", f"/api/threads/{lt}/messages", {"role": "assistant", "content": " ".join(["The beds want compost in March, and the tomatoes go in once nights stay mild."] * 8)})
+    # 1. unread line: Trail notes has never been opened, 12 unread replies, taller than the screen
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Trail notes")
+    m = p.pg.evaluate("""() => { const d = document.querySelector('#messages .unread-sep'), box = document.getElementById('messages');
+        if (!d) return null; const r = d.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return {text: d.textContent, inview: r.top >= b.top - 1 && r.bottom <= b.bottom + 1,
+                next: d.nextElementSibling && d.nextElementSibling.classList.contains('assistant'),
+                atBottom: box.scrollHeight - box.scrollTop - box.clientHeight < 4}; }""")
+    check(m is not None, "rhythm: a thread with unread replies has no New messages line", fails)
+    if m:
+        check(m["text"] == "New messages" and m["next"], f"rhythm: the line is wrong ({m})", fails)
+        check(m["inview"] and not m["atBottom"], f"rhythm: the thread did not open on the New messages line ({m})", fails)
+    p.close()
+    # 2. one time per run, 3. touch actions
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Run of replies")
+    times = p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg.assistant')].map(r => {
+        const t = r.querySelector('.msg-time'); return t.getBoundingClientRect().width > 2; })""")
+    rows = p.pg.evaluate("""() => { let n = -1; try { n = document.querySelectorAll('.msg:has(+ .msg.grouped) .msg-time:not(:has(.msg-edited, .msg-ctx-hidden))').length; } catch (e) { n = String(e); }
+        const t = document.querySelector('#messages .msg.assistant .msg-time');
+        return [...document.getElementById('messages').children].map(e => e.className).join(' | ') + ' sel=' + n + ' pos=' + getComputedStyle(t).position + ' w=' + t.getBoundingClientRect().width; }""")
+    check(times == [False, False, True], f"rhythm: a run of three replies shows its time as {times} (want only the last; rows: {rows})", fails)
+    op = p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg.assistant')].map(r =>
+        +getComputedStyle(r.querySelector('.msg-actions')).opacity)""")
+    check(op[0] == 0 and op[-1] > 0, f"rhythm/touch: actions opacity {op} (want hidden, except on the newest reply)", fails)
+    p.pg.locator("#messages .msg.assistant .bubble").first.tap()
+    p.wait(300)
+    o0 = p.pg.evaluate("() => +getComputedStyle(document.querySelector('#messages .msg.assistant .msg-actions')).opacity")
+    check(o0 > 0, "rhythm/touch: a tap on a reply does not show its actions", fails)
+    box = p.pg.eval_on_selector("#messages .msg.assistant .bubble", RECT)
+    x, y = box["x"] + 20, box["y"] + box["h"] / 2
+    p.pg.evaluate("""([x, y]) => { const t = document.elementFromPoint(x, y);
+        t.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'touch', clientX: x, clientY: y})); }""", [x, y])
+    p.wait(700)
+    sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.as-sheet:not([hidden])'); if (!m) return null;
+        const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-menu-quick button').length,
+        first: (m.querySelector(':scope > button') || {}).textContent || ''}; }""")
+    check(sh is not None, "rhythm/touch: a long press does not open the actions sheet", fails)
+    if sh:
+        check(sh["w"] >= 360 and sh["bottom"] < 20, f"rhythm/touch: the sheet is not a bottom sheet ({sh})", fails)
+        check(sh["quick"] == 2 and "Copy" in sh["first"], f"rhythm/touch: the sheet lacks the 👍 👎 row or Copy ({sh})", fails)
+    p.pg.keyboard.press("Escape")
+    p.close()
+    # 4. measure at 1440
+    p = Page(browser, s, "desktop")
+    p.open_thread("Atlas", "Long reply")
+    r = p.pg.evaluate("""() => { const c = document.querySelector('#messages .msg.assistant .msg-col');
+        const probe = document.createElement('span'); probe.textContent = '0'.repeat(100); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+        c.querySelector('.bubble').append(probe); const ch = probe.getBoundingClientRect().width / 100; probe.remove();
+        return {w: c.querySelector('.bubble').getBoundingClientRect().width, ch}; }""")
+    check(r["w"] <= 80 * r["ch"], f"rhythm/desktop: a reply's text is {r['w'] / r['ch']:.0f} characters wide at 1440 px (> 80)", fails)
+    p.close()
+
+
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

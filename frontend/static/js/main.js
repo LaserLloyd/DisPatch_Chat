@@ -56,7 +56,7 @@ import { createChatDrop } from './chatdrop.js?v=5';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
-} from './thread-pager.js?v=3';
+} from './thread-pager.js?v=4';
 import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=3';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { installExpiredImages } from './media-expired.js?v=1';
@@ -2048,9 +2048,9 @@ function feedbackMenuItems(msg) {
     { label: t('msg.feedback_reason_skip'), muted: true, fn: () => sendFeedback(msg, 'down') },
   ];
   return [
-    { icon: 'thumbsup', label: t('msg.feedback_good'), title: t('msg.feedback_up_title'),
+    { icon: 'thumbsup', label: t('msg.feedback_good'), title: t('msg.feedback_up_title'), quick: true,
       checkable: true, active: current === 'up', fn: () => sendFeedback(msg, 'up') },
-    { icon: 'thumbsdown', label: t('msg.feedback_bad'), title: t('msg.feedback_down_title'),
+    { icon: 'thumbsdown', label: t('msg.feedback_bad'), title: t('msg.feedback_down_title'), quick: true,
       checkable: true, active: current === 'down', fn: () => reasons() },
   ];
 }
@@ -2074,6 +2074,11 @@ function copyMsgBtn(msg) {
   return b;
 }
 
+function copyMsgText(msg) {
+  navigator.clipboard?.writeText((msg._shownContent != null ? msg._shownContent : msg.content) || '')
+    .then(() => toast(t('msg.copied')), () => {});
+}
+
 function moreMsgBtn(items) {
   const b = el('button', {
     class: 'msg-act-btn msg-icon-btn msg-more-btn', type: 'button',
@@ -2091,9 +2096,10 @@ function moreMsgBtn(items) {
 // no bubble's overflow clips it, and so a thread of 500 messages carries 500
 // buttons, not 500 hidden menus. An item's fn may return another item list,
 // which replaces the menu in place (👎 → reasons).
-const msgMenu = { el: null, anchor: null };
+const msgMenu = { el: null, anchor: null, sheet: false };
 function closeMsgMenu() {
   if (msgMenu.anchor) msgMenu.anchor.setAttribute('aria-expanded', 'false');
+  if (msgMenu.anchor) msgMenu.anchor.closest('.msg')?.classList.remove('pressed');
   msgMenu.anchor = null;
   if (msgMenu.el) msgMenu.el.hidden = true;
   document.removeEventListener('click', _msgMenuOutside, true);
@@ -2102,12 +2108,16 @@ function closeMsgMenu() {
 }
 function _msgMenuOutside(e) {
   if (msgMenu.el && msgMenu.el.contains(e.target)) return;
+  if (msgMenu.sheet && Date.now() - lastLongPress < 700) return;   // the long press's own release
   if (msgMenu.anchor && msgMenu.anchor.contains(e.target)) return;
   closeMsgMenu();
 }
 function fillMsgMenu(items) {
   const m = msgMenu.el;
   m.replaceChildren();
+  // As a sheet (long-press on touch) the quick pair (👍 👎) is one row at the top.
+  const quick = msgMenu.sheet ? el('div', { class: 'msg-menu-quick', role: 'group' }) : null;
+  if (quick && items.some((it) => it.quick)) m.append(quick);
   items.forEach((it, i) => {
     if (it.sep && i > 0) m.append(el('div', { class: 'msg-menu-sep', role: 'separator' }));
     const btn = el('button', {
@@ -2129,14 +2139,14 @@ function fillMsgMenu(items) {
       // not dropped on <body> after every pick.
       if (a && a.isConnected) a.focus({ preventScroll: true });
     });
-    m.append(btn);
+    (quick && it.quick ? quick : m).append(btn);
   });
   const first = m.querySelector('button');
   if (first) first.focus({ preventScroll: true });
 }
 function placeMsgMenu() {
   const m = msgMenu.el; const a = msgMenu.anchor;
-  if (!m || !a) return;
+  if (!m || !a || msgMenu.sheet) return;     // a sheet sits at the bottom edge (CSS)
   const r = a.getBoundingClientRect();
   const mw = m.offsetWidth || 200; const mh = m.offsetHeight || 200;
   const vw = window.innerWidth; const vh = window.innerHeight;
@@ -2150,7 +2160,7 @@ function placeMsgMenu() {
   m.style.left = left + 'px';
   m.style.top = top + 'px';
 }
-function openMsgMenu(anchor, items) {
+function openMsgMenu(anchor, items, { sheet = false } = {}) {
   closeMsgMenu();
   if (!msgMenu.el) {
     msgMenu.el = el('div', { class: 'menu msg-menu', role: 'menu' });
@@ -2172,15 +2182,55 @@ function openMsgMenu(anchor, items) {
     document.body.append(msgMenu.el);
   }
   msgMenu.anchor = anchor;
+  msgMenu.sheet = sheet;
+  msgMenu.el.classList.toggle('as-sheet', sheet);
   anchor.setAttribute('aria-expanded', 'true');
   msgMenu.el.hidden = false;
   fillMsgMenu(items);
   placeMsgMenu();
   setTimeout(() => {
     document.addEventListener('click', _msgMenuOutside, true);
+    if (sheet) return;   // a bottom sheet stays put through a URL-bar resize or a coasting list
     window.addEventListener('resize', closeMsgMenu);
     if (dom['messages']) dom['messages'].addEventListener('scroll', closeMsgMenu, { passive: true });
   }, 0);
+}
+
+// Touch: a tap on a message shows its Copy and ⋯ (they stay hidden otherwise, so a
+// thread is not a column of icons); a long press (450 ms, a finger that stays within
+// 8 px) opens all its actions as a sheet at the bottom edge. Keyboard and screen-reader
+// paths are unchanged: the ⋯ button is still in every row.
+const LONG_PRESS_MS = 450;
+let lastLongPress = 0;
+function wireMessageTouch(box) {
+  let timer = 0, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  const skip = (t) => t.closest('a, button, input, textarea, summary, video, img, pre, .msg-menu');
+  box.addEventListener('pointerdown', (e) => {
+    cancel();
+    const row = e.pointerType === 'touch' && !skip(e.target) && e.target.closest('.msg[data-id]');
+    if (!row || !row._sheetItems) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => {
+      timer = 0; lastLongPress = Date.now();
+      const more = row.querySelector('.msg-more-btn') || row;
+      row.classList.add('pressed');
+      navigator.vibrate?.(10);
+      openMsgMenu(more, row._sheetItems(), { sheet: true });
+    }, LONG_PRESS_MS);
+  }, { passive: true });
+  box.addEventListener('pointermove', (e) => {
+    if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel();
+  }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel', 'scroll']) box.addEventListener(ev, cancel, { passive: true });
+  // The browser's own long-press menu would land on top of the sheet.
+  box.addEventListener('contextmenu', (e) => { if (Date.now() - lastLongPress < 1000) e.preventDefault(); });
+  box.addEventListener('click', (e) => {
+    if (!window.matchMedia('(hover: none)').matches || Date.now() - lastLongPress < 600 || skip(e.target)) return;
+    const row = e.target.closest('.msg[data-id]');
+    box.querySelectorAll('.msg.acts-open').forEach((r) => { if (r !== row) r.classList.remove('acts-open'); });
+    if (row) row.classList.toggle('acts-open');
+  });
 }
 
 // The ONE place that decides whether pictures render. Two reasons to hide
@@ -2439,6 +2489,7 @@ function messageEl(msg) {
     fn: () => deleteMessage(msg.id, msg.thread_id) });
   items.push(...mut);
   if (items.length) actions.append(moreMsgBtn(items));
+  if (role !== 'system') wrap._sheetItems = () => [{ icon: 'copy', label: t('msg.copy'), fn: () => copyMsgText(msg) }, ...items];
   if (actions.childElementCount) foot.append(actions);
 
   wrap.append(col);
@@ -4297,6 +4348,9 @@ function releaseScrollSave() {
 }
 async function openThread(id, { background = false, botId = null } = {}) {
   const switching = state.activeThreadId !== id;
+  // Where the unread part begins (the server's oldest unread reply), read before
+  // markThreadRead below clears it: the thread opens on that line, not past it.
+  const unreadSince = switching && !background ? (state.unread[id] || state.attention[id] || null) : null;
   // Whatever is half-typed belongs to the thread being LEFT. Flush it before
   // the active id moves, or the debounce timer files it under the new one.
   if (switching && !background) flushDraft();
@@ -4419,6 +4473,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
   // Let the swap-induced scroll events (clamp + restore/stick) flush before
   // re-enabling position saving.
   releaseScrollSave();
+  if (unreadSince && !keptCachedView) placeUnreadDivider(unreadSince);
   renderChatHeader();        // refresh model pill now that messages are loaded
   reflectComposerState();
   markThreadRead(id);        // opening a thread clears its unread indicator
@@ -4426,6 +4481,27 @@ async function openThread(id, { background = false, botId = null } = {}) {
     if (isMobile()) navigate('chat');
     setTimeout(() => dom['input'].focus(), 50);
   }
+}
+
+// Whether the end of the chat was in view at the last scroll (kept there on a resize).
+let msgAtEnd = true;
+
+// "New messages": a line above the first unread reply, and the thread opens on it
+// when the unread part is taller than the view (else the bottom already shows it).
+function placeUnreadDivider(since) {
+  const box = dom['messages'];
+  const first = state.messages.find((m) => m.role !== 'user' && (m.created_at || '') >= since);
+  const row = first && box.querySelector(`.msg[data-id="${CSS.escape(first.id)}"]`);
+  if (!row) return;
+  box.querySelector('.unread-sep')?.remove();
+  const sep = el('div', { class: 'unread-sep', role: 'separator', text: t('msg.unread_divider') });
+  // Above the day's line when the unread part starts a day (the pager pairs a row with the
+  // separator right before it), and the first unread reply shows who wrote it.
+  const day = row.previousElementSibling;
+  (day && day.classList.contains('date-sep') ? day : row).before(sep);
+  row.classList.remove('grouped');
+  const top = () => sep.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8;
+  if (box.scrollHeight - top() > box.clientHeight) { msgAtEnd = false; settleScroll(top); }
 }
 
 // "Load earlier": the previous page of the open thread (keyset on the oldest message we hold),
@@ -8406,9 +8482,9 @@ function wireEvents() {
   // The chat's height changes when the on-screen keyboard opens or closes: if the
   // newest message was in view it stays in view (the list kept its top, which hid
   // the end of the conversation behind the keyboard).
-  let atEnd = true;
-  dom['messages'].addEventListener('scroll', () => { atEnd = isNearBottom(); }, { passive: true });
-  new ResizeObserver(() => { if (atEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
+  dom['messages'].addEventListener('scroll', () => { msgAtEnd = isNearBottom(); }, { passive: true });
+  new ResizeObserver(() => { if (msgAtEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
+  wireMessageTouch(dom['messages']);
   dom['messages'].addEventListener('scroll', () => {
     showScrollButton(!isNearBottom());
     if (dom['messages'].scrollTop < 80) loadOlderMessages();

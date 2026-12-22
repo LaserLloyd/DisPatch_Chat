@@ -172,6 +172,7 @@
     "copy": "Copier",
     "copy_title": "Copier le texte du message",
     "copied": "Copié",
+    "unread_divider": "Nouveaux messages",
     "more": "Plus d’actions pour ce message",
     "notice": "Avis",
     "notice_level_error": "Erreur",

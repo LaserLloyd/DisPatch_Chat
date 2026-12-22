@@ -168,6 +168,7 @@
     "copy": "コピー",
     "copy_title": "メッセージ本文をコピー",
     "copied": "コピーしました",
+    "unread_divider": "新着メッセージ",
     "more": "このメッセージのその他の操作",
     "notice": "お知らせ",
     "notice_level_error": "エラー",

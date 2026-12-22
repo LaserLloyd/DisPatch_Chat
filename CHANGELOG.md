@@ -68,6 +68,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   because sends still queue while a reply runs. A stopped reply says **Reply stopped.** (`turn.stopped`, all eight
   locales). On a touch-only device Enter is a new line and Send sends (`enterkeyhint` follows). `ui_fit.py --only
   composer,enter` measures it.
+- **Message rhythm.** A thread with unread replies opens on a **New messages** line above the first of them
+  (`msg.unread_divider`, all eight locales) instead of past them at the bottom. A run of messages from one sender
+  within five minutes shows its time once, on the last (screen readers still hear every time). On touch, a
+  message's Copy and ⋯ show when you tap it, on keyboard focus and always on the newest reply; a long press
+  (450 ms, a finger that stays within 8 px) opens every action as a sheet at the bottom edge, 👍 👎 as one row on
+  top. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
+  `ui_fit.py --only rhythm` measures it; swipe-to-reply was left out.
 
 - **DeepSeek's flash model is called `deepseek-flash`.** DeepSeek's model list shows only that id; `deepseek-v4-flash`
   is now an alias of the same model at the same price. The DeepSeek box (Atlas's chat and a new DeepSeek connection)

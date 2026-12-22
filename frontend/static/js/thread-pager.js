@@ -266,7 +266,7 @@ export class MessageWindow {
     const map = this.indexMap();
     for (const n of [...this.box.children]) {
       const id = idOf(n);
-      if ((id && map.has(id)) || n.classList.contains('date-sep') || n.classList.contains('win-gap')
+      if ((id && map.has(id)) || n.classList.contains('date-sep') || n.classList.contains('unread-sep') || n.classList.contains('win-gap')
         || n.classList.contains('load-earlier') || n.classList.contains('skeleton-wrap')) n.remove();
     }
   }

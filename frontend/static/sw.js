@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v247';  // v247: status line and one send/stop slot (S2): the working bot always says what it is doing in words, Stop stands in Send's place while the field is empty (Send returns beside it for a queued follow-up), a stopped reply says so, Enter is a new line on a touch-only device (main.js, app.css, index.html, locales turn.stopped)
+const CACHE = 'local-chat-v248';  // v248: message rhythm (S3): a thread opens on a New messages line above its first unread reply, one time per run of messages, touch shows a message's actions on a tap and all of them as a bottom sheet on a long press (the newest reply keeps them), a reply's text keeps about 72 characters a line above 900 px (main.js, app.css, thread-pager.js?v=3->4 clears the line with the list, locales msg.unread_divider)
+// v247: status line and one send/stop slot (S2): the working bot always says what it is doing in words, Stop stands in Send's place while the field is empty (Send returns beside it for a queued follow-up), a stopped reply says so, Enter is a new line on a touch-only device (main.js, app.css, index.html, locales turn.stopped)
 // v246: a phone conversation is a focused screen - no tab bar inside a chat, the composer on the gesture inset, tools in the chat's menu, Reconnecting under the header (app.css?v=138->139, main.js?v=208->209).
 // v245: System notices - machine-made threads (kind "system") are grouped in a collapsible System notices section below Today, collapsed by default, with a gear icon instead of an avatar; one that needs a person shows in Today until read (thread-sections.js?v=3->4, main.js?v=207->208, app.css?v=137->138, index.html, locales threads.section.system*).
 // v244: after a lock-screen resume the device's existing push subscription is handed back to the server (push.js?v=5->6, main.js?v=206->207), so a phone resumed every morning keeps its pings.
@@ -476,7 +477,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '140',
+  '/static/app.css': '141',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -514,7 +515,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '210',
+  '/static/js/main.js': '211',
   '/static/js/markdown.js': '39',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -547,7 +548,7 @@ const VERSIONS = {
   '/static/js/task_card.js': '5',
   '/static/js/tasks.js': '8',
   '/static/js/theme.js': '26',
-  '/static/js/thread-pager.js': '3',
+  '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '4',
   '/static/js/tools.js': '35',
   '/static/js/util.js': '24',

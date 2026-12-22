@@ -13,6 +13,9 @@ Changes on phones you will notice, listed as they land:
 - **While a bot answers, Stop takes the Send button's place,** and a line beside the bot says what it is doing
   ("Working…", "Using web search…"). Stop now also stops the bots that answer directly (an API or advisor
   bot, Atlas for one), keeping what they had written, and says "Reply stopped."
+- **Press and hold a message for everything you can do with it** (Copy, 👍 👎, Reply, Edit, Delete…), in a
+  sheet at the bottom of the screen. A tap on a message shows its Copy and ⋯ buttons; the newest reply always
+  has them. A chat you have not read opens at a "New messages" line, and a run of messages shows its time once.
 
 ## What's new in 4.4
 

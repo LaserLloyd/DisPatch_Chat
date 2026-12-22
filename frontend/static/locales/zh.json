@@ -168,6 +168,7 @@
     "copy": "复制",
     "copy_title": "复制消息文本",
     "copied": "已复制",
+    "unread_divider": "新消息",
     "more": "这条消息的更多操作",
     "notice": "通知",
     "notice_level_error": "错误",
