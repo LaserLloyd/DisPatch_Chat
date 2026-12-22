@@ -450,3 +450,25 @@ def test_a_line_separator_inside_the_text_does_not_lose_the_delta(monkeypatch):
     _mock_http(monkeypatch, lambda req: _sse_response((raw + "\r\n\r\ndata: [DONE]\r\n").encode()))
     res, _seen = _stream(_cfg())
     assert res.text == text
+
+
+@pytest.mark.parametrize("obj", [
+    {"choices": 5}, {"choices": {"a": 1}}, {"choices": ["x"]},
+    {"choices": [{"delta": {"tool_calls": ["x", {"function": "weather"},
+                                           {"index": [], "function": {"name": 5, "arguments": {"a": 1}}}]}}]},
+    {"choices": [{"delta": {"content": [{"type": "text", "text": 5}, 7]}}]},
+])
+@pytest.mark.parametrize("streamed", [True, False])
+def test_a_reply_of_the_wrong_shape_is_a_provider_error_not_a_crash(monkeypatch, obj, streamed):
+    """Anything but an ApiError skips the advisor's fallback provider and shows "Something went
+    wrong"."""
+    if not streamed:
+        obj = json.loads(json.dumps(obj).replace('"delta"', '"message"'))
+    _mock_http(monkeypatch, lambda req: _sse_response(f"data: {json.dumps(obj)}\n\n".encode())
+               if streamed else httpx.Response(200, json=obj))
+    try:
+        res, _seen = _stream(_cfg())
+    except llm_api.StreamFailed:
+        return
+    assert isinstance(res.text, str)
+    assert all(isinstance(c["name"], str) and isinstance(c["arguments"], str) for c in res.tool_calls)

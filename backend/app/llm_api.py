@@ -661,10 +661,15 @@ def _openai_message_text(message: dict) -> str:
     if isinstance(content, str):
         return content.strip()
     if isinstance(content, list):
-        parts = [b.get("text") or "" for b in content
-                 if isinstance(b, dict) and b.get("type") in (None, "text")]
-        return "".join(parts).strip()
+        return _text_blocks(content).strip()
     return ""
+
+
+def _text_blocks(content: list) -> str:
+    """The text of a multimodal block list; anything that is not text is left out."""
+    parts = [b.get("text") for b in content
+             if isinstance(b, dict) and b.get("type") in (None, "text")]
+    return "".join(p for p in parts if isinstance(p, str))
 
 
 def _anthropic_text(resp: Any) -> str:
@@ -995,14 +1000,15 @@ def _whole_reply(payload: Any, url: str, status: int, cfg: Resolved) -> StreamRe
             "The provider returned no reply",
             f"{url} answered {status} with no `choices`. "
             f"{_provider_message(payload) or 'Response: ' + str(payload)[:200]}")
-    message = (choices[0] or {}).get("message") or {}
+    first = choices[0] if isinstance(choices[0], dict) else {}
+    message = first.get("message") if isinstance(first.get("message"), dict) else {}
     return StreamResult(
         text=_openai_message_text(message),
         model=str(payload.get("model") or cfg.model),
         tokens=_total_tokens(payload.get("usage")),
-        finish_reason=str((choices[0] or {}).get("finish_reason") or ""),
+        finish_reason=str(first.get("finish_reason") or ""),
         streamed=False,
-        tool_calls=_message_tool_calls(message) if isinstance(message, dict) else [])
+        tool_calls=_message_tool_calls(message))
 
 
 def _total_tokens(usage: Any) -> int | None:
@@ -1070,7 +1076,7 @@ def merge_tool_call_deltas(raw_deltas: list[dict]) -> list[dict]:
             continue
         idx = d.get("index")
         if not isinstance(idx, int) or isinstance(idx, bool):
-            new_id = d.get("id")
+            new_id = str(d.get("id") or "")
             if last is None or (new_id and calls[last]["id"] and new_id != calls[last]["id"]):
                 idx = max(calls) + 1 if calls else 0
             else:
@@ -1078,13 +1084,14 @@ def merge_tool_call_deltas(raw_deltas: list[dict]) -> list[dict]:
         last = idx
         slot = calls.setdefault(idx, {"id": None, "name": "", "arguments": ""})
         if d.get("id"):
-            slot["id"] = d["id"]
-        fn = d.get("function") or {}
+            slot["id"] = str(d["id"])
+        fn = d.get("function") if isinstance(d.get("function"), dict) else {}
         name = fn.get("name")
-        if name and name != slot["name"]:      # some servers repeat the full name
+        if isinstance(name, str) and name and name != slot["name"]:   # some servers repeat the full name
             slot["name"] += name
-        if fn.get("arguments"):
-            slot["arguments"] += fn["arguments"]
+        args = fn.get("arguments")
+        if args:
+            slot["arguments"] += args if isinstance(args, str) else json.dumps(args)
     return [{"id": calls[k]["id"] or f"call_{i}", "name": calls[k]["name"],
              "arguments": calls[k]["arguments"]}
             for i, k in enumerate(sorted(calls))]
@@ -1093,10 +1100,11 @@ def merge_tool_call_deltas(raw_deltas: list[dict]) -> list[dict]:
 def _message_tool_calls(message: dict) -> list[dict]:
     """``message.tool_calls`` of a non-streamed reply in the same shape."""
     out = []
-    for i, c in enumerate(message.get("tool_calls") or []):
+    calls = message.get("tool_calls")
+    for i, c in enumerate(calls if isinstance(calls, list) else []):
         if not isinstance(c, dict):
             continue
-        fn = c.get("function") or {}
+        fn = c.get("function") if isinstance(c.get("function"), dict) else {}
         name = str(fn.get("name") or "")
         if not name:
             continue
@@ -1139,8 +1147,7 @@ def _delta_text(delta: Any) -> str:
     if isinstance(content, str):
         return content
     if isinstance(content, list):
-        return "".join(b.get("text") or "" for b in content
-                       if isinstance(b, dict) and b.get("type") in (None, "text"))
+        return _text_blocks(content)
     return ""
 
 
@@ -1217,7 +1224,8 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                     str(obj["error"])[:300]), started=bool(raw))
                             model = str(obj.get("model") or model)
                             tokens = _total_tokens(obj.get("usage")) or tokens
-                            for ch in obj.get("choices") or []:
+                            choices = obj.get("choices")
+                            for ch in choices if isinstance(choices, list) else []:
                                 if not isinstance(ch, dict):
                                     continue
                                 reason = str(ch.get("finish_reason") or reason)
