@@ -37,7 +37,8 @@ test('sessionCan reads /api/auth/status permissions; an older server falls back 
 test('the shell offers can(permission) to add-ons (never true for a Restricted session)', () => {
   assert.match(SDK, /can: \(permission\) => !!call\('can', permission\),/);
   assert.match(MAIN, /can: \(perm\) => sessionCan\(String\(perm \|\| ''\)\),/);
-  assert.match(MAIN, /from '\.\/ext-sdk\.js\?v=31'/);
+  // the shell imports the SDK that has can(); later rounds only raise its version
+  assert.ok(Number(MAIN.match(/from '\.\/ext-sdk\.js\?v=(\d+)'/)[1]) >= 30);
 });
 
 test('a Member asks for neither the full roster nor the avatar pools', () => {
