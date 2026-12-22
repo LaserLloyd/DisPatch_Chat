@@ -75,6 +75,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (450 ms, a finger that stays within 8 px) opens every action as a sheet at the bottom edge, 👍 👎 as one row on
   top. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
   `ui_fit.py --only rhythm` measures it; swipe-to-reply was left out.
+- **A long streamed reply no longer re-renders from the top on every frame.** The finished blocks of a reply
+  (paragraphs, headings, lists, quotes, closed code blocks) are rendered once and kept; only the block still being
+  written is rendered again (`streamSplit` in `markdown.js`). It never cuts inside a code fence, a `$$` block or an
+  open `\[`, `\(` or `[[` pair, between two items of one list or two quotes, before an indented continuation, or
+  anywhere in a text with link reference definitions, raw HTML or plain-text length; a whole-text `replace` frame,
+  a cut that moves back or a No-Image Mode change starts over. In jsdom a 20,000-character reply
+  took about 0.3 s of rendering instead of 7.3 s; `ui_fit.py --only stream` checks that a kept block stays the
+  same node while the reply arrives and that the finished reply is unchanged.
 
 - **DeepSeek's flash model is called `deepseek-flash`.** DeepSeek's model list shows only that id; `deepseek-v4-flash`
   is now an alias of the same model at the same price. The DeepSeek box (Atlas's chat and a new DeepSeek connection)

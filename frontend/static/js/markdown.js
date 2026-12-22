@@ -1369,6 +1369,63 @@ function truncate(text) {
   return `${cut}\n\n… truncated (${text.length} chars, showing first ${cut.length}).`;
 }
 
+// Streaming: where the finished part of a reply ends. A reply arrives a few
+// characters at a time, and re-rendering all of it on every paint made a long
+// answer cost more the longer it got. The text before the returned offset is
+// whole blocks that render the same alone as inside the full text, so the
+// caller renders that part once and re-renders only the rest. The cut is at a
+// blank line outside a code fence, a $$ block or an open \[ \( [[ pair, and never
+// between list items, in an indented continuation, or where a reference definition,
+// an HTML block or plain-text length could change the whole (then 0: render it all,
+// as before). The final reply is rendered whole either way.
+const SPLIT_LIST = /^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
+const SPLIT_QUOTE = /^ {0,3}>/;
+// A fence opener (a backtick fence's info string has no backtick) and its closer
+// (the same character, at least as long, nothing after it).
+const SPLIT_OPEN = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/;
+const SPLIT_CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+// Pairs that can hold a blank line: \[ \], \( \), [[ ]] (a media marker's caption).
+const SPLIT_PAIRS = [['\\[', '\\]'], ['\\(', '\\)'], ['[[', ']]']];
+export function streamSplit(text) {
+  const s = String(text || '');
+  if (s.length > PLAIN_TEXT_CHARS) return 0;          // the whole renders as plain text
+  if (/^ {0,3}\[[^\]]+\]:/m.test(s) || /^ {0,3}<[a-zA-Z]/m.test(s) || s.includes('<<<BEGIN')) return 0;
+  let cut = 0, fence = null, math = false, pos = 0, blank = false, started = false;
+  let inList = false, inQuote = false;                // the current block holds list items / a quote
+  const open = SPLIT_PAIRS.map(() => false);
+  for (const line of s.split('\n')) {
+    const start = pos;
+    pos += line.length + 1;
+    if (pos > s.length) break;                       // the last line is still being written
+    if (fence) {
+      const f = line.match(SPLIT_CLOSE);
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null;
+      continue;
+    }
+    if (math) { if (/\$\$\s*$/.test(line)) math = false; continue; }
+    if (!line.trim()) { blank = true; continue; }
+    const indented = /^\s/.test(line);              // continues the block above
+    const isList = SPLIT_LIST.test(line), isQuote = SPLIT_QUOTE.test(line);
+    if (blank && started && !indented) {             // a new top-level block starts here
+      // A list item after a list, or a quote after a quote, may still be the same block
+      // (a loose list, a lazily continued quote); a pair left open spans the blank line.
+      const joins = (inList && isList) || (inQuote && isQuote) || open.some(Boolean);
+      if (!joins) { cut = start; inList = false; inQuote = false; }
+    }
+    started = true;
+    blank = false;
+    if (!indented) { inList = inList || isList; inQuote = inQuote || isQuote; }
+    SPLIT_PAIRS.forEach(([a, b], i) => {
+      const lo = line.lastIndexOf(a), lc = line.lastIndexOf(b);
+      if (lo > lc) open[i] = true; else if (lc >= 0) open[i] = false;
+    });
+    const f = line.match(SPLIT_OPEN);
+    if (f) fence = f[1] || f[2];
+    else if (/^\s*\$\$/.test(line) && !/^\s*\$\$.*\$\$\s*$/.test(line)) math = true;
+  }
+  return cut;
+}
+
 export function renderMarkdown(text, { noMedia = false, noLocal = false } = {}) {
   // Scrub placeholder codepoints from the SOURCE first: a model that emitted
   // them verbatim could otherwise forge a token and pull in parked HTML.

@@ -64,7 +64,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _scratch import DEFAULT_DATA_ROOT, LLMStub, Scratch, find_headless_shell, free_port  # noqa: E402
+from _scratch import DEFAULT_DATA_ROOT, LLMStub, STUB_REPLY, Scratch, find_headless_shell, free_port  # noqa: E402
 
 PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
 DESKTOP = dict(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
@@ -634,6 +634,56 @@ def c_health_bar(browser, s, fails):
         p.close()
 
 
+STREAM_REPLY = ("Here is the plan for the beds this spring, in order.\n\n## Steps\n\n"
+                "1. Clear the beds and add compost.\n2. Sow lettuce and radish.\n3. Plant tomatoes once nights stay mild.\n\n"
+                "> Water in the morning, not the evening.\n\n```python\nfor bed in ('north', 'south'):\n    print(bed)\n```\n\n"
+                "That is all for now. Ask again in April.")
+
+
+def c_stream(browser, s, fails):
+    """A streamed reply: finished blocks are painted once and kept (the same nodes frame after
+    frame), only the open tail is re-rendered, nothing shows twice, and the end matches."""
+    srv = s.stub._srv
+    srv.reply, srv.word_delay = STREAM_REPLY, 0.04
+    try:
+        p = Page(browser, s, "desktop")
+        p.open_thread("Atlas", "Quick question")
+        p.pg.locator("#input").fill("What goes in the beds?")
+        p.pg.locator("#send").click()
+        samples = p.pg.evaluate("""async () => {
+            const out = []; let tagged = null;
+            for (let i = 0; i < 80; i += 1) {
+                await new Promise((r) => setTimeout(r, 60));
+                const md = document.querySelector('#messages .stream-md');
+                if (!md) { if (out.length) break; continue; }
+                const done = md.querySelector(':scope > .stream-done');
+                const first = done && done.firstElementChild;
+                if (first && !tagged) { tagged = first; first.dataset.probe = '1'; }
+                out.push({ done: done ? done.children.length : -1,
+                           kept: tagged ? (tagged.isConnected && tagged.dataset.probe === '1') : null,
+                           h2: md.querySelectorAll('h2').length, li: md.querySelectorAll('li').length,
+                           pre: md.querySelectorAll('pre').length });
+            }
+            return out;
+        }""")
+        p.wait(1500)
+        final = p.pg.evaluate("""() => { const m = [...document.querySelectorAll('#messages .msg.assistant')].pop();
+            const md = m && m.querySelector('.md, .bubble'); if (!md) return null;
+            return {h2: md.querySelectorAll('h2').length, li: md.querySelectorAll('li').length, pre: md.querySelectorAll('pre').length,
+                    quote: md.querySelectorAll('blockquote').length, streamLeft: !!document.querySelector('#messages .stream-done')}; }""")
+        p.close()
+    finally:
+        srv.reply, srv.word_delay = STUB_REPLY, 0.0
+    check(len(samples) >= 5, f"stream: too few frames seen while streaming ({len(samples)})", fails)
+    if samples:
+        check(max(x["done"] for x in samples) >= 3, f"stream: finished blocks were not kept apart ({samples[-3:]})", fails)
+        tagged = [x["kept"] for x in samples if x["kept"] is not None]
+        check(tagged and all(tagged), "stream: a finished block was re-rendered during the stream", fails)
+        check(max(x["h2"] for x in samples) <= 1 and max(x["li"] for x in samples) <= 3 and max(x["pre"] for x in samples) <= 1,
+              f"stream: something showed twice while streaming ({max(samples, key=lambda x: x['li'])})", fails)
+    check(final == {"h2": 1, "li": 3, "pre": 1, "quote": 1, "streamLeft": False}, f"stream: the finished reply is wrong ({final})", fails)
+
+
 def c_menus(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
@@ -821,7 +871,7 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

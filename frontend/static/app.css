@@ -355,6 +355,14 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* Markdown content */
 .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
+/* A streaming reply: finished blocks and the open tail lay out as one flow (main.js
+   renderStreamMarkdown). The wrappers are invisible to layout but not to :first-child /
+   :last-child, so the seam keeps the margins the whole text would have: the finished
+   part's last paragraph keeps its gap while a tail follows, and a heading that opens
+   the tail is not the reply's first. */
+.stream-done, .stream-tail { display: contents; }
+.bubble .stream-done:has(+ .stream-tail:not(:empty)) > p:last-child { margin-bottom: 8px; }
+.bubble .stream-done:not(:empty) + .stream-tail > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 12px; }
 .bubble ul, .bubble ol { margin: 4px 0 8px; padding-inline-start: 22px; }
 .bubble li { margin: 2px 0; }
 .bubble a { color: var(--accent-text); text-decoration: underline; }

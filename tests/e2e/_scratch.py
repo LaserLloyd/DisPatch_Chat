@@ -217,6 +217,8 @@ class _StubHandler(BaseHTTPRequestHandler):
                                   "finish_reason": None}]}
             self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
             self.wfile.flush()
+            if self.server.word_delay:
+                time.sleep(self.server.word_delay)
         end = {"id": "e2e-1", "object": "chat.completion.chunk", "model": STUB_MODEL,
                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}
         self.wfile.write(f"data: {json.dumps(end)}\n\ndata: [DONE]\n\n".encode())
@@ -234,6 +236,7 @@ class _StubServer(ThreadingHTTPServer):
         self.reply = STUB_REPLY
         self.delay = 0.0
         self.fail = False          # answer chat calls with a 500, for a failed-reply state
+        self.word_delay = 0.0      # seconds between streamed words, to watch a reply arrive
 
 
 class LLMStub:

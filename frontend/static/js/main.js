@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
 import { ChatSocket } from './ws.js?v=10';
-import { renderMarkdown, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=39';
-import { installChecklists, applyChecklistState } from './checklist.js?v=19';
+import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=40';
+import { installChecklists, applyChecklistState } from './checklist.js?v=20';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
 import { row as setRow } from './settings-ui.js?v=1';
@@ -106,7 +106,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=14';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=15';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -7693,6 +7693,9 @@ function beginStream(id) {
   else { showScrollButton(true); bumpUnseen(); }
 }
 
+// .stream-md node -> {text, optKey} already rendered into its .stream-done (a WeakMap:
+// it leaves with the node when stream_done swaps in the final message).
+const streamFrozen = new WeakMap();
 function renderStreamMarkdown(id) {
   const msgEl = dom['messages'].querySelector(`[data-id="${CSS.escape(id)}"]`);
   if (!msgEl) return;
@@ -7700,7 +7703,30 @@ function renderStreamMarkdown(id) {
   if (!md) return;
   // noMedia in No-Image Mode (same as the final render). Code highlight is deferred
   // to stream_done (messageEl + enhanceContent) — too costly per frame.
-  md.innerHTML = renderMarkdown(streamBuffers[id] || '', { noMedia: mediaHidden(), noLocal: noLocalPaths() });
+  // Finished blocks render once (streamSplit); only the open tail re-renders.
+  const text = streamBuffers[id] || '';
+  const opts = { noMedia: mediaHidden(), noLocal: noLocalPaths() };
+  const optKey = `${opts.noMedia}|${opts.noLocal}`;
+  let done = md.firstElementChild, tail = md.lastElementChild;
+  let frozen = streamFrozen.get(md);
+  if (!done || !done.classList.contains('stream-done')) {
+    done = el('div', { class: 'stream-done' }); tail = el('div', { class: 'stream-tail' });
+    md.replaceChildren(done, tail); frozen = null;
+  }
+  const cut = streamSplit(text);
+  // Start over when the frozen part may no longer be right: a `replace` frame (the whole
+  // text re-sent) changed it, a later line moved the safe cut back (a reference
+  // definition that applies to text above), or the render options changed.
+  if (frozen && (!text.startsWith(frozen.text) || cut < frozen.text.length || frozen.optKey !== optKey)) {
+    done.replaceChildren(); frozen = null; streamFrozen.delete(md);
+  }
+  let at = frozen ? frozen.text.length : 0;
+  if (cut > at) {
+    done.insertAdjacentHTML('beforeend', renderMarkdown(text.slice(at, cut), opts));
+    at = cut;
+    streamFrozen.set(md, { text: text.slice(0, at), optKey });
+  }
+  tail.innerHTML = renderMarkdown(text.slice(at), opts);
   // Instant scroll — smooth would fight itself across rapid streaming frames.
   if (isNearBottom(220)) scrollToBottom(true);
 }
