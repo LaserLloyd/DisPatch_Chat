@@ -1140,7 +1140,9 @@ async def _gallery_bytes(path: str) -> tuple[bytes, str]:
                 if resp.status_code >= 400:
                     raise HTTPException(502, "The image server did not answer")
                 ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
-                if not ctype.startswith("image/"):
+                # Not SVG: these bytes go out from DisPatch's own origin, and an SVG opened as a
+                # page runs its script there.
+                if not ctype.startswith("image/") or ctype.startswith("image/svg"):
                     raise HTTPException(502, "That is not a picture")
                 chunks: list[bytes] = []
                 total = 0

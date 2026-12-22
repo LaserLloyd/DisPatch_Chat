@@ -3,12 +3,14 @@ settings, its options and each profile's pins (mock transport only; nothing
 here reaches a real server)."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from dataclasses import replace
 
 import httpx
 import pytest
+from fastapi import HTTPException
 
 from app import image_access, image_server_api, settings_store
 from tests.test_image_jobs import _png
@@ -475,3 +477,23 @@ def test_the_render_wait_is_what_the_server_says_within_bounds():
     assert facts(5)["read_timeout_s"] == image_server_api.READ_TIMEOUT_MIN_S
     assert facts(5000)["read_timeout_s"] == image_server_api.READ_TIMEOUT_MAX_S
     assert facts("soon")["read_timeout_s"] == image_server_api.READ_TIMEOUT_DEFAULT_S
+
+
+@pytest.mark.parametrize("ctype,ok", [("image/png", True), ("image/webp; q=1", True),
+                                      ("image/svg+xml", False), ("text/html", False)])
+def test_a_thumbnail_is_a_picture_that_cannot_run_script(monkeypatch, ctype, ok):
+    """The bytes are served from DisPatch's own origin, where an SVG opened as a page would run
+    its script as the signed-in person."""
+    import dispatch_app_imagestudio as studio
+
+    async def answer(self, request):
+        return httpx.Response(200, headers={"content-type": ctype}, content=b"x", request=request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", answer)
+    monkeypatch.setattr(studio, "_gallery_base", lambda: "http://rig.example")
+    if ok:
+        assert asyncio.run(studio._gallery_bytes("/files/a")) == (b"x", ctype.split(";")[0])
+    else:
+        with pytest.raises(HTTPException) as e:
+            asyncio.run(studio._gallery_bytes("/files/a"))
+        assert e.value.status_code == 502
