@@ -772,7 +772,9 @@ _ERRORS_SHOWN = 50
 
 
 def _brief(err: dict) -> dict:
-    """One validation error with its ``input`` left out unless it is short."""
+    """One validation error with its ``input`` left out unless it is short, and no key of the
+    request's own at length in ``loc``."""
+    err = {**err, "loc": tuple(x[:100] if isinstance(x, str) else x for x in err.get("loc") or ())}
     if "input" not in err:
         return err
     v = err["input"]

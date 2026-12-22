@@ -24,7 +24,7 @@ def roster(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, tmp_path / name.split("_")[0].lower())
     monkeypatch.setattr(config, "_last_good_bots", None, raising=False)
     monkeypatch.setattr(config, "_roster_read_failed", None, raising=False)
-    monkeypatch.setattr(config, "_roster_seen", (), raising=False)
+    config._writer.seen = ()
     config._invalidate_bots_cache()
     yield config.CONFIG_PATH
     config._invalidate_bots_cache()
@@ -201,3 +201,22 @@ def test_a_start_with_a_damaged_roster_forgets_no_delivered_chat(world):
     config._invalidate_bots_cache()
     assert kits.apply_setup() is False
     assert kits._state_path().read_bytes() == before
+
+
+def test_another_requests_look_does_not_vouch_for_a_stale_change(roster, monkeypatch):
+    import threading
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    edited = yaml.safe_dump({"bots": [*GOOD["bots"], {"id": "hand", "name": "Hand"}]})
+    real, once = config._roster_entries, [1]
+
+    def entries(bots):
+        if once:
+            once.pop()
+            roster.write_text(edited, encoding="utf-8")
+            t = threading.Thread(target=config.load_bots)          # somebody else reads the edit
+            t.start()
+            t.join()
+        return real(bots)
+    monkeypatch.setattr(config, "_roster_entries", entries)
+    config.save_bot_order([{"id": "kim", "order": 0}, {"id": "sam", "order": 1}])
+    assert {b.id for b in config.load_bots()} == {"sam", "kim", "hand"}

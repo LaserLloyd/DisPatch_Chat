@@ -1177,6 +1177,8 @@ class RosterChanged(RosterUnreadable):
     """config.yaml was saved by somebody else between a change's read and its write."""
 
 
+#: Per thread: ``busy`` (inside a change), and ``seen``, the file (:func:`_file_sig`) its last
+#: :func:`load_bots` answered from. Shared, another request's look would vouch for a stale one.
 _writer = threading.local()
 
 
@@ -1204,8 +1206,6 @@ _roster_checked: tuple[str, int, int, str] | None = None
 #: The path whose last read failed in the operating system (a lock, an I/O error). Not kept in
 #: ``_roster_checked``: the next read may work, but the roster handed out was not the file's.
 _roster_read_failed: str | None = None
-#: The file (:func:`_file_sig`) the last :func:`load_bots` answered from, or this process last wrote.
-_roster_seen: tuple = ()
 #: The last roster this process read successfully: ``(path, bots)``.
 _last_good_bots: tuple[str, list[Bot]] | None = None
 
@@ -1300,8 +1300,7 @@ def _write_bots(entries: list[dict]) -> None:
     length of the write, and a crash in the middle truncated the roster
     instead of leaving the previous file intact.
     """
-    global _roster_seen
-    seen = _roster_seen                      # before roster_problem(), which may read the file again
+    seen = getattr(_writer, "seen", ())      # before roster_problem(), which may read the file again
     problem = "it cannot be opened" if _roster_read_failed == str(CONFIG_PATH) else roster_problem()
     if problem:
         raise RosterUnreadable(
@@ -1332,9 +1331,9 @@ def _write_bots(entries: list[dict]) -> None:
         with contextlib.suppress(OSError):
             os.unlink(tmp_name)
         raise
-    _roster_seen = ()
+    _writer.seen = ()
     with contextlib.suppress(OSError):
-        _roster_seen = _file_sig()
+        _writer.seen = _file_sig()
     _invalidate_bots_cache()
 
 
@@ -1466,7 +1465,7 @@ def load_bots() -> list[Bot]:
     default exists) that nobody asked for. Removing a
     bot from config.yaml is a decision; this function must respect it.
     """
-    global _bots_cache, _last_good_bots, _roster_checked, _roster_read_failed, _roster_seen
+    global _bots_cache, _last_good_bots, _roster_checked, _roster_read_failed
     defaults = {b.id: b for b in DEFAULT_BOTS}
 
     first_run = False
@@ -1480,7 +1479,7 @@ def load_bots() -> list[Bot]:
 
     sig: tuple = ()
     try:
-        sig = _roster_seen = _file_sig()
+        sig = _writer.seen = _file_sig()
         if _bots_cache and _bots_cache[0] == sig:
             # Copies on every hit — callers must never share mutable instances.
             return [replace(b) for b in _bots_cache[1]]

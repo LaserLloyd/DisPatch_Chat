@@ -54,3 +54,5 @@ def test_a_refused_body_is_not_sent_back(world):
     assert r.status_code == 422 and len(r.content) < 2000, len(r.content)
     short = owner.post("/api/people", json={"name": "Ann", "role": "wizard"}).json()["detail"]
     assert "wizard" in str(short)                             # a short one still helps
+    r = owner.post("/api/people", json={"name": "Ann", "role": "user", "k" * 100_000: 1})
+    assert r.status_code == 422 and len(r.content) < 2000, len(r.content)
