@@ -15454,8 +15454,11 @@ async def websocket_endpoint(ws: WebSocket):
                     with contextlib.suppress(Exception):
                         await ws.send_json({"type": "locked"})
                     break
-                if fresh.role != principal.role or fresh.permissions != principal.permissions:
-                    principal = fresh            # a role / grant change applies at once
+                if (fresh.role != principal.role or fresh.permissions != principal.permissions
+                        or fresh.profile is not principal.profile):
+                    # A role / grant change applies at once, and so does anything else in the
+                    # profile's row (its household list): the same row is the same object.
+                    principal = fresh
                     manager.set_principal(ws, principal)
                 if mtype != "ping":
                     auth.touch_session(session.token)

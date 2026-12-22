@@ -124,3 +124,21 @@ def test_unattributed_and_unknown_frames(people):
     assert main.scope_frame_for_principal({"type": "message", "thread_id": "ghost-thread"}, pr) is None
     assert main.scope_frame_for_principal({"type": "error", "bot_id": "alpha"}, pr) is None
     assert main.scope_frame_for_principal({"type": "error", "bot_id": "beta"}, pr) is not None
+
+
+def test_taking_a_character_away_reaches_a_socket_that_is_already_open(people):
+    """The socket kept the profile as it was when it connected: a changed household list alters
+    neither the role nor the permissions, so an open tab went on using a character an Admin had
+    just taken off the list, for as long as it stayed connected."""
+    kid_id = people["kid"].get("/api/auth/me").json()["profile"]["id"]
+    with people["kid"].websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "create_thread", "bot_id": "alpha"})
+        assert "thread_created" in {f["type"] for f in _drain(ws)}
+        r = people["owner"].put(f"/api/people/{kid_id}/household-bots", json={"household_bots": []})
+        assert r.status_code == 200, r.text
+        _drain(ws)
+        ws.send_json({"type": "create_thread", "bot_id": "alpha"})
+        frames = _drain(ws)
+    assert "thread_created" not in {f["type"] for f in frames}
+    assert [f["message"] for f in frames if f["type"] == "error"] == ["Your profile may not use that character."]
