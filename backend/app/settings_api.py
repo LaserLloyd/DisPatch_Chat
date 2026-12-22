@@ -190,10 +190,12 @@ async def settings_patch(request: Request, payload: dict[str, Any] = Body(...)):
         from fastapi.responses import JSONResponse
 
         from .contracts import errors as _errors
+        said = ("Some settings were not accepted; nothing was changed" if not res.changed else
+                "Not everything was saved; these were: " + ", ".join(res.changed))
+        if res.changed:
+            audit(request, "settings.change", ",".join(res.changed)[:80])
         return JSONResponse(
-            {"detail": "Some settings were not accepted; nothing was changed",
-             "error": _errors.envelope("settings_invalid",
-                                       message="Some settings were not accepted; nothing was changed"),
+            {"detail": said, "error": _errors.envelope("settings_invalid", message=said),
              "errors": res.errors}, status_code=422)
     audit(request, "settings.change", ",".join(res.changed)[:80])      # keys only, never values
     doc = settings_store.values_document()

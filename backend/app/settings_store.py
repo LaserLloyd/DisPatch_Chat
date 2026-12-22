@@ -469,7 +469,21 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
             res.errors["people.allowed_hosts"] = f"{settings_schema.get_def('people.allowed_hosts').label}: {e}"
     if res.errors:
         return res
+    if any(settings_schema.get_def(k).binding == "file:security" for k in (*coerced, *reset, *lock_keys)):
+        from . import auth
+        auth.require_readable()                 # before anything is written, not half-way
     with _lock:
+        # The keys first: only their store can still say no. Then nothing else was changed.
+        for k in [k for k in (*reset, *coerced) if settings_schema.get_def(k).secret]:
+            d = settings_schema.get_def(k)
+            try:
+                _apply(d, d.default if k in reset else coerced[k], actor, reset=k in reset)
+            except SettingError as e:
+                res.errors[k] = str(e)
+                return res
+            res.changed.append(k)
+        reset = [k for k in reset if not settings_schema.get_def(k).secret]
+        coerced = {k: v for k, v in coerced.items() if not settings_schema.get_def(k).secret}
         if lock_pair is not None:
             from . import auth
             auth.set_lock_target(*lock_pair)
@@ -486,7 +500,7 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
             assert d is not None
             try:
                 _apply(d, d.default, actor, reset=True)
-            except SettingError as e:                   # a secret the store would not let go
+            except SettingError as e:               # a file it is kept in cannot be read
                 res.errors[k] = str(e)
                 continue
             res.changed.append(k)
@@ -496,7 +510,7 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
             resolve(k)                                  # take the restart baseline BEFORE the change
             try:
                 _apply(d, v, actor)
-            except SettingError as e:
+            except SettingError as e:               # a file it is kept in cannot be read
                 res.errors[k] = str(e)
                 continue
             res.changed.append(k)

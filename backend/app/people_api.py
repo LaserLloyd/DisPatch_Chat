@@ -593,6 +593,7 @@ async def api_token_set(request: Request, payload: MachineIn):
         return _problem(403, "permission_denied", "Only Admins can manage the access key.")
     if not caller.is_host:
         return _problem(403, "host_owner_only", "Only the Owner can change this.")
+    auth.require_readable()
     cfg = auth.load()
     token = None
     with auth._lock:

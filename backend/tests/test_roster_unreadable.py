@@ -35,6 +35,7 @@ DAMAGED = {
     "a misspelt key": "bot:\n  - id: sam\n",
     "not a list": "bots:\n  sam: {name: Sam}\n",
     "a bad value": "bots:\n  - id: sam\n    order: first\n",
+    "an entry without an id": "bots:\n  - id: sam\n  - idd: kim\n    name: Kim\n    api: {api_key: k-2}\n",
     "not text": b"\xff\xfe\x00bots",
 }
 

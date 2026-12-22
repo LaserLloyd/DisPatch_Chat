@@ -1384,8 +1384,9 @@ def _parse_roster(entries: list, defaults: dict[str, Bot]) -> tuple[list[Bot], s
     bots: list[Bot] = []
     seen: set[str] = set()
     for i, e in enumerate(entries):
-        if not isinstance(e, dict) or "id" not in e:
-            continue
+        if not isinstance(e, dict) or e.get("id") in (None, ""):
+            # Left out, the next save would drop it from the file, its key and personality included.
+            raise ValueError(f"entry {i + 1} of the list has no 'id'")
         bid = str(e["id"])
         base = defaults.get(bid)
         bots.append(
@@ -1497,7 +1498,7 @@ def load_bots() -> list[Bot]:
             try:
                 bots, seen = _parse_roster(entries, defaults)
             except (TypeError, ValueError) as e:     # `order: first`: one bad value in a hand edit
-                problem = f"a bot has a value that cannot be used ({str(e)[:120]})"
+                problem = f"a bot in it cannot be used ({str(e)[:120]})"
         _roster_checked = (str(CONFIG_PATH), st.st_mtime_ns, st.st_size, problem)
     except OSError as e:
         problem = f"it cannot be opened ({type(e).__name__})"
