@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v262';  // v262: small text back above 4.5:1 in Daylight, LaserLloyd Light and Night Red (app.css, dashboard.css)
+const CACHE = 'local-chat-v263';  // v263: a click that leaves the tablet drawer waits for its history entry (rail-drawer.js, main.js)
+// v262: small text back above 4.5:1 in Daylight, LaserLloyd Light and Night Red (app.css, dashboard.css)
 // v261: tablet drawer fixes from the review (new js/rail-drawer.js, loaded on a tablet only); Text size and Motion reach tool pages (theme.css, app-sdk.js); the library's words in the app's language
 // v260: tablet: the bot switcher has the list header's first row; the profile menu opens above its button below 1024px (app.css; signin.js and its importers)
 // v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
@@ -537,7 +538,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '225',
+  '/static/js/main.js': '226',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -558,7 +559,7 @@ const VERSIONS = {
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
-  '/static/js/rail-drawer.js': '1',
+  '/static/js/rail-drawer.js': '2',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '37',
   '/static/js/settings-nav.js': '22',

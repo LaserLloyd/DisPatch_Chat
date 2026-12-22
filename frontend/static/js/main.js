@@ -9367,7 +9367,7 @@ function leaveRail(fn) { setRailOpen(false, { focus: false }); afterBacks(fn); }
 function loadRailDrawer() {
   if (railDrawer || railDrawerLoading || !isTablet()) return;
   railDrawerLoading = true;
-  import('./rail-drawer.js?v=1').then((m) => {
+  import('./rail-drawer.js?v=2').then((m) => {
     railDrawer = m.createRailDrawer({
       app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
       isTablet, mq: TABLET_MQ, historyPush, afterBacks, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
