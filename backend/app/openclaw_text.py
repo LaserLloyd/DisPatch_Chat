@@ -35,6 +35,7 @@ import bisect
 import re
 from typing import NamedTuple
 
+from .closed_re import ClosedPattern
 from .openclaw_tool_calls import strip_plain_text_tool_call_blocks
 
 # --------------------------------------------------------------------------- #
@@ -360,9 +361,9 @@ _MEMORY_TAG_QUICK_RE = re.compile(r"<\s*/?\s*relevant[-_]memories\b", re.I)
 # addition (observed from a local model) that upstream does not carry — keep it.
 _REASONING_TAG_NAME = (
     r"(?:(?:antml:|mm:)?(?:think(?:ing)?|thought)|antthinking|reasoning)")
-_REASONING_TAG_RE = re.compile(
+_REASONING_TAG_RE = ClosedPattern(re.compile(
     rf"<\s*{_REASONING_TAG_NAME}\b[^<>]*>[\s\S]*?"
-    rf"<\s*/\s*{_REASONING_TAG_NAME}\b[^<>]*>", re.I)
+    rf"<\s*/\s*{_REASONING_TAG_NAME}\b[^<>]*>", re.I), rf"<\s*/\s*{_REASONING_TAG_NAME}\b[^<>]*>")
 
 # Minimax embeds tool calls as XML inside text blocks instead of emitting
 # structured tool calls.

@@ -55,6 +55,7 @@ from typing import Any
 
 from . import config, knowledge, livetools, llm_api, personas
 from . import tools as tools_mod
+from .closed_re import ClosedPattern
 
 log = logging.getLogger("dispatch.advisor")
 
@@ -205,7 +206,7 @@ _PARTIAL_MARKER_RE = re.compile(r"\[\[(?:r|h)(?:(?!\]\]).)*\Z", re.I | re.S)
 # as literal text, never acted on.
 _UNCLOSED_MARKER_RE = re.compile(
     r"\[\[\s*(?:research|handoff)\b(?:(?!\]\]).)*\Z", re.I | re.S)
-_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>\s*", re.S | re.I)
+_THINK_BLOCK_RE = ClosedPattern(re.compile(r"<think>.*?</think>\s*", re.S | re.I), r"</think>\s*")
 _THINK_OPEN_RE = re.compile(r"<think>.*\Z", re.S | re.I)
 # Some models emit reasoning with no opening tag and only a closing one.
 _THINK_ORPHAN_CLOSE_RE = re.compile(r"\A(?:(?!<think>).)*?</think>\s*", re.S | re.I)
