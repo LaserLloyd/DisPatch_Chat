@@ -108,6 +108,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`current_pin_incorrect`](#current_pin_incorrect) | 403 | Current PIN is incorrect |
 | [`cursor_invalid`](#cursor_invalid) | 400 | Invalid cursor |
 | [`daily_upload_limit`](#daily_upload_limit) | 429 | Daily machine upload limit reached — try again tomorrow |
+| [`database_busy`](#database_busy) | 503 | DisPatch is busy saving something else |
 | [`day_format`](#day_format) | 422 | day must be YYYY-MM-DD |
 | [`days_not_number`](#days_not_number) | 400 | days must be a number |
 | [`days_out_of_range`](#days_out_of_range) | 400 | days must be 0–365 |
@@ -1095,6 +1096,14 @@ HTTP **400** - Invalid cursor
 HTTP **429** - Daily machine upload limit reached — try again tomorrow
 
 **Fix:** Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > AI & Connections > Access for programs.
+
+## database_busy
+
+<a id="database_busy"></a>
+
+HTTP **503** - DisPatch is busy saving something else
+
+**Fix:** Wait a few seconds and try again.
 
 ## day_format
 

@@ -3751,6 +3751,15 @@
    "seeded": false
   },
   {
+   "code": "database_busy",
+   "status": 503,
+   "message": "DisPatch is busy saving something else",
+   "fix": "Wait a few seconds and try again.",
+   "docs": "database_busy",
+   "patterns": [],
+   "seeded": false
+  },
+  {
    "code": "backup_keys_unreadable",
    "status": 503,
    "message": "The stored keys cannot be read",

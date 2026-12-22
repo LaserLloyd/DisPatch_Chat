@@ -529,7 +529,11 @@ def create_profile(name: str, role: Role | str, *, protected: bool = False,
     if get_by_name(name) is not None:
         raise AccountError("profile_name_taken", f"A profile named {name!r} already exists.", 409)
     pid = profile_id or new_id()
-    with _lock, connect() as con:
+    # Without ``_lock``: every request's own look at a profile takes that, and this may wait for the
+    # database. The table itself refuses a name that was taken meanwhile.
+    with connect() as con:
+        # One transaction: a wait for the database ends here with nothing saved, never half-way.
+        con.execute("BEGIN IMMEDIATE")
         try:
             con.execute(
                 "INSERT INTO profiles (id,name,role,pin_hash,password_hash,avatar,budgets,"
@@ -540,11 +544,13 @@ def create_profile(name: str, role: Role | str, *, protected: bool = False,
                  json.dumps(denies or []), session_timeout, now_iso(),
                  json.dumps(_household_value(household_bots))))
         except sqlite3.IntegrityError as e:
+            con.execute("ROLLBACK")
             raise AccountError("profile_conflict", "That profile couldn't be created: "
                                "another profile already has that name.", 409) from e
         if protected:
             _adopt_unowned(con, pid)
         _bump_rev(con)
+        con.execute("COMMIT")
         invalidate()
     p = get_profile(pid)
     assert p is not None

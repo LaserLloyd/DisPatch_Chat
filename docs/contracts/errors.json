@@ -898,6 +898,14 @@
       "status": 429
     },
     {
+      "code": "database_busy",
+      "docs": "database_busy",
+      "fix": "Wait a few seconds and try again.",
+      "message": "DisPatch is busy saving something else",
+      "patterns": [],
+      "status": 503
+    },
+    {
       "code": "day_format",
       "docs": "day_format",
       "fix": "Fix the fields in detail and resend.",

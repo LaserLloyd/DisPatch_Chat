@@ -275,6 +275,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A chat says when something was cut off:** an answer that hit the length limit or lost its connection ends with a line that
   says so, and a message whose answer a restart took gets "DisPatch restarted before it could answer." A provider that never
   finishes is given up after 30 minutes. People without the key read what a failure means for them.
+- **"Database is locked" is no longer a server error.** When something else keeps the database for longer than a request waits, the
+  answer is 503 `database_busy` with `Retry-After`. Adding a person waits off the event loop and is saved whole or not at all.
 - The container check accepts `degraded`, so a late backup or a missing storage folder no longer keeps the web server in front
   from starting. A damaged database still fails it.
 - On an install that has a password but no PIN, push notifications now stop at sign-out; people there switch them on

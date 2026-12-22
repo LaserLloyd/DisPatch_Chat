@@ -790,8 +790,9 @@ async def people_create(request: Request, payload: PersonIn):
             if err:
                 return _problem(400, "pin_invalid", err)
             pin_hash = credentials.hash_secret(payload.pin)
-        prof = accounts.create_profile(
-            payload.name, role, pin_hash=pin_hash, password_hash=password_hash,
+        # In a thread: it may wait for the database, and the event loop must be free for whoever holds it.
+        prof = await asyncio.to_thread(
+            accounts.create_profile, payload.name, role, pin_hash=pin_hash, password_hash=password_hash,
             avatar=payload.avatar,
             grants=clean_permissions(role, payload.grants, "grants"),
             denies=clean_permissions(role, payload.denies, "denies"),

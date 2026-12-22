@@ -741,6 +741,19 @@ async def _security_unreadable_handler(request: Request, exc: auth.SecurityUnrea
     return JSONResponse(_error_body(503, str(exc), exc), status_code=503)
 
 
+@app.exception_handler(sqlite3.OperationalError)
+async def _database_busy_handler(request: Request, exc: sqlite3.OperationalError):
+    """Something else kept the database for longer than a request waits for it: say so, and when to
+    come back. Any other database error is the server error it always was."""
+    if not any(w in str(exc).lower() for w in ("locked", "busy")):
+        raise exc
+    log.warning("%s %s: the database was busy for too long", request.method, _path_of(request))
+    body = _error_body(503, "DisPatch is busy saving something else, so this was not finished. "
+                            "Please try again in a moment.")
+    body["error"] = errors.envelope("database_busy")
+    return JSONResponse(body, status_code=503, headers={"Retry-After": "3"})
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_exception_handler(request: Request, exc: RequestValidationError):
     """Same treatment for FastAPI's own 422s.
