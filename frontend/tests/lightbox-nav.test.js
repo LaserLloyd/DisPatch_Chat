@@ -16,6 +16,8 @@ import {
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
 const MAIN = readFileSync(join(STATIC, 'js', 'main.js'), 'utf8');
 const CSS = readFileSync(join(STATIC, 'app.css'), 'utf8');
+const VIEWER = readFileSync(join(STATIC, 'js', 'image-viewer.js'), 'utf8');
+const VCSS = readFileSync(join(STATIC, 'image-viewer.css'), 'utf8');
 
 // ---- stepping -------------------------------------------------------------
 
@@ -186,42 +188,75 @@ test('chat images open the lightbox with every picture of the open thread, in me
   assert.match(MAIN, /const chat = chatGalleryFor\(thumb\);/);
 });
 
-test('the shared lightbox steps with the arrow keys, the side buttons and a swipe, and only loads the picture on screen', () => {
-  const lb = /function openLightbox\([\s\S]*?\n\}\n\n\/\/ Full-resolution avatar viewer/.exec(MAIN)[0];
-  assert.match(lb, /window\.addEventListener\('keydown', onKey\)/);
-  assert.match(lb, /keyDirection\(e\.key\)/);
-  assert.match(lb, /swipeDirection\(/);
-  assert.match(lb, /prevBtn\.addEventListener\('click'/);
-  assert.match(lb, /nextBtn\.addEventListener\('click'/);
+test('the one viewer: main.js hands every picture to image-viewer.js, which steps with keys, buttons and a swipe', () => {
+  const lb = /function openLightbox\([\s\S]*?\n\}\n/.exec(MAIN)[0];
   assert.match(lb, /const useGallery = [^;]*!nimEnabled\(\)/, 'No-Image Mode never gets a gallery');
-  assert.equal((lb.match(/makeMedia\(/g) || []).length, 2, 'media is created only for the shown item (first + show)');
-  assert.match(lb, /removeEventListener\('keydown', onKey\)/, 'the key handler dies with the lightbox');
-  assert.match(lb, /chrome\.tap\(\)/, 'a touch tap toggles the chrome');
-  assert.match(lb, /chrome\.focusIn\(\)/);
+  assert.match(lb, /toggleThreadMenu\(false\)/, 'opening the viewer closes the thread menu');
+  assert.match(lb, /openImageViewer\(/);
+  assert.match(lb, /import\('\.\/image-viewer\.js\?v=1'\)/, 'loaded on the first picture, not in the startup graph');
+  assert.doesNotMatch(MAIN, /^import [^\n]*image-viewer\.js/m);
+  assert.match(MAIN, /historyPush: \(tag, onBack\) => historyPush\(null, tag, onBack\)/, 'Back closes the viewer in the shell');
+  assert.match(VIEWER, /keyDirection\(e\.key, \{ rtl \}\)/);
+  assert.match(VIEWER, /settleSwipe\(/);
+  assert.match(VIEWER, /prevBtn\.addEventListener\('click'/);
+  assert.match(VIEWER, /nextBtn\.addEventListener\('click'/);
+  assert.match(VIEWER, /chrome\.tap\(\)/, 'a touch tap toggles the chrome');
+  assert.match(VIEWER, /chrome\.focusIn\(\)/);
+  assert.doesNotMatch(VIEWER, /innerHTML|outerHTML|insertAdjacentHTML/, 'no HTML is written');
 });
 
-test('Esc still closes (the global handler clicks ✕, which stays clickable programmatically)', () => {
+test('Esc: the viewer takes it in the capture phase (sheet first, then the viewer); ✕ keeps the class the shell fallback clicks', () => {
+  assert.match(VIEWER, /if \(e\.key !== 'Escape' \|\| !topmost\(\)\) return;\s*if \(document\.querySelector\('dialog\[open\]'\)\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\);\s*if \(sheetOpen\) setSheet\(false\); else close\(\);\s*\}, true\);/);
+  assert.match(VIEWER, /iconBtn\('lightbox-close iv-close'/);
+  assert.match(VIEWER, /lb\._close = /, 'closeAllOverlays can run the real close');
   assert.match(MAIN, /if \(e\.key === 'Escape'\) \{\s*\n\s*const lb = \[\.\.\.document\.querySelectorAll\('\.lightbox'\)\]\.at\(-1\);/);
-  assert.match(MAIN, /closeBtn = el\('button', \{ class: `lightbox-close \$\{chromeCls\}`/);
 });
 
-test('an app page gets the same viewer: dispatch:lightbox -> openAppGallery, validated, refused in No-Image Mode', () => {
+test('an app page gets the same viewer: dispatch:lightbox -> openAppGallery, validated, refused in No-Image Mode, actions answered by id', () => {
   assert.match(MAIN, /lightbox: openAppGallery,/);
-  const fn = /function openAppGallery\(req\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0];
+  const fn = /function openAppGallery\(req, reply\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0];
   assert.match(fn, /nimEnabled\(\)/);
   assert.match(fn, /normalizeGalleryRequest\(req\)/);
+  assert.match(fn, /reply\(\{ type: 'dispatch:lightbox-action', action, id: item\.id \}\)/);
   const tools = readFileSync(join(STATIC, 'js', 'tools.js'), 'utf8');
   assert.match(tools, /case 'dispatch:lightbox':/);
+  assert.match(tools, /frameWin\.postMessage\(m, location\.origin\)/, 'the answer goes to that frame, our origin only');
   const sdk = readFileSync(join(STATIC, 'js', 'app-sdk.js'), 'utf8');
-  assert.match(sdk, /export function lightbox\(items, index = 0\)/);
+  assert.match(sdk, /export function lightbox\(items, index = 0, \{ actions = \[\] \} = \{\}\)/);
 });
 
-test('the CSS hides the chrome unless .chrome-on or focused, never fades under reduced motion, and the module is precached', () => {
-  assert.match(CSS, /\.lightbox:not\(\.chrome-on\) \.lightbox-chrome:not\(:focus-visible\) \{ opacity: 0; pointer-events: none; \}/);
-  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\n\s*\.lightbox \.lightbox-chrome \{ transition: none; \}/);
-  assert.match(CSS, /\.lightbox \{ touch-action: none; \}/);
-  assert.match(readFileSync(join(STATIC, 'sw.js'), 'utf8'), /'\/static\/js\/lightbox-nav\.js'/);
+test('the CSS hides the controls unless .chrome-on or focused, moves nothing under reduced motion, and both files are precached and linked', () => {
+  assert.match(VCSS, /\.image-viewer:not\(\.chrome-on\) \.iv-chrome:not\(:focus-visible\):not\(:focus-within\) \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(VCSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\n\s*\.iv-chrome, \.iv-track\.iv-anim, \.iv-slide-cur\.iv-anim \{ transition: none; \}/);
+  assert.match(VCSS, /touch-action: none/);
+  const sw = readFileSync(join(STATIC, 'sw.js'), 'utf8');
+  for (const f of ['/static/js/lightbox-nav.js', '/static/js/image-viewer.js', '/static/image-viewer.css']) assert.ok(sw.includes(`'${f}'`), f);
+  assert.match(readFileSync(join(STATIC, 'index.html'), 'utf8'), /<link rel="stylesheet" href="\/static\/image-viewer\.css\?v=\d+" \/>/);
 });
+
+test('a mouse press never focuses a viewer control (a later key would pin the faded chrome)', () => {
+  assert.match(VIEWER, /addEventListener\('mousedown', \(e\) => \{ if \(e\.target\.closest\('button, a'\)\) e\.preventDefault\(\); \}\)/);
+});
+
+test('RTL: the counter is ltr numbers inside the page direction, positions are logical, the arrows mirror', () => {
+  assert.match(VIEWER, /el\('bdi', \{ dir: 'ltr', text: nav\.label\(\) \}\)/);
+  assert.match(VCSS, /\.iv-prev \{ inset-inline-start: 12px; \}/);
+  assert.match(VCSS, /\.iv-next \{ inset-inline-end: 12px; \}/);
+  assert.match(VCSS, /\.iv-rtl \.iv-nav \.rail-icon \{ transform: scaleX\(-1\); \}/);
+  assert.doesNotMatch(VCSS, /\b(left|right): \d+px/, 'no physical side offsets');
+});
+
+test('the Options toggle has a name when its text is hidden on a phone', () => {
+  assert.match(VIEWER, /tool\('iv-options-toggle', t\('lightbox\.options'\)/);
+  assert.match(VIEWER, /const tool = \(cls, label, kids, extra = \{\}\) => el\('button', \{\s*class: `iv-tool \$\{cls\}`, type: 'button', 'aria-label': label/);
+});
+
+test('a viewer button tapped right after a pan answers its own tap (Chrome sends no click then)', () => {
+  assert.match(VIEWER, /lb\.addEventListener\('touchend', \(e\) => \{[\s\S]{0,600}e\.preventDefault\(\);\s*s\.ctl\.click\(\);/);
+});
+
+
+
 
 // ---- zoom and details (4.0) ------------------------------------------------
 
@@ -274,34 +309,15 @@ test('an app page can send details, strings only and capped', () => {
 
 // ---- review #2 (LB-1..LB-6) -------------------------------------------------
 
-test('a mouse press never focuses a viewer control (a later key would pin the faded chrome)', () => {
-  assert.match(MAIN, /addEventListener\('mousedown', \(e\) => \{ if \(e\.target\.closest\('button, a'\)\) e\.preventDefault\(\); \}\)/);
-});
 
 test('copy confirmations show above the viewer', () => {
   const z = (sel) => Number(new RegExp(`\\n${sel.replace('.', '\\.')} \\{[^}]*z-index: (\\d+)`).exec(CSS)[1]);
   assert.ok(z('.toast') > z('.lightbox'), 'toast z-index must beat .lightbox');
 });
 
-test('RTL: the counter takes the page direction (no dir=ltr on the box) and the left arrow clears the panel', () => {
-  assert.doesNotMatch(MAIN, /lightbox-counter \$\{chromeCls\}`, 'aria-live': 'polite', dir: 'ltr'/);
-  assert.match(MAIN, /el\('bdi', \{ dir: 'ltr', text: nav\.label\(\) \}\)/);
-  assert.match(CSS, /:root\[dir="rtl"\] \.lightbox\.details-open \.lightbox-prev \{ left: 354px; \}/);
-});
 
-test('opening the viewer closes the thread menu; Esc leaves Details alone while a dialog is open', () => {
-  const fn = MAIN.slice(MAIN.indexOf('function openLightbox('));
-  assert.match(fn.slice(0, 400), /toggleThreadMenu\(false\)/);
-  assert.match(fn, /if \(e\.key !== 'Escape' \|\| !detailsOpen\) return;[\s\S]{0,140}dialog\[open\]/);
-});
 
-test('the Details toggle has a name when its text is hidden on a phone', () => {
-  assert.match(MAIN, /lb-details-toggle', type: 'button', 'aria-expanded': 'false',\s*'aria-label': t\('lightbox\.details'\)/);
-});
 
-test('a viewer button tapped right after a pan answers its own tap (Chrome sends no click then)', () => {
-  assert.match(MAIN, /lb\.addEventListener\('touchend', \(e\) => \{[\s\S]{0,500}e\.preventDefault\(\);\s*s\.ctl\.click\(\);/);
-});
 
 // ---- a generated picture's details in a chat -------------------------------
 

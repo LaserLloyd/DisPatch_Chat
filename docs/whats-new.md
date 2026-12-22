@@ -25,6 +25,11 @@ Changes on phones you will notice, listed as they land:
   "DisPatch was updated."
 - **Give any of your bots a picture from its Details,** agent bots included: Settings → Characters → the bot →
   Details → Picture has Upload picture (you place the square over the face) and Remove picture.
+- **Pictures open in one viewer everywhere,** in a chat and in Image Studio, also when Studio is in its own
+  window. Swipe sideways (the picture follows your finger) or use the arrows to go to the next one; pinch,
+  double-tap or the mouse wheel to zoom. Swipe up, or scroll down past the picture, for its options: Studio's
+  Send to chat, Set as avatar and Use as reference are there, with Copy prompt and Download. Pull the picture
+  down, press Back or Esc to close.
 
 ## What's new in 4.4
 

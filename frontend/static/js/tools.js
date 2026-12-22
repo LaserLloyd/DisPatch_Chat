@@ -1720,7 +1720,11 @@ function onAppMessage(ev) {
       if (winVisibleId() !== p.id) return;   // a pill never pops a viewer over the chat
       // A picture set (Image Studio results) for the shell's own viewer. The
       // shell validates it (same-origin paths only, capped) before it opens.
-      if (typeof deps.lightbox === 'function') deps.lightbox({ items: msg.items, index: msg.index });
+      // Its actions come back to the same frame as ids only (dispatch:lightbox-action): the
+      // page runs its own code with its own session, so the viewer adds no new power.
+      const frameWin = ev.source;
+      const reply = (m) => { try { frameWin.postMessage(m, location.origin); } catch { /* frame gone */ } };
+      if (typeof deps.lightbox === 'function') deps.lightbox({ items: msg.items, index: msg.index, actions: msg.actions }, reply);
       return;
     }
     case 'dispatch:open-settings': {

@@ -261,14 +261,6 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-modelbox { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
 
-/* The picture viewer of this page (only when the shell is not around): the
-   picture, previous and next, a download link and Close. */
-.st-viewer { z-index: 30; }
-.st-viewerdlg { width: min(900px, 100%); align-items: center; }
-.st-viewerframe { display: flex; justify-content: center; min-width: 0; }
-.st-viewerimg { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px; }
-.st-viewercap { margin: 0; color: var(--text-secondary); font-size: 12.5px; }
-
 /* The workflow's own words under the picker header, and its "Default" badge. */
 .st-picker-desc { margin: 0; overflow-wrap: anywhere; }
 .st-wf-default { align-self: flex-start; }

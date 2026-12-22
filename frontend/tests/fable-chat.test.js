@@ -147,9 +147,10 @@ test('B8: the lightbox controls show for about 2 s when it opens, then fade as b
   timers.at(-1).fn();
   assert.equal(c.visible, false);
   assert.deepEqual(seen, [true, false]);
-  // main.js opens the lightbox with the controls up.
-  const at = MAIN.indexOf('document.body.append(lb);');
-  assert.match(MAIN.slice(at, at + 400), /chrome\.open\(\)/);
+  // The viewer (js/image-viewer.js, opened by main.js) opens with the controls up: for a
+  // moment with a mouse, until a tap on a touch screen (no hover there to bring them back).
+  const VIEWER = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'static', 'js', 'image-viewer.js'), 'utf8');
+  assert.match(VIEWER, /if \(media\('\(hover: none\)'\)\) chrome\.pin\(\); else chrome\.open\(\);/);
 });
 
 test('B9: the phone "More" button on a message is ⋯ (like the header), and Copy/More are at least 40 px on touch', () => {

@@ -2,19 +2,21 @@
 //
 // One form, one grid. The server (apps/imagestudio/backend.py) owns the
 // provider call and the key; this page only sends the request the form
-// describes and shows what comes back. Pictures open in the SHELL's own
-// lightbox (app-sdk lightbox(): zoom, pan, swipe, arrows, download, Esc,
-// No-Image Mode). Only when the page is NOT in the shell (its own tab or
-// window) does it draw a small viewer of its own, because the post to the
-// shell would go nowhere.
+// describes and shows what comes back. Pictures open in the app's one picture
+// viewer (js/image-viewer.js: zoom, pan, swipe, arrows, the options sheet with
+// this page's own actions, Esc, Back). In the shell the page asks the shell to
+// open it (app-sdk lightbox()); in its own tab or window (the shell's "Open in a
+// new tab") the page opens the same module itself.
 //
 // No-Image Mode: with the shell's flag set (localStorage 'dispatch-nim') the
 // grid shows labelled placeholders and never creates an <img>, so nothing is
 // fetched; the lightbox refuses too.
 
 import {
-  api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win,
-} from '/static/js/app-sdk.js?v=9';
+  api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
+} from '/static/js/app-sdk.js?v=10';
+import { openImageViewer, loadViewerStrings, ensureViewerStyles } from '/static/js/image-viewer.js?v=1';
+import { normalizeGalleryRequest } from '/static/js/lightbox-nav.js?v=7';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
 const refused = (e) => !!e && e.status === 403;
@@ -27,13 +29,13 @@ import {
   cleanBrowseRows, rememberModelName, browseWords, browseMatches,
   ratioText,
   activeModel, isH3Model, keepBrowsePicks, modelCaps, modelPromptMax, modelsNote, refreshSummary,
-  stepIndex, wheelShouldChain, canScroll, INNER_SCROLLPORTS,
+  wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   draftKey, serializeDraft, parseDraft, resolveDraft, inflightExtra, pollShouldContinue, INFLIGHT_POLL_MS,
   lastToDraft, lastDiffers, lastPreview, spendNotice, spendAmount,
   NEGATIVE_MAX, STEPS_MAX, CFG_MIN, CFG_MAX, jobSeed, ratioChoices, ratioWithSize, pickWorkflow, resultNotes,
   normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
   defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
-} from './studio-logic.js?v=17';
+} from './studio-logic.js?v=18';
 import { installExpiredImages } from '/static/js/media-expired.js?v=1';
 
 export const API = '/api/apps/imagestudio';
@@ -73,7 +75,6 @@ const S = {
   noteSeen: new Set(),   // generate notes already shown for this press
   picker: { open: false, query: '', mode: '' },   // the card under the Model field
   modelMode: 'text',        // the model control on the page: 'select' or 'text'
-  viewer: null,             // the picture viewer of this page (only outside the shell)
   profileKey: '',           // GET /state profile_key: the draft is read and written under it, only once /state answered
   draftReady: false,        // the draft was applied: from now on the form is saved
   draftDirty: false,        // the user changed the form here: only then is a draft written
@@ -1528,7 +1529,7 @@ function renderGrid() {
       ? el('div', { class: 'st-noimg', text: t('nim.hidden') })
       : el('img', { src: r.url, alt: r.prompt, loading: 'lazy' });
     const open = el('button', { type: 'button', class: 'st-open', title: t('tile.open'), 'aria-label': t('tile.open') }, [media]);
-    open.addEventListener('click', () => openFull(i, r.id));
+    open.addEventListener('click', () => openFull(i));
     const dl = el('a', { class: 'st-icon', href: r.url, download: '', title: t('tile.download'), 'aria-label': t('tile.download') }, [railIcon(RAIL_ICONS['viewer-download'])]);
     const actions = el('div', { class: 'st-actions' }, [
       dl,
@@ -1589,73 +1590,51 @@ function isFramed() {
   try { return !!window.parent && window.parent !== window; } catch { return false; }
 }
 
-function openFull(index, id) {
+/** The per-picture actions the viewer's options sheet offers: the tile's own buttons, under
+ *  the same conditions (download and copy prompt are the viewer's own). */
+function viewerActions() {
+  const acts = [];
+  if (caps().reference) acts.push({ id: 'reference', label: t('tile.reference'), icon: 'paperclip' });
+  if (!(S.info && S.info.can_send === false)) acts.push({ id: 'send', label: t('tile.send'), icon: 'send' });
+  acts.push({ id: 'avatar', label: t('tile.avatar'), icon: 'user' });
+  if (S.info && S.info.can_clear) acts.push({ id: 'clear', label: t('tile.clear'), icon: 'trash', danger: true });
+  return acts;
+}
+
+/** An action chosen in the viewer (it has closed by now): the same function the tile's button
+ *  runs, for a picture this page lists, and only an action this page offers right now. */
+function runViewerAction(action, id) {
+  const r = S.images.find((x) => x.id === id);
+  // A picture removed meanwhile (another tab, a clear) is said, not silently ignored.
+  if (!r) { setStatus(t('viewer.gone'), true); toast(t('viewer.gone')); return; }
+  if (!viewerActions().some((a) => a.id === action)) return;
+  if (action === 'reference') useAsReference(r);
+  else if (action === 'send') openSend(r);
+  else if (action === 'avatar') openAvatar(r);
+  else if (action === 'clear') openClear(r);
+}
+
+function openFull(index) {
   if (S.nim) { setStatus(t('nim.hidden')); return; }
   const items = galleryItems(shown(), { source: t('title'), optimizerNote: t('details.optimizer') });
-  // Framed: the shell draws the viewer (it knows about zoom, pan and No-Image Mode).
-  if (isFramed()) { lightbox(items, index); return; }
-  // On its own: the shell would not hear the post, so this page opens the
-  // picture itself.
-  openViewer(items, index, id);
+  // A neighbour in the viewer shows the copy a tile has already loaded, never a fresh download.
+  const loaded = new Set([...R.grid.querySelectorAll('.st-open img')]
+    .filter((im) => im.complete && im.naturalWidth > 0).map((im) => im.getAttribute('src')));
+  for (const it of items) it.thumb = loaded.has(it.src) ? it.src : '';
+  // Framed: the shell draws the viewer over everything (and knows about No-Image Mode).
+  if (isFramed()) { lightbox(items, index, { actions: viewerActions() }); return; }
+  // In its own tab or window: the same viewer, opened by this page.
+  openOwnViewer(items, index);
 }
 
-// ---------------------------------------------------------------- the viewer
-//
-// The shell's lightbox, in this page: for a page opened on its own (its own tab
-// or window), the post to the shell would go nowhere. The dialog shows the
-// picture, steps through the same set in the same order (oldest -> newest) and
-// gives the focus back to the tile it came from.
-
-function openViewer(items, index, id) {
-  const at = Math.min(Math.max(0, Math.trunc(Number(index)) || 0), Math.max(0, items.length - 1));
-  S.viewer = { items, index: at, id: id || '' };
-  renderViewer();
-  R.viewer.hidden = false;
-  const close = R.viewer.querySelector('.st-viewer-close');
-  if (close) close.focus();
-}
-
-function renderViewer() {
-  const v = S.viewer;
-  const item = v.items[v.index] || {};
-  const many = v.items.length > 1;
-  const img = el('img', { class: 'st-viewerimg', src: item.src || '', alt: item.caption || t('viewer.title') });
-  const prev = el('button', { type: 'button', class: 'st-btn st-viewer-prev', text: t('viewer.prev') });
-  const next = el('button', { type: 'button', class: 'st-btn st-viewer-next', text: t('viewer.next') });
-  prev.addEventListener('click', () => stepViewer(-1));
-  next.addEventListener('click', () => stepViewer(1));
-  const close = el('button', { type: 'button', class: 'st-btn st-viewer-close', text: t('common.close') });
-  close.addEventListener('click', closeViewer);
-  const dl = el('a', { class: 'st-btn', href: item.downloadUrl || item.src || '#', download: '', text: t('tile.download') });
-  prev.hidden = !many;
-  next.hidden = !many;
-  R.viewer.replaceChildren(el('div', { class: 'st-dlg st-viewerdlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('viewer.title') }, [
-    el('div', { class: 'st-viewerframe' }, [img]),
-    item.caption ? el('p', { class: 'st-viewercap', text: item.caption }) : null,
-    el('div', { class: 'st-dlg-actions' }, [prev, next, dl, close]),
-  ]));
-}
-
-/** One picture older (-1) or newer (+1); the ends stop. */
-function stepViewer(dir) {
-  const v = S.viewer;
-  if (!v) return;
-  const at = stepIndex(v.index, dir, v.items.length);
-  if (at === v.index) return;
-  v.index = at;
-  renderViewer();
-  const b = R.viewer.querySelector(dir > 0 ? '.st-viewer-next' : '.st-viewer-prev');
-  if (b) b.focus();
-}
-
-function closeViewer() {
-  const id = S.viewer && S.viewer.id;
-  R.viewer.hidden = true;
-  R.viewer.replaceChildren();
-  S.viewer = null;
-  // The focus goes back to the tile the picture was opened from.
-  const tile = id ? R.grid.querySelector(`.st-tile[data-id="${id}"] .st-open`) : null;
-  if (tile) tile.focus();
+async function openOwnViewer(items, index) {
+  const g = normalizeGalleryRequest({ items, index, actions: viewerActions() });
+  if (!g) return;
+  const vt = await loadViewerStrings(lang());
+  openImageViewer({
+    items: g.items, index: g.index, actions: g.actions,
+    onAction: (action, item) => runViewerAction(action, item.id),
+  }, { t: vt });
 }
 
 async function copyPrompt(r) {
@@ -2221,9 +2200,6 @@ function build(root) {
   R.grid = el('ul', { class: 'st-grid' });
   R.empty = el('p', { class: 'st-muted st-emptynote', text: t('results.empty') });
   R.dlg = el('div', { class: 'st-dlgwrap', hidden: '' });
-  // The viewer of this page (only when the shell is not around): closed and
-  // hidden, so it never sits on top of the page.
-  R.viewer = el('div', { class: 'st-dlgwrap st-viewer', hidden: '' });
   root.append(
     el('header', { class: 'st-head' }, [R.today]),
     el('div', { class: 'st-layout' }, [
@@ -2232,7 +2208,7 @@ function build(root) {
         el('div', { class: 'st-resultshead' }, [el('h2', { text: t('results.title') }), el('div', { class: 'st-headtools' }, [R.sortWrap, R.deleteBtn])]),
         R.empty, R.grid]),
     ]),
-    R.dlg, R.viewer,
+    R.dlg,
   );
 
   // The wheel over the controls column: while the column can still move that
@@ -2331,12 +2307,17 @@ function build(root) {
   pickerClose.addEventListener('click', () => { R.picker.hidden = true; });
   R.refClear.addEventListener('click', () => setReference(null));
   R.dlg.addEventListener('click', (e) => { if (e.target === R.dlg) closeDialog(); });
-  R.viewer.addEventListener('click', (e) => { if (e.target === R.viewer) closeViewer(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!R.viewer.hidden) { closeViewer(); return; }
     if (!R.dlg.hidden) closeDialog();
   });
+  // The shell's viewer answers an action chosen in its options sheet (ids only).
+  onMessage((msg) => {
+    if (msg && msg.type === 'dispatch:lightbox-action') runViewerAction(String(msg.action || ''), String(msg.id || ''));
+  });
+  // In its own tab or window the viewer is this page's: its stylesheet comes early, so the
+  // first picture opens styled.
+  if (!isFramed()) ensureViewerStyles();
   R.browsePanel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && S.browse.open) { closeBrowse(); R.browseBtn.setAttribute('aria-expanded', 'false'); R.browseBtn.focus(); }
   });

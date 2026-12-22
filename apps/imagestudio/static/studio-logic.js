@@ -211,7 +211,7 @@ export function defaultCropPos(w, h) {
 /** Gallery items for the shell's lightbox, oldest -> newest, from result rows. */
 export function galleryItems(rows, { source = 'Image Studio', optimizerNote } = {}) {
   return rows.map((r) => ({
-    src: r.url, downloadUrl: r.url, caption: r.prompt || '',
+    src: r.url, downloadUrl: r.url, caption: r.prompt || '', id: String(r.id || ''),
     info: galleryInfo(r, source, optimizerNote),
     name: `${(r.id || 'image').slice(0, 12)}${/\.[a-z0-9]{2,4}$/i.test(r.url) ? r.url.slice(r.url.lastIndexOf('.')) : '.png'}`,
   }));

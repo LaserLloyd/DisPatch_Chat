@@ -364,15 +364,22 @@ export function openThread(threadId, hint) {
   if (hint && typeof hint === 'object') msg.hint = hint;
   return post('open-thread', msg);
 }
-/** Ask the shell to open its own lightbox (zoom, pan, swipe and arrow keys,
- *  download, details, Esc, No-Image Mode) on a picture set, oldest -> newest. Each item
- *  is {src, name?, caption?, downloadUrl?, info?} with a same-origin path; `info` feeds the
- *  details panel: {prompt, model, workflow, seed, created, source, bot}, strings. */
-export function lightbox(items, index = 0) {
+/** Ask the shell to open its own picture viewer (zoom, pan, swipe and arrow keys,
+ *  download, options, Esc, Back, No-Image Mode) on a picture set, in list order. Each item
+ *  is {src, id?, name?, caption?, downloadUrl?, info?} with a same-origin path; `info` feeds the
+ *  details: {prompt, model, workflow, seed, created, source, bot}, strings. `actions`
+ *  ([{id, label, icon?, danger?}], at most 8) are buttons in the options sheet: the shell
+ *  answers a press with {type: 'dispatch:lightbox-action', action, id} (onMessage), and the
+ *  page runs the action itself. */
+export function lightbox(items, index = 0, { actions = [] } = {}) {
   const list = (Array.isArray(items) ? items : []).map((it) => {
     const row = {
       src: String(it && it.src || ''), name: String(it && it.name || ''),
       caption: String(it && it.caption || ''), downloadUrl: String(it && it.downloadUrl || ''),
+      id: String(it && it.id || ''),
+      // The copy the page's own list has loaded: the viewer shows it for a neighbour instead
+      // of downloading that neighbour's original.
+      thumb: String(it && it.thumb || ''),
     };
     if (it && it.info && typeof it.info === 'object') {
       row.info = {};
@@ -382,7 +389,10 @@ export function lightbox(items, index = 0) {
     }
     return row;
   });
-  return list.length ? post('lightbox', { items: list, index: Number(index) || 0 }) : false;
+  const acts = (Array.isArray(actions) ? actions : []).slice(0, 8).map((a) => ({
+    id: String(a && a.id || ''), label: String(a && a.label || ''), icon: String(a && a.icon || ''), danger: !!(a && a.danger),
+  }));
+  return list.length ? post('lightbox', { items: list, index: Number(index) || 0, actions: acts }) : false;
 }
 /** Ask the shell to close this app's pane. */
 export function close() { return post('close'); }

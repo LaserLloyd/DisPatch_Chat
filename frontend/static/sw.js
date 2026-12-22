@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v254';  // v254: A character's Details pane gets a Picture row (upload, change, remove with a confirm) for every character whose picture its owner may change, agent and app bots included: profile-picture.js?v=9->10 (pictureRow kind 'bot') and its importers people.js, settings-nav.js, characters-page.js, main.js; locales cpage.picture_saved, cpage.picture_formats
+const CACHE = 'local-chat-v255';  // v255: Image viewer: one viewer for the shell and Image Studio's own window. New js/image-viewer.js and image-viewer.css join SHELL (main.js?v=217->219 loads the viewer on the first picture; Studio loads it in its own tab); the picture follows a sideways swipe and settles, a finger moving up (the wheel scrolling on down) brings the options sheet up, a finger pulling down closes, pinch zooms about the fingers, Back closes the sheet then the viewer; app actions in the sheet (app-sdk.js lightbox(.., {actions}) and its importers ext-sdk.js, main.js; tools.js answers dispatch:lightbox-action); lightbox-nav.js gesture verdicts; the old viewer rules leave app.css; locales lightbox.options/hide_options/position/dialog
+// v254: A character's Details pane gets a Picture row (upload, change, remove with a confirm) for every character whose picture its owner may change, agent and app bots included: profile-picture.js?v=9->10 (pictureRow kind 'bot') and its importers people.js, settings-nav.js, characters-page.js, main.js; locales cpage.picture_saved, cpage.picture_formats
 // v253: Code review fixes: on touch-only Ctrl/Cmd+Enter sends and an input-method Enter never does; press and hold is left to the system (text selection), a tap shows a message's actions and ⋯ opens them as a sheet; quiet actions stay operable and in the accessibility tree, the rules without :has() work without it; the phone tab bar hides by body.view-chat; Reply stopped only when nothing came back; one updated announcement; streaming renders an HTML comment whole (app.css, markdown.js?v=41->42 and importers checklist.js, viewer.js, main.js)
 // v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
 // v251: PWA polish: home-screen shortcuts New chat and Search (manifest.webmanifest, no share target), the app badge counts waiting chats, coming back reconnects at once (ws.js?v=10->11 wake), one 'DisPatch was updated.' note after the hidden reload (main.js, locales toast.updated)
@@ -369,6 +370,8 @@ const SHELL = [
   '/static/theme.css',
   '/static/app.css',
   '/static/dashboard.css', '/static/w5.css', '/static/tasks.css',
+  // 2026-12: the one picture viewer (main.js imports it; Image Studio loads it in its own window).
+  '/static/image-viewer.css', '/static/js/image-viewer.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
   // 4.4 settings standard: the Settings looks (settings.css) and their builders (settings-ui.js).
@@ -485,16 +488,17 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '144',
+  '/static/app.css': '145',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
+  '/static/image-viewer.css': '1',
   '/static/js/about.js': '28',
   '/static/js/account-reset.js': '9',
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '8',
   '/static/js/api.js': '39',
-  '/static/js/app-sdk.js': '9',
+  '/static/js/app-sdk.js': '10',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '3',
@@ -510,20 +514,21 @@ const VERSIONS = {
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '15',
-  '/static/js/ext-sdk.js': '30',
+  '/static/js/ext-sdk.js': '31',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '8',
   '/static/js/i18n.js': '5',
+  '/static/js/image-viewer.js': '1',
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
-  '/static/js/lightbox-nav.js': '6',
+  '/static/js/lightbox-nav.js': '7',
   '/static/js/links.js': '13',
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '217',
+  '/static/js/main.js': '219',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -558,7 +563,7 @@ const VERSIONS = {
   '/static/js/theme.js': '27',
   '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '4',
-  '/static/js/tools.js': '35',
+  '/static/js/tools.js': '36',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '17',

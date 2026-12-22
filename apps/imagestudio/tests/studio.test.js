@@ -11,6 +11,7 @@ import { dom, setupDom, flush, appDir } from '../../../frontend/tests/helpers/ap
 
 const APP = appDir('imagestudio');
 const EN = JSON.parse(readFileSync(join(APP, 'locales', 'en.json'), 'utf8'));
+const SHELL_EN = JSON.parse(readFileSync(join(APP, '..', '..', 'frontend', 'static', 'locales', 'en.json'), 'utf8'));
 const PAGE_URL = 'http://127.0.0.1:8765/apps/imagestudio/';
 const PAGE = '<!doctype html><html><head></head><body><main id="st-root"></main></body></html>';
 const ID = (c) => c.repeat(32);
@@ -67,7 +68,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
   // window itself and there is nobody to post to.
   if (framed) Object.defineProperty(env.win, 'parent', { configurable: true, get: () => parentWin });
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=9');
+  const sdk = await import('/static/js/app-sdk.js?v=10');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
@@ -203,46 +204,86 @@ test('a result opens in the shell lightbox with the whole set, oldest -> newest,
   assert.ok(env.posted.every(([, origin]) => origin === env.win.location.origin), 'posted to our own origin only');
 });
 
-test('a page on its own opens the picture in its own dialog (the shell is not there to ask)', { skip: dom.skip }, async () => {
-  const env = await page({ framed: false });
+test('a page on its own opens the SAME viewer as the shell (image-viewer.js), with the tile actions', { skip: dom.skip }, async () => {
+  const env = await page({ framed: false, extra: { 'GET /static/locales/en.json': () => [200, SHELL_EN] } });
   const { doc, win } = env;
   assert.equal(env.posted.filter(([m]) => m.type === 'dispatch:lightbox').length, 0, 'nobody is asked');
+  assert.ok(doc.querySelector('link[href^="/static/image-viewer.css"]'), 'the viewer stylesheet is linked up front');
   const tile = doc.querySelector('.st-open');
+  tile.focus();
   tile.click();
   await flush();
-  const dlg = doc.querySelector('.st-viewerdlg');
-  assert.ok(dlg, 'a dialog is open');
-  assert.equal(dlg.getAttribute('role'), 'dialog');
-  assert.equal(dlg.getAttribute('aria-modal'), 'true');
-  const img = dlg.querySelector('img');
-  assert.ok(img, 'the picture is there');
-  assert.equal(img.getAttribute('src'), ROWS[0].url);
-  assert.ok(dlg.querySelector('.st-viewer-close'), 'Close');
-  assert.ok(dlg.querySelector('.st-viewer-prev'), 'previous');
-  assert.ok(dlg.querySelector('.st-viewer-next'), 'next');
-  assert.ok(dlg.querySelector('a[download]'), 'a download link');
-  // Stepping goes oldest -> newest, the order the shell's lightbox uses.
-  dlg.querySelector('.st-viewer-next').click();
-  assert.equal(doc.querySelector('.st-viewerimg').getAttribute('src'), ROWS[1].url);
-  // The ends stop: there is nothing older than the first picture.
-  doc.querySelector('.st-viewer-prev').click();
-  assert.equal(doc.querySelector('.st-viewerimg').getAttribute('src'), ROWS[0].url);
-  // Escape closes it, and the focus goes back to the tile.
-  const ev = new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
-  doc.dispatchEvent(ev);
-  assert.equal(doc.querySelector('.st-viewerdlg'), null, 'the dialog is gone');
+  const lb = doc.querySelector('.lightbox.image-viewer');
+  assert.ok(lb, 'the viewer is open');
+  assert.equal(lb.getAttribute('role'), 'dialog');
+  assert.equal(lb.getAttribute('aria-modal'), 'true');
+  assert.equal(lb.getAttribute('aria-label'), 'Picture viewer', 'the shell strings were loaded');
+  assert.equal(doc.querySelector('.iv-slide-cur img').getAttribute('src'), ROWS[0].url);
+  assert.equal(doc.querySelector('.iv-slide-cur img').alt, 'first', 'the prompt is the text alternative');
+  // jsdom loads no tile, so no tile has a copy to show: the next picture is a placeholder and
+  // its original is not downloaded ahead (it comes when the person moves to it).
+  assert.ok(doc.querySelector('.iv-slide-next .iv-ph'), 'the next picture is not downloaded ahead');
+  win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(doc.querySelector('.iv-slide-cur img').getAttribute('src'), ROWS[1].url);
+  // The options carry the tile's own actions.
+  doc.querySelector('.iv-options-toggle').click();
+  const labels = [...doc.querySelectorAll('.iv-sheet .iv-act')].map((b) => b.textContent);
+  assert.ok(labels.includes(EN['tile.send']) && labels.includes(EN['tile.avatar']) && labels.includes(EN['tile.reference']), labels.join('|'));
+  // Esc: the sheet first, then the viewer; the page's own Esc never sees either.
+  const esc = () => win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  esc();
+  assert.equal(doc.querySelector('.iv-sheet').hidden, true);
+  esc();
+  assert.equal(doc.querySelector('.image-viewer'), null, 'the viewer is gone');
   assert.equal(doc.activeElement, tile, 'the focus is back on the tile');
 });
 
+test('on its own, an action chosen in the viewer runs the tile\'s own code (Send opens its dialog)', { skip: dom.skip }, async () => {
+  const env = await page({ framed: false, extra: {
+    'GET /static/locales/en.json': () => [200, SHELL_EN],
+    'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Atlas', title: 'Garden' }], bots: [] }],
+  } });
+  const { doc } = env;
+  doc.querySelectorAll('.st-open')[1].click();
+  await flush();
+  doc.querySelector('.iv-options-toggle').click();
+  [...doc.querySelectorAll('.iv-sheet .iv-act')].find((b) => b.textContent === EN['tile.send']).click();
+  await flush();
+  assert.equal(doc.querySelector('.image-viewer'), null, 'the viewer closed');
+  const dlg = doc.querySelector('.st-dlg[role="dialog"]');
+  assert.ok(dlg, 'the Send dialog is open');
+  assert.equal(dlg.getAttribute('aria-label'), EN['send.title']);
+});
+
+test('framed: the shell gets the actions, and its answer runs the action for that picture only', { skip: dom.skip }, async () => {
+  const env = await page({ extra: { 'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Atlas', title: 'Garden' }], bots: [] }] } });
+  const { doc, win } = env;
+  doc.querySelectorAll('.st-open')[0].click();
+  const msg = env.posted.map(([m]) => m).find((m) => m.type === 'dispatch:lightbox');
+  assert.deepEqual(msg.items.map((i) => i.id), [ROWS[0].id, ROWS[1].id]);
+  assert.deepEqual(msg.actions.map((a) => a.id), ['reference', 'send', 'avatar']);
+  const parent = win.parent;
+  const answer = (data) => win.dispatchEvent(new win.MessageEvent('message', { data, origin: win.location.origin, source: parent }));
+  answer({ type: 'dispatch:lightbox-action', action: 'send', id: 'f'.repeat(32) });
+  await flush();
+  assert.equal(doc.querySelector('.st-dlg[role="dialog"]'), null, 'a picture this page does not list: nothing');
+  answer({ type: 'dispatch:lightbox-action', action: 'clear', id: ROWS[1].id });
+  await flush();
+  assert.equal(doc.querySelector('.st-dlg[role="dialog"]'), null, 'an action this page does not offer (no can_clear): nothing');
+  answer({ type: 'dispatch:lightbox-action', action: 'send', id: ROWS[1].id });
+  await flush();
+  assert.ok(doc.querySelector('.st-dlg[role="dialog"]'), 'Send opens its dialog');
+});
+
 test('one picture on its own: the viewer has no arrows', { skip: dom.skip }, async () => {
-  const env = await page({ framed: false, images: () => [200, { images: [ROWS[0]] }] });
+  const env = await page({ framed: false, images: () => [200, { images: [ROWS[0]] }], extra: { 'GET /static/locales/en.json': () => [200, SHELL_EN] } });
   const { doc } = env;
   doc.querySelector('.st-open').click();
   await flush();
-  const dlg = doc.querySelector('.st-viewerdlg');
-  assert.ok(dlg, 'a dialog is open');
-  assert.equal(dlg.querySelector('.st-viewer-prev').hidden, true, 'no previous with one picture');
-  assert.equal(dlg.querySelector('.st-viewer-next').hidden, true, 'and no next');
+  assert.ok(doc.querySelector('.image-viewer'), 'the viewer is open');
+  assert.equal(doc.querySelector('.iv-nav'), null, 'no previous or next with one picture');
+  doc.querySelector('.image-viewer')._close();
 });
 
 test('No-Image Mode on its own opens nothing and creates no picture', { skip: dom.skip }, async () => {
@@ -250,7 +291,7 @@ test('No-Image Mode on its own opens nothing and creates no picture', { skip: do
   const { doc } = env;
   doc.querySelector('.st-open').click();
   await flush();
-  assert.equal(doc.querySelector('.st-viewerdlg'), null, 'nothing opens');
+  assert.equal(doc.querySelector('.image-viewer'), null, 'nothing opens');
   assert.equal(doc.querySelectorAll('img').length, 0, 'and no picture is fetched');
 });
 
@@ -298,7 +339,7 @@ test('a 403 shows a locked note, never an empty studio', { skip: dom.skip }, asy
   });
   env.win.localStorage.setItem('dispatch-lang', 'en');
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=9');
+  const sdk = await import('/static/js/app-sdk.js?v=10');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);

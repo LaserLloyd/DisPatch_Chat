@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=30';
+} from './ext-sdk.js?v=31';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -94,15 +94,12 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=35';
+} from './tools.js?v=36';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=9';
+import { forApp, api as appApi } from './app-sdk.js?v=10';
 import { renderLinkRail, linksSection } from './links.js?v=13';
-import {
-  createGallery, createChrome, keyDirection, overMedia, swipeDirection, normalizeGalleryRequest,
-  ZOOM_MIN, ZOOM_MAX, ZOOM_STEP, zoomAt, clampPan, zoomLabel, detailRows, itemPrompt, generatedInfo,
-} from './lightbox-nav.js?v=6';
+import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
@@ -3793,449 +3790,33 @@ async function handleFiles(files) {
 }
 
 // ===================== Lightbox =====================
-// Click outside (backdrop) or ✕ closes. Videos get native controls + sound.
-//
-// ZOOM (pictures). The wheel, a double-click/double-tap and a two-finger pinch zoom about the
-// point under them; + / - / the percentage (back to fit) on the toolbar and the keys + - 0 do the
-// same about the centre. Drag pans while zoomed, never further than the picture sticks out.
-// The arithmetic is lightbox-nav.js's (zoomAt, clampPan).
-//
-// GALLERY. Given `gallery` (items oldest -> newest) and `index`, ← / → keys,
-// the side arrows and a swipe step through them: forward is NEWER, both stop at
-// the ends, and only the picture on screen is ever loaded. Chat images pass
-// every picture of the open thread; an app page (Image Studio) passes its own
-// results through the `dispatch:lightbox` message. No-Image Mode never gets a
-// gallery at all, so nothing is fetched for a neighbour.
-//
-// CHROME (✕, the arrows, the counter and the bottom toolbar) shows only while
-// the pointer is over the picture or on a control, hides a moment after it
-// leaves, toggles on a touch tap and shows on keyboard focus (never on a click).
-//
-// DETAILS. "Details" (the toolbar, or the i key) opens a panel beside the picture (below it on
-// a phone) that stays until it is closed: file name, pixel size, file size and type, when, where
-// from, the model/workflow/seed of a generated picture and its full prompt, with Copy prompt,
-// Copy image, Download and Open original. The device remembers whether it was open. Each
-// item's `info` ({prompt, model, workflow, seed, created, source, bot}) is what the opener knew.
-const LB_DETAILS_KEY = 'dispatch-lightbox-details';
-
-function lbDetailsWanted() {
-  try { return localStorage.getItem(LB_DETAILS_KEY) === '1'; } catch { return false; }
-}
-function lbRememberDetails(on) {
-  try { localStorage.setItem(LB_DETAILS_KEY, on ? '1' : '0'); } catch { /* per-device nicety */ }
-}
-
-async function copyTextToClipboard(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
-  } catch { /* fall through to the old way */ }
-  const ta = el('textarea', { readonly: '', class: 'copy-buffer', 'aria-hidden': 'true' });
-  ta.value = text;
-  document.body.append(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch { ok = false; }
-  ta.remove();
-  return ok;
-}
-
-/** Copying a picture needs the async clipboard (https or localhost) and ClipboardItem. */
-function canCopyImage() {
-  return !!(window.isSecureContext && navigator.clipboard && navigator.clipboard.write
-    && typeof window.ClipboardItem === 'function');
-}
-
-async function copyImageToClipboard(url) {
-  const res = await fetch(url, { credentials: 'same-origin' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  let blob = await res.blob();
-  if (blob.type !== 'image/png') {
-    // Browsers only take PNG on the clipboard: redraw anything else.
-    const bmp = await globalThis.createImageBitmap(blob);
-    const c = document.createElement('canvas');
-    c.width = bmp.width; c.height = bmp.height;
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    if (bmp.close) bmp.close();
-    blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-  }
-  await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+// The picture viewer is js/image-viewer.js (one viewer for the whole app: the chat, the File
+// Server, avatars and Image Studio, in the shell and in Studio's own window). main.js decides
+// what it shows: a chat picture brings every picture of the open thread (chatGalleryFor), an
+// app page (Image Studio) sends its own set through `dispatch:lightbox`, and No-Image Mode
+// never gets a gallery at all, so nothing is fetched for a neighbour.
+function viewerDeps() {
+  return {
+    t, toast, isVideoUrl, acquireInert, releaseInert,
+    // Back (the phone's, the browser's) closes the options sheet, then the viewer.
+    historyPush: (tag, onBack) => historyPush(null, tag, onBack),
+  };
 }
 
 function openLightbox(src, { video = false, downloadUrl = null, downloadName = null,
-                             gallery = null, index = 0, info = null } = {}) {
+                             gallery = null, index = 0, info = null, actions = null, onAction = null } = {}) {
   toggleThreadMenu(false);   // a thumbnail click skips the document closer (capture stopPropagation)
   const useGallery = Array.isArray(gallery) && gallery.length > 0 && !nimEnabled();
   const items = useGallery ? gallery : [{ src, video, downloadUrl, downloadName, info: info || {} }];
-  const nav = createGallery(items, useGallery ? index : 0);
-  const itemVideo = (it) => !!(it.video != null ? it.video : isVideoUrl(it.src));
-
-  const makeMedia = (it) => {
-    const { src, downloadName } = it;
-    return itemVideo(it)
-      ? el('video', { src, controls: '', autoplay: '', loop: '', playsinline: '' })
-      : el('img', { src, draggable: 'false', alt: downloadName || itemPrompt(it).slice(0, 120) || t('msg.fullsize_alt') });
-  };
-  let media = makeMedia(nav.current());
-  const chromeCls = 'lightbox-chrome';
-  const btn = (cls, label, icon, extra = {}) => el('button', {
-    class: `${cls} ${chromeCls}`, type: 'button', 'aria-label': label, title: label, ...extra }, [icon]);
-  const closeBtn = el('button', { class: `lightbox-close ${chromeCls}`, type: 'button', 'aria-label': t('common.close'), title: t('common.close') }, [railIcon(RAIL_ICONS.close)]);
-  const prevBtn = btn('lightbox-nav lightbox-prev', t('lightbox.previous'), railIcon(RAIL_ICONS.back));
-  const nextBtn = btn('lightbox-nav lightbox-next', t('lightbox.next'), railIcon(RAIL_ICONS.back));
-  const counter = el('div', { class: `lightbox-counter ${chromeCls}`, 'aria-live': 'polite' });
-
-  // The toolbar: zoom out · 100% (fit) · zoom in | Details | Download.
-  const zoomOut = el('button', { class: 'lb-tool', type: 'button', 'aria-label': t('lightbox.zoom_out'), title: t('lightbox.zoom_out') }, [railIcon(['M5 12h14'])]);
-  const zoomFit = el('button', { class: 'lb-tool lb-zoom-label', type: 'button', 'aria-label': t('lightbox.zoom_fit'), title: t('lightbox.zoom_fit'), dir: 'ltr' });
-  const zoomIn = el('button', { class: 'lb-tool', type: 'button', 'aria-label': t('lightbox.zoom_in'), title: t('lightbox.zoom_in') }, [spriteIcon('plus', 18)]);
-  const zoomGroup = el('div', { class: 'lb-group lb-zoom' }, [zoomOut, zoomFit, zoomIn]);
-  let detailsChev = spriteIcon('chevron-up', 16);
-  const detailsBtn = el('button', { class: 'lb-tool lb-details-toggle', type: 'button', 'aria-expanded': 'false',
-    'aria-label': t('lightbox.details'), title: t('lightbox.details') },
-    [spriteIcon('info', 18), el('span', { class: 'lb-tool-text', text: t('lightbox.details') }), detailsChev]);
-  const dl = el('a', { class: 'lb-tool lb-download', 'aria-label': t('common.download'), title: t('common.download') },
-    [spriteIcon('download', 18), el('span', { class: 'lb-tool-text', text: t('common.download') })]);
-  const bar = el('div', { class: `lightbox-bar ${chromeCls}`, role: 'toolbar', 'aria-label': t('lightbox.toolbar') },
-    [zoomGroup, detailsBtn, dl]);
-  for (const n of [bar, closeBtn, prevBtn, nextBtn, counter]) {
-    n.addEventListener('click', (e) => e.stopPropagation());
-    // A mouse press must not focus the control: Chrome makes a mouse-focused button
-    // :focus-visible on the next key press, which pins the faded chrome on screen.
-    n.addEventListener('mousedown', (e) => { if (e.target.closest('button, a')) e.preventDefault(); });
-  }
-
-  // The details panel (not chrome: it stays until closed).
-  const panelId = `lb-details-${Math.random().toString(36).slice(2, 8)}`;
-  const panel = el('aside', { class: 'lightbox-details', id: panelId, 'aria-label': t('lightbox.details'), hidden: 'hidden' });
-  detailsBtn.setAttribute('aria-controls', panelId);
-  panel.addEventListener('click', (e) => e.stopPropagation());
-  panel.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
-
-  // A modal dialog, declared as one: without role/aria-modal a screen reader
-  // keeps reading the chat behind it, and without `inert` on #app a Tab walks
-  // straight out of the picture into the composer underneath.
-  const lb = el('div', {
-    class: 'lightbox',
-    role: 'dialog',
-    'aria-modal': 'true',
-    'aria-label': nav.current().downloadName || t('msg.fullsize_alt'),
-    tabindex: '-1',
-  }, [media, closeBtn]);
-  const multi = nav.size > 1;
-  if (multi) lb.append(prevBtn, nextBtn, counter);
-  lb.append(bar, panel);
-
-  const cleanups = [];
-  // Whoever was focused when the picture opened gets focus back when it closes
-  // — a keyboard user who opened a thumbnail lands back on that thumbnail, not
-  // at the top of the document.
-  const returnFocus = document.activeElement;
-  const chrome = createChrome({ delay: 700, onChange: (on) => lb.classList.toggle('chrome-on', on) });
-  const close = () => {
-    try { if (itemVideo(nav.current())) media.pause(); } catch {}
-    chrome.dispose();
-    cleanups.forEach((f) => f());
-    lb.remove();
-    if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') {
-      try { returnFocus.focus(); } catch { /* focus is best effort */ }
-    }
-  };
-  // Published on the node so teardown paths that only have the DOM (see
-  // closeAllOverlays) can run the real cleanup instead of just removing it.
-  lb._close = close;
-  closeBtn.addEventListener('click', close);
-  // A click on the backdrop closes, unless it is on (or right by) a control that was still
-  // fading in: then it is a missed control click, not "close".
-  lb.addEventListener('click', (e) => { if (e.target === lb && !nearControl(e.clientX, e.clientY)) close(); });
-
-  // ---- zoom / pan ----------------------------------------------------------
-  let view = { s: 1, tx: 0, ty: 0 };
-  const isPic = () => !itemVideo(nav.current());
-  const setView = (next) => {
-    view = clampPan(next, { w: media.offsetWidth, h: media.offsetHeight },
-      { w: window.innerWidth, h: window.innerHeight });
-    media.style.transform = view.s === 1 && !view.tx && !view.ty ? '' : `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
-    media.classList.toggle('zoomed', view.s > 1);
-    zoomFit.textContent = zoomLabel(view.s);
-    zoomOut.disabled = view.s <= ZOOM_MIN;
-    zoomIn.disabled = view.s >= ZOOM_MAX;
-  };
-  const zoomTo = (s, px, py) => {
-    if (!isPic()) return;
-    const r = media.getBoundingClientRect();
-    const x = px == null ? r.left + r.width / 2 : px;
-    const y = py == null ? r.top + r.height / 2 : py;
-    setView(zoomAt(view, s, x, y, r));
-  };
-  zoomIn.addEventListener('click', () => zoomTo(view.s * ZOOM_STEP));
-  zoomOut.addEventListener('click', () => zoomTo(view.s / ZOOM_STEP));
-  zoomFit.addEventListener('click', () => setView({ s: 1, tx: 0, ty: 0 }));
-
-  let dragging = false, lx = 0, ly = 0;
-  let pinch = null;      // {d, s} while two fingers are down
-  let pinched = false;   // a pinch just happened: the lifting finger is not a tap or a swipe
-  const down = (x, y) => { if (view.s > 1) { dragging = true; lx = x; ly = y; } };
-  const move = (x, y) => {
-    if (!dragging) return;
-    setView({ s: view.s, tx: view.tx + x - lx, ty: view.ty + y - ly });
-    lx = x; ly = y;
-  };
-  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  let tapStart = null;   // a touch that may turn out to be a tap or a swipe
-  const armMedia = () => {
-    if (itemVideo(nav.current())) return;
-    media.addEventListener('dblclick', (e) => {
-      e.preventDefault();
-      if (view.s > 1) setView({ s: 1, tx: 0, ty: 0 });
-      else zoomTo(2.5, e.clientX, e.clientY);
-    });
-    // Drag (mouse or touch) to pan while zoomed; two fingers pinch.
-    media.addEventListener('mousedown', (e) => { e.preventDefault(); down(e.clientX, e.clientY); });
-    media.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) {
-        dragging = false; pinched = true;
-        pinch = { d: dist(e.touches[0], e.touches[1]) || 1, s: view.s };
-      } else if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    media.addEventListener('touchmove', (e) => {
-      if (pinch && e.touches.length === 2) {
-        const [a, b] = e.touches;
-        zoomTo(pinch.s * (dist(a, b) / pinch.d), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
-      } else if (e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    media.addEventListener('touchend', (e) => {
-      if (e.touches.length < 2) pinch = null;
-      if (!e.touches.length) dragging = false;
-    });
-    media.addEventListener('load', () => { renderDetails(); setView(view); });
-  };
-  // Pan tracks on window (so drags survive leaving the image), but the
-  // handlers must die with the lightbox or every open leaks two listeners.
-  const onMove = (e) => move(e.clientX, e.clientY);
-  const onUp = () => { dragging = false; };
-  const onResize = () => setView(view);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onUp);
-  window.addEventListener('resize', onResize);
-  cleanups.push(() => {
-    window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('mouseup', onUp);
-    window.removeEventListener('resize', onResize);
-  });
-  // Mouse wheel zoom about the cursor (pictures only).
-  lb.addEventListener('wheel', (e) => {
-    if (!isPic()) return;
-    e.preventDefault();
-    zoomTo(view.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
-  }, { passive: false });
-
-  // ---- details ---------------------------------------------------------------
-  const probes = new Map();      // src -> {bytes, mime} from one HEAD request
-  let detailsOpen = false;
-  const probeFor = (it) => {
-    const p = { ...(probes.get(it.src) || {}) };
-    if (media.tagName === 'IMG' && media.naturalWidth) { p.width = media.naturalWidth; p.height = media.naturalHeight; }
-    return p;
-  };
-  const fetchProbe = (it) => {
-    if (probes.has(it.src)) return;
-    probes.set(it.src, {});
-    fetch(it.src, { method: 'HEAD', credentials: 'same-origin' }).then((r) => {
-      if (!r.ok) return;
-      const n = Number(r.headers.get('content-length'));
-      probes.set(it.src, { bytes: Number.isFinite(n) && n > 0 ? n : null, mime: r.headers.get('content-type') || '' });
-      if (nav.current() === it) renderDetails();
-    }).catch(() => {});
-  };
-  const actBtn = (label, icon, onclick) => {
-    const b = el('button', { class: 'ui-btn lb-act', type: 'button' }, [icon, el('span', { text: label })]);
-    b.addEventListener('click', onclick);
-    return b;
-  };
-  function renderDetails() {
-    if (!detailsOpen) return;
-    const it = nav.current();
-    fetchProbe(it);
-    const rows = detailRows(it, probeFor(it));
-    const dlEl = el('dl', { class: 'lb-rows' });
-    for (const r of rows) dlEl.append(el('dt', { text: t(r.key) }), el('dd', { text: r.value, dir: 'auto' }));
-    const prompt = itemPrompt(it);
-    const href = it.downloadUrl || it.src;
-    const acts = el('div', { class: 'lb-acts' });
-    if (prompt) {
-      acts.append(actBtn(t('lightbox.copy_prompt'), spriteIcon('copy', 16), async () => {
-        toast(t(await copyTextToClipboard(prompt) ? 'lightbox.prompt_copied' : 'lightbox.copy_failed'), false);
-      }));
-    }
-    if (isPic() && canCopyImage()) {
-      acts.append(actBtn(t('lightbox.copy_image'), spriteIcon('image', 16), async () => {
-        try { await copyImageToClipboard(href); toast(t('lightbox.image_copied')); }
-        catch { toast(t('lightbox.copy_failed'), true); }
-      }));
-    }
-    const dlA = el('a', { class: 'ui-btn lb-act', href, download: it.downloadName || '' },
-      [spriteIcon('download', 16), el('span', { text: t('common.download') })]);
-    const openA = el('a', { class: 'ui-btn lb-act', href, target: '_blank', rel: 'noopener noreferrer' },
-      [spriteIcon('external-link', 16), el('span', { text: t('lightbox.open_original') })]);
-    acts.append(dlA, openA);
-    const head = el('div', { class: 'lb-details-head' }, [
-      el('h2', { class: 'lb-details-title', text: t('lightbox.details') }),
-      el('button', { class: 'lb-tool lb-details-close', type: 'button', 'aria-label': t('lightbox.hide_details'),
-        title: t('lightbox.hide_details'), onclick: () => setDetails(false) }, [railIcon(RAIL_ICONS.close)]),
-    ]);
-    const kids = [head, dlEl];
-    if (prompt) {
-      kids.push(el('h3', { class: 'lb-prompt-title', text: t(it.info && it.info.prompt ? 'lightbox.d_prompt' : 'lightbox.d_caption') }),
-        el('p', { class: 'lb-prompt', text: prompt, dir: 'auto' }));
-    }
-    kids.push(acts);
-    panel.replaceChildren(...kids);
-  }
-  const setDetails = (on, { remember = true } = {}) => {
-    detailsOpen = !!on;
-    panel.hidden = !detailsOpen;
-    lb.classList.toggle('details-open', detailsOpen);
-    detailsBtn.setAttribute('aria-expanded', String(detailsOpen));
-    const chev = spriteIcon(detailsOpen ? 'chevron-down' : 'chevron-up', 16);
-    detailsChev.replaceWith(chev);
-    detailsChev = chev;
-    if (remember) lbRememberDetails(detailsOpen);
-    renderDetails();
-    // The picture area changed size: keep the zoom inside it.
-    requestAnimationFrame(() => setView(view));
-    // Opening from the toolbar on a phone hides the toolbar (the sheet covers it):
-    // keep focus inside the viewer instead of letting it drop to <body>.
-    if (detailsOpen && document.activeElement === detailsBtn && detailsBtn.offsetParent === null) {
-      (panel.querySelector('button') || lb).focus();
-    }
-  };
-  detailsBtn.addEventListener('click', () => setDetails(!detailsOpen));
-
-  // ---- showing one item ---------------------------------------------------
-  const show = () => {
-    const it = nav.current();
-    const fresh = makeMedia(it);
-    try { if (itemVideo(it) !== (media.tagName === 'VIDEO')) media.pause?.(); } catch {}
-    lb.replaceChild(fresh, media);
-    media = fresh;
-    dragging = false; pinch = null;
-    armMedia();
-    view = { s: 1, tx: 0, ty: 0 };
-    setView(view);
-    zoomGroup.hidden = !isPic();
-    lb.setAttribute('aria-label', it.downloadName || itemPrompt(it).slice(0, 120) || t('msg.fullsize_alt'));
-    const href = it.downloadUrl || (!itemVideo(it) ? it.src : '');
-    dl.hidden = !href;
-    if (href) {
-      dl.setAttribute('href', href);
-      dl.setAttribute('download', it.downloadName || '');
-    }
-    counter.replaceChildren(...(nav.label() ? [el('bdi', { dir: 'ltr', text: nav.label() })] : []));
-    prevBtn.disabled = !nav.canStep(-1);
-    nextBtn.disabled = !nav.canStep(1);
-    renderDetails();
-  };
-  const stepBy = (dir, { flash = false } = {}) => { if (nav.step(dir)) { show(); if (flash) chrome.flash(); } };
-  prevBtn.addEventListener('click', () => stepBy(-1));
-  nextBtn.addEventListener('click', () => stepBy(1));
-  show();
-  if (lbDetailsWanted()) setDetails(true, { remember: false });
-
-  // ---- keyboard: ← older, → newer, + - 0 zoom, i details (Esc: below) --------
-  const onKey = (e) => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    if ([...document.querySelectorAll('.lightbox')].at(-1) !== lb) return;
-    if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
-    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(view.s * ZOOM_STEP); return; }
-    if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(view.s / ZOOM_STEP); return; }
-    if (e.key === '0') { e.preventDefault(); setView({ s: 1, tx: 0, ty: 0 }); return; }
-    if (e.key === 'i' || e.key === 'I') { e.preventDefault(); setDetails(!detailsOpen); return; }
-    const dir = keyDirection(e.key);
-    if (!dir || !multi) return;
-    e.preventDefault();
-    stepBy(dir, { flash: true });
-  };
-  // Esc closes the details panel first (capture: before the global handler that closes the
-  // whole viewer), then the viewer on the next press.
-  const onEsc = (e) => {
-    if (e.key !== 'Escape' || !detailsOpen) return;
-    if ([...document.querySelectorAll('.lightbox')].at(-1) !== lb) return;
-    if (document.querySelector('dialog[open]')) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    setDetails(false);
-    lb.focus();
-  };
-  window.addEventListener('keydown', onKey);
-  window.addEventListener('keydown', onEsc, true);
-  cleanups.push(() => {
-    window.removeEventListener('keydown', onKey);
-    window.removeEventListener('keydown', onEsc, true);
-  });
-
-  // ---- chrome: over the picture, touch tap, swipe, focus --------------------
-  // "On a control" is worked out from where the controls ARE, not from the element under the
-  // pointer: a faded control takes no pointer events, so a slow move from the picture to an
-  // arrow would otherwise reach it hidden and the click would land on the backdrop (= close).
-  const ctlRects = () => [...lb.querySelectorAll(`.${chromeCls}`)]
-    .filter((n) => !n.hidden && n.offsetParent !== null).map((n) => n.getBoundingClientRect());
-  const nearControl = (x, y) => ctlRects().some((r) => r.width > 0
-    && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12);
-  const onPointerMove = (e) => {
-    if (e.pointerType === 'touch') return;
-    chrome.pointer(overMedia(e.clientX, e.clientY, media.getBoundingClientRect()), nearControl(e.clientX, e.clientY));
-  };
-  lb.addEventListener('pointermove', onPointerMove);
-  lb.addEventListener('pointerleave', () => chrome.leave());
-  lb.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
-    if (e.isPrimary) pinched = false;
-    tapStart = { x: e.clientX, y: e.clientY, t: Date.now(),
-      onCtl: !!e.target.closest?.(`.${chromeCls}, .lightbox-details`) };
-  });
-  lb.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'touch' || !tapStart) return;
-    const s = tapStart; tapStart = null;
-    if (s.onCtl || pinched) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    const dir = multi ? swipeDirection(dx, dy, { zoomed: view.s > 1 }) : 0;
-    if (dir) { stepBy(dir); return; }
-    if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.target !== lb) chrome.tap();
-  });
-  lb.addEventListener('pointercancel', () => { tapStart = null; });
-  // A control tapped right after a pan or pinch gets no click from Chrome (the tap is read as
-  // the end of the gesture), so a viewer button answers its own tap: the browser's click is
-  // cancelled and the button is clicked once, here.
-  let ctlTouch = null;
-  lb.addEventListener('touchstart', (e) => {
-    const t0 = e.touches[0];
-    ctlTouch = e.touches.length === 1 && e.target.closest?.('button, a')
-      ? { ctl: e.target.closest('button, a'), x: t0.clientX, y: t0.clientY } : null;
-  }, { passive: true });
-  lb.addEventListener('touchend', (e) => {
-    const s = ctlTouch; ctlTouch = null;
-    const t1 = e.changedTouches[0];
-    if (!s || !t1 || e.touches.length || s.ctl.disabled || !lb.contains(s.ctl)) return;
-    if (Math.abs(t1.clientX - s.x) > 10 || Math.abs(t1.clientY - s.y) > 10) return;
-    if (document.elementFromPoint(t1.clientX, t1.clientY)?.closest('button, a') !== s.ctl) return;
-    e.preventDefault();
-    s.ctl.click();
-  });
-  lb.addEventListener('focusin', (e) => {
-    if (e.target.closest?.(`.${chromeCls}`) && e.target.matches?.(':focus-visible')) chrome.focusIn();
-  });
-  lb.addEventListener('focusout', (e) => { if (e.target.closest?.(`.${chromeCls}`)) chrome.focusOut(); });
-
-  // Ref-counted: a lightbox opened OVER another modal (an avatar from the Bot
-  // Manager) must not re-enable that modal's page when it closes.
-  const inertToken = acquireInert();
-  cleanups.push(() => releaseInert(inertToken));
-  document.body.append(lb);
-  // The dialog itself takes focus, not ✕: a focused control would pin the
-  // chrome open (focus keeps it up), and Tab still walks into the controls.
-  lb.focus();
-  // Show Close and the toolbar for a moment on open (they used to wait for a mouse move or tap).
-  chrome.open();
+  const req = { items, index: useGallery ? index : 0, actions: actions || [], onAction };
+  // Loaded on the first picture, not at startup (the first screen does not need it); the
+  // service worker precaches it, so it opens offline too.
+  if (viewerModule) { viewerModule.openImageViewer(req, viewerDeps()); return; }
+  import('./image-viewer.js?v=1')
+    .then((m) => { viewerModule = m; m.openImageViewer(req, viewerDeps()); })
+    .catch((e) => { console.warn('[viewer]', e); toast(t('lightbox.load_failed')); });
 }
+let viewerModule = null;
 
 // Full-resolution avatar viewer (click any bot avatar).
 // ===================== Thumbnails and their full-resolution originals =====
@@ -4288,8 +3869,10 @@ function installThumbnailLightbox() {
 
 /** The pictures of the open thread, in message order (oldest -> newest), for a
  *  chat image that was clicked; null for anything else (avatars, reaction
- *  shelves, No-Image Mode). Only URLs are collected — nothing is fetched until
- *  the lightbox shows that item. */
+ *  shelves, No-Image Mode). Only URLs are collected. The viewer loads the original
+ *  of the picture on screen only; a neighbour shows `thumb`, the copy this list has
+ *  already loaded (none when it has not), and its original is fetched when the
+ *  person moves to it or starts a swipe toward it (lightbox-nav neighbourSource). */
 function chatGalleryFor(thumb) {
   if (nimEnabled() || thumb.tagName !== 'IMG') return null;
   const root = thumb.closest('#messages');
@@ -4299,10 +3882,15 @@ function chatGalleryFor(thumb) {
   const index = nodes.indexOf(thumb);
   if (index < 0) return null;
   return {
-    gallery: nodes.map((n) => ({ src: n.dataset.full, video: false, downloadUrl: n.dataset.full, downloadName: null,
+    gallery: nodes.map((n) => ({ src: n.dataset.full, thumb: listCopy(n), video: false, downloadUrl: n.dataset.full, downloadName: null,
       caption: chatImageCaption(n), info: chatImageInfo(n) })),
     index,
   };
+}
+
+/** The URL a list picture has already loaded (so a preview of it costs nothing), or ''. */
+function listCopy(img) {
+  return img && img.complete && img.naturalWidth > 0 ? (img.getAttribute('src') || '') : '';
 }
 
 /** A chat picture's own caption (its alt text, from `[[media:…|caption]]` or Markdown), never
@@ -4337,7 +3925,7 @@ function chatImageInfo(node) {
 
 /** An app page's picture set (Image Studio), already validated by
  *  normalizeGalleryRequest. The same viewer as the chat's. */
-function openAppGallery(req) {
+function openAppGallery(req, reply) {
   if (nimEnabled()) { toast(t('lightbox.nim_blocked')); return; }
   const g = normalizeGalleryRequest(req);
   if (!g) return;
@@ -4345,6 +3933,11 @@ function openAppGallery(req) {
     video: false,
     gallery: g.items.map((it) => ({ ...it, video: false })),
     index: g.index,
+    // The page's own actions (Studio: reference, send, avatar, delete from here): the viewer
+    // closes and hands the chosen action and the picture's id back to that page, which runs
+    // its own code and its own server checks. Only ids cross; nothing new is allowed.
+    actions: typeof reply === 'function' ? g.actions : [],
+    onAction: (action, item) => { if (typeof reply === 'function' && item && item.id) reply({ type: 'dispatch:lightbox-action', action, id: item.id }); },
   });
 }
 
@@ -9237,16 +8830,33 @@ function wireExtToolView() {
   dom['ext-tool-back'].addEventListener('click', () => leaveToolPanes());
 }
 
+// history.back() calls of ours (an overlay that closed by itself) whose popstate has not
+// landed yet, and the pushes waiting for them: an overlay opened in the same task as another
+// closed must not have its fresh entry popped by that close's back.
+let extBacks = 0;
+let extPushQueue = [];
+function flushExtPushes() { const q = extPushQueue; extPushQueue = []; q.forEach((f) => f()); }
+function extBack() {
+  extBacks += 1;
+  history.back();
+  setTimeout(() => { if (extBacks) { extBacks = 0; flushExtPushes(); } }, 400);   // a browser that never pops
+}
+
 function historyPush(owner, tag, onBack) {
-  const entry = { seq: ++extHistorySeq, onBack, active: true, owner };
-  history.pushState({ ...(history.state || {}), ext: String(tag || owner || 'ext'), extSeq: entry.seq }, '');
+  const entry = { seq: ++extHistorySeq, onBack, active: true, owner, pushed: false };
+  const doPush = () => {
+    if (!entry.active) return;
+    history.pushState({ ...(history.state || {}), ext: String(tag || owner || 'ext'), extSeq: entry.seq }, '');
+    entry.pushed = true;
+  };
   extHistory.push(entry);
+  if (extBacks) extPushQueue.push(doPush); else doPush();
   return () => {
     if (!entry.active) return;
     entry.active = false;
     const i = extHistory.indexOf(entry);
     if (i >= 0) extHistory.splice(i, 1);
-    if (history.state && history.state.extSeq === entry.seq) history.back();
+    if (entry.pushed && history.state && history.state.extSeq === entry.seq) extBack();
   };
 }
 
@@ -9255,8 +8865,17 @@ function historyPush(owner, tag, onBack) {
 // stale extension entry (its overlay is long closed) steps back over it.
 window.addEventListener('popstate', (e) => {
   const cur = e.state && e.state.extSeq;
+  if (extBacks > 0) {
+    // Our own back landed: nobody is told (the overlay closed itself); a stale entry it
+    // landed on is stepped over as below, and waiting pushes go once all have landed.
+    extBacks -= 1;
+    if (cur && !extHistory.some((x) => x.seq === cur && x.pushed)) { extBack(); return; }
+    if (!extBacks) flushExtPushes();
+    return;
+  }
   for (let i = extHistory.length - 1; i >= 0; i--) {
     const entry = extHistory[i];
+    if (!entry.pushed) continue;
     if (entry.seq === cur) break;
     if (entry.seq > (cur || 0)) {
       extHistory.splice(i, 1);
@@ -9264,7 +8883,7 @@ window.addEventListener('popstate', (e) => {
       try { entry.onBack && entry.onBack(); } catch (err) { console.warn('[ext] onBack failed', err); }
     }
   }
-  if (cur && !extHistory.some((x) => x.seq === cur)) history.back();
+  if (cur && !extHistory.some((x) => x.seq === cur)) extBack();
 });
 
 // Settings opened OVER an extension's overlay (voice chat's "All settings…")
