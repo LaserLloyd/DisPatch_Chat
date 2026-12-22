@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from . import config, statefile
+from . import config, fsperm, statefile
 
 log = logging.getLogger("dispatch.push")
 
@@ -119,6 +119,7 @@ def _write_private(path: Path, data: dict) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1, sort_keys=True)
         os.chmod(tmp, 0o600)
+        fsperm.ensure_private(tmp)
         os.replace(tmp, path)
     except BaseException:
         with contextlib.suppress(OSError):

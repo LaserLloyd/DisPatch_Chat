@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from . import accounts, credentials, statefile
+from . import accounts, credentials, fsperm, statefile
 from .config import DATA_DIR, ensure_dirs
 from .contracts.permissions import Role
 
@@ -486,6 +486,7 @@ def _write(cfg: SecurityConfig, plaintext_pin: str | None = None, *,
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
         os.chmod(tmp_name, 0o600)
+        fsperm.ensure_private(tmp_name)      # Windows: chmod says nothing there, the ACL does
         os.replace(tmp_name, SECURITY_PATH)
     except BaseException:
         with contextlib.suppress(OSError):
@@ -530,6 +531,7 @@ def _ensure_recovery(cfg: SecurityConfig, rotate: bool) -> None:
         # Owner-only: the code bypasses the PIN, so keep it off any group/other
         # read (write_text honours umask, which is not guaranteed to be 0077).
         os.chmod(RECOVERY_PATH, 0o600)
+        fsperm.ensure_private(RECOVERY_PATH)
     except OSError as e:
         log.warning("could not write recovery file %s: %s", RECOVERY_PATH, e)
     # Never log the code itself — journald persists across reboots and is swept
@@ -957,6 +959,7 @@ def _save_trusted() -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
         os.chmod(tmp_name, 0o600)
+        fsperm.ensure_private(tmp_name)
         os.replace(tmp_name, TRUSTED_PATH)
         _trusted_sig = _trusted_file_sig()
     except BaseException:
@@ -2163,6 +2166,7 @@ def write_setup_token_file() -> str:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(token + chr(10))
         os.chmod(tmp_name, 0o600)
+        fsperm.ensure_private(tmp_name)
         os.replace(tmp_name, SETUP_TOKEN_PATH)
     except BaseException:
         with contextlib.suppress(OSError):

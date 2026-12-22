@@ -1265,6 +1265,8 @@ def _write_bots(entries: list[dict]) -> None:
             os.chmod(tmp_name, 0o600)
         except OSError:
             pass                    # Windows / some bind mounts
+        from . import fsperm
+        fsperm.ensure_private(tmp_name)     # an inline API key may be in it
         os.replace(tmp_name, CONFIG_PATH)
     except BaseException:
         with contextlib.suppress(OSError):

@@ -79,7 +79,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import yaml
 
-from . import config, image_jobs, image_spend, llm_api, secret_store, statefile
+from . import config, fsperm, image_jobs, image_spend, llm_api, secret_store, statefile
 
 log = logging.getLogger("local-chat.image_providers")
 
@@ -263,6 +263,7 @@ def save_config(cfg: dict) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
         os.chmod(tmp, 0o600)
+        fsperm.ensure_private(tmp)           # the provider's key is in it
         os.replace(tmp, path)
     except BaseException:
         with contextlib.suppress(OSError):
