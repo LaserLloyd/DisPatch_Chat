@@ -22,7 +22,7 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=36';
+} from './reactions.js?v=37';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=15';
 import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=19';
 import {
@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=33';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=31';
+} from './ext-sdk.js?v=32';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -72,7 +72,7 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=21';
+} from './settings-nav.js?v=22';
 import { mountSettingsResize } from './settings-resize.js?v=2';
 import { mountConnections } from './connections.js?v=11';
 import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=14';
@@ -94,10 +94,10 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=36';
+} from './tools.js?v=37';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=10';
+import { forApp, api as appApi } from './app-sdk.js?v=11';
 import { renderLinkRail, linksSection } from './links.js?v=13';
 import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -3837,7 +3837,7 @@ function openLightbox(src, { video = false, downloadUrl = null, downloadName = n
   // Loaded on the first picture, not at startup (the first screen does not need it); the
   // service worker precaches it, so it opens offline too.
   if (viewerModule) { viewerModule.openImageViewer(req, viewerDeps()); return; }
-  import('./image-viewer.js?v=1')
+  import('./image-viewer.js?v=2')
     .then((m) => { viewerModule = m; m.openImageViewer(req, viewerDeps()); })
     .catch((e) => { console.warn('[viewer]', e); toast(t('lightbox.load_failed')); });
 }

@@ -193,7 +193,7 @@ test('the one viewer: main.js hands every picture to image-viewer.js, which step
   assert.match(lb, /const useGallery = [^;]*!nimEnabled\(\)/, 'No-Image Mode never gets a gallery');
   assert.match(lb, /toggleThreadMenu\(false\)/, 'opening the viewer closes the thread menu');
   assert.match(lb, /openImageViewer\(/);
-  assert.match(lb, /import\('\.\/image-viewer\.js\?v=1'\)/, 'loaded on the first picture, not in the startup graph');
+  assert.match(lb, /import\('\.\/image-viewer\.js\?v=\d+'\)/, 'loaded on the first picture, not in the startup graph');
   assert.doesNotMatch(MAIN, /^import [^\n]*image-viewer\.js/m);
   assert.match(MAIN, /historyPush: \(tag, onBack\) => historyPush\(null, tag, onBack\)/, 'Back closes the viewer in the shell');
   assert.match(VIEWER, /keyDirection\(e\.key, \{ rtl \}\)/);
@@ -311,7 +311,14 @@ test('an app page can send details, strings only and capped', () => {
 
 
 test('copy confirmations show above the viewer', () => {
-  const z = (sel) => Number(new RegExp(`\\n${sel.replace('.', '\\.')} \\{[^}]*z-index: (\\d+)`).exec(CSS)[1]);
+  // z-index values are --dp-z-* steps in theme.css since S8; resolve the step to its number
+  const THEME_CSS = readFileSync(join(STATIC, 'theme.css'), 'utf8');
+  const step = (name) => Number(new RegExp(`${name}:\\s*(\\d+)`).exec(THEME_CSS)[1]);
+  const z = (sel) => {
+    const v = new RegExp(`\\n${sel.replace('.', '\\.')} \\{[^}]*z-index: ([^;]+);`).exec(CSS)[1].trim();
+    const m = /^var\((--dp-z-[a-z-]+)/.exec(v);
+    return m ? step(m[1]) : Number(v);
+  };
   assert.ok(z('.toast') > z('.lightbox'), 'toast z-index must beat .lightbox');
 });
 

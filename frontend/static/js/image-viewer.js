@@ -37,7 +37,7 @@ import {
   neighbourSource, warmNeighbour, wantsSaveData, ACTION_ICONS,
 } from './lightbox-nav.js?v=7';
 
-export const VIEWER_CSS = '/static/image-viewer.css?v=1';
+export const VIEWER_CSS = '/static/image-viewer.css?v=2';
 const DETAILS_KEY = 'dispatch-lightbox-details';
 const GAP = 24;           // px between two pictures while one slides in
 const ANIM_MS = 240;

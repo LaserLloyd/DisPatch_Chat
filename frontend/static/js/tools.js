@@ -61,7 +61,7 @@ import {
   setTitle as winSetTitle, visibleId as winVisibleId, visibleLayout as winVisibleLayout,
   coversChat as winCoversChat, repaintAll as winRepaint, isMinimized as winIsMinimized, wireAppWindows, afterHistory as winAfterHistory,
   recordFor as winRecord, windowIds as winIds, retryLoad as winRetryLoad,
-} from './appwin.js?v=3';
+} from './appwin.js?v=4';
 
 // Builtin ids are the pseudo-bot ids main.js has always used, in rail order.
 // `icon` names a RAIL_ICONS entry: a builtin tile is chrome, so it is drawn in

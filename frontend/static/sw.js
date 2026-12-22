@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v255';  // v255: Image viewer: one viewer for the shell and Image Studio's own window. New js/image-viewer.js and image-viewer.css join SHELL (main.js?v=217->219 loads the viewer on the first picture; Studio loads it in its own tab); the picture follows a sideways swipe and settles, a finger moving up (the wheel scrolling on down) brings the options sheet up, a finger pulling down closes, pinch zooms about the fingers, Back closes the sheet then the viewer; app actions in the sheet (app-sdk.js lightbox(.., {actions}) and its importers ext-sdk.js, main.js; tools.js answers dispatch:lightbox-action); lightbox-nav.js gesture verdicts; the old viewer rules leave app.css; locales lightbox.options/hide_options/position/dialog
+const CACHE = 'local-chat-v256';  // v256: S8 slices 1, 3-5: ThemeForge 2.1 vendored (layers off; app look kept), rem type scale with Text size and Motion settings (new js/display-prefs.js), z-index ladder, status colours, confirm/prompt through UIComponents, Purple card by its own palette block
+// v255: Image viewer: one viewer for the shell and Image Studio's own window. New js/image-viewer.js and image-viewer.css join SHELL (main.js?v=217->219 loads the viewer on the first picture; Studio loads it in its own tab); the picture follows a sideways swipe and settles, a finger moving up (the wheel scrolling on down) brings the options sheet up, a finger pulling down closes, pinch zooms about the fingers, Back closes the sheet then the viewer; app actions in the sheet (app-sdk.js lightbox(.., {actions}) and its importers ext-sdk.js, main.js; tools.js answers dispatch:lightbox-action); lightbox-nav.js gesture verdicts; the old viewer rules leave app.css; locales lightbox.options/hide_options/position/dialog
 // v254: A character's Details pane gets a Picture row (upload, change, remove with a confirm) for every character whose picture its owner may change, agent and app bots included: profile-picture.js?v=9->10 (pictureRow kind 'bot') and its importers people.js, settings-nav.js, characters-page.js, main.js; locales cpage.picture_saved, cpage.picture_formats
 // v253: Code review fixes: on touch-only Ctrl/Cmd+Enter sends and an input-method Enter never does; press and hold is left to the system (text selection), a tap shows a message's actions and ⋯ opens them as a sheet; quiet actions stay operable and in the accessibility tree, the rules without :has() work without it; the phone tab bar hides by body.view-chat; Reply stopped only when nothing came back; one updated announcement; streaming renders an HTML comment whole (app.css, markdown.js?v=41->42 and importers checklist.js, viewer.js, main.js)
 // v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
@@ -440,7 +441,7 @@ const SHELL = [
   // The bar vs the Tools & more popup (which static rail buttons sit where), main.js.
   '/static/js/railmenu.js',
   // 3.2: the Settings sections, the old tab ids (aliases) and the settings search.
-  '/static/js/settings-nav.js', '/static/js/settings-resize.js',
+  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/display-prefs.js',
   // 4.0 chat-first profiles (Foundation scaffolding): My bots, the bot editor, Reset to
   // default and People permissions, statically imported by main.js and settings-nav.js.
   '/static/js/my-bots.js', '/static/js/bot-editor.js', '/static/js/account-reset.js', '/static/js/profile-picture.js',
@@ -488,20 +489,20 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '145',
+  '/static/app.css': '146',
   '/static/apple-touch-icon.png': '3',
-  '/static/dashboard.css': '7',
+  '/static/dashboard.css': '8',
   '/static/favicon.svg': '3',
-  '/static/image-viewer.css': '1',
+  '/static/image-viewer.css': '2',
   '/static/js/about.js': '28',
   '/static/js/account-reset.js': '9',
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '8',
   '/static/js/api.js': '39',
-  '/static/js/app-sdk.js': '10',
+  '/static/js/app-sdk.js': '11',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
-  '/static/js/appwin.js': '3',
+  '/static/js/appwin.js': '4',
   '/static/js/backup.js': '9',
   '/static/js/bot-editor.js': '7',
   '/static/js/bot-ids.js': '1',
@@ -514,13 +515,14 @@ const VERSIONS = {
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '15',
-  '/static/js/ext-sdk.js': '31',
+  '/static/js/display-prefs.js': '1',
+  '/static/js/ext-sdk.js': '32',
   '/static/js/extensions.js': '5',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '8',
   '/static/js/i18n.js': '5',
-  '/static/js/image-viewer.js': '1',
+  '/static/js/image-viewer.js': '2',
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
   '/static/js/lightbox-nav.js': '7',
@@ -528,7 +530,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '219',
+  '/static/js/main.js': '220',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -550,8 +552,8 @@ const VERSIONS = {
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
   '/static/js/railmenu.js': '7',
-  '/static/js/reactions.js': '36',
-  '/static/js/settings-nav.js': '21',
+  '/static/js/reactions.js': '37',
+  '/static/js/settings-nav.js': '22',
   '/static/js/settings-resize.js': '2',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '14',
@@ -560,10 +562,10 @@ const VERSIONS = {
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
   '/static/js/tasks.js': '8',
-  '/static/js/theme.js': '27',
+  '/static/js/theme.js': '28',
   '/static/js/thread-pager.js': '4',
   '/static/js/thread-sections.js': '4',
-  '/static/js/tools.js': '36',
+  '/static/js/tools.js': '37',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '17',
@@ -572,11 +574,11 @@ const VERSIONS = {
   '/static/js/w5-api.js': '6',
   '/static/js/wizard.js': '12',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '15',
+  '/static/profiles.css': '16',
   '/static/settings.css': '2',
   '/static/tasks.css': '5',
-  '/static/theme.css': '8',
-  '/static/w5.css': '6',
+  '/static/theme.css': '9',
+  '/static/w5.css': '7',
 };
 // startup-versions:end
 
