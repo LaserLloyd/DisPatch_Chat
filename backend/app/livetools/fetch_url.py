@@ -9,6 +9,7 @@ real hostname through the ``sni_hostname`` extension, and the ``Host`` header is
 from __future__ import annotations
 
 import asyncio
+import codecs
 import ipaddress
 import re
 import socket
@@ -27,6 +28,11 @@ _REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 _USER_AGENT = "Mozilla/5.0 (compatible; DisPatch/2.2; +https://github.com/LaserLloyd/DisPatch_Chat)"
 _ACCEPT = "text/html,text/plain;q=0.9,application/json;q=0.9,*/*;q=0.1"
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
+#: Python codecs that are not web charsets. The page names its charset, and these either take
+#: minutes for a megabyte ("punycode" is quadratic Python code), raise, or turn plain text into
+#: escapes; such a page is read as UTF-8.
+_NOT_CHARSETS = frozenset({"punycode", "idna", "undefined", "unicode-escape",
+                           "raw-unicode-escape", "utf-7"})
 _META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?\s*([\w-]+)""", re.IGNORECASE)
 
 
@@ -100,8 +106,9 @@ def _decode(body: bytes, content_type: str, header_charset: str | None) -> str:
         m = _META_CHARSET.search(body[:4096])
         charset = m.group(1).decode("ascii", "ignore") if m else None
     try:
-        return body.decode(charset or "utf-8", errors="replace")
-    except LookupError:
+        name = codecs.lookup(charset or "utf-8").name.replace("_", "-")
+        return body.decode("utf-8" if name in _NOT_CHARSETS else name, errors="replace")
+    except (LookupError, UnicodeError):
         return body.decode("utf-8", errors="replace")
 
 

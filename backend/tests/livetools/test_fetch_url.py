@@ -475,3 +475,20 @@ async def test_idn_host_uses_punycode_in_host_header_and_sni(net):
     assert r.ok
     assert net.requests[0].headers["host"] == "xn--bcher-kva.de"
     assert net.requests[0].extensions["sni_hostname"] == "xn--bcher-kva.de"
+
+
+@pytest.mark.parametrize("charset", ["punycode", "idna", "undefined", "unicode_escape",
+                                     "raw_unicode_escape", "utf-7", "no-such-charset"])
+@pytest.mark.parametrize("where", ["header", "meta"])
+async def test_a_page_cannot_pick_a_codec_that_is_not_a_web_charset(net, charset, where):
+    """The page names its charset. Python's "punycode" takes minutes for a megabyte of text and
+    ran on the event loop, so one fetched page stopped the whole app; "idna" raised. All of
+    them are read as UTF-8 instead."""
+    text = r"plain-b9ab9a \u0041 +AEE-"
+    ctype, page = f"text/plain; charset={charset}", text
+    if where == "meta":
+        ctype, page = "text/html", f'<meta charset="{charset}"><p>{text}</p>'
+    net.handler = lambda r: httpx.Response(200, content=page.encode(),
+                                           headers={"content-type": ctype})
+    result = await do_fetch(net, "http://example.com/")
+    assert result.ok and result.content.endswith(text)
