@@ -64,6 +64,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import ipaddress
 import logging
 import os
 import re
@@ -604,7 +605,43 @@ def _error_from_status(r: httpx.Response, label: str) -> image_jobs.ImageJobErro
 DOWNLOAD_MAX_REDIRECTS = 3
 
 
-async def _download(client: httpx.AsyncClient, url: str) -> bytes:
+def _is_inside(url: str) -> bool:
+    """Does ``url`` name an address that is not on the public internet (this computer, the home
+    network, a tailnet)? A name that does not resolve is not: the request then just fails."""
+    from . import connections
+    u = urlparse(url)
+    host = (u.hostname or "").rstrip(".")
+    try:
+        found = [str(ipaddress.ip_address(host))]
+    except ValueError:
+        found = connections._resolve_all(host, u.port or (443 if u.scheme == "https" else 80))
+    for a in found:
+        ip = ipaddress.ip_address(a)
+        if not (getattr(ip, "ipv4_mapped", None) or ip).is_global:
+            return True
+    return False
+
+
+def _check_picture_address(url: str, base_url: str) -> None:
+    """Refuse a picture link that points somewhere its provider has no business naming. Blocking
+    (it looks names up): call it in a thread.
+
+    The link comes from the provider's answer and DisPatch fetches it from inside the house, so
+    a provider on the internet may only name internet addresses. A server at home may name its
+    own address or another one at home. Link-local and cloud metadata addresses are refused for
+    everybody, as for any connection."""
+    from . import connections
+    try:
+        connections.check_target(url)
+        refused = _is_inside(url) and not _is_inside(base_url)
+    except (connections.ConnectionError_, ValueError):
+        refused = True
+    if refused:
+        log.warning("refused a picture link to %s", urlparse(url).netloc[:200])
+        raise image_jobs.ImageJobError("the picture link names an address that is not allowed")
+
+
+async def _download(client: httpx.AsyncClient, url: str, base_url: str) -> bytes:
     """The picture's bytes. Redirects are followed by hand (the client never
     follows them): at most DOWNLOAD_MAX_REDIRECTS hops, relative Locations
     resolve against the current URL, and every hop must be https. Civitai's
@@ -613,6 +650,7 @@ async def _download(client: httpx.AsyncClient, url: str) -> bytes:
     if urlparse(url).scheme not in ("http", "https"):
         raise image_jobs.ImageJobError("the provider named a non-web image URL")
     for _hop in range(DOWNLOAD_MAX_REDIRECTS + 1):
+        await asyncio.to_thread(_check_picture_address, url, base_url)
         chunks: list[bytes] = []
         total = 0
         async with client.stream("GET", url) as resp:
@@ -748,7 +786,7 @@ async def generate_batch(res: Resolved, spec: image_jobs.ImageSpec, *, n: int = 
                     raise _unbilled(_error_from_status(r, label))
                 items = _openai_items(r.json(), label)
             for item in items:
-                blobs.append(await _download(client, item) if isinstance(item, str)
+                blobs.append(await _download(client, item, res.base_url) if isinstance(item, str)
                              else item)
         except asyncio.CancelledError:
             if h3:    # H3 is billed even when the caller hangs up: leave enough to reconcile a charge
@@ -1057,7 +1095,7 @@ async def _civitai_batch(client: httpx.AsyncClient, res: Resolved,
             if urlparse(url).scheme != "https":
                 raise image_jobs.ImageJobError("the provider named a non-https image URL")
             try:
-                blobs.append(await _download(client, url))
+                blobs.append(await _download(client, url, res.base_url))
                 break
             except image_jobs.ImageJobError as e:
                 if e.code != "blob_gone" or attempt:

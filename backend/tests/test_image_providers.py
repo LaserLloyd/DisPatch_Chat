@@ -598,3 +598,59 @@ def test_h3_prompt_not_cut_at_1500(env, monkeypatch):
 def test_h3_accepts_a_megabyte_jpeg():
     jpeg = b"\xff\xd8\xff\xe0" + b"\0" * (3 * 1024 * 1024)
     assert image_jobs.validate_image(jpeg) == (True, "")
+
+
+# --------------------------------------------------------------------------- #
+# Where a picture may be fetched from
+# --------------------------------------------------------------------------- #
+
+NAMES = {"public.example": ["8.8.8.8"],
+         "cdn.example": ["8.8.4.4"], "inside.example": ["127.0.0.1"],
+         "rig.example": ["10.0.0.5"]}              # scrub-ok: SSRF-guard test input, must be a private address
+
+
+@pytest.mark.parametrize("base,picture,fetched", [
+    # A provider on the internet hands out internet addresses, never this computer's or the LAN's.
+    ("https://public.example/v1", "http://127.0.0.1:8188/view?filename=a.png", False),
+    ("https://public.example/v1", "http://[::1]:8188/a.png", False),
+    ("https://public.example/v1", "http://[::ffff:127.0.0.1]/a.png", False),
+    ("https://public.example/v1", "http://100.64.0.9/a.png", False),  # scrub-ok: SSRF-guard test input, must be a private address
+    ("https://public.example/v1", "http://inside.example/a.png", False),
+    ("https://public.example/v1", "https://cdn.example/a.png", True),
+    # A server at home may hand out its own address, or another one at home...
+    ("http://rig.example:8000/v1", "http://rig.example:8000/files/a.png", True),
+    ("http://127.0.0.1:8000/v1", "http://rig.example:8001/a.png", True),
+    # ...but nobody the link-local and cloud metadata ones.
+    ("http://127.0.0.1:8000/v1", "http://169.254.169.254/a.png", False),
+])
+def test_a_picture_link_cannot_point_inside(env, monkeypatch, base, picture, fetched):
+    fake = _install(monkeypatch, lambda r: httpx.Response(200, content=_png())
+                    if r.method == "GET" else httpx.Response(200, json={"data": [{"url": picture}]}))
+    from app import connections
+    monkeypatch.setattr(connections, "_resolve_all", lambda host, port: NAMES.get(host, []))
+    res = image_providers.resolve({"provider": "custom", "base_url": base, "model": "m"})
+    spec = image_jobs.ImageSpec(prompt="a boat", ratio="1:1", backend="api")
+    if fetched:
+        assert asyncio.run(image_providers.generate(res, spec)).startswith(b"\x89PNG")
+    else:
+        with pytest.raises(image_jobs.ImageJobError) as e:
+            asyncio.run(image_providers.generate(res, spec))
+        assert "address" in e.value.message
+        assert [r.method for r in fake.requests] == ["POST"], "nothing was fetched"
+
+
+def test_a_picture_redirect_cannot_point_inside(env, monkeypatch):
+    def handler(r):
+        if r.method == "POST":
+            return httpx.Response(200, json={"data": [{"url": "https://cdn.example/a.png"}]})
+        if r.url.host == "cdn.example":
+            return httpx.Response(302, headers={"location": "https://inside.example/a.png"})
+        return httpx.Response(200, content=_png())
+    fake = _install(monkeypatch, handler)
+    from app import connections
+    monkeypatch.setattr(connections, "_resolve_all", lambda host, port: NAMES.get(host, []))
+    res = image_providers.resolve({"provider": "custom", "base_url": "https://public.example/v1", "model": "m"})
+    with pytest.raises(image_jobs.ImageJobError):
+        asyncio.run(image_providers.generate(
+            res, image_jobs.ImageSpec(prompt="a boat", ratio="1:1", backend="api")))
+    assert [r.url.host for r in fake.requests] == ["public.example", "cdn.example"]
