@@ -399,7 +399,7 @@ class Driver:
         if atlas.count() == 0:
             atlas = pg.locator(".bot-btn", has_text="Atlas")
         if self.width < 700 and not atlas.first.is_visible():
-            self.click_if(".mobile-tabs .tab:first-child, #mobile-tabs .tab:first-child")
+            self.phone_home()
         atlas.first.click()
         self.settle(500)
         # A fresh chat with the bot: the thread list's + (desktop) or the phone's New chat tab.
@@ -416,10 +416,20 @@ class Driver:
         self.settle(400)
         self.check(st, "chat")
 
+    def phone_home(self) -> None:
+        """Phone: the Bots tab. Inside a conversation the tab bar is hidden (a focused
+        screen since the 2026-12 UI round), so step Back to the list first, as a person would."""
+        for _ in range(3):
+            if self.visible("#mobile-tabs") or not self.visible("#back-btn"):
+                break
+            self.page.locator("#back-btn").click()
+            self.settle(300)
+        self.click_if("#mobile-tabs .tab:first-child")
+
     def open_settings(self) -> None:
         pg = self.page
         if self.width < 700 and not self.visible("#manage-bots"):
-            self.click_if("#mobile-tabs .tab:first-child")
+            self.phone_home()
         if not self.visible("#botmanager"):
             pg.locator("#manage-bots").click()
         pg.wait_for_selector("#botmanager", state="visible")
@@ -531,7 +541,7 @@ class Driver:
             pg.keyboard.press("Escape")
             self.settle(300)
         if self.width < 700 and not self.visible("#tools-menu-btn"):
-            self.click_if("#mobile-tabs .tab:first-child")
+            self.phone_home()
         pg.locator("#tools-menu-btn").click()
         pg.wait_for_selector("#tools-menu", state="visible")
         self.settle(400)

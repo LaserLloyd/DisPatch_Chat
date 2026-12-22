@@ -4542,7 +4542,10 @@ async function threadAction(act) {
   const id = state.activeThreadId;
   if (!id) return;
   try {
-    if (act === 'model') {
+    if (act === 'tools') {
+      // After this click has finished: the tools sheet closes on an outside click.
+      setTimeout(() => document.getElementById('ch-tools-btn')?.click(), 0);
+    } else if (act === 'model') {
       openModelPicker();
     } else if (act === 'assign') {
       await tasksUi.openAssign({ threadId: id });
@@ -8402,6 +8405,10 @@ function wireEvents() {
     if (pinLabel) setI18nText(pinLabel, (state.activeThread && state.activeThread.is_pinned) ? 'chat.unpin' : 'chat.pin');
     const assignItem = document.getElementById('thread-menu-assign');
     if (assignItem) assignItem.hidden = !tasksUi.access.dispatch;
+    // Phone: the header's tools launcher lives here (app.css hides it in the header).
+    const toolsItem = document.getElementById('thread-menu-tools');
+    const toolsBtn = document.getElementById('ch-tools-btn');
+    if (toolsItem) toolsItem.hidden = !isMobile() || !toolsBtn || toolsBtn.hidden;
     toggleThreadMenu();
   });
   dom['thread-menu'].querySelectorAll('button').forEach((b) =>

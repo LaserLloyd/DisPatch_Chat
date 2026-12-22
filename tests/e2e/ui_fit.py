@@ -4,6 +4,8 @@
 Each check below is a geometry or state claim about one screen, measured in a real
 browser on a scratch instance (``_scratch.Scratch``) seeded with invented content:
 
+    focus       a phone conversation has no tab bar, the composer at the bottom edge (also
+                with the keyboard up), tools in the ⋯ menu, Reconnecting clear of the name
     search      the message-search dialog does not move while results arrive, change
                 to "no results" or clear (the field stays put; no layout shift)
     composer    while a reply runs (Stop beside Send) the phone composer's hint fits
@@ -194,6 +196,9 @@ class Page:
 
     def open_thread(self, bot: str, title: str) -> None:
         self.open_bot(bot)
+        if self.pg.locator("#threads .thread-item", has_text=title).count() == 0:
+            # machine-made threads sit in the collapsed "System notices" section (v245)
+            self.click_if(".thread-section-head--system[aria-expanded='false']")
         self.pg.locator("#threads .thread-item", has_text=title).first.click()
         self.pg.wait_for_selector("#messages .msg", state="visible")
         self.wait(900)
@@ -331,6 +336,9 @@ def c_tabs(browser, s, fails):
     p.open_thread("Atlas", "Quick question")
     check(p.pg.evaluate(cur) == ["threads"] and p.pg.evaluate(aria) == ["threads"],
           f"tabs: in an open chat {p.pg.evaluate(cur)} is current, not Chats", fails)
+    # The tab bar hides inside a conversation (c_focus): Back to the list, where it is.
+    p.pg.locator("#back-btn").click()
+    p.wait(500)
     p.pg.locator("#tab-new-chat").click()
     p.wait(900)
     check("new-chat" not in p.pg.evaluate(cur), "tabs: the New chat action is marked current", fails)
@@ -642,7 +650,45 @@ def c_rtl(browser, s, fails):
         check(seen["en"] == seen["ar"], f"rtl/{kind}: Arabic shows other navigation buttons than English ({seen})", fails)
 
 
-CHECKS = {"search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+def c_focus(browser, s, fails):
+    """A phone conversation is a focused screen: no tab bar, the composer at the bottom edge,
+    the transcript gets the room (also with the keyboard up), the tools launcher is in ⋯,
+    and Reconnecting never covers the bot's name."""
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Quick question")
+    for h in (844, 508):        # 508: Android's resizes-content with the keyboard up
+        p.pg.set_viewport_size({"width": 390, "height": h})
+        p.pg.locator("#input").focus()
+        p.wait(500)
+        m = p.pg.evaluate("""() => { const tabs = document.getElementById('mobile-tabs'), c = document.getElementById('composer'),
+            ms = document.getElementById('messages'); const tr = tabs.getBoundingClientRect();
+            const hh = document.querySelector('#chatview .chat-header').getBoundingClientRect().height;
+            return {tabs: getComputedStyle(tabs).display !== 'none' && tr.height > 0, cb: c.getBoundingClientRect().bottom,
+                    mh: ms.getBoundingClientRect().height, vh: innerHeight, room: innerHeight - hh - c.getBoundingClientRect().height}; }""")
+        check(not m["tabs"], f"focus/{h}: the tab bar shows inside a conversation", fails)
+        check(abs(m["cb"] - m["vh"]) <= 1, f"focus/{h}: the composer ends at {m['cb']:.0f}, not the bottom edge {m['vh']}", fails)
+        check(m["mh"] >= m["room"] - 2, f"focus/{h}: the transcript gets {m['mh']:.0f}px of the {m['room']:.0f}px between header and composer", fails)
+    p.pg.set_viewport_size({"width": 390, "height": 844})
+    p.wait(300)
+    check(not p.visible("#ch-tools-btn"), "focus: the tools launcher still takes header width on a phone", fails)
+    p.pg.locator("#thread-menu-btn").click()
+    p.wait(300)
+    if p.visible("#thread-menu-tools"):
+        p.pg.locator("#thread-menu-tools").click()
+        p.wait(500)
+        check(p.visible("#tools-menu"), "focus: ⋯ → Tools & more did not open the tools sheet", fails)
+        p.pg.keyboard.press("Escape")
+        p.wait(300)
+    else:
+        fails.append("focus: the ⋯ menu has no Tools & more on a phone")
+    ov = p.pg.evaluate("""() => { const o = document.getElementById('reconnect'); o.classList.remove('hidden');
+        const a = o.querySelector('.reconnect-card').getBoundingClientRect(), b = document.getElementById('ch-title').getBoundingClientRect();
+        o.classList.add('hidden'); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }""")
+    check(not ov, "focus: the Reconnecting card covers the bot's name", fails)
+    p.close()
+
+
+CHECKS = {"focus": c_focus, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

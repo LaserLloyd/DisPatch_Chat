@@ -7,6 +7,14 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Phone: an open conversation is a focused screen.** Inside a chat the tab bar hides, the chat takes the full
+  height and the composer sits on the gesture inset (with the on-screen keyboard up the bar used to leave about
+  190 px of a 508 px screen for the messages). The header's tools launcher moved into the chat's ⋯ menu as
+  **Tools & more**, so the bot's name keeps the header, and **Reconnecting…** shows under the header instead of
+  over the name. `tests/e2e/ui_fit.py --only focus` measures it.
+
 ### Added
 
 - **System notices: threads made by programs stay out of the way.** A thread now has a `kind`, `chat` (default) or

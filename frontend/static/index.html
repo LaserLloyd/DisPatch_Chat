@@ -160,7 +160,7 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=8" />
-  <link rel="stylesheet" href="/static/app.css?v=138" />
+  <link rel="stylesheet" href="/static/app.css?v=139" />
   <link rel="stylesheet" href="/static/dashboard.css?v=7" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=6" />
@@ -365,6 +365,9 @@
           </div>
         </div>
         <div class="menu" id="thread-menu" hidden>
+          <!-- Phone only (main.js shows it when the chat header's tools launcher exists):
+               the launcher left the header so the bot's name keeps its width. -->
+          <button data-act="tools" id="thread-menu-tools" hidden><span class="icn" aria-hidden="true"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="16" height="16"><use href="/static/ui-theme/icons.svg#wrench"/></svg></span><span data-i18n="nav.tools_more">Tools &amp; more</span></button>
           <button data-act="model" id="thread-menu-model"><span class="icn" data-icon="chip" aria-hidden="true"></span><span data-i18n="chat.model_chip">Model &amp; thinking</span></button>
           <button data-act="assign" id="thread-menu-assign" hidden><span class="icn" data-icon="forward" aria-hidden="true"></span><span data-i18n="tasks.menu_assign">Assign task…</span></button>
           <button data-act="pin" id="thread-menu-pin"><span class="icn" data-icon="pin" aria-hidden="true"></span><span data-i18n="chat.pin">Pin</span></button>
@@ -1388,6 +1391,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=208"></script>
+  <script type="module" src="/static/js/main.js?v=209"></script>
 </body>
 </html>

@@ -2,6 +2,13 @@
 
 Every release is in [CHANGELOG.md](../CHANGELOG.md). Older summaries from the README:
 
+## Coming in the next release
+
+Changes on phones you will notice, listed as they land:
+
+- **An open chat uses the whole phone screen.** The Bots / Chats / New chat bar hides while you are in a
+  conversation; Back takes you to the list, where it is. Tools & more moved into the chat's ⋯ menu.
+
 ## What's new in 4.4
 
 Settings rebuilt to one standard, pictures from the service you choose, and the Job Board

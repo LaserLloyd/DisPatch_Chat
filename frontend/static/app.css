@@ -1292,6 +1292,21 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
      env() padding would double the dead space above it. */
   .composer { padding-bottom: 10px; }
 
+  /* An open conversation is a focused screen: no tab bar (Back returns to the
+     list, where the tabs are), the whole height for the transcript, and the
+     composer on the gesture inset itself. With the on-screen keyboard up the
+     bar used to sit between the keys and the composer, leaving about 190px
+     of a 508px screen for the messages. */
+  .app[data-view="chat"] { padding-bottom: 0; }
+  .app[data-view="chat"] .chatview { height: 100dvh; }
+  .app[data-view="chat"] .composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  body:has(#app[data-view="chat"]) .mobile-tabs { display: none; }
+  /* The header's width belongs to the bot's name: the tools launcher moves
+     into the ⋯ menu ("Tools & more", main.js threadAction 'tools'). */
+  .chat-header .ch-tools-btn:not([hidden]) { display: none; }
+  /* Reconnecting sits under the header, never over the bot's name. */
+  .reconnect-overlay .reconnect-card { margin-top: calc(62px + env(safe-area-inset-top)); }
+
   /* --- Bots view: a proper page — grid of avatar cards with names --- */
   .app[data-view="bots"] .sidebar {
     display: flex; flex-direction: column; grid-column: 1;
