@@ -69,7 +69,7 @@ def keep_damaged(path: Path, parse: Callable[[str], Any] = json.loads) -> Path |
     """Call just before replacing ``path``. A damaged file is copied to ``<name>.damaged-<time>``
     (owner only) and the copy returned. A file that cannot be read at all, or whose last
     :func:`read_text` failed, raises ``OSError``: what is about to be written was not based on it."""
-    if unread(path):
+    if unread(path) and path.exists():
         raise OSError(f"{path.name} could not be read just now, so it is not replaced; nothing was changed")
     if not damaged(path, parse):
         return None

@@ -122,9 +122,11 @@ from . import (
     reactions,
     recovery,
     route_policy,
+    statefile,
     tools,
 )
 from .agents import scheduler as agent_scheduler
+from .closed_re import ClosedPattern
 from .config import AVATAR_DIR, FILES_DIR, FRONTEND_DIR, MEDIA_DIR, SETTINGS
 from .contracts import errors
 from .contracts.permissions import MACHINE_DEFAULT_SCOPES, MachineScope, Permission, Role
@@ -733,6 +735,12 @@ async def _roster_unreadable_handler(request: Request, exc: config.RosterUnreada
     return JSONResponse(_error_body(503, str(exc), exc), status_code=503)
 
 
+@app.exception_handler(auth.SecurityUnreadable)
+async def _security_unreadable_handler(request: Request, exc: auth.SecurityUnreadable):
+    """security.yaml is damaged or cannot be opened: no setting in it can be changed."""
+    return JSONResponse(_error_body(503, str(exc), exc), status_code=503)
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_exception_handler(request: Request, exc: RequestValidationError):
     """Same treatment for FastAPI's own 422s.
@@ -741,7 +749,9 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
     and it is genuinely the most useful thing in the body - with the problem
     envelope wrapped around it.
     """
-    errs = _encodable(jsonable_encoder(exc.errors()))
+    # pydantic echoes what it refused, which can be the whole body: megabytes to copy and encode on
+    # the event loop, also for somebody who has not signed in.
+    errs = _encodable(jsonable_encoder([_brief(e) for e in exc.errors()[:_ERRORS_SHOWN]]))
     if _path_of(request).startswith(("/api/agents/credentials", "/api/agents/secrets")):
         # These bodies carry a key: pydantic echoes the offending `input`, which would hand a
         # too-long key straight back. Write-only means write-only, errors included.
@@ -756,6 +766,26 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
     # field) made the 422 response itself fail to encode -- a 500 with no
     # message instead of the validation error (review 2.3.6).
     return JSONResponse({"detail": errs, "error": envelope}, status_code=422)
+
+
+_ERRORS_SHOWN = 50
+
+
+def _brief(err: dict) -> dict:
+    """One validation error with its ``input`` left out unless it is short."""
+    if "input" not in err:
+        return err
+    v = err["input"]
+    if v is None or isinstance(v, bool | float) or (isinstance(v, str) and len(v) <= 500) \
+            or (isinstance(v, int) and v.bit_length() <= 128):
+        return err
+    if isinstance(v, list | dict) and len(v) <= 20 and all(
+            x is None or isinstance(x, bool | float) or (isinstance(x, str) and len(x) <= 100)
+            or (isinstance(x, int) and x.bit_length() <= 128)
+            for x in (v.values() if isinstance(v, dict) else v)) and (
+            not isinstance(v, dict) or all(len(str(k)) <= 100 for k in v)):
+        return err
+    return {k: x for k, x in err.items() if k != "input"}
 
 
 def _encodable(value):
@@ -849,13 +879,23 @@ SHELL_PERMISSIONS_POLICY = ("camera=(self), geolocation=(), payment=(), usb=(), 
 
 
 #: The largest body of a request that is not one of the uploads (:func:`_upload_ceiling`). JSON
-#: is held in memory whole before a route sees it, on the public sign-in routes too. The biggest
-#: honest one is an Image Studio reference picture (a few tens of MB as base64).
-BODY_MAX = 64 * 1024 * 1024
+#: is held in memory whole before a route sees it, and parsed on the event loop.
+BODY_MAX = 8 * 1024 * 1024
+#: An app's own routes, and what the clients pane passes on: the biggest honest one is an Image
+#: Studio reference picture (a few tens of MB as base64). Behind the gate, so never a stranger's.
+BODY_MAX_APPS = 64 * 1024 * 1024
+#: Sign-in: a name, a PIN, a password, a ticket. Anybody on the network may send one.
+BODY_MAX_AUTH = 64 * 1024
+
+
+def _body_max(path: str) -> int:
+    if path.startswith("/api/auth/"):
+        return min(BODY_MAX_AUTH, BODY_MAX)
+    return BODY_MAX_APPS if path.startswith(("/api/apps/", "/api/practice/")) else BODY_MAX
 
 
 class _BodyCeiling:
-    """413 for a body over :data:`BODY_MAX`: at once when its size is declared, else as soon as
+    """413 for a body over its ceiling (:func:`_body_max`): at once when its size is declared, else as soon as
     that much has arrived. A plain ASGI middleware, because only that sees the body go by. An
     upload has its own ceiling (:func:`limit_upload_body`); an add-on's routes are its own."""
 
@@ -867,8 +907,9 @@ class _BodyCeiling:
         if (scope["type"] != "http" or scope["method"] in _SAFE_METHODS
                 or _upload_ceiling(path) is not None or extensions.owns_path(path)):
             return await self.app(scope, receive, send)
+        ceiling = _body_max(path)
         declared = Headers(scope=scope).get("content-length") or ""
-        if declared.isdigit() and int(declared) > BODY_MAX:
+        if declared.isdigit() and int(declared) > ceiling:
             refusal = JSONResponse(_error_body(413, "File too large"), status_code=413)
             return await refusal(scope, receive, send)
         seen = 0
@@ -877,7 +918,7 @@ class _BodyCeiling:
             nonlocal seen
             message = await receive()
             seen += len(message.get("body") or b"")
-            if seen > BODY_MAX:
+            if seen > ceiling:
                 raise HTTPException(413, "File too large")
             return message
         await self.app(scope, counted, send)
@@ -1560,8 +1601,10 @@ def _title_from(text: str, n: int = 50) -> str:
     return _truncate(words or text, n)
 
 
-_MEDIA_DIRECTIVE_RE = re.compile(r"\[\[media:([^\]|]{1,4096}+)(\|[^\]]{0,4096}+)?\]\]")
-_DOC_REF_RE = re.compile(r"\[\[doc:([^\]|]{1,1024}+)(?:\|([^\]]{0,1024}+))?\]\]")
+_MEDIA_DIRECTIVE_RE = ClosedPattern(
+    re.compile(r"\[\[media:([^\]|]{1,4096}+)(\|[^\]]{0,4096}+)?\]\]"), r"\]\]")
+_DOC_REF_RE = ClosedPattern(
+    re.compile(r"\[\[doc:([^\]|]{1,1024}+)(?:\|([^\]]{0,1024}+))?\]\]"), r"\]\]")
 _INGEST_MAX = 500 * 1024 * 1024  # 500MB safety cap
 
 
@@ -1606,11 +1649,13 @@ def _media_origins_all() -> dict[str, str]:
     global _media_origins
     if _media_origins is None:
         try:
-            data = json.loads(_media_origins_path().read_text(encoding="utf-8"))
+            data = json.loads(statefile.read_text(_media_origins_path()))
             _media_origins = {str(k): str(v) for k, v in data.items()} \
                 if isinstance(data, dict) else {}
-        except (OSError, ValueError):
+        except (FileNotFoundError, ValueError):
             _media_origins = {}
+        except OSError:
+            return {}                        # not kept: the next look may work
     return _media_origins
 
 
@@ -1646,6 +1691,7 @@ def _media_origins_record(url: str, src: str) -> None:
         try:
             path = _media_origins_path()
             path.parent.mkdir(parents=True, exist_ok=True)
+            statefile.keep_damaged(path)
             tmp = path.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(origins, indent=0), encoding="utf-8")
             tmp.replace(path)           # atomic: a torn file would read as empty
@@ -1775,7 +1821,7 @@ def _ingest_content_media(content: str) -> str:
 _MEDIA_EXT_GROUP = "|".join(e.lstrip(".") for e in sorted(MEDIA_EXTS))
 _SALVAGE_RE = re.compile(
     # markdown image whose URL is a local path: ![cap](/path/file.jpg)
-    r"!\[(?P<alt>[^\]]{0,1000}+)\]\(\s*(?P<md>(?:file://)?(?:~/|/)[^)\s]++)\s*\)"
+    r"!\[(?P<alt>[^\]]{0,1000}+)\]\(\s*(?P<md>(?:file://)?(?:~/|/)[^)\s]{1,4096}+)\s*\)"
     # dead-text form the model hallucinates: MEDIA:/path/file.jpg — requires a
     # media extension so prose like "social media: /r/pics" can't false-match
     rf"|MEDIA:\s*(?P<dead>(?:file://)?(?:~/|/)[^\s\"'|\])]{{1,1024}}\.(?:{_MEDIA_EXT_GROUP}))\b"
@@ -2017,7 +2063,7 @@ COOKIE_NAME = "lc_session"
 
 # Inline markdown image, e.g. ![alt](url) — stripped (with [[media:...]]) from a
 # reply quote's excerpt (_quote_excerpt).
-_IMG_MD_RE = re.compile(r"!\[[^\]]{0,1000}+\]\([^)]*+\)")
+_IMG_MD_RE = ClosedPattern(re.compile(r"!\[[^\]]{0,1000}+\]\([^)]*+\)"), r"\)")
 
 
 def _strip_media_text(s: str | None) -> str | None:
@@ -2051,7 +2097,7 @@ def _quote_excerpt(content: str | None) -> str:
 
 
 # Inline-image URL capture (the typed-send filter below keeps only store-resident URLs).
-_IMG_MD_URL_RE = re.compile(r"!\[[^\]]{0,1000}+\]\(([^)]*+)\)")
+_IMG_MD_URL_RE = ClosedPattern(re.compile(r"!\[[^\]]{0,1000}+\]\(([^)]*+)\)"), r"\)")
 
 
 def _keep_uploaded_media_only(s: str | None) -> str | None:
@@ -13568,17 +13614,21 @@ def _load_mirror_state() -> dict:
         return cache["data"]
     data: dict = {"version": 1, "sessions": {}}
     try:
-        parsed = json.loads(path.read_text(encoding="utf-8"))
+        parsed = json.loads(statefile.read_text(path))
         if isinstance(parsed, dict) and isinstance(parsed.get("sessions"), dict):
             data = parsed
-    except (OSError, json.JSONDecodeError):
+    except (FileNotFoundError, ValueError):
         pass
+    except OSError as e:
+        log.error("%s could not be read (%s)", path.name, e)
+        return data                          # not kept: the next look may work
     cache["path"], cache["mtime"], cache["data"] = path, mtime, data
     return data
 
 
 def _save_mirror_state(state: dict) -> None:
     path = _mirror_state_path()
+    statefile.keep_damaged(path)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(state, indent=1), encoding="utf-8")
     tmp.replace(path)
@@ -13855,6 +13905,9 @@ async def _gateway_mirror_loop() -> None:
     if _mirror_nudge_event is None:
         _mirror_nudge_event = asyncio.Event()
     state = _load_mirror_state()
+    while statefile.unread(_mirror_state_path()):
+        await asyncio.sleep(5)              # it is there: starting from "nothing seen" posts it all again
+        state = _load_mirror_state()
     base = max(2, SETTINGS.mirror_poll)
     idle_max = max(base, SETTINGS.mirror_idle_max)
     idle = 0
@@ -15137,8 +15190,10 @@ async def _tell_unanswered() -> None:
     was stored and acknowledged, so without this it simply never got an answer."""
     try:
         for thread_id in await db.take_open_turns():
-            last = await db.list_messages(thread_id, limit=1)
-            if not last[0] or last[0][-1].role != "user":
+            last = await db.list_messages(thread_id, limit=20)
+            # A lookup's own line ("Searched the web") is not the answer.
+            rows = [m for m in last[0] if not (m.metadata or {}).get("sub")]
+            if not rows or rows[-1].role != "user":
                 continue                      # answered after all, or the chat is gone
             await _deliver_assistant_text(
                 thread_id, "DisPatch restarted before it could answer. Please send your message again.",

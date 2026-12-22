@@ -440,11 +440,31 @@ def _hash_pin(pin: str, salt_hex: str, iterations: int) -> str:
     return dk.hex()
 
 
+class SecurityUnreadable(OSError):
+    """security.yaml is there but cannot be used, so nothing may be saved into it: what a writer
+    holds is the locked stand-in, not the file. The message is shown to people."""
+
+    code = "security_file_unreadable"
+
+    def __init__(self) -> None:
+        super().__init__("DisPatch cannot read its security settings (security.yaml), so nothing was changed. "
+                         "That file needs repairing, or putting back from a backup.")
+
+
+def require_readable() -> None:
+    """Raise :class:`SecurityUnreadable` before a change is prepared: the stand-in is shared, and
+    a change to it alone would already count (a new API key, trust for local programs)."""
+    if unreadable():
+        raise SecurityUnreadable
+
+
 def _write(cfg: SecurityConfig, plaintext_pin: str | None = None, *,
            replace_unreadable: bool = False) -> None:
-    if cfg.unavailable and not replace_unreadable:
-        # ``cfg`` is the stand-in, not the file: writing it would drop the PIN and the API key.
-        raise OSError(f"{SECURITY_PATH.name} could not be read just now; nothing was changed")
+    if (cfg.unavailable or cfg.pin_hash == _LOCKDOWN_HASH) and not replace_unreadable:
+        # ``cfg`` is the stand-in, not the file: writing it would drop the PIN and the API key, and
+        # turn damage somebody can repair into a file that is locked for good.
+        _bust_cache()
+        raise SecurityUnreadable
     ensure_dirs()
     text = _TEMPLATE.format(
         pin=_y(plaintext_pin),

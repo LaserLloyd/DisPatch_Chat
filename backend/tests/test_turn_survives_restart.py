@@ -74,6 +74,20 @@ async def test_a_shutdown_during_an_answer_is_told_once_at_the_next_start(wired,
         await db.close()
 
 
+@pytest.mark.asyncio
+async def test_a_lookup_that_ran_before_the_restart_is_not_the_answer(wired):
+    db = wired
+    await db.connect()
+    try:
+        thread = await _ask(db)
+        await db.add_message(thread.id, "assistant", "Searched the web", metadata={"sub": True})
+        await db.open_turn(thread.id)
+        await main._tell_unanswered()
+        assert "restarted before it could answer" in (await _texts(db, thread))[-1][1]
+    finally:
+        await db.close()
+
+
 @pytest.mark.parametrize("how", ["answered", "failed", "stopped"])
 @pytest.mark.asyncio
 async def test_a_turn_that_ended_leaves_nothing_to_tell(wired, monkeypatch, how):

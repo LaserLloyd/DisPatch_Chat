@@ -33,3 +33,24 @@ def test_ordinary_requests_and_uploads_are_not_touched(world, monkeypatch):
     assert owner.post("/api/threads", json={"bot_id": "alpha"}).status_code in (200, 201)
     up = owner.post("/api/upload", files={"file": ("n.txt", b"y" * 5000, "text/plain")})
     assert up.status_code == 200, up.text
+
+
+def test_a_stranger_may_send_little_and_an_app_much(world):
+    world.create_owner(world.client())
+    c = world.client(world.LAN)
+    body = b'{"name": "' + b"x" * (main.BODY_MAX_AUTH + 1) + b'"}'
+    assert c.post("/api/auth/login", content=body, headers={"Content-Type": "application/json"}).status_code == 413
+    assert main._body_max("/api/apps/imagestudio/generate") == 64 * 1024 * 1024
+    assert main._body_max("/api/inject") == main.BODY_MAX < main.BODY_MAX_APPS
+
+
+def test_a_refused_body_is_not_sent_back(world):
+    """pydantic echoes the input it refused: a list where an object belongs was the whole body,
+    copied and encoded on the event loop."""
+    owner = world.create_owner(world.client())
+    r = owner.post("/api/people", json=[{}] * 5000)
+    assert r.status_code == 422 and len(r.content) < 2000, len(r.content)
+    r = owner.post("/api/people", json={"name": "x" * 100_000, "role": "user"})
+    assert r.status_code == 422 and len(r.content) < 2000, len(r.content)
+    short = owner.post("/api/people", json={"name": "Ann", "role": "wizard"}).json()["detail"]
+    assert "wizard" in str(short)                             # a short one still helps
