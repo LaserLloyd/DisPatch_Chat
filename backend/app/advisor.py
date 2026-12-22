@@ -940,9 +940,10 @@ def drop_echoed_markers(markers: list[tuple[str, str, str]],
     A marker may only come from the advisor's own fresh reply. A web page
     quoted in a report, or a note in the corpus, that spells out a marker can
     get the model to repeat it; when the brief appears word for word in the
-    retrieved notes or in earlier (non-owner) messages, it is an echo and is
-    dropped. The owner's own messages are not sources: copying the owner's
-    phrasing into a brief is exactly what a good brief does.
+    retrieved notes, in what this turn's lookups returned or in earlier
+    (non-owner) messages, it is an echo and is dropped. The owner's own
+    messages are not sources: copying the owner's phrasing into a brief is
+    exactly what a good brief does.
     """
     hay = _norm("\n".join(sources))
     out = []
@@ -1338,6 +1339,8 @@ class _Prompt:
     hits: list[knowledge.Hit]
     open_reqs: list[dict]
     profile: str
+    #: What this turn's own lookups returned (pages, search results), for the same check.
+    tool_texts: list[str] = field(default_factory=list)
 
 
 def _today() -> str:
@@ -1480,8 +1483,12 @@ async def speculate(thread_id: str, bot_id: str, text: str, *,
         prompt = await _prepare(cfg, thread_id, rows, text, voice=voice, speculative=True)
         run.prompt = prompt
         run.prompt_chars = llm_api.prompt_chars(prompt.messages)
+
+        async def on_tool(call: dict, result: livetools.ToolResult) -> None:
+            prompt.tool_texts.append(result.content)    # the adopting turn's echo check reads it
+
         return await generate(cfg, prompt.messages, run.sink,   # type: ignore[arg-type]
-                              tools=_tool_schemas(cfg))
+                              tools=_tool_schemas(cfg), on_tool=on_tool)
 
     run._start(go(), track=h.track)
     return run
@@ -1547,6 +1554,7 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
                 # source_id (the durable dedup key) is unique per TURN through
                 # emitter.prov, not only per call id: a server that sends no
                 # ids gets `call_0` every turn.
+                prompt.tool_texts.append(result.content)
                 label = result.summary or call["name"]
                 await h.deliver(
                     thread_id, f"🔧 {label}" if result.ok else f"🔧 {label} (no result)",
@@ -1566,6 +1574,7 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
             prompt.profile,
             *(f"{hit.title}\n{hit.text}" for hit in prompt.hits),
             *(m["content"] for m in prompt.history if m.get("role") != "user"),
+            *prompt.tool_texts,
             *(r["brief"] for r in prompt.open_reqs)])
         meta: dict[str, Any] = {"model": model, "provider": provider}
         if prompt.hits:
