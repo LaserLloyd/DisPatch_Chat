@@ -683,6 +683,14 @@ app.include_router(oidc_api.router)           # 4.3 OIDC sign-in (off until the 
 app.include_router(app_signin.router)         # sign-in on an app's own address, launch tickets
 
 
+def _path_of(request: Request) -> str:
+    """The path the ROUTER matches. Never ``request.url.path``: that is a URL string built from
+    the decoded path and parsed again, so a ``%3F`` or ``%23`` in a path parameter cuts it short
+    there (and a tab or line break vanishes). The gate then judged another route than the one
+    that ran, or found none and let the request through as "no such route"."""
+    return request.scope["path"]
+
+
 def _error_body(status: int, detail, exc: BaseException | None = None) -> dict:
     """``{"detail": ..., "error": {code, message, fix, docs}}`` - the 2.x body plus the
     catalogued envelope (contracts/errors.py). ``detail`` is byte-for-byte what the route
@@ -732,7 +740,7 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
     envelope wrapped around it.
     """
     errs = _encodable(jsonable_encoder(exc.errors()))
-    if request.url.path.startswith(("/api/agents/credentials", "/api/agents/secrets")):
+    if _path_of(request).startswith(("/api/agents/credentials", "/api/agents/secrets")):
         # These bodies carry a key: pydantic echoes the offending `input`, which would hand a
         # too-long key straight back. Write-only means write-only, errors included.
         errs = [{k: v for k, v in e.items() if k not in ("input", "ctx")} for e in errs]
@@ -769,7 +777,7 @@ def _wants_problem_json(request: Request) -> bool:
     format is a chance to break something for nothing.
     """
     try:
-        return (_is_inbound(request.method, request.url.path)
+        return (_is_inbound(request.method, _path_of(request))
                 and not _browser_request(request))
     except Exception:                     # a handler must never raise
         return False
@@ -847,7 +855,7 @@ async def media_security_headers(request: Request, call_next):
     cannot run script in our origin.
     """
     response = await call_next(request)
-    path = request.url.path
+    path = _path_of(request)
     if path.startswith(("/media/", "/api/media", "/api/files", "/api/reactions/")):
         response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -1014,7 +1022,7 @@ async def limit_upload_body(request: Request, call_next):
     over the endpoint ceiling up front, and (b) the drop-in ensures whatever DOES
     get spooled lands on disk, never RAM-backed /tmp."""
     if request.method == "POST":
-        ceiling = _upload_ceiling(request.url.path)
+        ceiling = _upload_ceiling(_path_of(request))
         if ceiling is not None:
             cl = request.headers.get("content-length")
             if cl is None:
@@ -1071,8 +1079,8 @@ async def expired_media(request: Request, call_next):
     deleted it, the plain 404 otherwise. Runs inside the gate (added before it), so only a
     caller allowed to read ``/media/`` ever learns that a name existed."""
     response = await call_next(request)
-    if response.status_code == 404 and request.url.path.startswith("/media/"):
-        gone = _expired_media_response(await _expired_media_name(request.url.path))
+    if response.status_code == 404 and _path_of(request).startswith("/media/"):
+        gone = _expired_media_response(await _expired_media_name(_path_of(request)))
         if gone is not None:
             return gone
     return response
@@ -1103,7 +1111,7 @@ async def auth_gate(request: Request, call_next):
     request.state.machine = False
     request.state.principal = None
     request.state.policy = None
-    path = request.url.path
+    path = _path_of(request)
     method = request.method
     cfg = auth.load()
 
@@ -1227,7 +1235,7 @@ _NOT_USE = frozenset({("GET", "/api/auth/status"), ("GET", "/api/auth/me")})
 def _is_use(request: Request) -> bool:
     if request.headers.get("x-dispatch-background") == "1":
         return False
-    return (request.method.upper(), request.url.path) not in _NOT_USE
+    return (request.method.upper(), _path_of(request)) not in _NOT_USE
 
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -1432,9 +1440,9 @@ def _gate_denial(request: Request, decision: policy.Decision, req,
 def _app_page_navigation(request: Request) -> bool:
     """A person opening an app page (``/apps/<id>/``) in a browser tab, not a script or an asset fetch: they get
     a readable page with a way back to DisPatch instead of the JSON envelope."""
-    if request.method != "GET" or not request.url.path.startswith("/apps/"):
+    if request.method != "GET" or not _path_of(request).startswith("/apps/"):
         return False
-    path = request.url.path
+    path = _path_of(request)
     if not path.endswith(("/", ".html")):
         return False
     return "text/html" in (request.headers.get("accept") or "")
@@ -9910,7 +9918,7 @@ def _legacy_bots_successor(method: str, path: str) -> str | None:
 async def legacy_bots_deprecation(request: Request, call_next):
     """Header-only deprecation of the legacy /api/bots mutators (status and body untouched)."""
     response = await call_next(request)
-    successor = _legacy_bots_successor(request.method, request.url.path)
+    successor = _legacy_bots_successor(request.method, _path_of(request))
     if successor:
         response.headers["Deprecation"] = "true"
         response.headers["Link"] = f'<{successor}>; rel="successor-version"'
