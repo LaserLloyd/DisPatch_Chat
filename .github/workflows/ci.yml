@@ -206,10 +206,13 @@ jobs:
         # pip-audit is pinned: an unpinned `uvx pip-audit` is "newest that day".
         # Bump deliberately. Do NOT add `--ignore-vuln` without a comment naming
         # the advisory, why it cannot be fixed, and when to revisit it.
+        # CVE-2026-137940 (Pillow 13.0.0, ImageMath): no fixed release on 2026-12-23, and nothing
+        # here uses ImageMath (backend/tests/test_audit_ignores.py keeps it so). Drop the ignore
+        # with the first Pillow release that fixes it; look again by 2027-01-31.
         working-directory: backend
         run: |
           uv export --frozen --no-hashes --no-emit-project --all-extras > "$RUNNER_TEMP/requirements-audit.txt"
-          uvx --python 3.12 pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements-audit.txt" --no-deps --disable-pip --strict
+          uvx --python 3.12 pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements-audit.txt" --no-deps --disable-pip --strict --ignore-vuln CVE-2026-137940
 
   docker:
     name: Docker image builds

@@ -161,7 +161,8 @@ job_audit() {
   echo "  - pip-audit the locked set"
   (cd backend &&
     uv export --frozen --no-hashes --no-emit-project --all-extras > "$RUNNER_TEMP/requirements-audit.txt" &&
-    uvx --python 3.12 pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements-audit.txt" --no-deps --disable-pip --strict)
+    uvx --python 3.12 pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements-audit.txt" --no-deps --disable-pip --strict \
+      --ignore-vuln CVE-2026-137940)   # the reason and the date: ci.yml
 }
 
 selected() {
