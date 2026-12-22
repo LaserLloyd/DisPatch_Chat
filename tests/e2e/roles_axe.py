@@ -474,7 +474,7 @@ class Driver:
 
     def to_section_list(self) -> None:
         # Phone: Settings is a drill-in list; Back returns to it.
-        if self.width < PHONE_BELOW and self.visible("#settings-back"):
+        if self.visible("#settings-back"):       # the compact Settings (list, then section) goes up to 899px
             self.page.locator("#settings-back").click()
             self.settle(300)
 
