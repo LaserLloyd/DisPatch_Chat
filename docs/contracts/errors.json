@@ -440,6 +440,14 @@
       "status": 507
     },
     {
+      "code": "backup_newer_version",
+      "docs": "backup_newer_version",
+      "fix": "Update DisPatch first, then restore the backup.",
+      "message": "This backup was made by a newer DisPatch",
+      "patterns": [],
+      "status": 409
+    },
+    {
       "code": "backup_not_found",
       "docs": "backup_not_found",
       "fix": "List the backups with GET /api/backups.",

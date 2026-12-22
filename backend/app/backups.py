@@ -30,6 +30,7 @@ import asyncio
 import base64
 import contextlib
 import errno
+import filecmp
 import hashlib
 import io
 import json
@@ -310,6 +311,8 @@ def _open_decrypt(path: Path, passphrase: str):
             salt = base64.b64decode(hdr["salt"])
             nonce_prefix = base64.b64decode(hdr["nonce"])
             kdf = hdr["kdf"]
+            if int(kdf["n"]) * int(kdf["r"]) * int(kdf["p"]) > 2 ** 23:    # 1 GB; ours ask for 32 MB
+                raise ValueError("a header that would take the server's memory")
             key = _derive(passphrase, salt, int(kdf["n"]), int(kdf["r"]), int(kdf["p"]))
         except (ValueError, KeyError, TypeError):
             raise BackupError("backup_corrupt", "The backup header is unreadable.") from None
@@ -1025,8 +1028,35 @@ def pending_path() -> Path:
     return Path(config.DATA_DIR) / PENDING
 
 
+def _write_marker(doc: dict) -> None:
+    """The marker a restart acts on: whole or not at all."""
+    mp = pending_path()
+    tmp = mp.with_name(mp.name + ".tmp")
+    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    os.replace(tmp, mp)
+
+
+def _clear_staging(keep: Path | None = None) -> None:
+    """Remove every staged restore but ``keep``. They hold decrypted chats and keys: one that was
+    replaced by a newer choice, or whose marker is gone, must not lie there for good."""
+    root = Path(config.DATA_DIR) / "restore-staging"
+    if root.is_dir():
+        for d in root.iterdir():
+            if d != keep:
+                shutil.rmtree(d, ignore_errors=True)
+
+
+def _version(text: Any) -> tuple[int, int]:
+    m = re.match(r"(\d+)\.(\d+)", str(text or ""))
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
 def stage_restore(backup_id: str, passphrase: str | None = None) -> dict:
     kind, p = resolve_id(backup_id)
+    return _stage(kind, p, passphrase, source=backup_id)
+
+
+def _stage(kind: str, p: Path, passphrase: str | None, *, source: str) -> dict:
     data = Path(config.DATA_DIR)
     stage = data / "restore-staging" / _stamp()
     if stage.exists():
@@ -1041,16 +1071,23 @@ def stage_restore(backup_id: str, passphrase: str | None = None) -> dict:
                 raise BackupError("backup_passphrase_required",
                                   "Enter the backup's passphrase (or recovery key).")
             manifest = read_archive(p, pw, extract_to=stage)
+            made_by = manifest.get("app_version")
+            if _version(made_by) > _version(__version__):
+                # Its database and settings may have a shape this version misreads and then saves.
+                raise BackupError("backup_newer_version", f"This backup was made by DisPatch {made_by}, and this "
+                                  f"is {__version__}. Update DisPatch first, then restore it.", 409)
             what = [f["path"] for f in manifest.get("files", [])]
         elif kind == "snapshot":
             shutil.copy2(p, stage / "chats.db")
             what = ["chats.db"]
         else:
             what = []
-            for f in p.iterdir():
-                if f.is_file() and _allowed_top(f.name) and f.name != "secrets.json":
-                    shutil.copy2(f, stage / f.name)
-                    what.append(f.name)
+            for f in p.rglob("*"):
+                rel = f.relative_to(p).as_posix()
+                if f.is_file() and not f.is_symlink() and _safe_member(rel) and rel != "secrets.json":
+                    (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(f, stage / rel)
+                    what.append(rel)
             # A pre-migration / pre-restore copy holds the secret file itself ({name: value}, the
             # archive's own format): its names go back through the stores like an archive's.
             sec = p / "agents" / "secrets.json"
@@ -1058,15 +1095,15 @@ def stage_restore(backup_id: str, passphrase: str | None = None) -> dict:
                 shutil.copy2(sec, stage / "secrets.json")
                 make_private(stage / "secrets.json")
                 what.append("agents/secrets.json")
-        if kind != "archive":
-            _quick_check(stage / "chats.db") if (stage / "chats.db").exists() else None
+        if (stage / "chats.db").exists():
+            _quick_check(stage / "chats.db")
+        _write_marker({"staging": str(stage), "source": source, "files": what,
+                       "staged_at": datetime.now(UTC).isoformat(timespec="seconds")})
     except BaseException:
         shutil.rmtree(stage, ignore_errors=True)
         raise
-    marker = {"staging": str(stage), "source": backup_id, "staged_at": datetime.now(UTC).isoformat(timespec="seconds"),
-              "files": what}
-    pending_path().write_text(json.dumps(marker), encoding="utf-8")
-    return {"staged": True, "restart_required": True, "source": backup_id, "files": what,
+    _clear_staging(keep=stage)
+    return {"staged": True, "restart_required": True, "source": source, "files": what,
             "re_enter": _re_enter_preview(stage)}
 
 
@@ -1121,12 +1158,65 @@ def cancel_pending() -> bool:
     mp = pending_path()
     if not mp.exists():
         return False
-    with contextlib.suppress(Exception):
-        st = json.loads(mp.read_text(encoding="utf-8")).get("staging")
-        if st and Path(st).is_dir():
-            shutil.rmtree(st, ignore_errors=True)
     mp.unlink(missing_ok=True)
+    _clear_staging()
     return True
+
+
+def _copy_current(pre: Path, stage: Path, staged: list[str]) -> None:
+    """Copy to ``pre`` what a restore of ``staged`` is about to replace: the database, the settings
+    files, the stored keys, and every other file (a picture, a kit) whose content would change."""
+    data = Path(config.DATA_DIR)
+    pre.mkdir(parents=True, exist_ok=True)
+    make_private(pre, directory=True)
+    cur = data / "chats.db"
+    if cur.is_file():
+        try:
+            _sqlite_snapshot(cur, pre / "chats.db")
+        except sqlite3.OperationalError:            # disk full, locked: nothing was saved
+            raise
+        except sqlite3.DatabaseError as e:
+            # Too damaged for SQLite to copy - which is why somebody is restoring. Keep its bytes
+            # as they are; refusing here left a broken install with no way to use its backups.
+            log.warning("the current chats.db is damaged (%s); keeping it byte for byte in %s", e, pre)
+            for suffix in ("", "-wal"):
+                if Path(f"{cur}{suffix}").is_file():
+                    shutil.copy2(f"{cur}{suffix}", pre / f"chats.db{suffix}")
+                    make_private(pre / f"chats.db{suffix}")
+        make_private(pre / "chats.db")
+    for name in _data_files(data):
+        shutil.copy2(data / name, pre / name)
+        make_private(pre / name)
+    for rel in staged:
+        if "/" in rel and (data / rel).is_file() and not filecmp.cmp(data / rel, stage / rel, shallow=False):
+            (pre / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(data / rel, pre / rel)
+    sec_now = _secrets_file()
+    if sec_now.is_file():                     # the keys the restore is about to overwrite
+        (pre / "agents").mkdir(exist_ok=True)
+        make_private(pre / "agents", directory=True)
+        shutil.copy2(sec_now, pre / "agents" / "secrets.json")
+        make_private(pre / "agents" / "secrets.json")
+
+
+def _put_in_place(src: Path, dst: Path, *, private: bool) -> None:
+    """Move one staged file over the live one in a single step. The staging folder is on the same
+    disk, so this needs no free space; a store linked to another disk (media) is copied beside
+    the target first."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if private:
+        make_private(src)               # before it is published: no moment when it is world-readable
+    if dst.suffix == ".db":
+        for suffix in ("-wal", "-shm"):
+            Path(str(dst) + suffix).unlink(missing_ok=True)
+    try:
+        os.replace(src, dst)
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+        tmp = dst.with_name(dst.name + ".restore-new")
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
 
 
 def apply_pending_restore() -> dict | None:
@@ -1144,53 +1234,46 @@ def apply_pending_restore() -> dict | None:
     except (OSError, ValueError, KeyError) as e:
         log.error("a restore was staged but cannot be applied (%s); leaving it for you to look at", e)
         return {"applied": False, "error": str(e)}
-    pre = backup_root() / f"pre-restore-{_stamp()}"
+    staged = sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file())
     # The copy of what is about to be replaced is the only way back from a wrong restore, so a
     # failure here (disk full, an unreadable database) STOPS the restore: the staged files and the
     # marker stay, nothing is overwritten, and the next start tries again. It used to be
     # suppressed, and the restore then replaced the live chats.db with no copy left anywhere.
-    try:
-        pre.mkdir(parents=True, exist_ok=True)
-        make_private(pre, directory=True)
-        cur = data / "chats.db"
-        if cur.is_file():
-            _sqlite_snapshot(cur, pre / "chats.db")
-            make_private(pre / "chats.db")
-        for name in _data_files(data):
-            shutil.copy2(data / name, pre / name)
-            make_private(pre / name)
-        sec_now = _secrets_file()
-        if sec_now.is_file():                     # the keys the restore is about to overwrite
-            (pre / "agents").mkdir(exist_ok=True)
-            make_private(pre / "agents", directory=True)
-            shutil.copy2(sec_now, pre / "agents" / "secrets.json")
-            make_private(pre / "agents" / "secrets.json")
-    except (OSError, sqlite3.Error) as e:
-        log.error("a restore is staged but the copy of the current data to %s failed (%s); NOT restoring. "
-                  "Free some space or fix the error and restart, or cancel it with DELETE /api/backups/pending",
-                  pre, e)
-        return {"applied": False, "error": f"could not save the current data first: {e}"}
+    # A restore that was cut off half-way carries on with the copy it made first: a second one
+    # would be a copy of the half-restored state.
+    held = str(marker.get("previous") or "")
+    pre = backup_root() / held if _PRERESTORE_RE.match(held) else None
+    if pre is None or not pre.is_dir():
+        pre = backup_root() / f"pre-restore-{_stamp()}"
+        try:
+            _copy_current(pre, stage, staged)
+        except (OSError, sqlite3.Error) as e:
+            # Not a copy anybody can use, and each restart would add another one to a full disk.
+            shutil.rmtree(pre, ignore_errors=True)
+            log.error("a restore is staged but the copy of the current data to %s failed (%s); NOT restoring. "
+                      "Free some space or fix the error and restart, or cancel it with DELETE /api/backups/pending",
+                      pre, e)
+            error = f"could not save the current data first: {e}"
+            with contextlib.suppress(OSError):
+                _write_marker({**marker, "error": error})
+            return {"applied": False, "error": error}
+        _write_marker({**marker, "previous": pre.name})
     applied: list[str] = []
-    for src in sorted(p for p in stage.rglob("*") if p.is_file()):
-        rel = src.relative_to(stage).as_posix()
+    for rel in staged:
         if rel in ("MANIFEST.json", "secrets.json"):
             continue
         dst = data / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if rel == "chats.db":
-            for suffix in ("-wal", "-shm"):
-                with contextlib.suppress(OSError):
-                    Path(str(dst) + suffix).unlink()
-        tmp = dst.with_name(dst.name + ".restore-new")
-        shutil.copy2(src, tmp)
-        if "/" not in rel:
-            make_private(tmp)           # before it is published: no moment when it is world-readable
-        os.replace(tmp, dst)
+        try:
+            _put_in_place(stage / rel, dst, private="/" not in rel)
+        except OSError as e:
+            # Half old, half new is no state to serve: stop the start, and say how to go on.
+            raise BackupError("backup_restore_stopped", f"The restore stopped at {rel} ({e}). Fix that and start "
+                              f"DisPatch again: it carries on from there. The data as it was is in {pre}") from e
         applied.append(rel)
     failed = _put_back_secrets(stage / "secrets.json")
     harden_restored(data, applied)
-    shutil.rmtree(stage, ignore_errors=True)
     mp.unlink(missing_ok=True)
+    _clear_staging()
     with contextlib.suppress(Exception):
         config._invalidate_bots_cache()
         from . import accounts, connections, settings_store, tool_manifests
@@ -1443,6 +1526,20 @@ def personas_text(b) -> str:
 # --------------------------------------------------------------------------- #
 
 
+def server_running() -> bool:
+    """Is a server using this data folder? (It holds ``.instance.lock`` for as long as it serves.)"""
+    from . import _filelock
+    lock = Path(config.DATA_DIR) / ".instance.lock"
+    try:
+        with open(lock, "r+", encoding="utf-8") as fh:
+            _filelock.try_lock_exclusive(fh, lock)
+    except FileNotFoundError:
+        return False
+    except OSError as e:
+        return e.errno in (errno.EACCES, errno.EAGAIN)
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.backups", description="DisPatch backups (server stopped).")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1463,17 +1560,22 @@ def main(argv: list[str] | None = None) -> int:
         for r in list_backups():
             print(f"{r['id']}\t{r['size']}\t{r['created']}")
         return 0
-    pw = Path(args.passphrase_file).read_text(encoding="utf-8").strip()
-    if args.cmd == "create":
-        print(create_archive(pw, include_media=args.include_media)["name"])
-        return 0
-    p = Path(args.file)
-    stage = Path(config.DATA_DIR) / "restore-staging" / _stamp()
-    stage.mkdir(parents=True)
-    read_archive(p, pw, extract_to=stage)
-    pending_path().write_text(json.dumps({"staging": str(stage), "source": p.name, "files": []}), encoding="utf-8")
-    print(json.dumps(apply_pending_restore(), indent=1))
-    return 0
+    try:
+        pw = Path(args.passphrase_file).read_text(encoding="utf-8").strip()
+        if args.cmd == "create":
+            print(create_archive(pw, include_media=args.include_media)["name"])
+            return 0
+        if server_running():
+            raise BackupError("server_running", "DisPatch is running on this data folder. Stop it first: a restore "
+                              "replaces the database it has open.")
+        p = Path(args.file)
+        _stage("archive", p, pw, source=p.name)
+        out = apply_pending_restore() or {}
+    except (BackupError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=1))
+    return 0 if out.get("applied") else 1
 
 
 if __name__ == "__main__":      # pragma: no cover

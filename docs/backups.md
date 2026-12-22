@@ -56,7 +56,10 @@ writes one when the last is older than `system.encrypted_backup_interval_hours` 
 archive (checksums for every file, the database's integrity), refuses any path that is not one of DisPatch's own,
 and leaves the files in `<data>/restore-staging/`. The restore is **applied at the next start**, before the database
 is opened, because the database is in use while the server runs. Before applying, the current state is copied to
-`backups/pre-restore-<time>/`. `DELETE /api/backups/pending` cancels a staged restore.
+`backups/pre-restore-<time>/`, with every picture or kit the restore would change. A restore that is cut off (a
+power cut) carries on at the next start and keeps that first copy. When the copy cannot be made (a full disk) nothing
+is replaced, and `GET /api/backups/pending` says why in `error`. A backup made by a newer DisPatch is refused
+(`backup_newer_version`): update first. `DELETE /api/backups/pending` cancels a staged restore.
 
 **In the app.** An Admin finds Restore in two places: Settings → Account → My data → Restore (a button that opens
 System → Backups), and System → Backups itself, where each backup in the list has its own Restore. Anyone else is
@@ -71,6 +74,8 @@ Offline, with DisPatch stopped:
 ```
 python -m app.backups --data-dir /path/to/data restore dispatch-20261018-120000.dpbk --passphrase-file pass.txt
 ```
+
+The command refuses to run while DisPatch is using that data folder.
 
 `POST /api/backups/{id}/verify` decrypts and checks an archive without restoring it.
 

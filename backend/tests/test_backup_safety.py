@@ -144,3 +144,169 @@ def test_only_known_names_may_be_restored():
     for bad in ("reaction-pool-../x.yaml", "avatar-pool-a/b.yaml", "agents/secrets.json", "apps/evil/app.yaml",
                 "ext/voice/run.py", "avatar-pool-x.py", "bot-kits/../security.yaml"):
         assert backups._safe_member(bad) is None, bad
+
+
+# --------------------------------------------------------------------------- #
+# Restoring one
+# --------------------------------------------------------------------------- #
+
+
+def _prerestore():
+    return sorted(p for p in backups.backup_root().iterdir() if p.name.startswith("pre-restore-"))
+
+
+def _stage_old(data, monkeypatch=None):
+    """A backup of "today" staged over a "tomorrow" that must stay recoverable."""
+    row = backups.create_archive(PASS)
+    _chats(data / "chats.db", "tomorrow")
+    (data / "avatars" / "alpha.png").write_bytes(b"newer face")
+    backups.stage_restore(row["id"], PASS)
+
+
+def test_a_restore_cut_off_half_way_carries_on_and_keeps_the_real_previous_state(data, monkeypatch):
+    _stage_old(data)
+    real = backups._put_in_place
+
+    def power_cut(src, dst, **k):
+        if dst.name == "config.yaml":
+            raise KeyboardInterrupt
+        real(src, dst, **k)
+    monkeypatch.setattr(backups, "_put_in_place", power_cut)
+    with pytest.raises(KeyboardInterrupt):
+        backups.apply_pending_restore()
+    assert _title(data / "chats.db") == "today"
+    monkeypatch.setattr(backups, "_put_in_place", real)
+    out = backups.apply_pending_restore()
+    assert out["applied"] is True
+    (pre,) = _prerestore()
+    assert _title(pre / "chats.db") == "tomorrow"
+    assert (pre / "avatars" / "alpha.png").read_bytes() == b"newer face"
+    assert not (data / "restore-staging").exists() or not list((data / "restore-staging").iterdir())
+
+
+def test_the_way_back_from_a_wrong_restore_brings_the_pictures_too(data):
+    _stage_old(data)
+    backups.apply_pending_restore()
+    assert (data / "avatars" / "alpha.png").read_bytes() == b"first face"
+    (pre,) = _prerestore()
+    backups.stage_restore(f"prerestore:{pre.name}")
+    assert backups.apply_pending_restore()["applied"] is True
+    assert _title(data / "chats.db") == "tomorrow"
+    assert (data / "avatars" / "alpha.png").read_bytes() == b"newer face"
+
+
+def test_a_file_that_cannot_be_replaced_stops_the_start_with_a_way_on(data, monkeypatch):
+    _stage_old(data)
+
+    def locked(src, dst):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(backups.os, "replace", lambda s, d: None if str(d).endswith(".json") else locked(s, d))
+    with pytest.raises(BackupError, match="carries on from there"):
+        backups.apply_pending_restore()
+    assert backups.pending_path().exists()
+
+
+def test_restarting_on_a_full_disk_does_not_pile_up_half_copies(data, monkeypatch):
+    _stage_old(data)
+
+    def full(*_a, **_k):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(backups.shutil, "copy2", full)
+    for _ in range(3):
+        assert backups.apply_pending_restore()["applied"] is False
+    assert _prerestore() == [], "half copies count as the newest three and push real ones out"
+    assert _title(data / "chats.db") == "tomorrow"
+    assert "No space left" in backups.json.loads(backups.pending_path().read_text(encoding="utf-8"))["error"]
+
+
+def test_a_database_that_is_not_one_any_more_can_be_restored_over(data):
+    row = backups.create_archive(PASS)
+    (data / "chats.db").write_bytes(b"\0" * 8192)
+    backups.stage_restore(row["id"], PASS)
+    assert backups.apply_pending_restore()["applied"] is True
+    assert _title(data / "chats.db") == "today"
+    (pre,) = _prerestore()
+    assert (pre / "chats.db").read_bytes() == b"\0" * 8192
+
+
+def test_an_archive_of_a_damaged_database_is_not_staged(data, monkeypatch):
+    """Archives from before the check in create_archive can hold one: its checksums are right."""
+    raw = bytearray((data / "chats.db").read_bytes())
+    raw[4096:] = os.urandom(len(raw) - 4096)
+    real = backups._quick_check
+    monkeypatch.setattr(backups, "_quick_check", lambda _db: None)
+    (data / "chats.db").write_bytes(raw)
+    row = backups.create_archive(PASS)
+    monkeypatch.setattr(backups, "_quick_check", real)
+    with pytest.raises(BackupError, match="integrity check"):
+        backups.stage_restore(row["id"], PASS)
+    assert not backups.pending_path().exists()
+
+
+def test_a_backup_from_a_newer_version_says_update_first(data, monkeypatch):
+    monkeypatch.setattr(backups, "__version__", "99.1.0")
+    row = backups.create_archive(PASS)
+    monkeypatch.undo()
+    monkeypatch.setattr(config, "DATA_DIR", data)
+    monkeypatch.setattr(config, "BACKUP_DIR", data / "backups")
+    with pytest.raises(BackupError, match="Update DisPatch first") as e:
+        backups.stage_restore(row["id"], PASS)
+    assert e.value.code == "backup_newer_version" and not backups.pending_path().exists()
+
+
+def test_choosing_another_backup_leaves_no_decrypted_copy_of_the_first(data, monkeypatch):
+    row = backups.create_archive(PASS)
+    stamps = iter(["20261222-000001", "20261222-000002"])
+    monkeypatch.setattr(backups, "_stamp", lambda: next(stamps))
+    backups.stage_restore(row["id"], PASS)
+    backups.stage_restore(row["id"], PASS)
+    assert [d.name for d in (data / "restore-staging").iterdir()] == ["20261222-000002"]
+    backups.pending_path().write_text("{cut sho", encoding="utf-8")
+    assert backups.cancel_pending() is True
+    assert list((data / "restore-staging").iterdir()) == []
+
+
+def test_a_header_asking_for_gigabytes_of_memory_is_refused(data, monkeypatch):
+    p = _archive(backups.create_archive(PASS))
+    raw, at = p.read_bytes(), len(backups.MAGIC)
+    end = at + 2 + int.from_bytes(raw[at:at + 2], "big")
+    hdr = backups.json.loads(raw[at + 2:end])
+    hdr["kdf"]["n"] = 2 ** 30
+    head = backups.json.dumps(hdr).encode()
+    p.write_bytes(raw[:at] + len(head).to_bytes(2, "big") + head + raw[end:])
+    monkeypatch.setattr(backups, "_derive", lambda *_a: pytest.fail("derived a key from it"))
+    with pytest.raises(BackupError, match="header is unreadable"):
+        backups.read_archive(p, PASS)
+
+
+def test_the_offline_restore_refuses_while_the_server_runs_and_explains_failures(data, monkeypatch, capsys):
+    row = backups.create_archive(PASS)
+    pw = data / "pass.txt"
+    pw.write_text(PASS, encoding="utf-8")
+    cmd = ["restore", str(_archive(row)), "--passphrase-file", str(pw)]
+    monkeypatch.setattr(backups, "server_running", lambda: True)
+    _chats(data / "chats.db", "tomorrow")
+    assert backups.main(cmd) == 1
+    assert "Stop it first" in capsys.readouterr().err and _title(data / "chats.db") == "tomorrow"
+    monkeypatch.setattr(backups, "server_running", lambda: False)
+    pw.write_text("not the passphrase", encoding="utf-8")
+    assert backups.main(cmd) == 1
+    assert capsys.readouterr().err.startswith("error: The passphrase is wrong")
+    assert not list((data / "restore-staging").iterdir())
+
+
+def test_server_running_sees_another_process_lock(data):
+    import subprocess
+    import sys
+    assert backups.server_running() is False
+    code = ("import sys; sys.path.insert(0, sys.argv[2])\nfrom pathlib import Path\nfrom app import _filelock\n"
+            "p = Path(sys.argv[1]); fh = p.open('w'); _filelock.try_lock_exclusive(fh, p)\n"
+            "print('held', flush=True); sys.stdin.read()")
+    root = str(backups.Path(backups.__file__).parents[1])
+    with subprocess.Popen([sys.executable, "-c", code, str(data / ".instance.lock"), root],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
+        assert proc.stdout.readline().strip() == "held"
+        assert backups.server_running() is True
+        proc.stdin.close()
+        proc.wait(10)
+    assert backups.server_running() is False

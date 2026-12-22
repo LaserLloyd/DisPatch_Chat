@@ -3720,6 +3720,15 @@
    "docs": "backup_database_damaged",
    "patterns": [],
    "seeded": false
+  },
+  {
+   "code": "backup_newer_version",
+   "status": 409,
+   "message": "This backup was made by a newer DisPatch",
+   "fix": "Update DisPatch first, then restore the backup.",
+   "docs": "backup_newer_version",
+   "patterns": [],
+   "seeded": false
   }
  ]
 }

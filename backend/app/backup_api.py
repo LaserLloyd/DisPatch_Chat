@@ -103,7 +103,9 @@ async def pending():
     except (OSError, ValueError):
         m = {}
     return {"pending": True, "source": m.get("source"), "staged_at": m.get("staged_at"),
-            "files": m.get("files", [])}
+            "files": m.get("files", []),
+            # why the last start did not apply it (the disk was full ...); None before a restart
+            "error": m.get("error")}
 
 
 @router.delete("/api/backups/pending", dependencies=[_SYSTEM])
