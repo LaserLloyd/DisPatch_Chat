@@ -28,7 +28,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict, defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -11573,6 +11573,23 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
             "kind": "video" if is_video else "image"}
 
 
+_WINDOWS = os.name == "nt"
+
+
+def _other_network_share(path: str, bases: Iterable[Path | str]) -> bool:
+    """Is ``path`` spelled as a Windows network or device path (``\\\\server\\share``, any mix of
+    slashes, ``\\\\?\\``) that is not where one of ``bases`` lives? Decided from the text alone:
+    asking Windows about such a path, even whether it exists, makes this computer connect to
+    the server it names and offer it the credentials of the account DisPatch runs as."""
+    import ntpath
+
+    def share(p: Path | str) -> str:
+        drive = ntpath.splitdrive(ntpath.normpath(str(p)))[0].lower()
+        return drive if drive.startswith("\\\\") else ""
+    named = share(path)
+    return bool(named) and named not in {share(b) for b in bases}
+
+
 @app.get("/api/media")
 async def serve_media(request: Request, path: str = Query(...)):
     """Serve a local image/video file, but only from allow-listed base directories.
@@ -11590,6 +11607,8 @@ async def serve_media(request: Request, path: str = Query(...)):
 
     def served(p: Path) -> bool:
         return p.suffix.lower() in MEDIA_EXTS and any(p == b or b in p.parents for b in bases)
+    if _WINDOWS and _other_network_share(path, bases):
+        raise HTTPException(404, "Not found")
     try:
         lexical = Path(path).resolve(strict=False)
     except (OSError, RuntimeError, ValueError):
