@@ -133,7 +133,7 @@ job_lint() {
   echo "  - Vendored ForgeUI bundle matches forgeui.json"
   rm -rf "$venv"
   uv venv -q --python 3.12 "$venv" &&
-    uv pip install -q --python "$venv" "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@9d5a2c25ad641423df3615a38c7642011a91833d" &&
+    uv pip install -q --python "$venv" "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@730fa730dfb3ec5b6926a3355b006cfc807b3e77" &&
     "$venv/bin/python" -m forgeui vendor --check || return 1
   echo "  - Frontend syntax check"
   for f in frontend/static/js/*.js frontend/static/sw.js; do
