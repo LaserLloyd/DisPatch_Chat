@@ -156,6 +156,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 # per open tab, 24/7. Warnings still pass.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+_WINDOWS = os.name == "nt"
+
 db = Database(config.DB_PATH)
 #: The instance made at import. Its path was fixed from the data directory at IMPORT time; the
 #: lifespan re-derives it from ``config.DATA_DIR`` (see _lifespan_startup), so a process that
@@ -1213,6 +1215,9 @@ async def auth_gate(request: Request, call_next):
         # Avatars are behind sign-in: the static mount is public for the app shell only.
         return _gate_denial(request, policy.Decision(
             False, 401, "signin_required", "Sign in to continue."), req)
+    if _gated_avatar_static(path) and _odd_avatar_path(path):
+        return JSONResponse({"detail": "Not Found", "error": errors.envelope("not_found")},
+                            status_code=404)
     if _foreign_character_item(method, path, principal):
         return JSONResponse({"detail": "Unknown bot",
                              "error": errors.envelope("not_found", message="Unknown bot")},
@@ -2461,8 +2466,23 @@ _AVATAR_STEM_SUFFIX_RE = re.compile(r"-(?:face|full|thumb)$")
 
 
 def _avatar_stem(name: str) -> str:
-    stem = name.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    return _AVATAR_STEM_SUFFIX_RE.sub("", stem).lower()
+    # Lower case first: ``X-FACE.PNG`` is the same file on Windows and macOS.
+    stem = name.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    return _AVATAR_STEM_SUFFIX_RE.sub("", stem)
+
+
+_SHORT_NAME_RE = re.compile(r"~\d+(?:\.|$)")
+
+
+def _odd_avatar_path(path: str) -> bool:
+    """Is this avatar URL another spelling of a file's plain address? The static files behind it
+    also answer ``<file>/`` and ``<file>/.``, and on Windows ``<file>.``, ``<file>::$DATA``, a
+    backslash and the short 8.3 name; none of them names its character to the checks below, so
+    none is served. The app only ever writes the plain address."""
+    if any(seg in ("", ".", "..") or seg[-1] in ". " or "\\" in seg or ":" in seg
+           for seg in path.split("/")[1:]):
+        return True
+    return _WINDOWS and bool(_SHORT_NAME_RE.search(path))
 
 
 def _bot_for_avatar(path: str, *, personal: bool = False) -> config.Bot | None:
@@ -11571,9 +11591,6 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
                                 max_size=cap, request=request, quota=True)
     return {"url": f"/media/{name}", "name": name, "size": size,
             "kind": "video" if is_video else "image"}
-
-
-_WINDOWS = os.name == "nt"
 
 
 def _other_network_share(path: str, bases: Iterable[Path | str]) -> bool:
