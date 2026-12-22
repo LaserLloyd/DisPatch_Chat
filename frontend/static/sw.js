@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v257';  // v257: S9: tablets 600-1023px get two panes with the rail as a drawer behind the list header's Switch bot button (phone layout ends at 599px); the desktop rail's foot folds Settings, Switch profile and Sign out into the profile button; the shared profile's card says where Switch profile is per layout
+const CACHE = 'local-chat-v258';  // v258: the delete confirm is named in the reader's language (main.js)
+// v257: S9: tablets 600-1023px get two panes with the rail as a drawer behind the list header's Switch bot button (phone layout ends at 599px); the desktop rail's foot folds Settings, Switch profile and Sign out into the profile button; the shared profile's card says where Switch profile is per layout
 // v256: S8 slices 1, 3-5: ThemeForge 2.1 vendored (layers off; app look kept), rem type scale with Text size and Motion settings (new js/display-prefs.js), z-index ladder, status colours, confirm/prompt through UIComponents, Purple card by its own palette block
 // v255: Image viewer: one viewer for the shell and Image Studio's own window. New js/image-viewer.js and image-viewer.css join SHELL (main.js?v=217->219 loads the viewer on the first picture; Studio loads it in its own tab); the picture follows a sideways swipe and settles, a finger moving up (the wheel scrolling on down) brings the options sheet up, a finger pulling down closes, pinch zooms about the fingers, Back closes the sheet then the viewer; app actions in the sheet (app-sdk.js lightbox(.., {actions}) and its importers ext-sdk.js, main.js; tools.js answers dispatch:lightbox-action); lightbox-nav.js gesture verdicts; the old viewer rules leave app.css; locales lightbox.options/hide_options/position/dialog
 // v254: A character's Details pane gets a Picture row (upload, change, remove with a confirm) for every character whose picture its owner may change, agent and app bots included: profile-picture.js?v=9->10 (pictureRow kind 'bot') and its importers people.js, settings-nav.js, characters-page.js, main.js; locales cpage.picture_saved, cpage.picture_formats
@@ -531,7 +532,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '221',
+  '/static/js/main.js': '222',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
