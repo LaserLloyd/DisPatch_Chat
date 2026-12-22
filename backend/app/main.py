@@ -13281,24 +13281,27 @@ async def export_all(
             raise HTTPException(404, "Thread not found")
     elif bot_id:
         threads = [t for t in threads if t.bot_id == bot_id]
+    rows = [(t, await db.dump_messages(t.id)) for t in threads]
+    # Off the event loop: a long history takes seconds to write out, and nobody else's
+    # request, message or live reply would move until it was done.
+    body, ext, media_type = await asyncio.to_thread(_export_body, rows, (format or "json").lower())
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return _download_text(body, f"dispatch-export-{stamp}.{ext}", media_type)
+
+
+def _export_body(rows: list[tuple[ThreadOut, list[MessageOut]]], fmt: str) -> tuple[str, str, str]:
+    """The export as ``(text, file extension, media type)``. Blocking: call it in a thread."""
     bundle = []
-    for t in threads:
-        msgs = await db.dump_messages(t.id)
+    for t, msgs in rows:
         td = t.model_dump()
         td["messages"] = [m.model_dump() for m in msgs]
         bundle.append(td)
-
-    fmt = (format or "json").lower()
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    if fmt == "md" or fmt == "markdown":
-        body = _export_markdown(bundle)
-        return _download_text(body, f"dispatch-export-{stamp}.md", "text/markdown")
+    if fmt in ("md", "markdown"):
+        return _export_markdown(bundle), "md", "text/markdown"
     if fmt == "html":
-        body = _export_html(bundle)
-        return _download_text(body, f"dispatch-export-{stamp}.html", "text/html")
+        return _export_html(bundle), "html", "text/html"
     payload = {"exported_at": datetime.now().isoformat(), "threads": bundle}
-    body = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
-    return _download_text(body, f"dispatch-export-{stamp}.json", "application/json")
+    return json.dumps(payload, indent=2, ensure_ascii=False, default=str), "json", "application/json"
 
 
 def _download_text(body: str, filename: str, media_type: str):
