@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v258';  // v258: the delete confirm is named in the reader's language (main.js)
+const CACHE = 'local-chat-v259';  // v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
+// v258: the delete confirm is named in the reader's language (main.js)
 // v257: S9: tablets 600-1023px get two panes with the rail as a drawer behind the list header's Switch bot button (phone layout ends at 599px); the desktop rail's foot folds Settings, Switch profile and Sign out into the profile button; the shared profile's card says where Switch profile is per layout
 // v256: S8 slices 1, 3-5: ThemeForge 2.1 vendored (layers off; app look kept), rem type scale with Text size and Motion settings (new js/display-prefs.js), z-index ladder, status colours, confirm/prompt through UIComponents, Purple card by its own palette block
 // v255: Image viewer: one viewer for the shell and Image Studio's own window. New js/image-viewer.js and image-viewer.css join SHELL (main.js?v=217->219 loads the viewer on the first picture; Studio loads it in its own tab); the picture follows a sideways swipe and settles, a finger moving up (the wheel scrolling on down) brings the options sheet up, a finger pulling down closes, pinch zooms about the fingers, Back closes the sheet then the viewer; app actions in the sheet (app-sdk.js lightbox(.., {actions}) and its importers ext-sdk.js, main.js; tools.js answers dispatch:lightbox-action); lightbox-nav.js gesture verdicts; the old viewer rules leave app.css; locales lightbox.options/hide_options/position/dialog
@@ -491,7 +492,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '147',
+  '/static/app.css': '148',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '8',
   '/static/favicon.svg': '3',
@@ -532,7 +533,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '222',
+  '/static/js/main.js': '223',
   '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -545,7 +546,7 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '12',
   '/static/js/people.js': '24',
-  '/static/js/pins.js': '33',
+  '/static/js/pins.js': '34',
   '/static/js/plugins.js': '33',
   '/static/js/pool-setup.js': '1',
   '/static/js/privacy.js': '25',
@@ -553,7 +554,7 @@ const VERSIONS = {
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
-  '/static/js/railmenu.js': '7',
+  '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '37',
   '/static/js/settings-nav.js': '22',
   '/static/js/settings-resize.js': '2',

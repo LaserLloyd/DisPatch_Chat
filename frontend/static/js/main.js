@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=8';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { renderPinnedRail, pinToggle } from './pins.js?v=33';
+import { renderPinnedRail, pinToggle } from './pins.js?v=34';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -60,7 +60,7 @@ import {
 import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=3';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { installExpiredImages } from './media-expired.js?v=1';
-import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=7';
+import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=8';
 import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=26';
 import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=33';
 import { addBotRow } from './bots-edit.js?v=10';
