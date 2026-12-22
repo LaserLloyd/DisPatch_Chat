@@ -70,7 +70,6 @@ import logging
 import os
 import re
 import secrets
-import signal
 import subprocess
 import tempfile
 import threading
@@ -85,7 +84,7 @@ import yaml
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from . import auth, config, localview, policy, statefile
+from . import auth, config, localview, openclaw, policy, statefile
 from .contracts import errors
 from .contracts.permissions import Permission
 from .tool_window import default_window, non_default, parse_window
@@ -1156,8 +1155,7 @@ def run_refresh(tool: Tool) -> dict:
                 out, err = proc.communicate(timeout=r.timeout_s)
                 rc = proc.returncode
             except subprocess.TimeoutExpired:
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(proc.pid, signal.SIGKILL)
+                openclaw._kill_tree(proc)
                 out, err = proc.communicate()
                 err = (err or b"") + f"\n[timed out after {r.timeout_s}s]".encode()
                 rc = 124

@@ -41,6 +41,7 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import tempfile
 import uuid
 from dataclasses import dataclass, field
@@ -88,7 +89,17 @@ def _kill_tree(proc) -> None:
     pipes disconnect and `proc.wait()` waits forever. The process gets its own
     session (``start_new_session``) precisely so the group is ours to sweep.
     Called BEFORE the process is reaped, while its pid is still ours.
+
+    Windows has no process groups to signal: the tree is ended by PID (never by
+    program name, which would take unrelated processes with it).
     """
+    if os.name == "nt":
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True,
+                           timeout=15, check=False, creationflags=subprocess.CREATE_NO_WINDOW)
+        with contextlib.suppress(OSError):          # taskkill missing or refused
+            proc.kill()
+        return
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError, OSError):
