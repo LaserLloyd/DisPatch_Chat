@@ -38,3 +38,31 @@ def test_every_credential_file_is_private(shared_folder):
     for path in names:
         assert path.exists(), path.name
         assert fsperm.others_can_read(path) is False, f"{path.name} can be read by other accounts"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the mode bits are the POSIX side of it")
+def test_the_chats_and_their_copies_are_private(tmp_path):
+    """Made with the system's default mode, every account that may enter the folder could read
+    every chat; so could it the snapshots."""
+    import asyncio
+
+    from app.database import Database
+
+    async def go():
+        db = Database(tmp_path / "chats.db")
+        await db.connect()
+        try:
+            await db.backup_to(tmp_path / "backups" / "chats-20260101-000000.db")
+            return {p.name: oct(p.stat().st_mode & 0o777) for p in tmp_path.rglob("chats*") if p.is_file()}
+        finally:
+            await db.close()
+
+    old = os.umask(0o022)
+    try:
+        (tmp_path / "chats.db").touch(0o644)               # as an older version made it
+        (tmp_path / "chats.db.pre-notice-migration").touch(0o644)
+        found = asyncio.run(go())
+    finally:
+        os.umask(old)
+    assert len(found) >= 4, found                          # the database, its -wal, two copies
+    assert set(found.values()) == {"0o600"}, found

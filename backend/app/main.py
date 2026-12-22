@@ -7034,6 +7034,7 @@ def _mirror_blobs_sync() -> None:
     the DB snapshot."""
     mirror = config.BACKUP_DIR / "blobs-mirror"
     mirror.mkdir(parents=True, exist_ok=True)
+    backups.make_private(mirror, directory=True)     # everybody's pictures and files
     rsync = shutil.which("rsync")
     for src in (config.FILES_DIR, config.MEDIA_DIR):
         if not src.exists():

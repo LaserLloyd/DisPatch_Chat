@@ -26,7 +26,7 @@ from typing import Any
 
 import aiosqlite
 
-from . import avatar_pool, avatar_snapshots, config
+from . import avatar_pool, avatar_snapshots, config, fsperm
 from .agents_store import SCHEMA as AGENTS_SCHEMA
 from .models import MessageOut, ThreadOut
 
@@ -859,6 +859,13 @@ class Database:
         # half-finished (uncommitted) multi-statement write.
         self._db = _SharedConnection(
             await aiosqlite.connect(str(self.path), isolation_level=None))
+        # Everybody's chats: only DisPatch's own account may read them. SQLite gives the -wal and
+        # -shm files the mode of the database, so they follow (an older one is put right here).
+        # So does a copy an earlier version left beside it (chats.db.pre-...).
+        with contextlib.suppress(OSError):
+            for p in self.path.parent.glob(f"{self.path.name}*"):
+                if p.is_file():
+                    fsperm.ensure_private(p)
         self._db.row_factory = aiosqlite.Row
         await self._db.execute("PRAGMA journal_mode=WAL;")
         await self._db.execute("PRAGMA foreign_keys=ON;")
@@ -1224,6 +1231,7 @@ class Database:
                 _vacuum_into(str(self.path), str(part))
                 with open(part, "rb+") as fh:
                     os.fsync(fh.fileno())
+                fsperm.ensure_private(part)      # the same chats as the live file
                 os.replace(part, dest)
             except BaseException:
                 with contextlib.suppress(OSError):
