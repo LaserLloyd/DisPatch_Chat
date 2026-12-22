@@ -279,6 +279,29 @@ def test_practice_proxy_rejects_bad_path(route_client, monkeypatch):
     assert fake.calls == []
 
 
+@pytest.mark.parametrize("path", ["%2e%2e/admin", "clients/%2e%2e/%2e%2e/admin", "clients/.%2e/x"])
+def test_practice_proxy_never_leaves_the_api_prefix(route_client, monkeypatch, path):
+    """The HTTP client folds ".." away, so such a path reached pages outside the box's /api/
+    with the server-held sign-in."""
+    _unlock(route_client)
+    fake = FakeUpstream()
+    monkeypatch.setattr(practice_bridge, "proxy", fake)
+    assert route_client.get(f"/api/practice/{path}").status_code in (400, 404)
+    assert fake.calls == []
+
+
+def test_a_proxied_page_cannot_run_in_dispatchs_origin(route_client, monkeypatch):
+    """The box also serves files its clients uploaded. One of them opened as a page here would
+    act as the signed-in Owner."""
+    _unlock(route_client)
+    monkeypatch.setattr(practice_bridge, "proxy", FakeUpstream(
+        content=b"<script>fetch('/api/people')</script>", content_type="text/html"))
+    r = route_client.get("/api/practice/clients/c1/files/notes.html")
+    csp = r.headers["content-security-policy"]
+    assert "sandbox" in csp and "allow-same-origin" not in csp and "default-src 'none'" in csp
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
 def test_practice_proxy_upstream_down_is_502(route_client, monkeypatch):
     _unlock(route_client)
 

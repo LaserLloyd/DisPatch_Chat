@@ -898,7 +898,8 @@ async def media_security_headers(request: Request, call_next):
     """
     response = await call_next(request)
     path = _path_of(request)
-    if path.startswith(("/media/", "/api/media", "/api/files", "/api/reactions/")):
+    # /api/practice/ too: the box it proxies also serves files its clients uploaded.
+    if path.startswith(("/media/", "/api/media", "/api/files", "/api/reactions/", "/api/practice/")):
         response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
         response.headers["X-Content-Type-Options"] = "nosniff"
     # Local Viewer. HTML is the one thing here that is ALLOWED to be an active
@@ -14462,7 +14463,8 @@ _PRACTICE_PATH_RE = re.compile(r"\A[A-Za-z0-9._/-]{0,256}\Z")
 @app.post("/api/practice/{path:path}", operation_id="practice_proxy_post")
 async def practice_proxy(path: str, request: Request):
     _require_practice(request)
-    if not _PRACTICE_PATH_RE.match(path):
+    # ".." as well: the HTTP client folds it away, and the request would leave the box's /api/.
+    if not _PRACTICE_PATH_RE.match(path) or ".." in path.split("/"):
         raise HTTPException(400, "invalid path")
     body = await request.body()
     try:
