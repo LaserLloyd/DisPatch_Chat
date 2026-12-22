@@ -24,6 +24,7 @@ def roster(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, tmp_path / name.split("_")[0].lower())
     monkeypatch.setattr(config, "_last_good_bots", None, raising=False)
     monkeypatch.setattr(config, "_roster_read_failed", None, raising=False)
+    monkeypatch.setattr(config, "_roster_seen", (), raising=False)
     config._invalidate_bots_cache()
     yield config.CONFIG_PATH
     config._invalidate_bots_cache()
@@ -86,6 +87,62 @@ def test_a_file_with_nothing_in_it_is_still_a_first_run(roster, body):
     roster.write_text(body, encoding="utf-8")
     config.upsert_bot(config.Bot(id="new", name="New"))
     assert config.get_bot("new") is not None
+
+
+def test_a_file_an_editor_has_just_emptied_is_not_a_first_run(roster):
+    """The background kit sync read the emptied file as a first run and wrote the shipped bots."""
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    config.load_bots()
+    roster.write_text("", encoding="utf-8")
+    assert {b.id for b in config.load_bots()} == {"sam", "kim"}
+    with pytest.raises(config.RosterUnreadable, match="empty"):
+        config.upsert_bot(config.Bot(id="new", name="New"))
+    assert roster.read_text(encoding="utf-8") == ""
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    config.upsert_bot(config.Bot(id="new", name="New"))
+
+
+def test_a_hand_edit_between_the_read_and_the_write_is_not_undone(roster, monkeypatch):
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    edited = yaml.safe_dump({"bots": [*GOOD["bots"], {"id": "hand", "name": "Hand"}]})
+    real, once = config._roster_entries, [1]
+
+    def entries(bots):
+        if once:
+            once.pop()
+            roster.write_text(edited, encoding="utf-8")        # an editor saves right now
+        return real(bots)
+    monkeypatch.setattr(config, "_roster_entries", entries)
+    config.upsert_bot(config.Bot(id="new", name="New"))        # made again on the edited file
+    assert {b.id for b in config.load_bots()} == {"sam", "kim", "hand", "new"}
+    assert {b["id"] for b in yaml.safe_load(roster.read_text(encoding="utf-8"))["bots"]} == {
+        "sam", "kim", "hand", "new"}
+
+
+def test_a_file_that_keeps_changing_is_left_alone(roster, monkeypatch):
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    real, n = config._roster_entries, [0]
+
+    def entries(bots):
+        n[0] += 1
+        roster.write_text(yaml.safe_dump(GOOD) + f"# {n[0]}\n", encoding="utf-8")
+        return real(bots)
+    monkeypatch.setattr(config, "_roster_entries", entries)
+    with pytest.raises(config.RosterUnreadable, match="try again"):
+        config.upsert_bot(config.Bot(id="new", name="New"))
+    assert roster.read_text(encoding="utf-8").endswith(f"# {n[0]}\n")
+
+
+def test_two_files_written_in_the_same_moment_are_two_files(roster):
+    import os
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    os.utime(roster, ns=(1, 1))
+    config.load_bots()
+    other = roster.with_name("other")
+    other.write_text(yaml.safe_dump(GOOD).replace("Kim", "Tim").replace("kim", "tim"), encoding="utf-8")
+    os.utime(other, ns=(1, 1))
+    os.replace(other, roster)
+    assert {b.id for b in config.load_bots()} == {"sam", "tim"}
 
 
 def test_the_orphan_sweep_leaves_every_picture_alone(roster, tmp_path):

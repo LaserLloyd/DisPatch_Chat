@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import functools
 import logging
 import os
 import tempfile
@@ -1172,13 +1173,48 @@ class RosterUnreadable(RuntimeError):
     code = "roster_unreadable"
 
 
+class RosterChanged(RosterUnreadable):
+    """config.yaml was saved by somebody else between a change's read and its write."""
+
+
+_writer = threading.local()
+
+
+def _again_if_changed(fn):
+    """For a function that reads the roster, changes it and writes it back: when the file turns out
+    to be another one by then, the whole change is made again on what it holds now. Only the
+    outermost call repeats; one inside it would write what its caller read before."""
+    @functools.wraps(fn)
+    def change(*args, **kwargs):
+        if getattr(_writer, "busy", False):
+            return fn(*args, **kwargs)
+        _writer.busy = True
+        try:
+            for _ in range(3):
+                with contextlib.suppress(RosterChanged):
+                    return fn(*args, **kwargs)
+            return fn(*args, **kwargs)
+        finally:
+            _writer.busy = False
+    return change
+
+
 #: What :func:`load_bots` found in the file as it is: ``(path, mtime_ns, size, problem)``.
 _roster_checked: tuple[str, int, int, str] | None = None
 #: The path whose last read failed in the operating system (a lock, an I/O error). Not kept in
 #: ``_roster_checked``: the next read may work, but the roster handed out was not the file's.
 _roster_read_failed: str | None = None
+#: The file (:func:`_file_sig`) the last :func:`load_bots` answered from, or this process last wrote.
+_roster_seen: tuple = ()
 #: The last roster this process read successfully: ``(path, bots)``.
 _last_good_bots: tuple[str, list[Bot]] | None = None
+
+
+def _file_sig() -> tuple:
+    """Which config.yaml this is, not only when it was written: two writes within one tick of the
+    disk's clock have the same time. Raises ``OSError``."""
+    st = CONFIG_PATH.stat()
+    return (str(CONFIG_PATH), st.st_ino, st.st_mtime_ns, st.st_size)
 
 
 def _read_roster() -> tuple[list, str]:
@@ -1186,7 +1222,12 @@ def _read_roster() -> tuple[list, str]:
     when the file is usable: an absent file, an empty one and ``bots: []`` hold nothing that
     could be lost, so they are."""
     try:
-        raw = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+        text = CONFIG_PATH.read_text(encoding="utf-8")
+        if not text.strip() and _last_good_bots and _last_good_bots[0] == str(CONFIG_PATH):
+            # An editor empties the file before it writes it. Read as a first run, that moment put
+            # the shipped bots in place of everybody's at the next change.
+            return [], "it is empty, and it held bots a moment ago"
+        raw = yaml.safe_load(text)
     except FileNotFoundError:
         return [], ""
     except yaml.YAMLError as e:
@@ -1223,6 +1264,21 @@ def roster_problem() -> str:
     return "it cannot be opened" if _roster_read_failed == path else ""
 
 
+def _refuse_if_changed(seen: tuple) -> None:
+    """Every writer changes what load_bots() gave it. When the file is another one than ``seen`` by
+    now (saved by hand, or by a command-line tool, in between), writing would undo that edit."""
+    if not seen or seen[0] != str(CONFIG_PATH):
+        return
+    try:
+        changed = _file_sig() != seen
+    except OSError:
+        changed = False                      # gone: there is nothing to undo
+    if changed:
+        _invalidate_bots_cache()
+        raise RosterChanged("The bot list (config.yaml) was changed outside DisPatch at the same "
+                            "moment. Nothing was changed here; please try again.")
+
+
 def _write_bots(entries: list[dict]) -> None:
     """Persist the roster, then lock the file down to the file's owner only (0600).
 
@@ -1244,6 +1300,8 @@ def _write_bots(entries: list[dict]) -> None:
     length of the write, and a crash in the middle truncated the roster
     instead of leaving the previous file intact.
     """
+    global _roster_seen
+    seen = _roster_seen                      # before roster_problem(), which may read the file again
     problem = "it cannot be opened" if _roster_read_failed == str(CONFIG_PATH) else roster_problem()
     if problem:
         raise RosterUnreadable(
@@ -1267,11 +1325,16 @@ def _write_bots(entries: list[dict]) -> None:
             pass                    # Windows / some bind mounts
         from . import fsperm
         fsperm.ensure_private(tmp_name)     # an inline API key may be in it
+        # The last thing before the swap: the write above waits for the disk.
+        _refuse_if_changed(seen)
         os.replace(tmp_name, CONFIG_PATH)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp_name)
         raise
+    _roster_seen = ()
+    with contextlib.suppress(OSError):
+        _roster_seen = _file_sig()
     _invalidate_bots_cache()
 
 
@@ -1281,8 +1344,8 @@ def _write_default_config() -> None:
 
 
 # Tiny cache so we don't re-read+parse config.yaml on every request. Keyed by
-# the file's mtime so external edits (or our own writes) are picked up.
-_bots_cache: tuple[float, list[Bot]] | None = None
+# the file's identity (path, inode, time, size) so external edits (or our own writes) are picked up.
+_bots_cache: tuple[tuple, list[Bot]] | None = None
 
 
 def _invalidate_bots_cache() -> None:
@@ -1402,20 +1465,26 @@ def load_bots() -> list[Bot]:
     default exists) that nobody asked for. Removing a
     bot from config.yaml is a decision; this function must respect it.
     """
-    global _bots_cache, _last_good_bots, _roster_checked, _roster_read_failed
+    global _bots_cache, _last_good_bots, _roster_checked, _roster_read_failed, _roster_seen
     defaults = {b.id: b for b in DEFAULT_BOTS}
 
-    first_run = not CONFIG_PATH.exists()
-    if first_run:
-        _write_default_config()
-
+    first_run = False
     try:
-        mtime = CONFIG_PATH.stat().st_mtime
-        if _bots_cache and _bots_cache[0] == mtime:
+        CONFIG_PATH.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        first_run = True
+        _write_default_config()
+    except OSError:
+        pass        # it cannot be looked at, which is not "absent" (Path.exists() says so on 3.14)
+
+    sig: tuple = ()
+    try:
+        sig = _roster_seen = _file_sig()
+        if _bots_cache and _bots_cache[0] == sig:
             # Copies on every hit — callers must never share mutable instances.
             return [replace(b) for b in _bots_cache[1]]
     except OSError:
-        mtime = 0.0
+        pass
 
     bots: list[Bot] = []
     seen: set[str] = set()
@@ -1442,12 +1511,12 @@ def load_bots() -> list[Bot]:
         result = sorted((replace(b) for b in (held[1] if held else defaults.values())),
                         key=lambda b: b.order)
         # A failed read is tried again next time; a damaged file is not re-parsed until it changes.
-        _bots_cache = None if _roster_read_failed else (mtime, [replace(b) for b in result])
+        _bots_cache = None if _roster_read_failed else (sig, [replace(b) for b in result])
         return result
     if not entries:
         # Copies, never the DEFAULT_BOTS singletons — callers may mutate.
         result = sorted((replace(b) for b in defaults.values()), key=lambda b: b.order)
-        _bots_cache = (mtime, [replace(b) for b in result])
+        _bots_cache = (sig, [replace(b) for b in result])
         return result
 
     _resolve_templates(bots)
@@ -1464,7 +1533,7 @@ def load_bots() -> list[Bot]:
                 bots.append(replace(b))
 
     result = sorted(bots, key=lambda b: b.order)
-    _bots_cache = (mtime, [replace(b) for b in result])
+    _bots_cache = (sig, [replace(b) for b in result])
     _last_good_bots = (str(CONFIG_PATH), [replace(b) for b in result])
     return result
 
@@ -1499,6 +1568,7 @@ def reconcile_flags(audience, flags: dict) -> dict:
     return {"safe": safe, "hide_unlocked": hide}
 
 
+@_again_if_changed
 def save_bot_order(items: list[dict]) -> list[Bot]:
     """Persist the order and the per-character flags (reactions, pools, pictures, voice).
 
@@ -1541,6 +1611,7 @@ def save_bot_order(items: list[dict]) -> list[Bot]:
         return load_bots()
 
 
+@_again_if_changed
 def reorder_subset(ids: list[str], owner_profile_id: str) -> list[str]:
     """Reorder ONE profile's personal bots inside the global roster (4.3 F1a).
 
@@ -1600,6 +1671,7 @@ def resolve_bot(bot_id: str | None) -> Bot | None:
     return matches[0] if len(matches) == 1 else None
 
 
+@_again_if_changed
 def save_bot_avatar(bot_id: str, avatar_filename: str) -> Bot | None:
     """Point a bot's avatar at a new file under AVATAR_DIR and persist it."""
     with _ROSTER_LOCK:
@@ -1627,6 +1699,7 @@ def _save_bot_avatar(bot_id: str, avatar_filename: str) -> Bot | None:
 _ROSTER_LOCK = threading.RLock()
 
 
+@_again_if_changed
 def upsert_bot(bot: Bot) -> Bot:
     """Create-or-update ONE bot by id, leaving every other bot untouched.
 
@@ -1648,6 +1721,7 @@ def upsert_bot(bot: Bot) -> Bot:
         return get_bot(bot.id)  # type: ignore[return-value]
 
 
+@_again_if_changed
 def update_bot(bot_id: str, mutate) -> Bot | None:
     """Read ONE bot, pass it through ``mutate`` and write the result back, all
     under the roster lock -- so two concurrent edits of the same bot (or of
@@ -1681,6 +1755,7 @@ def detach(bot_id: str) -> Bot | None:
         detached_from=b.template or b.detached_from))
 
 
+@_again_if_changed
 def reset_overrides(bot_id: str) -> Bot | None:
     """Clear a linked copy's overrides so every inheritable field follows the template again
     (the picture file and per-copy fields are untouched). Returns the copy, None when there is
@@ -1696,6 +1771,7 @@ def reset_overrides(bot_id: str) -> Bot | None:
         return upsert_bot(replace(b, **_view(tpl), overrides=None))
 
 
+@_again_if_changed
 def remove_bot(bot_id: str) -> bool:
     """Drop ONE bot from config.yaml. False when no such bot.
 
