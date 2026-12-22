@@ -294,6 +294,13 @@ def guarded(request: Request, scope: str, subject: str, verify) -> bool | JSONRe
         return auth_attempts.refusal_response(e)
 
 
+def security_unreadable() -> JSONResponse:
+    """The answer to an install PIN while security.yaml cannot be read. It is not counted as a
+    try: nothing was compared."""
+    return _problem(503, "security_file_unreadable",
+                    "DisPatch cannot read its security settings, so it cannot check this PIN.")
+
+
 def _login_failed(request: Request, who: str = "") -> JSONResponse:
     """The 401 (and audit line) for a wrong credential; the throttle already counted it."""
     accounts.log_activity("login_failed", subject=f"{_client_keys(request)[1]}", detail=who[:60],
@@ -349,6 +356,8 @@ def login_profile(request: Request, payload: LoginIn, *, swap: bool) -> JSONResp
     profile = _find_profile(payload)
     pkey = profile.id if profile else f"?{(payload.name or payload.profile_id or '')[:40].casefold()}"
     live = profile is not None and not profile.disabled
+    if live and profile.protected and payload.pin and not payload.password and auth.unreadable():
+        return security_unreadable()
     # 4.3 (#4): picking a profile with no credential mints a session every time, so the
     # successful picks per address are counted (20 per 10 min, then 429).
     pick = (live and not profile.protected and not profile.has_pin and not profile.has_password

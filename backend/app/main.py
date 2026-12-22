@@ -8870,6 +8870,8 @@ async def auth_unlock(request: Request, payload: dict = Body(...)):
     if not cfg.pin_set:
         return JSONResponse({"detail": "No PIN is set",
                              "error": errors.envelope("pin_not_set")}, status_code=400)
+    if auth.unreadable():
+        return people_api.security_unreadable()
     owner = auth.ensure_owner_for_pin()
     pkey = owner.id if owner else "owner"
     ok = people_api.guarded(request, "unlock", pkey,

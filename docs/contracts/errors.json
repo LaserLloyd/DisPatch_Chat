@@ -1996,6 +1996,14 @@
       "status": 400
     },
     {
+      "code": "key_not_saved",
+      "docs": "key_not_saved",
+      "fix": "Check that the disk is not full and that DisPatch may write to its data folder (the log says what stopped it), then try again.",
+      "message": "The key could not be saved or removed",
+      "patterns": [],
+      "status": 503
+    },
+    {
       "code": "kit_chat_invalid",
       "docs": "kit_chat_invalid",
       "fix": "Give every household chat a title and a body.",
@@ -2949,6 +2957,14 @@
         "That provider was tested a moment ago. Wait a few seconds and try again."
       ],
       "status": 429
+    },
+    {
+      "code": "security_file_unreadable",
+      "docs": "security_file_unreadable",
+      "fix": "Ask whoever looks after DisPatch to repair security.yaml in its data folder, or put it back from a backup. A password still works.",
+      "message": "DisPatch cannot read its security settings",
+      "patterns": [],
+      "status": 503
     },
     {
       "code": "session_key_required",

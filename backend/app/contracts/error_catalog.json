@@ -2171,6 +2171,24 @@
    "seeded": false
   },
   {
+   "code": "key_not_saved",
+   "status": 503,
+   "message": "The key could not be saved or removed",
+   "fix": "Check that the disk is not full and that DisPatch may write to its data folder (the log says what stopped it), then try again.",
+   "docs": "key_not_saved",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "security_file_unreadable",
+   "status": 503,
+   "message": "DisPatch cannot read its security settings",
+   "fix": "Ask whoever looks after DisPatch to repair security.yaml in its data folder, or put it back from a backup. A password still works.",
+   "docs": "security_file_unreadable",
+   "patterns": [],
+   "seeded": false
+  },
+  {
    "code": "connection_in_use",
    "status": 409,
    "message": "A bot still uses that connection",

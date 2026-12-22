@@ -710,6 +710,12 @@ def load() -> SecurityConfig:
         return cfg
 
 
+def unreadable() -> bool:
+    """Is security.yaml there but damaged or not readable? Then no PIN can be checked, right or
+    wrong, and saying "Incorrect PIN" would send the owner looking for the wrong fault."""
+    return load().pin_hash == _LOCKDOWN_HASH
+
+
 def _bust_cache() -> None:
     global _cache
     _cache = None

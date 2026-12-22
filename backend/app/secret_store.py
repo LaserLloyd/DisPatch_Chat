@@ -88,9 +88,15 @@ def put(ref: str, value: str) -> None:
     GLOBAL_REDACTOR.register(value)
 
 
-def delete(ref: str) -> None:
+def delete(ref: str) -> bool:
+    """Remove ``ref``. False (logged) when it is still stored afterwards, so that nobody is told
+    a key is gone while it is not."""
     with contextlib.suppress(Exception):
         provider().delete(ref)
+    if provider().get(ref):
+        log.error("the stored secret %s could not be removed", ref)
+        return False
+    return True
 
 
 def exists(ref: str) -> bool:

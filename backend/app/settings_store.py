@@ -484,13 +484,21 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
         for k in reset:
             d = settings_schema.get_def(k)
             assert d is not None
-            _apply(d, d.default, actor, reset=True)
+            try:
+                _apply(d, d.default, actor, reset=True)
+            except SettingError as e:                   # a secret the store would not let go
+                res.errors[k] = str(e)
+                continue
             res.changed.append(k)
         for k, v in coerced.items():
             d = settings_schema.get_def(k)
             assert d is not None
             resolve(k)                                  # take the restart baseline BEFORE the change
-            _apply(d, v, actor)
+            try:
+                _apply(d, v, actor)
+            except SettingError as e:
+                res.errors[k] = str(e)
+                continue
             res.changed.append(k)
     config.invalidate_stored_env()
     for k in res.changed:
@@ -503,10 +511,18 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
 def _apply(d: SettingDef, value: Any, actor: str, *, reset: bool = False) -> None:
     if d.secret:
         ref = _secret_ref(d)
-        if reset or value in (None, ""):
-            secret_store.delete(ref)
-        else:
-            secret_store.put(ref, str(value))
+        try:
+            ok = True
+            if reset or value in (None, ""):
+                ok = secret_store.delete(ref)
+            else:
+                secret_store.put(ref, str(value))
+        except secret_store.SecretError as e:
+            log.error("the secret setting %s could not be saved: %s", d.key, e)
+            ok = False
+        if not ok:
+            raise SettingError(d.key, f"{d.label} could not be saved or removed on the DisPatch computer; "
+                                      "it is as it was")
         return
     if d.binding in ADAPTERS:
         ADAPTERS[d.binding].write(d, value)

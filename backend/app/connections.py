@@ -492,6 +492,25 @@ def _secret_name(conn_id: str) -> str:
     return f"connection.{conn_id}"
 
 
+def _put_key(conn_id: str, key: str) -> str:
+    """Store ``key`` for ``conn_id``; returns its reference."""
+    try:
+        secret_store.put(_secret_name(conn_id), key)
+    except secret_store.SecretError as e:
+        log.error("the key of connection %s could not be saved: %s", conn_id, e)
+        raise ConnectionError_(
+            "key_not_saved", "The key could not be saved on the DisPatch computer, so nothing was changed.",
+            503) from e
+    return "secret:" + _secret_name(conn_id)
+
+
+def _drop_key(c: Connection) -> None:
+    if c.credential_ref.startswith("secret:") and not secret_store.delete(c.credential_ref[7:]):
+        raise ConnectionError_(
+            "key_not_saved", "The stored key could not be removed from the DisPatch computer, so nothing was "
+            "changed.", 503)
+
+
 def key_fingerprint(key: str) -> str:
     """A short one-way fingerprint of a key ("" for none), for matching two references to the
     same account. Never shown anywhere: the invariant report says ids, not fingerprints."""
@@ -682,8 +701,7 @@ def create(*, type: str, name: str = "", base_url: str = "", api_key: str = "",
         required_permission=required_permission, default_model=(default_model or "").strip()[:200],
         created=now, updated=now)
     if key:
-        secret_store.put(_secret_name(cid), key)
-        ref = "secret:" + _secret_name(cid)
+        ref = _put_key(cid, key)
     elif env_name:
         ref = "env:" + env_name
     c.credential_ref = ref
@@ -714,20 +732,17 @@ def update(conn_id: str, patch: dict, *, allow_private: bool | None = None) -> C
     key = str(patch.get("api_key") or "").strip()
     env_name = str(patch.get("api_key_env") or "").strip()
     if key:
-        secret_store.put(_secret_name(c.id), key)
-        c.credential_ref = "secret:" + _secret_name(c.id)
+        c.credential_ref = _put_key(c.id, key)
     elif env_name:
         if not env_name_ok(env_name):
             raise ConnectionError_(
                 "connection_invalid",
                 "The key variable must look like a credential (end in _KEY, _TOKEN, _SECRET or "
                 "_PASSWORD) and not be one of DisPatch's own.")
-        if c.credential_ref.startswith("secret:"):
-            secret_store.delete(c.credential_ref[7:])
+        _drop_key(c)
         c.credential_ref = "env:" + env_name
     elif patch.get("clear_key"):
-        if c.credential_ref.startswith("secret:"):
-            secret_store.delete(c.credential_ref[7:])
+        _drop_key(c)
         c.credential_ref = ""
     c.updated = _now()
     _save(c)
@@ -745,8 +760,7 @@ def delete(conn_id: str) -> None:
         raise ConnectionError_(
             "connection_in_use",
             f"{c.name} is used by {', '.join(who)}. Point those characters at another connection first.", 409)
-    if c.credential_ref.startswith("secret:"):
-        secret_store.delete(c.credential_ref[7:])
+    _drop_key(c)
     with _lock, connect() as con:
         con.execute("DELETE FROM connections WHERE id=?", (conn_id,))
 

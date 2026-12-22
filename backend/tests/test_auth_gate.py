@@ -209,7 +209,9 @@ def test_corrupt_security_yaml_fails_closed(gate_env):
     assert cfg.pin_set is True
     assert auth.verify_pin("1234") is False
     assert client.get("/api/bots/all").status_code in (401, 403)
-    assert client.post("/api/auth/unlock", json={"pin": "1234"}).status_code == 401
+    r = client.post("/api/auth/unlock", json={"pin": "1234"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "security_file_unreadable"
+    assert "set-cookie" not in r.headers
     # Recovery codes can't bypass the lockdown either.
     assert auth.verify_recovery("LC-AAAA-AAAA") is False
     # Deleting the file is still the documented "remove the lock" path.

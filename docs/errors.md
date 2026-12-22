@@ -217,6 +217,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`invalid_date_bound`](#invalid_date_bound) | 422 | not a date or timestamp: {} |
 | [`job_lost`](#job_lost) | 502 | The image server no longer knows this job. |
 | [`json_invalid`](#json_invalid) | 400 | invalid JSON body |
+| [`key_not_saved`](#key_not_saved) | 503 | The key could not be saved or removed |
 | [`kit_chat_invalid`](#kit_chat_invalid) | 422 | A chat needs a title and some text. |
 | [`kit_not_found`](#kit_not_found) | 404 | This bot has no copies to manage. |
 | [`kit_shipped`](#kit_shipped) | 409 | This bot's copies are managed by DisPatch itself. |
@@ -314,6 +315,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`search_provider_not_ready`](#search_provider_not_ready) | 400 | That search provider is not ready. |
 | [`search_provider_unknown`](#search_provider_unknown) | 400 | There is no search provider with that name. |
 | [`search_test_busy`](#search_test_busy) | 429 | That provider was tested a moment ago. |
+| [`security_file_unreadable`](#security_file_unreadable) | 503 | DisPatch cannot read its security settings |
 | [`session_key_required`](#session_key_required) | 400 | session_key required |
 | [`session_not_found`](#session_not_found) | 404 | no such session |
 | [`settings_invalid`](#settings_invalid) | 400 | Invalid settings |
@@ -1964,6 +1966,14 @@ HTTP **400** - invalid JSON body
 
 **Fix:** Check the request and resend it.
 
+## key_not_saved
+
+<a id="key_not_saved"></a>
+
+HTTP **503** - The key could not be saved or removed
+
+**Fix:** Check that the disk is not full and that DisPatch may write to its data folder (the log says what stopped it), then try again.
+
 ## kit_chat_invalid
 
 <a id="kit_chat_invalid"></a>
@@ -2739,6 +2749,14 @@ HTTP **400** - There is no search provider with that name.
 HTTP **429** - That provider was tested a moment ago.
 
 **Fix:** Wait a few seconds and press Test again. Each test is a real search, so tests of one provider are spaced 10 seconds apart.
+
+## security_file_unreadable
+
+<a id="security_file_unreadable"></a>
+
+HTTP **503** - DisPatch cannot read its security settings
+
+**Fix:** Ask whoever looks after DisPatch to repair security.yaml in its data folder, or put it back from a backup. A password still works.
 
 ## session_key_required
 
