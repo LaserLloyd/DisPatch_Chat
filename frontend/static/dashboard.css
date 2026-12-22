@@ -25,9 +25,9 @@
   --lvl-warn: var(--warning-text);
   --lvl-fail: var(--danger-text);
   /* Level wash — the faint fill behind banners, pills and finding rows. */
-  --lvl-ok-bg:   color-mix(in oklab, var(--lvl-ok) 12%, transparent);
-  --lvl-warn-bg: color-mix(in oklab, var(--lvl-warn) 14%, transparent);
-  --lvl-fail-bg: color-mix(in oklab, var(--lvl-fail) 14%, transparent);
+  --lvl-ok-bg:   color-mix(in oklab, var(--lvl-ok) 8%, transparent);
+  --lvl-warn-bg: color-mix(in oklab, var(--lvl-warn) 8%, transparent);
+  --lvl-fail-bg: color-mix(in oklab, var(--lvl-fail) 8%, transparent);
 
   /* No overflow of its own: the Settings pane is the scroll container, and a
      scroller inside a scroller is how you get a trapped wheel on a phone. */
@@ -63,6 +63,7 @@
   font-size: 0.6875rem; font-weight: 700; letter-spacing: .02em;
   padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--border-light); color: var(--text-secondary);
+  background: var(--bg-primary);   /* its own ground: level text on the banner's tint was under 4.5:1 */
   white-space: nowrap;
 }
 

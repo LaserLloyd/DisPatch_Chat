@@ -371,8 +371,8 @@ class Driver:
         pg.goto(self.base + "/")
         pg.wait_for_function("() => document.readyState === 'complete'")
         # S9: on a desktop with a profile in use Switch profile is in the profile button's menu
-        pg.wait_for_selector("#switch-profile, #profile-chip, #tl-bot-switch:not([disabled]), "
-                             "#lock-screen:not(.hidden) .signin-tile", state="visible")
+        pg.wait_for_selector("#switch-profile:visible, #profile-chip:visible, #tl-bot-switch:not([disabled]):visible, "
+                             "#lock-screen:not(.hidden) .signin-tile:visible", state="visible")
         self.settle(500)
         self.dismiss_cards()
         want = self.seed["profiles"][self.role]

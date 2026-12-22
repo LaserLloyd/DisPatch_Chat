@@ -230,7 +230,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .ch-title { font-weight: 600; font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-sub { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .model-pill {
-  font-size: 0.6875rem; background: var(--accent-wash); color: var(--accent-text);
+  font-size: 0.6875rem; background: color-mix(in oklab, var(--accent) 8%, transparent); color: var(--accent-text);
   padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
   white-space: nowrap; font-family: var(--font-mono);
 }
@@ -2095,7 +2095,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .cmdk-group { font-size: 0.6562rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); padding: 10px 12px 4px; }
 .cmdk-empty { padding: 22px 12px; text-align: center; color: var(--text-muted); font-size: 0.8125rem; }
 .cmdk-foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--border-strong); font-size: 0.6875rem; color: var(--text-muted); }
-.cmdk-foot kbd { font-family: var(--font-mono); background: var(--bg-hover); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 5px; }
+.cmdk-foot kbd { font-family: var(--font-mono); background: var(--bg-hover); border: 1px solid var(--border-strong); border-radius: 4px; color: var(--text-secondary); padding: 0 5px; }
 
 /* ---- Visually-hidden (ARIA live region, F1) ---- */
 .sr-only {
@@ -2762,6 +2762,8 @@ body.tool-full #collapse-threads { display: none; }
   cursor: pointer;
   transition: background .15s, color .15s, border-color .15s;
 }
+/* Night themes: the comment colour is too dim for words 11px tall. */
+:root[data-contrast-profile="night"] :is(.code-block-lang, .code-block-copy, .code-block-wrap) { color: var(--code-block-text); }
 .code-block-copy:hover { background: rgba(255,255,255,.08); color: #e6edf3; border-color: rgba(255,255,255,.15); }
 .code-block-copy:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }   /* fixed-dark chrome */
 .code-block-copy__done { display: none; }

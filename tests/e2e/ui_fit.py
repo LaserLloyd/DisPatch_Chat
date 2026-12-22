@@ -1260,13 +1260,16 @@ def c_tablet(browser, s, fails):
         p.bots_view()
         p.pg.locator("#tools-menu-btn").click()
         p.wait(400)
-        hit = p.pg.evaluate("""() => { const r = document.querySelector("#tools-menu [data-tool='app:imagestudio'], #tools-menu [data-tool*='imagestudio']");
+        hit = p.pg.evaluate("""() => { const r = document.querySelector("#tools-menu [data-tool*='imagestudio']");
             if (!r) return null; const b = r.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
             const top = document.elementFromPoint(x, y); return {x, y, on: r.contains(top), top: top && (top.id || top.className)}; }""")
         check(hit is not None, f"{tag}: Image Studio is not in Tools & more", fails)
         if hit:
             check(hit["on"], f"{tag}: a tool's row is covered by '{hit['top']}'", fails)
-            p.pg.mouse.click(hit["x"], hit["y"])
+            if hit["on"]:
+                p.pg.mouse.click(hit["x"], hit["y"])
+            else:                   # opened from script, so the layout is still measured
+                p.pg.evaluate("() => document.querySelector(\"#tools-menu [data-tool*='imagestudio']\").click()")
             p.wait(1500)
             check(not p.pg.evaluate(rail_open), f"{tag}: the drawer stays open over the tool", fails)
             w = p.pg.evaluate("""() => { const a = [...document.querySelectorAll('.appwin')].find((e) => e.getBoundingClientRect().width > 0);
@@ -1297,6 +1300,8 @@ def c_tablet(browser, s, fails):
         p.pg.set_viewport_size({"width": 1180, "height": 820})
         p.wait(400)
         check(not p.visible("#profile-menu"), f"{tag}: the profile menu stays where it was after a rotation", fails)
+        if p.visible("#profile-menu"):
+            p.pg.keyboard.press("Escape")
         p.pg.set_viewport_size({"width": width, "height": 1180})
         p.wait(400)
         p.bots_view()

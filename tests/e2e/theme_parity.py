@@ -126,24 +126,14 @@ def wait_ready(page) -> None:
     page.wait_for_timeout(400)
 
 
-def pick_thread(page, thread_id: str, mobile: bool) -> bool:
+def pick_thread(page, thread_id: str, mobile: bool) -> None:
+    # Locators, not element handles: the lists are redrawn whenever a frame arrives.
     if mobile:
-        tab = page.query_selector('.mobile-tabs button[data-view="bots"]')
-        if tab:
-            tab.click()
-            page.wait_for_timeout(300)
-    bot = page.query_selector("#bot-list .bot-btn[aria-label='Atlas']")
-    if bot is None:
-        return False
-    bot.click()
-    page.wait_for_timeout(800)
-    row = page.query_selector(f'#threads .thread-item[data-id="{thread_id}"]') if thread_id \
-        else page.query_selector("#threads .thread-item[data-id]")
-    if row is None:
-        return False
-    row.click()
-    page.wait_for_timeout(1200)
-    return page.query_selector("#messages .msg, #messages .message, #messages [data-id]") is not None
+        page.locator("#mobile-tabs .tab[data-view=bots]").click()
+    page.locator("#bot-list .bot-btn[aria-label='Atlas']").first.click()
+    page.locator(f'#threads .thread-item[data-id="{thread_id}"]').click()
+    page.locator("#messages .msg", has_text="Sow lettuce").wait_for(state="visible")
+    page.wait_for_timeout(900)
 
 
 def open_settings(page, tab: str) -> bool:
@@ -264,8 +254,8 @@ def seed(s: Scratch) -> str:
 
 def capture(page, base: str, surface: str, tid: str, mobile: bool) -> str:
     """Put ``surface`` on screen; returns why it could not be reached, or ""."""
-    if surface in ("chat", "chat-end", "minimal", "dialog", "cmdk") and not pick_thread(page, tid, mobile):
-        return "thread did not open"
+    if surface in ("chat", "chat-end", "minimal", "dialog", "cmdk"):
+        pick_thread(page, tid, mobile)
     if surface == "chat":
         page.evaluate("() => { document.getElementById('messages').scrollTop = 0; }")
         page.wait_for_timeout(400)
