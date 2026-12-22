@@ -421,6 +421,8 @@ class Driver:
         pg.locator("#send").click()
         pg.wait_for_function("(t) => (document.getElementById('messages') || {}).innerText?.includes(t)",
                              arg=STUB_REPLY.split(".")[0], timeout=self.args.timeout * 1000)
+        # a message on its way is drawn dimmed: measure it once it has arrived (it must arrive)
+        pg.wait_for_function("() => !document.querySelector('#messages .msg.pending')", timeout=10000)
         self.settle(400)
         self.check(st, "chat")
 
