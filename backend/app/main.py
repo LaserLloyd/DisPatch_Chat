@@ -1000,6 +1000,9 @@ def _upload_ceiling(path: str) -> int | None:
         return profile_avatars.MAX_BYTES + _MULTIPART_SLACK
     if re.match(r"^/api/bots/[^/]+/avatar$", path):
         return UPLOAD_MAX_IMAGE + _MULTIPART_SLACK
+    if re.match(r"^/api/me/characters/[^/]+/avatar$", path):
+        from . import profiles_service
+        return profiles_service.MAX_AVATAR_BYTES + _MULTIPART_SLACK
     # Same shape as the bot avatar upload — a full image plus an optional
     # pre-cropped face. Without this the thread pin had NO ceiling at all and
     # the whole body was read into RAM before its size was looked at.
