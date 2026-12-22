@@ -15,8 +15,8 @@ same key ``trusted-devices.yaml`` uses — and before every send the key is
 checked against the trusted store. A device that locks, is forgotten, expires
 or loses its trust in a PIN change therefore stops receiving pushes at once,
 and its subscription is deleted the next time anything is sent. An install
-with no PIN at all (fully open) has no device identity; its subscriptions are
-keyed by endpoint and live only for as long as no PIN is set.
+nobody has claimed yet (no PIN and no Owner with a password) has no device identity; its
+subscriptions are keyed by endpoint and live only until somebody claims it.
 
 Files (both 0600, in the data dir)
 ----------------------------------
@@ -240,7 +240,7 @@ def validate(sub: Any) -> dict:
 
 
 def open_key(endpoint: str) -> str:
-    """Subscription key on an install with no PIN (no device identity)."""
+    """Subscription key on an install nobody has claimed (no device identity)."""
     return "open:" + hashlib.sha256(endpoint.encode()).hexdigest()
 
 

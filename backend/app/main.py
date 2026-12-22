@@ -8612,7 +8612,7 @@ def _push_device_key(request: Request) -> str | None:
     """Which device a push subscription belongs to, or 403.
 
     A REMEMBERED device's token hash (so revoking the device revokes its
-    pushes), or — on an install with no PIN at all — None, meaning "key it by
+    pushes), or — on an install nobody has claimed yet — None, meaning "key it by
     endpoint". A machine caller, the shared default profile (no session) and a plain
     idle-expiring session are all refused (use_notifications is the route's permission):
     a ping is about this profile's own chats, and an ordinary session dies after ten
@@ -8623,7 +8623,7 @@ def _push_device_key(request: Request) -> str | None:
     if origin and urlparse(origin).netloc != request.headers.get("host", ""):
         raise HTTPException(403, "Refused: this didn't come from DisPatch's own page. Open DisPatch at its usual "
                                  "address and try again.")
-    if not auth.load().pin_set:
+    if not policy.claimed():        # not "no PIN": an Owner with a password alone is an owner
         return None
     session = _session_of(request)
     if session is None:
@@ -8637,7 +8637,7 @@ def _push_device_key(request: Request) -> str | None:
 
 def _push_device_alive(key: str) -> bool:
     if key.startswith("open:"):
-        return not auth.load().pin_set
+        return not policy.claimed()
     return auth.trusted_device_live(key)
 
 

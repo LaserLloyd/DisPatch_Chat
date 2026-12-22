@@ -21,7 +21,7 @@ import types
 
 import pytest
 
-from app import auth, config, main, push
+from app import accounts, auth, config, main, push
 from tests.test_remember_device import PIN, _enable, _unlock, env
 
 FCM = "https://fcm.googleapis.com/fcm/send/abc123"
@@ -322,3 +322,35 @@ def test_no_subscriptions_means_no_work(env, monkeypatch):
     main._notify_push("reply", "t", "x")
     client.portal.call(asyncio.sleep, 0.05)
     assert called == []
+
+
+# --------------------------------------------------------------------------- #
+# An Owner with a password and no PIN (the PIN is optional since 3.0)
+# --------------------------------------------------------------------------- #
+
+
+def test_an_install_claimed_with_a_password_only_is_not_an_open_one(world, sent):
+    """ "No PIN" was read as "nobody owns this install", so on a password-only one a device
+    needed no remembered session to subscribe, and signing out, forgetting the device or
+    handing it to someone else never stopped its pings."""
+    owner = world.create_owner(pin=None)
+    assert not auth.load().pin_set and accounts.get_owner().has_password
+    r = owner.post("/api/push/subscribe", json=SUB)
+    assert r.status_code == 403 and "Keep this device signed in" in r.json()["detail"]
+    assert _subs() == {}
+    # One stored that way by an earlier version is dropped, not pinged.
+    push.subscribe(push.open_key(FCM), SUB, profile_id=_owner())
+    assert asyncio.run(push.notify("reply", "t", "x", owner=_owner())) == 0
+    assert sent == [] and _subs() == {}
+
+
+def test_a_remembered_device_gets_pings_without_a_pin_until_it_signs_out(world, sent):
+    owner = world.create_owner(pin=None)
+    _enable(30)
+    r = owner.post("/api/auth/login", json={"profile_id": _owner(), "password": "owner-pass1", "remember": True})
+    assert r.status_code == 200 and r.json()["remembered"], r.text
+    assert owner.post("/api/push/subscribe", json=SUB).status_code == 200
+    assert asyncio.run(push.notify("reply", "t", "x", owner=_owner())) == 1
+    auth.revoke_profile(_owner())
+    assert asyncio.run(push.notify("reply", "t2", "x", owner=_owner())) == 0
+    assert _subs() == {}
