@@ -848,6 +848,46 @@ SHELL_PERMISSIONS_POLICY = ("camera=(self), geolocation=(), payment=(), usb=(), 
                             "midi=(), display-capture=()")
 
 
+#: The largest body of a request that is not one of the uploads (:func:`_upload_ceiling`). JSON
+#: is held in memory whole before a route sees it, on the public sign-in routes too. The biggest
+#: honest one is an Image Studio reference picture (a few tens of MB as base64).
+BODY_MAX = 64 * 1024 * 1024
+
+
+class _BodyCeiling:
+    """413 for a body over :data:`BODY_MAX`: at once when its size is declared, else as soon as
+    that much has arrived. A plain ASGI middleware, because only that sees the body go by. An
+    upload has its own ceiling (:func:`limit_upload_body`); an add-on's routes are its own."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path") or ""
+        if (scope["type"] != "http" or scope["method"] in _SAFE_METHODS
+                or _upload_ceiling(path) is not None or extensions.owns_path(path)):
+            return await self.app(scope, receive, send)
+        declared = Headers(scope=scope).get("content-length") or ""
+        if declared.isdigit() and int(declared) > BODY_MAX:
+            refusal = JSONResponse(_error_body(413, "File too large"), status_code=413)
+            return await refusal(scope, receive, send)
+        seen = 0
+
+        async def counted():
+            nonlocal seen
+            message = await receive()
+            seen += len(message.get("body") or b"")
+            if seen > BODY_MAX:
+                raise HTTPException(413, "File too large")
+            return message
+        await self.app(scope, counted, send)
+
+
+# Added before every other middleware, so it runs innermost: the refusal reaches the route's
+# own body reading as it is, and a request the gate refuses is never read at all.
+app.add_middleware(_BodyCeiling)
+
+
 @app.middleware("http")
 async def media_security_headers(request: Request, call_next):
     """Defense-in-depth: never let a served file execute as an active document.
