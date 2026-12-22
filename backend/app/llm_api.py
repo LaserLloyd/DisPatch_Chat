@@ -562,10 +562,20 @@ def anthropic_client(api_key: str, base_url: str = ""):
             "The Anthropic SDK is not installed",
             "Run `uv sync` in backend/ — the `anthropic` package is a "
             "declared dependency of this app.") from e
+    if not api_key:
+        # Without a key the SDK looks for one itself (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN,
+        # a login on disk) and would send this computer's own credential to `base_url`,
+        # which any Admin may type into a Test. Using a server key is the Owner's (#31).
+        raise ApiError("No API key configured for Anthropic (Claude)",
+                       "An API key is required: paste one, then try again.")
+    timeout = httpx.Timeout(READ_TIMEOUT_S, connect=CONNECT_TIMEOUT_S)
     kwargs: dict[str, Any] = {
-        "api_key": api_key or None,
-        "timeout": httpx.Timeout(READ_TIMEOUT_S, connect=CONNECT_TIMEOUT_S),
+        "api_key": api_key,
+        "timeout": timeout,
         "max_retries": 1,
+        # The SDK's own client follows redirects and keeps `x-api-key` on every hop, also to
+        # another host. The Messages API does not redirect: a 3xx is an error here.
+        "http_client": httpx.AsyncClient(timeout=timeout, follow_redirects=False),
     }
     default = PROVIDER_BY_ID["anthropic"].base_url
     if base_url and base_url.rstrip("/") != default:

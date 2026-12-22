@@ -222,6 +222,44 @@ def test_llm_test_borrows_a_bots_key_for_its_own_server_only(pair, monkeypatch):
     assert _leaked(seen, STORED)                               # its own server: the re-test works
 
 
+@pytest.fixture
+def sdk_wire(monkeypatch):
+    """Every request the Anthropic SDK puts on the wire: ``(url, headers)``. No network."""
+    seen: list[tuple[str, dict]] = []
+    answer = {"status": 401, "headers": {}}
+
+    async def handle(self, request):
+        seen.append((str(request.url), dict(request.headers)))
+        return httpx.Response(answer["status"], headers=answer["headers"], json={}, request=request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle)
+    return seen, answer
+
+
+def test_an_anthropic_test_without_a_key_never_uses_the_servers_own(pair, sdk_wire):
+    """The SDK reads ANTHROPIC_API_KEY (and other host credentials) by itself when it is given
+    no key, so a key-less Test sent the server's key to whatever address the form named."""
+    owner, admin = pair
+    seen, _answer = sdk_wire
+    for who in (admin, owner):
+        r = who.post("/api/connections/test", json={
+            "type": "anthropic", "base_url": "http://198.51.100.7:8080"})
+        assert r.status_code == 200, r.text
+        assert r.json()["ok"] is False and r.json()["problem"] == "auth", r.text
+    assert not any(ENV_VALUE in repr(h) for _u, h in seen), "the server's key left the box"
+    assert seen == []
+
+
+def test_the_anthropic_key_never_follows_a_redirect(pair, sdk_wire):
+    owner, _admin = pair
+    seen, answer = sdk_wire
+    answer.update(status=307, headers={"location": "http://198.51.100.9/elsewhere"})
+    r = owner.post("/api/connections/test", json={
+        "type": "anthropic", "base_url": "http://198.51.100.7:8080", "api_key": STORED})
+    assert r.status_code == 200 and r.json()["ok"] is False, r.text
+    assert seen and all(u.startswith("http://198.51.100.7:8080/") for u, _h in seen), seen
+
+
 # INT-1: the image-generation provider (PUT /api/llm/image, POST /api/llm/image/test) --------- #
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
