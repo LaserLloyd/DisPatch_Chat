@@ -30,6 +30,9 @@ Changes on phones you will notice, listed as they land:
   double-tap or the mouse wheel to zoom. Swipe up, or scroll down past the picture, for its options: Studio's
   Send to chat, Set as avatar and Use as reference are there, with Copy prompt and Download. Pull the picture
   down, press Back or Esc to close.
+- **Image Studio can send a prompt longer than the picture service takes.** Over the limit, a note says
+  what that service will do with the extra text (MiniMax uses the first 1,500 characters) and a "Send
+  anyway" box appears; tick it to send. Image Studio still sends at most 4,000 characters.
 
 ## What's new in 4.4
 

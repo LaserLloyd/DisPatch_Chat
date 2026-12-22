@@ -1368,6 +1368,7 @@
     "optimizer_on": "提示词优化器已开启",
     "d_workflow": "工作流",
     "d_seed": "种子",
+    "d_prompt_sent": "已发送的提示词",
     "d_prompt": "提示词",
     "d_caption": "说明",
     "src_chat": "聊天",

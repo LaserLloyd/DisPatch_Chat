@@ -1421,6 +1421,7 @@
     "optimizer_on": "otimizador de prompt ativado",
     "d_workflow": "Fluxo de trabalho",
     "d_seed": "Semente",
+    "d_prompt_sent": "Prompt enviado",
     "d_prompt": "Prompt",
     "d_caption": "Legenda",
     "src_chat": "Conversa",

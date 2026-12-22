@@ -9,6 +9,7 @@ import {
   SORTS, normalizeSort, sortRows, clearFromHere, DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata,
   DRAFT_MAX_BYTES, isProfileKey, draftKey, draftFromForm, serializeDraft, parseDraft, resolveDraft,
   inflightExtra, pollShouldContinue, INFLIGHT_POLL_CAP_MS,
+  PROMPT_HARD_MAX, longPromptNote, modelPromptOver, MINIMAX_PROMPT_MAX, galleryItems as galleryItemsSent,
 } from '../static/studio-logic.js';
 
 const key = (over = {}) => ({ key: 'Enter', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, isComposing: false, ...over });
@@ -48,6 +49,28 @@ test('Generate needs a prompt in range, a configured provider and no run in flig
   assert.equal(canGenerate({ ...ok, prompt: 'x'.repeat(1501) }), false);
   assert.equal(canGenerate({ ...ok, busy: true }), false);
   assert.equal(canGenerate({ ...ok, provider: '' }), false);
+});
+
+test('"Send anyway": over the provider\'s limit Generate needs the box, and never past the hard bound', () => {
+  const ok = { prompt: 'x'.repeat(1800), busy: false, provider: 'minimax', max: 1500, hardMax: 4000 };
+  assert.equal(canGenerate(ok), false, 'over the limit, unticked');
+  assert.equal(canGenerate({ ...ok, sendAnyway: true }), true);
+  assert.equal(canGenerate({ ...ok, max: 4000 }), true, 'a provider that takes 4000 needs no box at 1800');
+  assert.equal(canGenerate({ ...ok, prompt: 'x'.repeat(4001), sendAnyway: true }), false, 'the hard bound holds');
+  assert.equal(canGenerate({ ...ok, prompt: '  ', sendAnyway: true }), false);
+  assert.equal(PROMPT_HARD_MAX, 4000);
+});
+
+test('the long-prompt note: none under the limit, cut or whole over it, no box past the hard bound', () => {
+  assert.equal(longPromptNote('x'.repeat(1500), 1500, 4000, 'cut'), null);
+  assert.deepEqual(longPromptNote('x'.repeat(1501), 1500, 4000, 'cut'), { key: 'prompt.over_cut', vars: { n: 1501, max: 1500 }, box: true });
+  assert.equal(longPromptNote('x'.repeat(2001), 2000, 4000, 'whole').key, 'prompt.over_whole');
+  assert.deepEqual(longPromptNote('x'.repeat(4001), 1500, 4000, 'cut'), { key: 'prompt.too_long', vars: { n: 4001, max: 4000 }, box: false });
+  assert.equal(modelPromptOver({ prompt_over: 'cut', prompt_over_by_model: { 'MiniMax-H3-Image': 'whole' } }, 'MiniMax-H3-Image'), 'whole');
+  assert.equal(modelPromptOver({ prompt_over: 'cut' }, 'image-01'), 'cut');
+  assert.equal(modelPromptOver(null, ''), 'whole');
+  assert.equal(buildRequest({ prompt: 'a', allowLong: true }, { max_n: 1 }).allow_long, true);
+  assert.equal('allow_long' in buildRequest({ prompt: 'a' }, { max_n: 1 }), false);
 });
 
 test('the image count is 1..max whatever is typed', () => {
@@ -678,4 +701,29 @@ test('the status line, and the values an option takes', async () => {
   for (const off of [{ on: false }, { hidden: true }, { invoking: 'gpu.reset' }, { denied: true }]) {
     assert.equal(optionsShouldRefresh({ on: true, hidden: false, invoking: '', denied: false, ...off }), false);
   }
+});
+
+test('the page predicts the server for every source: trimmed count, a typed MiniMax model, a queue-only image server', () => {
+  // The server strips the prompt before it counts.
+  assert.equal(promptStatus(`  ${'x'.repeat(1500)}\n\n`, 1500).over, false);
+  assert.equal(promptStatus('😀'.repeat(3)).n, 3, 'code points, as Python len counts');
+  // A MiniMax model typed by hand that the list does not know: the server's rule by its name.
+  const mm = { shape: 'minimax', prompt_max: 4000, prompt_over: 'whole', prompt_max_by_model: { 'MiniMax-H3-Image': 4000 }, prompt_over_by_model: { 'MiniMax-H3-Image': 'whole' } };
+  assert.equal(modelPromptMax(mm, 'image-01'), MINIMAX_PROMPT_MAX);
+  assert.equal(modelPromptOver(mm, 'image-01'), 'cut');
+  assert.equal(modelPromptMax(mm, 'MiniMax-H3-Image-2'), PROMPT_HARD_MAX);
+  assert.equal(modelPromptOver(mm, 'MiniMax-H3-Image-2'), 'whole');
+  const xai = { shape: 'openai-images', prompt_max: 4000, prompt_over: 'whole' };
+  assert.equal(modelPromptMax(xai, 'any-typed-model'), 4000);
+  // An image server with only the job queue: over its limit there is nothing to tick.
+  const note = longPromptNote('x'.repeat(2100), 2000, 4000, 'refuse');
+  assert.deepEqual(note, { key: 'prompt.too_long_source', vars: { n: 2100, max: 2000 }, box: false });
+});
+
+test('a picture made from part of its prompt says so in the viewer\'s details', () => {
+  const row = { id: 'a', url: '/media/a.png', prompt: 'y'.repeat(1800), prompt_sent: 1500 };
+  const [it] = galleryItemsSent([row], { sentNote: (sent, of) => `first ${sent} of ${of}` });
+  assert.equal(it.info.prompt_sent, 'first 1500 of 1800');
+  const [whole] = galleryItemsSent([{ ...row, prompt_sent: null }], { sentNote: () => 'x' });
+  assert.equal('prompt_sent' in whole.info, false);
 });

@@ -377,3 +377,10 @@ test('a viewer opened in the same task as another closed stays open (its history
   await new Promise((r) => setTimeout(r, 120));
   assert.ok(!(history.state && history.state.ivSeq), 'no entry of ours left behind');
 });
+
+test('the details say how much of a prompt was sent when an app says so (Image Studio, MiniMax)', async () => {
+  const { detailRows } = await import('../static/js/lightbox-nav.js');
+  const g = normalizeGalleryRequest({ items: [{ src: '/media/a.png', info: { prompt: 'p', prompt_sent: 'The first 1,500 of 1,800 characters' } }] });
+  const rows = detailRows(g.items[0]);
+  assert.deepEqual(rows.find((r) => r.key === 'lightbox.d_prompt_sent'), { key: 'lightbox.d_prompt_sent', value: 'The first 1,500 of 1,800 characters' });
+});

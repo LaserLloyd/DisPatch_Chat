@@ -307,3 +307,12 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
   .st-pin, .st-options-btn, .st-opt-act, .st-opt-pin { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .st-spin { animation: none; border-top-color: var(--text-secondary); } }
+
+/* A prompt over the provider's limit: what happens to it, and "Send anyway". */
+.st-long { display: flex; flex-direction: column; gap: 4px; margin-top: -4px; padding: 8px 12px; border-radius: 8px; border-inline-start: 3px solid var(--warning, var(--accent)); background: var(--bg-tertiary, rgb(127 127 127 / 0.12)); }
+.st-long[hidden] { display: none; }
+.st-long-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-primary); }
+.st-long-ok { min-height: 44px; }
+.st-long-ok[hidden] { display: none; }
+.st-long-ok input { width: 20px; height: 20px; margin: 0; }
+.st-long-ok label { padding-block: 12px; cursor: pointer; font-weight: 600; }

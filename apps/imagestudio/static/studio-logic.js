@@ -4,6 +4,8 @@
 // request body looks like.
 
 export const PROMPT_MAX = 1500;
+/** The most Image Studio ever sends, "Send anyway" or not (the server's state.prompt_max). */
+export const PROMPT_HARD_MAX = 4000;
 
 /** Shift+Enter, Ctrl+Enter or Cmd+Enter starts a generation; plain Enter stays a newline.
  *  Never while an IME composition is in flight (Enter confirms a candidate), and a held
@@ -23,14 +25,28 @@ export function shortcutLabel(platform = '') {
 
 /** The prompt counter: how many characters, the cap and whether it is over. */
 export function promptStatus(text, max = PROMPT_MAX) {
-  const n = [...String(text || '')].length;
+  // Counted as the server counts: the trimmed text, in code points (Python's len).
+  const n = [...String(text || '').trim()].length;
   return { n, max, over: n > max, empty: !String(text || '').trim() };
 }
 
-/** Whether Generate may run (it is also the gate for the shortcut). */
-export function canGenerate({ prompt, busy, provider }) {
-  const p = promptStatus(prompt);
-  return !busy && !!provider && !p.empty && !p.over;
+/** Whether Generate may run (it is also the gate for the shortcut). ``max`` is the chosen
+ *  provider's limit; a prompt over it may go only with "Send anyway" ticked, and never
+ *  past ``hardMax``. */
+export function canGenerate({ prompt, busy, provider, max = PROMPT_MAX, hardMax = PROMPT_HARD_MAX, sendAnyway = false }) {
+  const p = promptStatus(prompt, max);
+  const tooLong = p.n > hardMax || (p.over && !sendAnyway);
+  return !busy && !!provider && !p.empty && !tooLong;
+}
+
+/** What the form says under a prompt that is too long, as a locale key and its values,
+ *  or null when it is not. ``over`` is what the provider gets ("cut" or "whole"). */
+export function longPromptNote(text, max, hardMax = PROMPT_HARD_MAX, over = 'whole') {
+  const p = promptStatus(text, max);
+  if (!p.over) return null;
+  if (p.n > hardMax) return { key: 'prompt.too_long', vars: { n: p.n, max: hardMax }, box: false };
+  if (over === 'refuse') return { key: 'prompt.too_long_source', vars: { n: p.n, max }, box: false };
+  return { key: over === 'cut' ? 'prompt.over_cut' : 'prompt.over_whole', vars: { n: p.n, max }, box: true };
 }
 
 /** Whether Generate may run now. Running jobs never block it: the page and the
@@ -110,6 +126,7 @@ export function buildRequest(form, caps) {
     if (cfg !== null) body.cfg = cfg;
   }
   if (caps.reference && form.reference) body.reference = form.reference;
+  if (form.allowLong) body.allow_long = true;
   const currency = normalizeCurrency(form.currency);
   if (currency) body.currency = currency;
   return body;
@@ -209,10 +226,10 @@ export function defaultCropPos(w, h) {
 }
 
 /** Gallery items for the shell's lightbox, oldest -> newest, from result rows. */
-export function galleryItems(rows, { source = 'Image Studio', optimizerNote } = {}) {
+export function galleryItems(rows, { source = 'Image Studio', optimizerNote, sentNote } = {}) {
   return rows.map((r) => ({
     src: r.url, downloadUrl: r.url, caption: r.prompt || '', id: String(r.id || ''),
-    info: galleryInfo(r, source, optimizerNote),
+    info: galleryInfo(r, source, optimizerNote, sentNote),
     name: `${(r.id || 'image').slice(0, 12)}${/\.[a-z0-9]{2,4}$/i.test(r.url) ? r.url.slice(r.url.lastIndexOf('.')) : '.png'}`,
   }));
 }
@@ -229,9 +246,13 @@ export function stepIndex(index, dir, length) {
 }
 
 /** The lightbox details for one result: prompt, model (provider · model), seed, when. */
-export function galleryInfo(r, source = 'Image Studio', optimizerNote = 'optimizer on') {
+export function galleryInfo(r, source = 'Image Studio', optimizerNote = 'optimizer on', sentNote = null) {
   const info = { source };
   if (r.prompt) info.prompt = String(r.prompt);
+  // Made from part of the prompt (MiniMax took its first 1500 characters): the details say so.
+  const of = [...String(r.prompt || '')].length;
+  const sent = Number(r.prompt_sent);
+  if (typeof sentNote === 'function' && Number.isFinite(sent) && sent > 0 && sent < of) info.prompt_sent = sentNote(sent, of);
   // With the provider's optimizer on, the model may have drawn a rewritten prompt; the
   // prompt shown and copied stays what was typed, and the model line says so.
   const model = [r.provider, r.model, r.optimizer ? optimizerNote : ''].filter(Boolean).join(' · ');
@@ -467,11 +488,28 @@ export function modelCaps(provider, model) {
   return provider.supports || none;
 }
 
+/** What ``provider`` gets of a prompt over its limit sent anyway: "cut" (the first
+ *  prompt_max characters) or "whole" (the provider decides). */
+export function modelPromptOver(provider, model) {
+  if (!provider) return 'whole';
+  const by = provider.prompt_over_by_model || {};
+  if (by[model]) return by[model];
+  // A MiniMax model typed in by hand (not in the list): the server's rule by its name.
+  if (provider.shape === 'minimax' && model) return isH3Model(provider, model) ? 'whole' : 'cut';
+  return provider.prompt_over || 'whole';
+}
+
+/** MiniMax image-01's documented limit; mirrors image_providers.MINIMAX_PROMPT_MAX (a test
+ *  holds the two together). H3 models take PROMPT_HARD_MAX. */
+export const MINIMAX_PROMPT_MAX = 1500;
+
 /** The longest prompt ``model`` takes on ``provider``. */
 export function modelPromptMax(provider, model, fallback = PROMPT_MAX) {
   if (!provider) return fallback;
   const by = provider.prompt_max_by_model || {};
-  return by[model] || provider.prompt_max || fallback;
+  if (by[model]) return by[model];
+  if (provider.shape === 'minimax' && model) return isH3Model(provider, model) ? PROMPT_HARD_MAX : MINIMAX_PROMPT_MAX;
+  return provider.prompt_max || fallback;
 }
 
 /** True for a MiniMax H3 model: slow (up to 10 minutes) and billed even when the call is dropped. */

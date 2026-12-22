@@ -21,21 +21,21 @@ import { normalizeGalleryRequest } from '/static/js/lightbox-nav.js?v=7';
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
 const refused = (e) => !!e && e.status === 403;
 import {
-  PROMPT_MAX, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount,
+  PROMPT_MAX, PROMPT_HARD_MAX, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, longPromptNote, clampCount,
   buildRequest, cropRect, defaultCropPos, galleryItems, isMetered,
   SORTS, normalizeSort, sortRows, canStartAnother, SHORTCUT_DEBOUNCE_MS,
   DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata, DELETE_SCOPE_LABELS, estimateKey, modelLabel,
   CURRENCIES, normalizeCurrency, balanceLine, BROWSE_SORTS, normalizeBrowseSort, compactCount, browseLabel,
   cleanBrowseRows, rememberModelName, browseWords, browseMatches,
   ratioText,
-  activeModel, isH3Model, keepBrowsePicks, modelCaps, modelPromptMax, modelsNote, refreshSummary,
+  activeModel, isH3Model, keepBrowsePicks, modelCaps, modelPromptMax, modelPromptOver, modelsNote, refreshSummary,
   wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   draftKey, serializeDraft, parseDraft, resolveDraft, inflightExtra, pollShouldContinue, INFLIGHT_POLL_MS,
   lastToDraft, lastDiffers, lastPreview, spendNotice, spendAmount,
   NEGATIVE_MAX, STEPS_MAX, CFG_MIN, CFG_MAX, jobSeed, ratioChoices, ratioWithSize, pickWorkflow, resultNotes,
   normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
   defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
-} from './studio-logic.js?v=18';
+} from './studio-logic.js?v=19';
 import { installExpiredImages } from '/static/js/media-expired.js?v=1';
 
 export const API = '/api/apps/imagestudio';
@@ -190,6 +190,7 @@ function formState() {
     n: R.count.value, optimizer: R.optimizer.checked, seed: R.seed.value, reference: S.reference ? S.reference.ref : null,
     negative: R.negative.value, steps: R.steps.value, cfg: R.cfg.value,
     currency: isCivitai() ? normalizeCurrency(R.pay.value) : '',
+    allowLong: R.longOk.checked && promptStatus(R.prompt.value, promptLimit()).over,
   };
 }
 
@@ -547,7 +548,37 @@ function refreshModelBits() {
   R.cfg.placeholder = wf && Number.isFinite(Number(wf.cfg)) && wf.cfg != null ? String(wf.cfg) : '';
   renderRatioControl();
   R.refBox.hidden = !c.reference;
-  R.go.disabled = !canGenerate({ prompt: R.prompt.value, busy: false, provider: p && p.configured ? p.id : '' });
+  renderLongPrompt();
+  R.go.disabled = !mayGenerate(p);
+}
+
+/** The chosen provider's prompt limit, and the most Image Studio sends at all. */
+function promptLimit() {
+  return modelPromptMax(provider(), currentModel(), S.info ? S.info.prompt_max : PROMPT_MAX);
+}
+function hardLimit() {
+  return (S.info && Number(S.info.prompt_max)) || PROMPT_HARD_MAX;
+}
+
+/** Generate's gate: a provider, a prompt, and a long one only with "Send anyway" ticked. */
+function mayGenerate(p) {
+  return canGenerate({
+    prompt: R.prompt.value, busy: false, provider: p && p.configured ? p.id : '',
+    max: promptLimit(), hardMax: hardLimit(), sendAnyway: R.longOk.checked,
+  });
+}
+
+/** The note and the "Send anyway" box under a prompt over the provider's limit. The box
+ *  starts unticked and unticks itself when the prompt fits again (and after each send). */
+function renderLongPrompt() {
+  const p = provider();
+  const note = longPromptNote(R.prompt.value, promptLimit(), hardLimit(), modelPromptOver(p, currentModel()));
+  if (!note || !note.box) R.longOk.checked = false;
+  R.long.hidden = !note;
+  R.longRow.hidden = !(note && note.box);
+  const text = note ? t(note.key, { ...note.vars, provider: (p && p.label) || '' }) : '';
+  // Only a change is written, so the live region speaks when the situation changes, not per key.
+  if (R.longNote.textContent !== text) R.longNote.textContent = text;
 }
 
 function renderModelNote() {
@@ -586,7 +617,7 @@ function refreshForm() {
   refreshModelBits();
   S.busy = running() > 0;
   // Running jobs never disable Generate: more may start (the cap is checked on press).
-  R.go.disabled = !canGenerate({ prompt: R.prompt.value, busy: false, provider: p && p.configured ? p.id : '' });
+  R.go.disabled = !mayGenerate(p);
   R.go.textContent = t('generate');
   R.go.title = t('generate.tip', { keys: shortcutLabel(navigator.platform || '') });
   R.go.setAttribute('aria-busy', S.busy ? 'true' : 'false');
@@ -1616,7 +1647,10 @@ function runViewerAction(action, id) {
 
 function openFull(index) {
   if (S.nim) { setStatus(t('nim.hidden')); return; }
-  const items = galleryItems(shown(), { source: t('title'), optimizerNote: t('details.optimizer') });
+  const items = galleryItems(shown(), {
+    source: t('title'), optimizerNote: t('details.optimizer'),
+    sentNote: (sent, of) => t('details.prompt_sent', { sent, of }),
+  });
   // A neighbour in the viewer shows the copy a tile has already loaded, never a fresh download.
   const loaded = new Set([...R.grid.querySelectorAll('.st-open img')]
     .filter((im) => im.complete && im.naturalWidth > 0).map((im) => im.getAttribute('src')));
@@ -1914,7 +1948,7 @@ async function openDelete(scopeIn = 'hour') {
 
 function generate() {
   const p = provider();
-  if (!p || !canGenerate({ prompt: R.prompt.value, busy: false, provider: p.configured ? p.id : '' })) return;
+  if (!p || !mayGenerate(p)) return;
   const c = caps();
   const max = S.info && S.info.max_in_flight;
   const asked = clampCount(R.count.value, c.max_n);
@@ -1929,6 +1963,7 @@ function generate() {
       return;
     }
     const body = buildRequest(formState(), c);
+    sent();
     S.noteSeen = new Set();
     noteLast(body, asked);
     for (let i = 0; i < started; i++) {
@@ -1950,8 +1985,16 @@ function generate() {
     return;
   }
   const body = buildRequest(formState(), c);
+  sent();
   noteLast(body, body.n);
   startJob({ key: ++S.jobSeq, body });
+}
+
+/** After a send, "Send anyway" goes back to unticked: it is a choice for one prompt, once. */
+function sent() {
+  if (!R.longOk.checked) return;
+  R.longOk.checked = false;
+  refreshForm();
 }
 
 /** Whether the provider takes the whole count in one request. A provider that
@@ -1980,6 +2023,9 @@ async function startJob(job) {
     if (isCivitai()) loadBalance();          // the picture cost Buzz: show what is left
     await reloadState(false);
     renderGrid();
+    if (r.prompt_cut && Number(r.prompt_cut.sent) > 0) {
+      toast(t('prompt.cut_done', { sent: Number(r.prompt_cut.sent), of: Number(r.prompt_cut.of) }));
+    }
     for (const note of resultNotes(r)) {
       if (S.noteSeen.has(note)) continue;
       S.noteSeen.add(note);
@@ -2025,6 +2071,11 @@ function field(label, control, extra) {
 function build(root) {
   R.prompt = el('textarea', { id: 'st-prompt', rows: '6', placeholder: t('prompt.placeholder'), 'aria-label': t('prompt.label') });
   R.counter = el('div', { class: 'st-counter', 'aria-live': 'polite' });
+  // Over the provider's limit: what happens to a longer prompt, and the box that sends it anyway.
+  R.longNote = el('p', { class: 'st-long-note', id: 'st-long-note' });
+  R.longOk = el('input', { type: 'checkbox', id: 'st-long-ok', 'aria-describedby': 'st-long-note' });
+  R.longRow = el('div', { class: 'st-check st-long-ok' }, [R.longOk, el('label', { for: 'st-long-ok', text: t('prompt.send_anyway') })]);
+  R.long = el('div', { class: 'st-long', hidden: '' }, [el('div', { role: 'status', 'aria-live': 'polite' }, [R.longNote]), R.longRow]);
   R.recent = el('ul', { class: 'st-recents' });
   R.recentWrap = el('details', { class: 'st-recentwrap' }, [el('summary', { text: t('prompt.recent') }), R.recent]);
   R.provider = el('select', { id: 'st-provider' });
@@ -2177,7 +2228,7 @@ function build(root) {
   R.controls = el('section', { class: 'st-controls' }, []);
   R.form = el('div', { class: 'st-form' }, [
     R.lastBar,
-    field(t('prompt.label'), R.prompt, R.counter), R.recentWrap,
+    field(t('prompt.label'), R.prompt, R.counter), R.long, R.recentWrap,
     // The picker card sits under the Model field and spans the row: it is the
     // image server's gallery, or a compact chooser for a long model list.
     el('div', { class: 'st-two st-modelrow' }, [field(t('provider.label'), R.provider),
@@ -2228,6 +2279,7 @@ function build(root) {
     se.scrollTop = (se.scrollTop || 0) + ev.deltaY;
   }, { passive: false });
   R.prompt.addEventListener('input', refreshForm);
+  R.longOk.addEventListener('change', () => { R.go.disabled = !mayGenerate(provider()); });
   // The form is saved on every change (debounced) and at once when the page is left.
   const userEdit = () => { markDirty(); scheduleDraftSave(); };
   R.form.addEventListener('input', userEdit);

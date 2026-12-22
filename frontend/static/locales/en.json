@@ -1372,6 +1372,7 @@
     "optimizer_on": "prompt optimizer on",
     "d_workflow": "Workflow",
     "d_seed": "Seed",
+    "d_prompt_sent": "Prompt sent",
     "d_prompt": "Prompt",
     "d_caption": "Caption",
     "src_chat": "Chat",

@@ -441,7 +441,7 @@ def _public_row(row: dict) -> dict:
     return {k: row.get(k) for k in (
         "id", "url", "prompt", "provider", "model", "ratio", "seed", "optimizer",
         "reference", "batch", "created_at", "day", "currency",
-        "size", "negative", "steps", "cfg")}
+        "size", "negative", "steps", "cfg", "prompt_sent")}
 
 
 # --------------------------------------------------------------------------- #
@@ -528,6 +528,8 @@ def _provider_rows(principal=None) -> tuple[list[dict], str]:
             "models_checked": cat.get("checked", ""),
             "prompt_max": image_providers.prompt_max(preset.shape, current),
             "prompt_max_by_model": {m: image_providers.prompt_max(preset.shape, m) for m in models},
+            "prompt_over": image_providers.prompt_over(preset.shape, current),
+            "prompt_over_by_model": {m: image_providers.prompt_over(preset.shape, m) for m in models},
             "supports_by_model": {m: _supports_for(preset, res, m) for m in models},
         }
         if preset.shape == "civitai":
@@ -547,6 +549,10 @@ def _provider_rows(principal=None) -> tuple[list[dict], str]:
             "model_names": names, "models_source": "image server",
             "models_checked_at": None, "models_note": "", "models_checked": "",
             "prompt_max": image_jobs.MAX_PROMPT_CHARS, "prompt_max_by_model": {},
+            # Over its usual 2000 the whole text can go only over the server's web API; a
+            # server known to have only the job queue refuses it, so the page says so up front.
+            "prompt_over": "refuse" if _server_state.get("v1") is False else "whole",
+            "prompt_over_by_model": {},
             "supports_by_model": {},
             "supports": _server_supports(),
             "gallery": True,
@@ -645,6 +651,9 @@ class GenerateIn(BaseModel):
     # The form's whole count when the page splits it into one job per picture (the image
     # server): recorded as the last generation's count. Never changes what this job makes.
     count: int | None = Field(default=None, ge=1, le=20)
+    # "Send anyway": the page's box under a prompt that is over the chosen provider's
+    # limit. Lifts that limit only; PROMPT_MAX, the guard and every other check stay.
+    allow_long: bool = False
     # The image server only (and only one that takes them, see _server_supports):
     # what the picture must not show, the number of steps and the CFG scale.
     # Empty / None = the workflow's own default.
@@ -724,12 +733,19 @@ def _rewrite_ledger(rows: list[dict]) -> None:
     os.replace(tmp, _ledger())
 
 
-def _check_length(prompt: str, res: image_providers.Resolved) -> None:
-    """422 when ``prompt`` is longer than the chosen provider takes."""
+def _check_length(prompt: str, res: image_providers.Resolved, allow_long: bool = False) -> int:
+    """422 when ``prompt`` is longer than the chosen provider takes, unless the request
+    says "Send anyway" (``allow_long``; _check_prompt has already held it to PROMPT_MAX).
+    Returns how many characters the provider will NOT get (0 when it gets them all)."""
     limit = image_providers.prompt_max(res.preset.shape, res.model)
-    if len(prompt) > limit:
+    if len(prompt) <= limit:
+        return 0
+    if not allow_long:
         raise HTTPException(
             422, f"The prompt is {len(prompt)} characters; {res.preset.label} takes {limit}")
+    if image_providers.prompt_over(res.preset.shape, res.model) == "cut":
+        return len(prompt) - limit
+    return 0
 
 
 def _check_prompt(raw: str) -> str:
@@ -740,8 +756,11 @@ def _check_prompt(raw: str) -> str:
     if not prompt:
         raise HTTPException(422, "Write a prompt first")
     if len(prompt) > PROMPT_MAX:
+        # The hard bound: no provider in image_providers takes more, and "Send anyway"
+        # does not lift it.
         raise HTTPException(
-            422, f"The prompt is {len(prompt)} characters; the limit is {PROMPT_MAX}")
+            422, f"The prompt is {len(prompt)} characters; Image Studio sends at most "
+                 f"{PROMPT_MAX}, even with Send anyway")
     try:
         image_guard.check_prompt(prompt)
     except image_guard.ImageGuardError as e:
@@ -861,7 +880,11 @@ async def _generate_server(body: GenerateIn, prompt: str, ratio: str,
     workflow = (body.model or "").strip()
     if not workflow or not WORKFLOW_RE.match(workflow):
         raise HTTPException(422, "That workflow name is not valid")
-    if len(prompt) > image_jobs.MAX_PROMPT_CHARS:
+    over = len(prompt) > image_jobs.MAX_PROMPT_CHARS
+    # Over our usual cap, the whole text goes out only on "Send anyway" and only over the
+    # server's web API (its own answer decides); the older job queue builds an ImageSpec,
+    # which never takes more than MAX_PROMPT_CHARS.
+    if over and not (body.allow_long and await _server_is_v1()):
         raise HTTPException(
             422, f"The prompt is {len(prompt)} characters; the image server takes "
                  f"{image_jobs.MAX_PROMPT_CHARS}")
@@ -1325,6 +1348,10 @@ def build(ctx):
     @router.get("/state", dependencies=op)
     async def state(request: Request):
         from app import policy
+        if SETTINGS.image_server_url and _server_state.get("v1") is None:
+            # Learn what the image server can do in the background (it may be slow or away):
+            # the page's "Send anyway" for it follows the answer from the next load on.
+            asyncio.get_running_loop().create_task(_server_is_v1())
         providers, default = _provider_rows(policy.of(request).principal)
         rows = _mine(await asyncio.to_thread(_read_ledger), request)
         days: dict[str, int] = {}
@@ -1431,7 +1458,7 @@ def build(ctx):
         pid, res, ratio = await _pick(body, request)
         if pid == SERVER_PROVIDER_ID:
             return await _generate_server(body, prompt, ratio, request)
-        _check_length(prompt, res)
+        cut = _check_length(prompt, res, body.allow_long)
         currency = _currency(body) if res.preset.shape == "civitai" else None
         caps = image_providers.supports(res)
         n = min(body.n, caps["max_n"])
@@ -1469,12 +1496,17 @@ def build(ctx):
             rows = await asyncio.to_thread(
                 _store, blobs, prompt, pid, res.model, ratio,
                 body.seed if caps["seed"] else None,
-                bool(body.optimizer and caps["optimizer"]), wants_ref, owner, currency)
+                bool(body.optimizer and caps["optimizer"]), wants_ref, owner, currency,
+                # The history keeps the whole prompt; the row says how much of it the provider got.
+                {"prompt_sent": len(prompt) - cut} if cut else None)
         finally:
             # Any other failure (a timeout, a lost download, a cancel) may already have been billed by
             # the provider, so the reservation stays counted.
             _free_slot(owner)
         out = {"images": [_public_row(r) for r in rows], "asked": n}
+        if cut:
+            # Said plainly, so a picture made from part of the prompt is not taken for the whole.
+            out["prompt_cut"] = {"sent": len(prompt) - cut, "of": len(prompt)}
         if held is not None and held.notice:
             out["spend_notice"] = held.notice
         return out
@@ -1487,7 +1519,7 @@ def build(ctx):
         pid, res, ratio = await _pick(body, request)
         if pid == SERVER_PROVIDER_ID:
             raise HTTPException(422, "No estimate for this provider")
-        _check_length(prompt, res)
+        _check_length(prompt, res, body.allow_long)
         if res.preset.shape != "civitai":
             raise HTTPException(422, "No estimate for this provider")
         currency = _currency(body)

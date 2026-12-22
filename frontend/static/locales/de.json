@@ -1395,6 +1395,7 @@
     "optimizer_on": "Prompt-Optimierer an",
     "d_workflow": "Workflow",
     "d_seed": "Seed",
+    "d_prompt_sent": "Gesendeter Prompt",
     "d_prompt": "Prompt",
     "d_caption": "Bildunterschrift",
     "src_chat": "Chat",

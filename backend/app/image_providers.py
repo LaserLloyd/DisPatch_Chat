@@ -544,6 +544,17 @@ def prompt_max(shape: str, model: str = "") -> int:
     return PROMPT_MAX_BY_SHAPE.get(shape, image_jobs.MAX_API_PROMPT_CHARS)
 
 
+def prompt_over(shape: str, model: str = "") -> str:
+    """What a provider of ``shape`` (and ``model``) gets when a prompt over
+    ``prompt_max`` is sent anyway (Image Studio's "Send anyway"): ``"cut"`` when
+    the request carries only the first ``prompt_max`` characters (MiniMax image-01:
+    its API documents 1500 as the most it takes, and ``generate_batch`` cuts
+    there), ``"whole"`` when the whole text goes out and the provider decides."""
+    if shape == "minimax" and not is_h3(model):
+        return "cut"
+    return "whole"
+
+
 def _unbilled(err: image_jobs.ImageJobError) -> image_jobs.ImageJobError:
     """Mark an error the provider answered to the SUBMIT itself (an HTTP error status): nothing was
     made, so the daily spend cap gives the reservation back. Any other failure (a timeout, a lost

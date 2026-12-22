@@ -1421,6 +1421,7 @@
     "optimizer_on": "optimiseur de prompt activé",
     "d_workflow": "Workflow",
     "d_seed": "Graine",
+    "d_prompt_sent": "Prompt envoyé",
     "d_prompt": "Prompt",
     "d_caption": "Légende",
     "src_chat": "Discussion",

@@ -427,6 +427,7 @@ export function detailRows(item, probe = {}) {
   add('lightbox.d_model', info.model);
   add('lightbox.d_workflow', info.workflow);
   add('lightbox.d_seed', info.seed);
+  add('lightbox.d_prompt_sent', info.prompt_sent);
   return rows;
 }
 
@@ -441,7 +442,7 @@ export function cleanInfo(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const out = {};
   for (const [k, cap] of [['prompt', 4000], ['model', 120], ['workflow', 120], ['seed', 40],
-    ['created', 40], ['source', 60], ['bot', 60]]) {
+    ['created', 40], ['source', 60], ['bot', 60], ['prompt_sent', 120]]) {
     const v = raw[k];
     if (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) out[k] = String(v).slice(0, cap);
   }

@@ -174,6 +174,132 @@ test('an over-long prompt disables Generate and the shortcut', { skip: dom.skip 
   assert.equal(gens(env).length, 0);
 });
 
+// "Send anyway": a prompt over the chosen provider's limit (MiniMax 1500 here) but within the
+// most Image Studio sends (4000).
+const LONG_STATE = {
+  ...STATE, prompt_max: 4000,
+  providers: PROVIDERS.map((p) => (p.id === 'minimax'
+    ? { ...p, prompt_max: 1500, prompt_over: 'cut' }
+    : { ...p, prompt_max: 4000, prompt_over: 'whole' })),
+};
+function typePrompt(env, text) {
+  const box = env.doc.getElementById('st-prompt');
+  box.value = text;
+  box.dispatchEvent(new env.win.Event('input', { bubbles: true }));
+}
+
+test('over the limit: a note and an unticked "Send anyway" appear, and only ticking it enables Generate', { skip: dom.skip }, async () => {
+  const env = await page({ state: LONG_STATE });
+  const { doc } = env;
+  const long = doc.querySelector('.st-long');
+  const ok = doc.getElementById('st-long-ok');
+  const go = doc.getElementById('st-generate');
+  typePrompt(env, 'x'.repeat(1500));
+  assert.equal(long.hidden, true, 'at the limit nothing extra shows');
+  assert.equal(go.disabled, false);
+
+  typePrompt(env, 'x'.repeat(1800));
+  assert.equal(long.hidden, false);
+  assert.equal(ok.checked, false, 'unticked by default');
+  assert.equal(go.disabled, true, 'over the limit, Generate waits for the box');
+  const note = doc.getElementById('st-long-note');
+  assert.equal(note.textContent, EN['prompt.over_cut'].replaceAll('{provider}', 'MiniMax').replaceAll('{max}', '1,500'));
+  assert.equal(note.closest('[aria-live="polite"]') !== null, true, 'the note is said politely');
+  assert.equal(ok.getAttribute('aria-describedby'), 'st-long-note');
+  assert.equal(doc.querySelector('label[for="st-long-ok"]').textContent, EN['prompt.send_anyway']);
+
+  key(env, doc.getElementById('st-prompt'), { key: 'Enter', ctrlKey: true });
+  await flush();
+  assert.equal(gens(env).length, 0, 'the shortcut is gated the same way');
+
+  ok.checked = true;
+  ok.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  assert.equal(go.disabled, false);
+  go.click();
+  await flush();
+  assert.equal(gens(env).length, 1);
+  assert.equal(gens(env)[0].body.prompt.length, 1800, 'the full text is sent');
+  assert.equal(gens(env)[0].body.allow_long, true);
+  assert.equal(ok.checked, false, 'the box unticks after each send');
+  assert.equal(go.disabled, true, 'and the next send asks again');
+});
+
+test('"Send anyway" resets when the prompt fits again, and is never sent for a prompt that fits', { skip: dom.skip }, async () => {
+  const env = await page({ state: LONG_STATE });
+  const { doc } = env;
+  const ok = doc.getElementById('st-long-ok');
+  typePrompt(env, 'y'.repeat(1600));
+  ok.checked = true;
+  ok.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  typePrompt(env, 'y'.repeat(1400));
+  assert.equal(doc.querySelector('.st-long').hidden, true);
+  assert.equal(ok.checked, false, 'back under the limit, the box resets');
+  typePrompt(env, 'y'.repeat(1600));
+  assert.equal(ok.checked, false, 'and is unticked when the prompt goes over again');
+  typePrompt(env, 'a short prompt');
+  doc.getElementById('st-generate').click();
+  await flush();
+  assert.equal(gens(env).length, 1);
+  assert.equal('allow_long' in gens(env)[0].body, false);
+});
+
+test('past the most Image Studio sends there is no box, only its own message', { skip: dom.skip }, async () => {
+  const env = await page({ state: LONG_STATE });
+  const { doc } = env;
+  typePrompt(env, 'z'.repeat(4001));
+  assert.equal(doc.querySelector('.st-long').hidden, false);
+  assert.equal(doc.querySelector('.st-long-ok').hidden, true);
+  assert.equal(doc.getElementById('st-long-note').textContent, EN['prompt.too_long'].replace('{max}', '4,000'));
+  assert.equal(doc.getElementById('st-generate').disabled, true);
+});
+
+test('a provider that takes the whole prompt says so; one that takes 4000 needs no box at 1800', { skip: dom.skip }, async () => {
+  const env = await page({ state: { ...LONG_STATE, providers: LONG_STATE.providers.map((p) => (p.id === 'minimax' ? { ...p, prompt_over: 'whole', prompt_over_by_model: { 'image-01': 'whole' } } : p)) } });
+  const { doc, win } = env;
+  typePrompt(env, 'w'.repeat(1800));
+  assert.equal(doc.getElementById('st-long-note').textContent,
+    EN['prompt.over_whole'].replaceAll('{provider}', 'MiniMax').replaceAll('{max}', '1,500'));
+  const sel = doc.getElementById('st-provider');
+  sel.value = 'openai';
+  sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+  assert.equal(doc.querySelector('.st-long').hidden, true);
+  assert.equal(doc.getElementById('st-generate').disabled, false, 'within the provider\'s own limit Generate is open (it was held at 1500 before)');
+});
+
+test('an image server with only its job queue: over its limit no box, only its own message', { skip: dom.skip }, async () => {
+  const providers = [...LONG_STATE.providers, { id: 'workflows', label: 'Image server', shape: 'workflows', configured: true, model: '', models: ['wf-a'], model_names: { 'wf-a': 'wf-a' }, prompt_max: 2000, prompt_over: 'refuse', supports: { reference: false, optimizer: false, seed: false, max_n: 10, batch: false } }];
+  const env = await page({ state: { ...LONG_STATE, providers, default: 'workflows' } });
+  const { doc } = env;
+  typePrompt(env, 'u'.repeat(2100));
+  assert.equal(doc.querySelector('.st-long').hidden, false);
+  assert.equal(doc.querySelector('.st-long-ok').hidden, true, 'nothing to tick');
+  assert.equal(doc.getElementById('st-long-note').textContent,
+    EN['prompt.too_long_source'].replace('{provider}', 'Image server').replace('{max}', '2,000'));
+  assert.equal(doc.getElementById('st-generate').disabled, true);
+});
+
+test('a cut prompt is said after the picture comes back; a refusal keeps the text', { skip: dom.skip }, async () => {
+  const toasts = [];
+  let answer = [200, { images: [{ ...ROWS[0], id: ID('c'), url: `/media/${ID('c')}.png` }], asked: 1, prompt_cut: { sent: 1500, of: 1800 } }];
+  const env = await page({ state: LONG_STATE, generate: () => answer });
+  env.win.addEventListener('message', () => {});
+  const sdkPosts = () => env.posted.filter(([m]) => m && m.type === 'dispatch:toast').map(([m]) => m.text);
+  typePrompt(env, 'v'.repeat(1800));
+  const ok = env.doc.getElementById('st-long-ok');
+  ok.checked = true; ok.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  env.doc.getElementById('st-generate').click();
+  await flush(); await flush();
+  toasts.push(...sdkPosts());
+  assert.ok(toasts.includes(EN['prompt.cut_done'].replace('{sent}', '1,500').replace('{of}', '1,800')), JSON.stringify(toasts));
+
+  answer = [502, { detail: 'MiniMax: the prompt is too long' }];
+  ok.checked = true; ok.dispatchEvent(new env.win.Event('change', { bubbles: true }));
+  env.doc.getElementById('st-generate').click();
+  await flush(); await flush();
+  assert.equal(env.doc.getElementById('st-prompt').value.length, 1800, 'the text stays');
+  assert.match(env.doc.querySelector('.st-pendface.st-error').textContent, /too long/);
+});
+
 test('controls a provider does not support are hidden; switching provider shows them again', { skip: dom.skip }, async () => {
   const { doc, win } = await page();
   const hidden = (id) => doc.getElementById(id).closest('.st-field, .st-check, .st-ref').hidden;

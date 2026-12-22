@@ -1368,6 +1368,7 @@
     "optimizer_on": "プロンプト最適化 オン",
     "d_workflow": "ワークフロー",
     "d_seed": "シード",
+    "d_prompt_sent": "送信したプロンプト",
     "d_prompt": "プロンプト",
     "d_caption": "キャプション",
     "src_chat": "チャット",
