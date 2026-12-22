@@ -310,3 +310,45 @@ def test_server_running_sees_another_process_lock(data):
         proc.stdin.close()
         proc.wait(10)
     assert backups.server_running() is False
+
+
+# --------------------------------------------------------------------------- #
+# The server will not start
+# --------------------------------------------------------------------------- #
+
+
+def test_a_damaged_database_names_the_copy_to_use_and_that_command_works(data, caplog, monkeypatch, capsys):
+    import asyncio
+    import shlex
+
+    from app import main
+    root = backups.backup_root()
+    root.mkdir()
+    _chats(root / "chats-20261220-000000.db", "two days ago")
+    (root / "chats-20261221-000000.db").write_bytes(b"SQLite format 3\0" + b"\xff" * 5000)
+    os.utime(root / "chats-20261220-000000.db", (1000, 1000))
+    (data / "chats.db").write_bytes(b"\0garbage" * 1000)
+
+    async def start():
+        async with main.lifespan(main.app):
+            pass
+    with pytest.raises(sqlite3.DatabaseError):
+        asyncio.run(start())
+    last = caplog.records[-1].getMessage()
+    assert "is damaged. Nothing was deleted" in last and "chats-20261220-000000.db" in last
+    cmd = shlex.split(last.split("run: python -m app.backups ")[1].split(" - the damaged")[0].replace("\\", "/"))
+    monkeypatch.setattr(backups, "server_running", lambda: False)
+    assert cmd[0] == "--data-dir" and backups.main(cmd[2:]) == 0
+    assert _title(data / "chats.db") == "two days ago"
+
+
+@pytest.mark.parametrize("error, says", [("attempt to write a readonly database", "write access"),
+                                         ("database or disk is full", "Free some space"),
+                                         ("database is locked", "Another program")])
+def test_other_database_trouble_is_not_called_damage(data, error, says):
+    text = backups.startup_advice(sqlite3.OperationalError(error))
+    assert says in text and "is damaged" not in text
+
+
+def test_an_unrelated_failure_gets_no_advice(data):
+    assert backups.startup_advice(ValueError("something else")) == ""

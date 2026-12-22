@@ -417,9 +417,12 @@ def _arm_failed_startup_exit() -> None:
 async def lifespan(app: FastAPI):
     try:
         await _lifespan_startup(app)
-    except BaseException:
+    except BaseException as e:
         log.critical("DisPatch startup failed; the process will exit",
                      exc_info=True)
+        with contextlib.suppress(Exception):
+            if advice := await asyncio.to_thread(backups.startup_advice, e):
+                log.critical("%s", advice)       # last, so it is what the end of the log shows
         # Undo what startup got as far as opening (background tasks, the
         # gateway socket, the DB connection and its worker thread), so
         # nothing outlives the loop and holds the interpreter open.

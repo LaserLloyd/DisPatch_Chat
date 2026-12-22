@@ -75,7 +75,9 @@ Offline, with DisPatch stopped:
 python -m app.backups --data-dir /path/to/data restore dispatch-20261018-120000.dpbk --passphrase-file pass.txt
 ```
 
-The command refuses to run while DisPatch is using that data folder.
+The command refuses to run while DisPatch is using that data folder. It also takes a snapshot (`chats-<time>.db`) or the
+folder of a before-upgrade / before-restore copy, without a passphrase. When the server will not start because
+`chats.db` is damaged, the last lines of its log name the newest copy that works and this command.
 
 `POST /api/backups/{id}/verify` decrypts and checks an archive without restoring it.
 

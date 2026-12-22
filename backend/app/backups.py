@@ -1591,6 +1591,45 @@ def personas_text(b) -> str:
 # --------------------------------------------------------------------------- #
 
 
+def _newest_good_copy() -> Path | None:
+    """The newest snapshot (or copy made before an upgrade or a restore) whose database is sound."""
+    rows = [r for r in list_backups() if r["kind"] != "archive"]
+    for r in rows[:12]:
+        with contextlib.suppress(BackupError, OSError):
+            _kind, p = resolve_id(r["id"])
+            _quick_check(p if p.is_file() else p / "chats.db")
+            return p
+    return None
+
+
+def startup_advice(exc: BaseException) -> str:
+    """For whoever reads the log when the server will not start because of its database: what is
+    wrong and what to do, in place of a bare traceback. "" for anything else."""
+    e: BaseException | None = exc
+    while e is not None and not isinstance(e, sqlite3.DatabaseError):
+        e = e.__cause__ or e.__context__
+    if e is None:
+        return ""
+    db, text = Path(config.DATA_DIR) / "chats.db", str(e).lower()
+    if "readonly" in text or "unable to open" in text:
+        return (f"DisPatch cannot write to its database {db}. The chats are not damaged. Give the account that runs "
+                "DisPatch write access to that folder (and check the disk is not mounted read-only), then start again.")
+    if "disk is full" in text:
+        return f"The disk with {db.parent} is full. The chats are not damaged. Free some space, then start again."
+    if "locked" in text:
+        return f"Another program is using {db}. Close it (a second DisPatch, a database viewer), then start again."
+    if isinstance(e, sqlite3.OperationalError):
+        return ""
+    good = _newest_good_copy()
+    if good is None:
+        return (f"The chat database {db} is damaged, and no sound copy was found in {backup_root()}. Do not delete "
+                "anything there. If you keep encrypted backups elsewhere, stop DisPatch and restore one: "
+                "python -m app.backups restore <file> --passphrase-file <file>")
+    return (f"The chat database {db} is damaged. Nothing was deleted. The newest copy that works is {good}. To use "
+            f'it, stop DisPatch and run: python -m app.backups --data-dir "{db.parent}" restore "{good}" - the '
+            "damaged file is kept in the backups folder. Messages newer than that copy are not in it.")
+
+
 def server_running() -> bool:
     """Is a server using this data folder? (It holds ``.instance.lock`` for as long as it serves.)"""
     from . import _filelock
@@ -1611,9 +1650,9 @@ def main(argv: list[str] | None = None) -> int:
     pc = sub.add_parser("create", help="write an encrypted archive")
     pc.add_argument("--passphrase-file", required=True)
     pc.add_argument("--include-media", action="store_true")
-    pr = sub.add_parser("restore", help="restore an archive into the data directory")
-    pr.add_argument("file")
-    pr.add_argument("--passphrase-file", required=True)
+    pr = sub.add_parser("restore", help="restore a backup into the data directory")
+    pr.add_argument("file", help="an archive (.dpbk), a snapshot (chats-<time>.db) or a copy's folder")
+    pr.add_argument("--passphrase-file", help="needed for an archive")
     sub.add_parser("list", help="list backups")
     ap.add_argument("--data-dir")
     args = ap.parse_args(argv)
@@ -1626,7 +1665,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{r['id']}\t{r['size']}\t{r['created']}")
         return 0
     try:
-        pw = Path(args.passphrase_file).read_text(encoding="utf-8").strip()
+        pw = Path(args.passphrase_file).read_text(encoding="utf-8").strip() if args.passphrase_file else None
         if args.cmd == "create":
             print(create_archive(pw, include_media=args.include_media)["name"])
             return 0
@@ -1634,7 +1673,8 @@ def main(argv: list[str] | None = None) -> int:
             raise BackupError("server_running", "DisPatch is running on this data folder. Stop it first: a restore "
                               "replaces the database it has open.")
         p = Path(args.file)
-        _stage("archive", p, pw, source=p.name)
+        kind = "prerestore" if p.is_dir() else "snapshot" if p.suffix == ".db" else "archive"
+        _stage(kind, p, pw, source=p.name)
         out = apply_pending_restore() or {}
     except (BackupError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
