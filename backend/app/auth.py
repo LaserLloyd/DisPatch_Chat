@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from . import accounts, credentials
+from . import accounts, credentials, statefile
 from .config import DATA_DIR, ensure_dirs
 from .contracts.permissions import Role
 
@@ -159,6 +159,9 @@ _trusted: dict[str, dict] | None = None
 #: ``trusted-devices.yaml``'s mtime (ns) when ``_trusted`` was loaded or last saved; ``None`` =
 #: the file did not exist. A different value means ANOTHER process (``python -m app``) edited it.
 _trusted_sig: int | None = None
+#: The file is there but could not be opened: the table above is not what it holds, so it is read
+#: again on the next use and never saved over it.
+_trusted_unread = False
 
 
 def _trusted_file_sig() -> int | None:
@@ -299,6 +302,10 @@ class SecurityConfig:
     #: what a stranger gets: ``log`` (default) or ``enforce`` (421).
     allowed_hosts: list[str] = field(default_factory=list)
     host_check: str = "log"
+    #: Set only by :func:`load` when the file could not be opened just now: closed like a damaged
+    #: file, but nothing is ended, deleted, cached or written on the strength of it. No annotation
+    #: on purpose: it says something about this reading, so it is not a field of the file.
+    unavailable = False
 
     @property
     def pin_set(self) -> bool:
@@ -424,7 +431,11 @@ def _hash_pin(pin: str, salt_hex: str, iterations: int) -> str:
     return dk.hex()
 
 
-def _write(cfg: SecurityConfig, plaintext_pin: str | None = None) -> None:
+def _write(cfg: SecurityConfig, plaintext_pin: str | None = None, *,
+           replace_unreadable: bool = False) -> None:
+    if cfg.unavailable and not replace_unreadable:
+        # ``cfg`` is the stand-in, not the file: writing it would drop the PIN and the API key.
+        raise OSError(f"{SECURITY_PATH.name} could not be read just now; nothing was changed")
     ensure_dirs()
     text = _TEMPLATE.format(
         pin=_y(plaintext_pin),
@@ -456,6 +467,9 @@ def _write(cfg: SecurityConfig, plaintext_pin: str | None = None) -> None:
     # during a PIN change) must never observe a truncated/partial file — an
     # unparseable security.yaml now fails CLOSED (see load()).
     SECURITY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(OSError):
+        # A damaged file still holds the API key and the settings somebody may want back.
+        statefile.keep_damaged(SECURITY_PATH, yaml.safe_load)
     fd, tmp_name = tempfile.mkstemp(dir=str(SECURITY_PATH.parent), prefix=".security.yaml.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -535,6 +549,41 @@ def _lockdown_config() -> SecurityConfig:
                           machine_loopback_trust=False, machine_scopes=[])
 
 
+#: Waits between tries when security.yaml cannot be opened or does not parse. An editor saves by
+#: emptying the file first, and on Windows a virus scanner or a backup may hold it for a moment.
+_READ_RETRY_S = (0.02, 0.08, 0.2)
+#: After every try failed, single tries (no waiting) for this long: load() runs several times
+#: per request and must not add the waits up.
+_READ_BACKOFF_S = 2.0
+_read_failed_at: float | None = None
+
+
+def _read_security() -> dict:
+    """security.yaml as a mapping. Raises ``OSError`` (cannot be opened) or ``yaml.YAMLError``
+    (damaged) only after a few tries: ending every session is not for a passing condition."""
+    global _read_failed_at
+    recent = _read_failed_at is not None and time.monotonic() - _read_failed_at < _READ_BACKOFF_S
+    for wait in (*(() if recent else _READ_RETRY_S), None):
+        try:
+            loaded = yaml.safe_load(SECURITY_PATH.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict):
+                # An empty/scalar file is just as suspect as invalid YAML (a
+                # truncated write, a botched hand-edit): fail closed the same
+                # way. Removing the lock is done by DELETING the file.
+                raise yaml.YAMLError(f"expected a mapping, got {type(loaded).__name__}")
+            _read_failed_at = None
+            return loaded
+        except UnicodeDecodeError as e:
+            err: Exception = yaml.YAMLError(str(e))
+        except (yaml.YAMLError, OSError) as e:
+            err = e
+        if wait is None:
+            _read_failed_at = time.monotonic()
+            raise err
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def load() -> SecurityConfig:
     """Read security.yaml (cached by mtime), applying any plaintext `pin:` set.
 
@@ -543,29 +592,35 @@ def load() -> SecurityConfig:
     """
     global _cache
     with _lock:
-        if not SECURITY_PATH.exists():
+        mtime = 0.0
+        try:
+            mtime = SECURITY_PATH.stat().st_mtime
+            there = True
+        except (FileNotFoundError, NotADirectoryError):
+            there = False
+        except OSError:
+            there = True                 # it cannot be looked at: that is not "no lock"
+        if not there:
             _cache = None
             # 4.3 (#7): a fresh install (no security.yaml yet) does not trust on-box
             # processes as machines; the first write persists that. An existing file
             # without the key still reads True (an upgrade keeps its behaviour).
             return SecurityConfig(machine_loopback_trust=FRESH_INSTALL_LOOPBACK_TRUST)
 
-        try:
-            mtime = SECURITY_PATH.stat().st_mtime
-        except OSError:
-            mtime = 0.0
         if _cache and _cache[0] == mtime:
             return _cache[1]
 
         try:
-            loaded = yaml.safe_load(SECURITY_PATH.read_text(encoding="utf-8"))
-            if not isinstance(loaded, dict):
-                # An empty/scalar file is just as suspect as invalid YAML (a
-                # truncated write, a botched hand-edit): fail closed the same
-                # way. Removing the lock is done by DELETING the file.
-                raise yaml.YAMLError(f"expected a mapping, got {type(loaded).__name__}")
-            raw: dict = loaded
-        except (yaml.YAMLError, OSError) as e:
+            raw = _read_security()
+        except OSError as e:
+            # It could not be OPENED: that says nothing about what is in it. Closed for as long
+            # as it lasts (no PIN verifies, no session resolves), but nothing is ended or
+            # deleted and nothing is cached, so the next read that works puts all of it back.
+            log.error("security.yaml could not be opened (%s): sign-in is closed until it can be", e)
+            cfg = _lockdown_config()
+            cfg.unavailable = True
+            return cfg
+        except yaml.YAMLError as e:
             # FAIL CLOSED. The file exists, so a lock was (very likely)
             # configured — treating a corrupt/unreadable file as "no lock"
             # would silently serve everything unlocked on a LAN-reachable
@@ -694,7 +749,9 @@ def clear_pin() -> None:
         cfg.pin_hash = None
         cfg.salt = None
         _drop_recovery(cfg)
-        _write(cfg)
+        # `admin reset` and the recovery file are the way out of a security.yaml nobody can
+        # open; the network never gets here in that state (no session, no code verifies).
+        _write(cfg, replace_unreadable=True)
         _bust_cache()
         _revoke_owner_sessions()
         _sync_owner_pin(cfg)
@@ -798,12 +855,13 @@ def _token_hash(token: str) -> str:
 def _trusted_store() -> dict[str, dict]:
     """Lazy-load the trusted-device store. A corrupt/unreadable file FAILS
     CLOSED the convenient way: no device is trusted, PIN entry still works."""
-    global _trusted, _trusted_sig
+    global _trusted, _trusted_sig, _trusted_unread
     with _lock:
-        if _trusted is not None and _trusted_sig == _trusted_file_sig():
+        if _trusted is not None and not _trusted_unread and _trusted_sig == _trusted_file_sig():
             return _trusted
         # First use, or the file changed under us (a command-line reset deleted or rewrote it).
         _trusted_sig = _trusted_file_sig()
+        _trusted_unread = False
         _trusted = {}
         if TRUSTED_PATH.exists():
             try:
@@ -820,7 +878,11 @@ def _trusted_store() -> dict[str, dict]:
                 else:
                     log.error("trusted-devices.yaml is not the expected mapping "
                               "— ignoring it (devices must re-enter the PIN)")
-            except (yaml.YAMLError, OSError, TypeError, ValueError) as e:
+            except OSError as e:
+                _trusted_unread = True
+                log.error("trusted-devices.yaml could not be opened (%s): no device is "
+                          "remembered until it can be", e)
+            except (yaml.YAMLError, TypeError, ValueError) as e:
                 log.error("trusted-devices.yaml unreadable (%s) — ignoring it "
                           "(devices must re-enter the PIN)", e)
         return _trusted
@@ -829,6 +891,8 @@ def _trusted_store() -> dict[str, dict]:
 def _save_trusted() -> None:
     """Atomic 0600 write, mirroring security.yaml's discipline."""
     global _trusted_sig
+    if _trusted_unread:
+        raise OSError("trusted-devices.yaml could not be read, so it is not replaced")
     store = _trusted_store()
     text = (
         "# DisPatch Chat — remembered (\"keep this device signed in\") devices.\n"
@@ -838,6 +902,7 @@ def _save_trusted() -> None:
         + yaml.safe_dump({"devices": store}, sort_keys=True)
     )
     TRUSTED_PATH.parent.mkdir(parents=True, exist_ok=True)
+    statefile.keep_damaged(TRUSTED_PATH, yaml.safe_load)
     fd, tmp_name = tempfile.mkstemp(dir=str(TRUSTED_PATH.parent), prefix=".trusted-devices.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -852,9 +917,10 @@ def _save_trusted() -> None:
 
 
 def _wipe_trusted() -> None:
-    global _trusted, _trusted_sig
+    global _trusted, _trusted_sig, _trusted_unread
     with _lock:
         _trusted = {}
+        _trusted_unread = False
         with contextlib.suppress(OSError):
             TRUSTED_PATH.unlink(missing_ok=True)
         _trusted_sig = _trusted_file_sig()
@@ -1192,8 +1258,9 @@ def _make_room(profile_id: str | None, keep: str | None) -> None:
     Raises :class:`TooManySessions` when nothing of the profile may go. Caller holds _lock."""
     cfg = load()
     now = time.monotonic()
-    # Dead sessions (a hold past its window, idle past idle + hold) go first.
-    for t in [t for t, s in _sessions.items() if _dead(s, cfg, now)]:
+    # Dead sessions (a hold past its window, idle past idle + hold) go first. (With the settings
+    # unreadable nobody can say which are.)
+    for t in [t for t, s in _sessions.items() if not cfg.unavailable and _dead(s, cfg, now)]:
         revoke(t)
 
     def _evict(pool: list[tuple[str, _Session]]) -> bool:
@@ -1305,6 +1372,8 @@ def _resolve(token: str | None) -> _Session | None:
     if not token:
         return None
     cfg = load()
+    if cfg.unavailable:
+        return None                    # nobody for now; the session itself is left as it was
     with _lock:
         s = _sessions.get(token)
         if s is None:
@@ -1584,6 +1653,8 @@ def revoke_all() -> None:
 
 def purge_expired() -> int:
     cfg = load()
+    if cfg.unavailable:
+        return 0                       # its limits are unknown; the next round decides
     now = time.monotonic()
     with _lock:
         dead = [t for t, s in _sessions.items() if _dead(s, cfg, now)]
