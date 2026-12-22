@@ -488,3 +488,48 @@ def test_the_schedule_never_replaces_a_passphrase_it_could_not_read(scheduled, m
     assert e.value.code == "backup_keys_unreadable" and backups.schedule_error()["message"] == str(e.value)
     assert scheduled.read_bytes() == held
     assert sorted(backups.archive_dir().glob("*.dpbk")) == had
+
+
+@pytest.mark.parametrize("nth", range(1, 9))
+def test_no_single_failed_read_costs_the_passphrase_or_a_key(scheduled, monkeypatch, nth):
+    """Each read of the key file fails once, alone: the backup is refused, or whole."""
+    from pathlib import Path
+    before, calls, real = scheduled.read_bytes(), [0], Path.read_bytes
+
+    def flaky(self):
+        if self == scheduled:
+            calls[0] += 1
+            if calls[0] == nth:
+                raise OSError(24, "Too many open files")
+        return real(self)
+    had = set(backups.archive_dir().glob("*.dpbk"))
+    with monkeypatch.context() as m:
+        m.setattr(Path, "read_bytes", flaky)
+        try:
+            row = backups.run_scheduled_once()
+        except BackupError as e:
+            assert e.code == "backup_keys_unreadable"
+            row = None
+    assert scheduled.read_bytes() == before
+    if row is None:
+        assert set(backups.archive_dir().glob("*.dpbk")) == had
+    else:
+        import json
+        out = scheduled.parent.parent / f"out{nth}"
+        backups.read_archive(_archive(row), PASS, extract_to=out)
+        assert json.loads((out / "secrets.json").read_text())["connection.one"] == "value-number-one"
+
+
+def test_back_up_now_does_not_replace_a_passphrase_it_cannot_read(world, monkeypatch):
+    from app import secret_store
+    monkeypatch.setenv("DISPATCH_SECRET_STORE", "file")
+    secret_store.reset_for_tests()
+    owner = world.create_owner()
+    secret_store.put(backups.PASSPHRASE_REF, PASS)
+    path = config.DATA_DIR / "agents" / "secrets.json"
+    broken = path.read_bytes()[:-2]
+    path.write_bytes(broken)
+    r = owner.post("/api/backups", json={})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "backup_keys_unreadable", r.text
+    assert path.read_bytes() == broken and not list(path.parent.glob("*.damaged-*"))
+    secret_store.reset_for_tests()

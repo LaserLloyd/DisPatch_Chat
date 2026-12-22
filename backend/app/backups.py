@@ -43,6 +43,7 @@ import sqlite3
 import sys
 import tarfile
 import tempfile
+import threading
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -154,15 +155,30 @@ GENERATED_REF = "backup.generated_key_sha256"
 _RECOVERY_SHAPE = re.compile(r"^[A-HJKMNP-Z2-9]{5}(?:-[A-HJKMNP-Z2-9]{5}){4}$")
 
 
-def require_keys() -> None:
-    """Refuse (:class:`BackupError`) while the stored keys cannot be read. Read as "none", the backup
-    passphrase was replaced by a generated one, and archives without any key in them pushed out
-    the ones that had them."""
-    try:
-        secret_store.require_readable()
-    except secret_store.SecretError as e:
-        raise BackupError("backup_keys_unreadable", f"No backup was made: {e}. The older backups are untouched. Repair "
-                          "that file or put it back from a backup.", 503) from e
+def _keys_unreadable(e: Exception) -> BackupError:
+    """No backup while the stored keys cannot be read. Read as "none", the backup passphrase was
+    replaced by a generated one, and archives without any key in them pushed out the ones
+    that had them."""
+    return BackupError("backup_keys_unreadable", f"No backup was made: the stored keys cannot be read ({e}). The older "
+                       "backups are untouched. Repair agents/secrets.json or put it back from a backup.", 503)
+
+
+_passphrase_lock = threading.Lock()
+
+
+def passphrase_or_generate() -> tuple[str, bool]:
+    """``(the backup passphrase, was it generated just now)``. The one place that makes one: only
+    when the store was read and holds none."""
+    with _passphrase_lock:
+        try:
+            pw = secret_store.fetch(PASSPHRASE_REF)
+        except secret_store.SecretError as e:
+            raise _keys_unreadable(e) from e
+        if pw:
+            return pw, False
+        pw = recovery_key()
+        store_generated_key(pw)
+        return pw, True
 
 
 def configured_passphrase() -> str | None:
@@ -437,9 +453,12 @@ def _secrets_file() -> Path:
 def _file_names() -> set[str]:
     """Every name in the shared 0600 file (the store of both, without a keyring)."""
     try:
-        doc = json.loads(_secrets_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        raw = _secrets_file().read_bytes()
+        doc = json.loads(raw) if raw.strip() else {}
+    except FileNotFoundError:
         return set()
+    except (OSError, ValueError) as e:
+        raise _keys_unreadable(e) from e
     return {str(k) for k in doc} if isinstance(doc, dict) else set()
 
 
@@ -507,19 +526,15 @@ def _secrets_document() -> dict[str, str]:
     Generic: the shared file is listed whole, so a name no code here knows (a later feature's)
     travels too; names a keyring hides are found through what refers to them."""
     out: dict[str, str] = {}
-    require_keys()
-    listed = _file_names()
-    names = listed | _known_store_names() | _known_agent_names()
+    names = _file_names() | _known_store_names() | _known_agent_names()
     for name in sorted(names - _NOT_ARCHIVED):
         try:
-            v = _store_for(name).get(name)
-        except Exception:
-            log.warning("could not read the secret %s for the backup", name)
-            continue
+            v = _store_for(name).fetch(name)
+        except secret_store.SecretError as e:
+            # An archive that lacks a key must not pass for a whole one.
+            raise _keys_unreadable(e) from e
         if v:
             out[name] = v
-        elif name in listed:
-            require_keys()                   # an archive that lacks a key must not pass for a whole one
     return out
 
 
@@ -1470,12 +1485,8 @@ def run_scheduled_once() -> dict | None:
     interval = float(settings_store.get("system.encrypted_backup_interval_hours", 24))
     if age is not None and age < interval:
         return None
-    require_keys()
-    pw = configured_passphrase()
-    if not pw:
-        require_keys()                       # that read may have failed alone
-        pw = recovery_key()
-        store_generated_key(pw)
+    pw, generated = passphrase_or_generate()
+    if generated:
         log.warning("no backup passphrase was set, so a recovery key was generated and saved in this install's secret "
                     "store as the backup passphrase. It is not shown anywhere unasked: the main Admin can show it "
                     "once in Settings > System > Backups after re-entering the PIN or password, or set your own "

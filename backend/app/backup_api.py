@@ -121,11 +121,14 @@ async def cancel_pending(request: Request):
 async def create_backup(request: Request, payload: BackupCreateIn | None = None):
     p = payload or BackupCreateIn()
     generated = None
-    pw = p.passphrase or backups.configured_passphrase()
+    pw = p.passphrase
     if not pw:
-        # No passphrase anywhere: make a recovery key, keep it in the secret store, and show it ONCE.
-        generated = pw = backups.recovery_key()
-        backups.store_generated_key(pw)
+        # No passphrase anywhere: a recovery key is made, kept in the secret store, and shown ONCE.
+        try:
+            pw, fresh = await asyncio.to_thread(backups.passphrase_or_generate)
+        except backups.BackupError as e:
+            raise _err(e) from e
+        generated = pw if fresh else None
     media = bool(settings_store.get("system.encrypted_backup_include_media", False)
                  if p.include_media is None else p.include_media)
     try:

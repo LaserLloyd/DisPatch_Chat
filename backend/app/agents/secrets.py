@@ -202,6 +202,24 @@ class FileSecretProvider:
         except OSError:
             return {}
 
+    def fetch(self, key: str) -> str | None:
+        """The value, or None when the file does not hold one. Raises ``SecretError`` when that
+        cannot be told: the file could not be opened, or is damaged."""
+        try:
+            raw = self.path.read_bytes()
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            raise SecretError(f"{self.path.name} cannot be opened ({type(e).__name__})") from e
+        if raw.strip():
+            try:
+                damaged = not isinstance(json.loads(raw.decode("utf-8")), dict)
+            except ValueError:
+                damaged = True
+            if damaged:
+                raise SecretError(f"{self.path.name} is damaged")
+        return self._parsed(raw).get(key) or None
+
     def _load_for_write(self) -> dict[str, str]:
         """:meth:`_load`, except that "could not be opened" is an error (``OSError``). ONE read: with
         a second one to parse, that one could fail alone and the write start from "no secrets"."""
@@ -304,6 +322,22 @@ class ChainSecretProvider:
                 v = p.get(key)
                 if v:
                     return v
+        return None
+
+    def fetch(self, key: str) -> str | None:
+        """:meth:`get` for whoever acts on "there is none" (makes a new key, writes an archive
+        without it): a store that cannot be read raises ``SecretError`` instead of passing for empty."""
+        failed: Exception | None = None
+        for p in self.providers:
+            try:
+                v = p.fetch(key) if hasattr(p, "fetch") else p.get(key)
+            except Exception as e:
+                failed = failed or e
+                continue
+            if v:
+                return v
+        if failed is not None:
+            raise SecretError(str(failed)) from failed
         return None
 
     def set(self, key: str, value: str) -> None:
