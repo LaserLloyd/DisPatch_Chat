@@ -31,7 +31,7 @@
     {
       "code": "agent_backend_unavailable",
       "docs": "agent_backend_unavailable",
-      "fix": "Check Settings, Agents, Backends: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.",
+      "fix": "Check Settings, AI & Connections, Agents: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.",
       "message": "Agents can't run right now.",
       "patterns": [
         "Agents can't run right now."
@@ -51,7 +51,7 @@
     {
       "code": "agent_budget_exhausted",
       "docs": "agent_budget_exhausted",
-      "fix": "Raise the daily limit in Settings, Agents, or try again tomorrow. Costs are estimates.",
+      "fix": "Raise the daily limit in Settings, AI & Connections, Agents, or try again tomorrow. Costs are estimates.",
       "message": "This agent's budget for today is used up.",
       "patterns": [
         "This agent's budget for today is used up."
@@ -81,7 +81,7 @@
     {
       "code": "agent_disabled",
       "docs": "agent_disabled",
-      "fix": "Switch it on in Settings, Agents.",
+      "fix": "Switch it on in Settings, AI & Connections, Agents.",
       "message": "That agent is switched off.",
       "patterns": [
         "That agent is switched off."
@@ -593,7 +593,7 @@
     {
       "code": "budget_reserved",
       "docs": "budget_reserved",
-      "fix": "Wait for a running task to finish, or raise the daily limit in Settings > Agents.",
+      "fix": "Wait for a running task to finish, or raise the daily limit in Settings > AI & Connections > Agents.",
       "message": "Today's spending limit is already reserved by tasks that are running.",
       "patterns": [
         "Today's spending limit is already reserved by tasks that are running."
@@ -882,7 +882,7 @@
     {
       "code": "daily_upload_limit",
       "docs": "daily_upload_limit",
-      "fix": "Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > People & Access > Machines.",
+      "fix": "Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > AI & Connections > Access for programs.",
       "message": "Daily machine upload limit reached — try again tomorrow",
       "patterns": [
         "Daily machine upload limit reached — try again tomorrow"
@@ -1947,7 +1947,7 @@
     {
       "code": "invalid_api_key",
       "docs": "invalid_api_key",
-      "fix": "Send the install's API key as X-API-Key or a Bearer token (Settings > People & Access > Machine access).",
+      "fix": "Send the install's API key as X-API-Key or a Bearer token (Settings > AI & Connections > Access for programs).",
       "message": "Invalid or missing API key",
       "patterns": [
         "Invalid or missing API key",

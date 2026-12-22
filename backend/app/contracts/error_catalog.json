@@ -708,7 +708,7 @@
    "code": "invalid_api_key",
    "status": 401,
    "message": "Invalid or missing API key",
-   "fix": "Send the install's API key as X-API-Key or a Bearer token (Settings > People & Access > Machine access).",
+   "fix": "Send the install's API key as X-API-Key or a Bearer token (Settings > AI & Connections > Access for programs).",
    "docs": "invalid_api_key",
    "patterns": [
     "Invalid or missing API key",
@@ -1883,7 +1883,7 @@
    "code": "daily_upload_limit",
    "status": 429,
    "message": "Daily machine upload limit reached — try again tomorrow",
-   "fix": "Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > People & Access > Machines.",
+   "fix": "Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > AI & Connections > Access for programs.",
    "docs": "daily_upload_limit",
    "patterns": [
     "Daily machine upload limit reached — try again tomorrow"
@@ -2377,7 +2377,7 @@
    "code": "agent_disabled",
    "status": 409,
    "message": "That agent is switched off.",
-   "fix": "Switch it on in Settings, Agents.",
+   "fix": "Switch it on in Settings, AI & Connections, Agents.",
    "docs": "agent_disabled",
    "patterns": [
     "That agent is switched off."
@@ -2432,7 +2432,7 @@
    "code": "agent_budget_exhausted",
    "status": 429,
    "message": "This agent's budget for today is used up.",
-   "fix": "Raise the daily limit in Settings, Agents, or try again tomorrow. Costs are estimates.",
+   "fix": "Raise the daily limit in Settings, AI & Connections, Agents, or try again tomorrow. Costs are estimates.",
    "docs": "agent_budget_exhausted",
    "patterns": [
     "This agent's budget for today is used up."
@@ -2443,7 +2443,7 @@
    "code": "agent_backend_unavailable",
    "status": 503,
    "message": "Agents can't run right now.",
-   "fix": "Check Settings, Agents, Backends: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.",
+   "fix": "Check Settings, AI & Connections, Agents: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.",
    "docs": "agent_backend_unavailable",
    "patterns": [
     "Agents can't run right now."
@@ -3007,7 +3007,7 @@
    "code": "budget_reserved",
    "status": 429,
    "message": "Today's spending limit is already reserved by tasks that are running.",
-   "fix": "Wait for a running task to finish, or raise the daily limit in Settings > Agents.",
+   "fix": "Wait for a running task to finish, or raise the daily limit in Settings > AI & Connections > Agents.",
    "docs": "budget_reserved",
    "patterns": [
     "Today's spending limit is already reserved by tasks that are running."

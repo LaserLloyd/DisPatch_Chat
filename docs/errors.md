@@ -388,7 +388,7 @@ HTTP **409** - The agent can't do that right now.
 
 HTTP **503** - Agents can't run right now.
 
-**Fix:** Check Settings, Agents, Backends: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.
+**Fix:** Check Settings, AI & Connections, Agents: OpenClaw must run on this machine, and the Claude Agent needs an API key and the optional agents-claude extra.
 
 ## agent_bot_protected
 
@@ -404,7 +404,7 @@ HTTP **409** - An agent bot cannot be deleted from Mine.
 
 HTTP **429** - This agent's budget for today is used up.
 
-**Fix:** Raise the daily limit in Settings, Agents, or try again tomorrow. Costs are estimates.
+**Fix:** Raise the daily limit in Settings, AI & Connections, Agents, or try again tomorrow. Costs are estimates.
 
 ## agent_create_owner_only
 
@@ -428,7 +428,7 @@ HTTP **422** - The credentials were not accepted.
 
 HTTP **409** - That agent is switched off.
 
-**Fix:** Switch it on in Settings, Agents.
+**Fix:** Switch it on in Settings, AI & Connections, Agents.
 
 ## agent_gateway_down
 
@@ -844,7 +844,7 @@ HTTP **409** - This bot belongs to an app; remove or disable the app instead
 
 HTTP **429** - Today's spending limit is already reserved by tasks that are running.
 
-**Fix:** Wait for a running task to finish, or raise the daily limit in Settings > Agents.
+**Fix:** Wait for a running task to finish, or raise the daily limit in Settings > AI & Connections > Agents.
 
 ## captioner_unavailable
 
@@ -1084,7 +1084,7 @@ HTTP **400** - Invalid cursor
 
 HTTP **429** - Daily machine upload limit reached — try again tomorrow
 
-**Fix:** Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > People & Access > Machines.
+**Fix:** Programs holding the API key may upload 200 MB a day together (the machine guard, people have no limit). It resets at local midnight; an Admin can change it in Settings > AI & Connections > Access for programs.
 
 ## day_format
 
@@ -1932,7 +1932,7 @@ HTTP **503** - The GPU does not have enough free memory.
 
 HTTP **401** - Invalid or missing API key
 
-**Fix:** Send the install's API key as X-API-Key or a Bearer token (Settings > People & Access > Machine access).
+**Fix:** Send the install's API key as X-API-Key or a Bearer token (Settings > AI & Connections > Access for programs).
 
 ## invalid_callback_token
 

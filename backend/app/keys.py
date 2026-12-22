@@ -138,7 +138,7 @@ def settable(name: str) -> KeyRow:
     if r.kind == "machine":
         raise KeyProblem("DisPatch makes this key itself: python -m app token rotate")
     if r.kind == "image":
-        raise KeyProblem("Change this one in Settings, AI & Connections, Image generation "
+        raise KeyProblem("Change this one in Settings, AI & Connections, Pictures "
                          "(it belongs to the provider chosen there).")
     if r.env and r.kind != "connection":
         raise KeyProblem(f"The environment variable {r.env} sets this key; change it there and restart DisPatch.")

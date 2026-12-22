@@ -98,7 +98,7 @@ new password for that Admin without touching anything else.
 The machine API key (`X-API-Key`, the `api_token` in `security.yaml`) that OpenClaw, crons and the image server send.
 `token show` prints it (or says none is set). `token rotate` makes a new one, prints it once more, and the old one stops
 working immediately (`--keep-old-hours N` lets it work N more hours, at most 168). The keys for other services are under
-`keys`: see [keys.md](keys.md). These are the same operations as Settings, Security, API key.
+`keys`: see [keys.md](keys.md). These are the same operations as **Access for programs** in Settings, AI & Connections.
 
 ### A running server follows
 

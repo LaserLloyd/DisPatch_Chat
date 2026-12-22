@@ -7,12 +7,12 @@ sees these pages, and a stored key is never shown again.
 | Key | What uses it | Set or replace it in the app | Kept in |
 | --- | --- | --- | --- |
 | Connection keys (OpenAI, Anthropic, OpenRouter, DeepSeek, StudioForge, ...) | the bots on that connection | Settings → AI & Connections | the secret store |
-| Claude Agent (Anthropic Console key) | agent bots on the Claude Agent backend | Settings → Agents → Backends | the secret store |
-| Image generation | pictures from an online provider | Settings → AI & Connections → Image generation | `image.yaml` (Civitai: the secret store) |
-| Brave Search, Tavily | web search | Settings → Tools → Lookups | the secret store |
-| Backup passphrase | the encrypted archives | Settings → System → Backups | the secret store (keep your own copy) |
-| Outside sign-in client secret | [OpenID Connect sign-in](oidc.md) | Settings → People & Access | the secret store |
-| **The machine API key** (`X-API-Key`) | OpenClaw, crons and scripts calling DisPatch | Settings → People & Access → Machine access | `security.yaml` |
+| Claude Agent (Anthropic Console key) | agent bots on the Claude Agent backend | Settings → AI & Connections → Agents | the secret store |
+| Image generation | pictures from an online provider | Settings → AI & Connections → Pictures (Civitai: Other keys) | `image.yaml` (Civitai: the secret store) |
+| Brave Search, Tavily | web search | Settings → AI & Connections → Web search | the secret store |
+| Backup passphrase | the encrypted archives | Settings → System → Encrypted backups | the secret store (keep your own copy) |
+| Outside sign-in client secret | [OpenID Connect sign-in](oidc.md) | Settings → System → Outside sign-in | the secret store |
+| **The machine API key** (`X-API-Key`; "Access key" in the app) | OpenClaw, crons and scripts calling DisPatch | Settings → AI & Connections → Access for programs | `security.yaml` |
 
 **The secret store** is the system keyring when there is a usable one, otherwise `agents/secrets.json` in the
 [data folder](configuration.md#where-your-data-lives), readable by the account DisPatch runs as and nobody else.

@@ -364,7 +364,7 @@ Support bundles exclude prompts and instructions by default.
   (R-SESS). Deleting a task's directory deletes its transcript and memory.
 - OpenClaw keeps its own transcripts in the agent's home.
 - Managed Agents: see above - server-side, until deleted.
-- DisPatch's own task/event retention is configurable (Settings -> Agents, default 30 days);
+- DisPatch's own task/event retention is configurable (Settings -> AI & Connections -> Agents, default 30 days);
   the event log in this library is in-memory and the task manager persists it by `(task_id, seq)`.
 
 ## What the integration layer supplies

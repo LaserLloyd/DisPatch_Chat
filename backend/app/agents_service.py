@@ -487,7 +487,7 @@ class TaskManager:
             # 4.3 (#12): the credentials first (the person can fix those in Settings), then the SDK.
             st = self.credential_status()
             if st["route"] == "api_key" and not st["api_key_set"]:
-                return (ErrorCode.auth_failed, "The Claude Agent needs an Anthropic API key (Settings, Agents).")
+                return (ErrorCode.auth_failed, "The Claude Agent needs an Anthropic API key (Settings, AI & Connections, Agents).")
             if not st["route_available"]:
                 from .agents.claude_sdk_adapter import check_route_env, route_missing_message
                 return (ErrorCode.auth_failed,
@@ -506,14 +506,14 @@ class TaskManager:
         if name == "cli":
             if not store.get_setting("agents.cli.presets"):
                 return (ErrorCode.backend_unavailable,
-                        "No command-line preset is saved (the main Admin adds one in Settings, Agents).")
+                        "No command-line preset is saved (the main Admin adds one in Settings, AI & Connections, Agents).")
             return None
         if name == "managed":
             if not store.get_setting("agents.managed.enabled"):
-                return (ErrorCode.not_supported, "Managed Agents are switched off (Settings, Agents).")
+                return (ErrorCode.not_supported, "Managed Agents are switched off (Settings, AI & Connections, Agents).")
             st = self.credential_status()
             if not st["api_key_set"]:
-                return (ErrorCode.auth_failed, "Managed Agents need an Anthropic API key (Settings, Agents).")
+                return (ErrorCode.auth_failed, "Managed Agents need an Anthropic API key (Settings, AI & Connections, Agents).")
             return None
         if name in self.backends:
             return None

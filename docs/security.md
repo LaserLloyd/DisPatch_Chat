@@ -412,7 +412,7 @@ A machine is not a person and holds no role. It is a **principal with named
 scopes** (`machine:inject`, `machine:threads`, `machine:image_jobs`, …; the list
 is in `contracts/permissions.json`). It proves who it is with the install's API
 key (`X-API-Key` or `Authorization: Bearer`), which an Admin generates in
-**People & Access → Machine access** (shown once) and can narrow to a subset of
+**AI & Connections → Access for programs** (shown once) and can narrow to a subset of
 scopes (`machine_scopes` in `security.yaml`).
 
 **A presented key is judged on its own (4.3).** A request that sends `X-API-Key` or
@@ -427,8 +427,8 @@ key counts as a machine (the 2.x behaviour, kept so old crons keep working):
   without the key reads `true`, so crons keep working after the upgrade.
 - While it is on, the server warns at every start, and the start-up posture line says so.
 
-To change it, switch **Trust scripts on this machine** in Settings → People & Access →
-Machine access (it saves at once), or edit `security.yaml` with the server stopped:
+To change it, switch **Trust programs on this computer** in Settings → AI & Connections →
+Access for programs (it saves at once), or edit `security.yaml` with the server stopped:
 
 ```yaml
 machine_loopback_trust: false

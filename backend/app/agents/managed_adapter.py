@@ -197,14 +197,14 @@ class ManagedAgentsBackend(BaseBackend):
     async def _prepare(self, rt: TaskRuntime) -> None:
         if not self._enabled():
             raise AgentBackendError(ErrorCode.not_supported,
-                                    "Managed Agents are switched off (Settings, Agents).")
+                                    "Managed Agents are switched off (Settings, AI & Connections, Agents).")
         self._options(rt)
         if rt.extras.get("client") is not None:
             return
         key = rt.ctx.secrets.get(SECRET_ANTHROPIC_API_KEY) if rt.ctx.secrets is not None else None
         if not key:
             raise AgentBackendError(ErrorCode.auth_failed,
-                                    "Managed Agents need an Anthropic API key (Settings, Agents).")
+                                    "Managed Agents need an Anthropic API key (Settings, AI & Connections, Agents).")
         self.redactor.register(key)
         rt.extras["client"] = self._client_factory(key)
 

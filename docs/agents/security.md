@@ -245,7 +245,7 @@ Policy date in RESEARCH.md C3 needs a counsel re-read.
 3. **Approved shell commands are not sandboxed.**
 4. **`trust_repo_settings` executes the repo's hooks.**
 5. **Transcripts are plaintext on disk** (R-SESS). DisPatch's retention purge (default 30
-   days, Settings -> Agents) deletes the per-task folder and the database transcript; OpenClaw's
+   days, Settings -> AI & Connections -> Agents) deletes the per-task folder and the database transcript; OpenClaw's
    own transcripts in the agent's home are not DisPatch's to delete.
 6. **OpenClaw approvals and budgets are weaker** than the Claude backend's (no approval
    round trip; token/turn caps are post-hoc). Capabilities say so.
