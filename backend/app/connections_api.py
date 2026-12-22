@@ -149,7 +149,10 @@ async def adopt(request: Request):
         if plan.linked:
             config._write_bots(roster)
         return plan
-    plan = await asyncio.to_thread(run)
+    def locked():
+        with config._ROSTER_LOCK:            # read, change, write: not across somebody else's
+            return run()
+    plan = await asyncio.to_thread(locked)
     audit(request, "connection.adopt", "", f"linked {plan.linked}, created {len(plan.created)}")
     return {"linked": plan.linked, "created": plan.created, "notes": plan.actions}
 

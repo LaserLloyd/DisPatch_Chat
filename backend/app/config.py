@@ -1190,7 +1190,7 @@ def _again_if_changed(fn):
     def change(*args, **kwargs):
         if getattr(_writer, "busy", False):
             return fn(*args, **kwargs)
-        _writer.busy = True
+        _writer.busy, _writer.seen = True, ()
         try:
             for _ in range(3):
                 with contextlib.suppress(RosterChanged):
@@ -1300,7 +1300,9 @@ def _write_bots(entries: list[dict]) -> None:
     length of the write, and a crash in the middle truncated the roster
     instead of leaving the previous file intact.
     """
-    seen = getattr(_writer, "seen", ())      # before roster_problem(), which may read the file again
+    # Only a change that read the roster through load_bots() can say which file it started from (the
+    # migrations and Adopt read the raw file). Before roster_problem(), which may read it again.
+    seen = getattr(_writer, "seen", ()) if getattr(_writer, "busy", False) else ()
     problem = "it cannot be opened" if _roster_read_failed == str(CONFIG_PATH) else roster_problem()
     if problem:
         raise RosterUnreadable(

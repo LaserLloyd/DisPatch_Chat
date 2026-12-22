@@ -485,8 +485,28 @@ _CREDENTIAL_SUFFIX_RE = re.compile(r"(?:_KEY|_TOKEN|_SECRET|_PASSWORD|_CREDENTIA
 # --------------------------------------------------------------------------- #
 
 
+#: The most a provider's whole answer may hold: a batch of pictures as base64.
+ANSWER_MAX_BYTES = 4 * image_jobs.FETCH_MAX_BYTES
+
+
+class _Client(httpx.AsyncClient):
+    """``get`` / ``post`` with a ceiling on the answer, unpacked in bounded pieces. The address may
+    be anybody's (a "custom" provider), and httpx reads an answer whole before handing it over."""
+
+    async def request(self, method: str, url: Any, **kwargs: Any) -> httpx.Response:
+        async with self.stream(method, url, **kwargs) as r:
+            body = bytearray()
+            async for chunk in http_body.decoded(r):
+                body += chunk
+                if len(body) > ANSWER_MAX_BYTES:
+                    raise httpx.DecodingError("the answer is implausibly large", request=r.request)
+            headers = [(k, v) for k, v in r.headers.multi_items()
+                       if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")]
+            return httpx.Response(r.status_code, headers=headers, content=bytes(body), request=r.request)
+
+
 def _client(timeout: float = GENERATE_TIMEOUT_S) -> httpx.AsyncClient:
-    return httpx.AsyncClient(
+    return _Client(
         transport=transport, follow_redirects=False,
         timeout=httpx.Timeout(timeout, connect=CONNECT_TIMEOUT_S))
 

@@ -101,3 +101,22 @@ def test_every_reader_of_somebody_elses_answer_uses_it():
     found = [p.name for folder in ("backend/app", "apps") for p in (repo / folder).rglob("*.py")
              if "tests" not in p.parts and reads.search(p.read_text(encoding="utf-8"))]
     assert found == ["http_body.py"]
+
+
+def test_a_picture_providers_answer_has_a_ceiling(monkeypatch):
+    monkeypatch.setattr(image_providers, "ANSWER_MAX_BYTES", 1024 * 1024)
+    answers = {"/ok": _resp(gzip.compress(b'{"a": "\xc3\xa9"}'), "gzip"),
+               "/bomb": _resp(gzip.compress(b"\0" * (200 * 1024 * 1024)), "gzip")}
+    monkeypatch.setattr(image_providers, "transport", httpx.MockTransport(lambda r: answers[r.url.path]))
+
+    async def go():
+        async with image_providers._client() as c:
+            assert (await c.post("https://p.example/ok", json={})).json() == {"a": "é"}
+            tracemalloc.start()
+            try:
+                with pytest.raises(httpx.HTTPError):
+                    await c.get("https://p.example/bomb")
+                return tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+    assert asyncio.run(go()) < 20 * 1024 * 1024

@@ -220,3 +220,14 @@ def test_another_requests_look_does_not_vouch_for_a_stale_change(roster, monkeyp
     monkeypatch.setattr(config, "_roster_entries", entries)
     config.save_bot_order([{"id": "kim", "order": 0}, {"id": "sam", "order": 1}])
     assert {b.id for b in config.load_bots()} == {"sam", "kim", "hand"}
+
+
+def test_a_writer_that_read_the_raw_file_is_not_refused_for_an_old_look(roster):
+    """Adopt and the migrations read config.yaml themselves: what this thread saw of it long ago
+    says nothing about their change."""
+    roster.write_text(yaml.safe_dump(GOOD), encoding="utf-8")
+    config.load_bots()
+    roster.write_text(yaml.safe_dump({"bots": GOOD["bots"][:1]}), encoding="utf-8")
+    raw = yaml.safe_load(roster.read_text(encoding="utf-8"))["bots"]
+    config._write_bots([*raw, {"id": "own", "name": "Own"}])
+    assert {b.id for b in config.load_bots()} == {"sam", "own"}
