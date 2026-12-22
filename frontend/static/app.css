@@ -5263,6 +5263,10 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The switcher has the header's first row to itself: beside four 36px buttons in a 280px list it
+     had about 70px, and the bot's name was cut to nothing. The buttons take the second row. */
+  .tl-header { flex-wrap: wrap; row-gap: 6px; justify-content: flex-end; }
+  .tl-bot-switch { flex: 1 0 100%; }
   .tl-bot-switch:not(:disabled) { cursor: pointer; }
   .tl-bot-switch:not(:disabled):hover { background: var(--bg-hover); }
   .tl-bot-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

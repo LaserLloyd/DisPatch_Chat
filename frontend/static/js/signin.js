@@ -386,7 +386,9 @@ function placeChipMenu(menu, btn) {
   const rtl = document.documentElement.dir === 'rtl';
   const clampX = (x) => Math.max(8, Math.min(x, vw - mw - 8));
   const clampY = (y) => Math.max(8, Math.min(y, vh - mh - 8));
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 599px)').matches);
+  // Above the chip wherever the rail's buttons are a row (the phone's bots page, the tablet's
+  // drawer, S9): beside it would cover the next button. Beside it on the desktop's column.
+  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 1023px)').matches);
   const left = phone ? clampX(rtl ? r.right - mw : r.left) : clampX(rtl ? r.left - mw - 8 : r.right + 8);
   const top = phone ? clampY(r.top - mh - 8) : clampY(r.top);
   menu.style.insetInlineStart = '';

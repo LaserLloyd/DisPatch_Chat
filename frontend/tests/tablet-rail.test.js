@@ -41,7 +41,8 @@ test('one phone edge: 599px in the stylesheets and in main.js', () => {
   assert.match(MAIN, /const PHONE_MQ = '\(max-width: 599px\)';/);
   assert.match(MAIN, /const isMobile = \(\) => window\.matchMedia\(PHONE_MQ\)\.matches;/);
   assert.doesNotMatch(MAIN, /max-width: 768px/);
-  assert.match(read('js/signin.js'), /matchMedia\('\(max-width: 599px\)'\)/);
+  // the chip menu opens above the chip wherever the rail's buttons are a row (phone, tablet drawer)
+  assert.match(read('js/signin.js'), /const phone = !!\(window\.matchMedia && window\.matchMedia\('\(max-width: 1023px\)'\)\.matches\);/);
 });
 
 test('tablet: two panes, no rail column, the rail is a drawer over a scrim', () => {
@@ -53,6 +54,7 @@ test('tablet: two panes, no rail column, the rail is a drawer over a scrim', () 
   assert.match(tab, /\[dir="rtl"\] \.sidebar \{ transform: translateX\(104%\); \}/);
   assert.match(tab, /\.app\.rail-open \.sidebar \{ visibility: visible; transform: none;/);
   assert.match(tab, /\.sidebar \.bot-name-label \{\s*display: block;/, 'bot names show in the drawer');
+  assert.match(tab, /\.tl-header \{ flex-wrap: wrap;[^}]*\}\s*\.tl-bot-switch \{ flex: 1 0 100%; \}/, 'the switcher has the header row to itself');
   assert.match(tab, /\.sidebar \.gear-btn\[data-label\]::after \{\s*content: attr\(data-label\);/, 'the rail buttons are captioned');
 });
 

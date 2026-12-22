@@ -85,8 +85,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   three-column desktop. The bot rail is a drawer there: the list header (the bot's picture and name)
   is a "Switch bot" button that slides in every bot with its name, the tools and the rail's buttons
   as captioned 56 px tiles, over a scrim; picking a bot, a scrim tap or Esc closes it, and focus goes
-  in and comes back. The phone layout now ends at 599 px (`PHONE_MQ` in `main.js`, the same edge in
-  `app.css`, `profiles.css` and `signin.js`); `--sidebar-width` is 0 on a tablet (`theme.css`), so
+  in and comes back. On a tablet the switcher has the list header's first row to itself and the
+  header's buttons take the second (beside them it had about 70 px and the name was cut), and the
+  profile menu opens above the profile button, as on a phone (beside it, it covered the next tile).
+  The phone layout now ends at 599 px (`PHONE_MQ` in `main.js`, the same edge in `app.css` and
+  `profiles.css`); `--sidebar-width` is 0 on a tablet (`theme.css`), so
   window docking and the collapsed list need no rules of their own
   (`frontend/tests/tablet-rail.test.js`, the drive's `tabletrail` surface).
 - **The desktop rail's foot is one profile button.** With a profile in use, Profile, Settings, Switch
