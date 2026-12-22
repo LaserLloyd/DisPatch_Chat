@@ -1780,6 +1780,11 @@
       },
       "GenerateIn": {
         "properties": {
+          "allow_long": {
+            "default": false,
+            "title": "Allow Long",
+            "type": "boolean"
+          },
           "cfg": {
             "anyOf": [
               {
