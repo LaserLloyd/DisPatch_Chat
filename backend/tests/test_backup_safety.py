@@ -373,3 +373,27 @@ def test_a_failing_schedule_is_told_not_only_logged(world, monkeypatch):
     backups._scheduled_pass()
     assert owner.get("/api/backups").json()["schedule"]["last_error"] is None
     assert owner.get("/api/health").json()["scheduled_backup_ok"] is True
+
+
+@pytest.mark.parametrize("name", ["store.db", "store.sqlite", "store.sqlite3"])
+def test_an_apps_database_restores_without_the_old_write_ahead_log(data, name):
+    """An app names its own database. Its newest rows are in the archive, and a -wal left beside
+    the one being replaced must not be read into the restored one."""
+    path = data / "apps-data" / "notes" / name
+    path.parent.mkdir(parents=True)
+    con = sqlite3.connect(path)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA wal_autocheckpoint=0")
+    con.execute("CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT)")
+    con.execute("INSERT INTO threads VALUES ('t1', 'in the archive')")
+    con.commit()
+    row = backups.create_archive(PASS)
+    con.execute("UPDATE threads SET title='later'")
+    con.commit()
+    wal = path.with_name(name + "-wal")
+    kept = wal.read_bytes()
+    con.close()
+    wal.write_bytes(kept)                                      # what a killed server leaves
+    backups.stage_restore(row["id"], PASS)
+    assert backups.apply_pending_restore()["applied"]
+    assert not wal.exists() and _title(path) == "in the archive"

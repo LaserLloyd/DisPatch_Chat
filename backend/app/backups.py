@@ -86,6 +86,10 @@ ALLOWED_TOP = frozenset({"chats.db", "MANIFEST.json", "secrets.json", *DATA_FILE
                          *(d.split("/")[0] for d in DATA_DIRS + MEDIA_DIRS)})
 
 
+#: What an SQLite database is called here (an app picks its own name).
+_DB_SUFFIXES = (".db", ".sqlite", ".sqlite3")
+
+
 def _allowed_top(name: str) -> bool:
     return name in ALLOWED_TOP or bool(_PER_BOT_RE.match(name))
 
@@ -587,7 +591,7 @@ def _create_archive(passphrase: str, *, include_media: bool, dest_dir: Path | No
             files += [(p, f"avatars/{rel}") for p, rel in _walk(faces, ".") if f"avatars/{rel}" not in have]
         files = [f for f in files if not (f[1].startswith("apps-data/") and f[1].endswith(("-wal", "-shm")))]
         for i, (p, rel) in enumerate(files):
-            if rel.startswith("apps-data/") and p.suffix in (".db", ".sqlite"):    # an app's own, open now
+            if rel.startswith("apps-data/") and p.suffix in _DB_SUFFIXES:    # an app's own, open now
                 with contextlib.suppress(sqlite3.DatabaseError):     # not really one: as it is
                     _sqlite_snapshot(p, work / f"app-{i}.db")
                     files[i] = (work / f"app-{i}.db", rel)
@@ -1270,7 +1274,7 @@ def _put_in_place(src: Path, dst: Path, *, private: bool) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if private:
         make_private(src)               # before it is published: no moment when it is world-readable
-    if dst.suffix == ".db":
+    if dst.suffix in _DB_SUFFIXES:           # a -wal left from the old file would be read into the new one
         for suffix in ("-wal", "-shm"):
             Path(str(dst) + suffix).unlink(missing_ok=True)
     try:
