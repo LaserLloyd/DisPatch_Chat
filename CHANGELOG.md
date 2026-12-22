@@ -108,7 +108,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `uiPrompt`, with DisPatch's own words). They are named by their title and described by their message for a
   screen reader, a dangerous confirm (Delete chat) starts on Cancel, the Enter that finishes a Japanese or Chinese
   IME word no longer submits a rename, focus returns where it was, and on a phone they are a bottom sheet. The
-  app's own dialog stays as the fallback. A press outside the box cancels, as before. The library's
+  app's own dialog is gone (the browser's stands in if the library did not load). A press outside the box cancels, as before. The library's
   own words (Close, Copied, Dismiss) follow the app's language. Kept as DisPatch's, because the library's are not equal for these
   uses: the counted confirm with a third button (People, Characters), the toast (one line spoken through the
   app's live region; the library's toast region is no longer a live region), the menus (their own placement and

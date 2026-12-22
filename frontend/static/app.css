@@ -1659,7 +1659,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .cmdk-item.sel, .cmdk-item:hover { background: var(--bg-hover); }
 
 /* ===================== Themed prompt/confirm dialog ===================== */
-/* DisPatch's own dialogs (the uiDialog fallback, Arrange the bar) carry .dp-dialog. Since S8 the
+/* DisPatch's own dialog (Arrange the bar) carries .dp-dialog. Since S8 the
    confirm and rename dialogs are ThemeForge's .ui-dialog, laid out by the library (its padding,
    title and actions): a bare .ui-dialog rule here set their padding to 0. */
 .ui-dialog.dp-dialog {
@@ -1668,15 +1668,13 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   width: min(400px, 92vw); box-shadow: 0 24px 70px rgba(0,0,0,.55);
   margin: auto;   /* center in the viewport */
 }
+/* The reset at the top of this file takes the browser's own `margin: auto` from every dialog, and a
+   dialog without it sits in the top-left corner. Below 600px the library docks it as a sheet. */
+@media (min-width: 600px) { dialog.ui-dialog { margin: auto; } }
 .ui-dialog::backdrop { background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
 .ui-dialog-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .ui-dialog-title { font-size: 1rem; font-weight: 700; }
 .ui-dialog-msg { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5; }
-.ui-dialog-input {
-  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  padding: 10px 12px; color: var(--text-primary); font-size: 0.9375rem; font-family: inherit;
-}
-.ui-dialog-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
 .ui-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .ui-dialog-btn {
   padding: 8px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-light);
@@ -1685,8 +1683,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .ui-dialog-btn:hover { background: var(--bg-hover); }
 .ui-dialog-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .ui-dialog-btn.primary:hover { background: var(--accent-hover); }
-.ui-dialog-btn.danger { background: var(--error); border-color: var(--error); color: var(--on-error-fill); }
-.ui-dialog-btn.danger:hover { filter: brightness(1.08); }
 
 /* ===================== Accessibility baseline ===================== */
 /* Visible keyboard focus on every interactive control (never blanket
@@ -5292,6 +5288,8 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
     display: block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--notify);
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--notify) 55%, transparent);
   }
+
+  .tl-switch-dot.waiting { background: var(--warning-text); box-shadow: none; }   /* an approval waits, as on Tasks */
 
   /* The roster: a row per bot, picture and name. */
   .sidebar .bot-list { align-items: stretch; gap: 4px; padding: 2px; }

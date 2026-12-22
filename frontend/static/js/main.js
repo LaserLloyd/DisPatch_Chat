@@ -1226,11 +1226,15 @@ function updateThreadListHeader() {
   paintSwitchDot();
 }
 
-/** Tablet: the rail's unread dots are behind the drawer, so its button says when another bot has news. */
+/** Tablet: the drawer hides the rail's dots, so its button carries them (another bot, Tasks). */
 function paintSwitchDot() {
   const dot = dom['tl-switch-dot'];
   if (!dot) return;
-  dot.hidden = !Object.keys(oldestUnreadByBot()).some((id) => id !== state.selectedBotId);
+  const tasks = document.getElementById('tasks-btn');
+  const count = tasks && !tasks.classList.contains('hidden') ? Number(tasks.dataset.waiting) || 0 : 0;
+  dot.hidden = !count && !Object.keys(oldestUnreadByBot()).some((id) => id !== state.selectedBotId);
+  dot.classList.toggle('waiting', count > 0);
+  setI18nText(dot.firstElementChild, count ? 'tasks.nav_aria_waiting' : 'threads.unread_others', count ? { count } : undefined);
 }
 
 /** The model id under a bot's name: useful to an Admin, noise to everyone else. */
@@ -1816,36 +1820,8 @@ function displayPrefs() {
   return displayPrefsModule;
 }
 
-function uiDialog({ title, message, defaultValue, danger, okText, cancelText, prompt }) {
-  return new Promise((resolve) => {
-    const dlg = el('dialog', { class: 'ui-dialog dp-dialog' });
-    const body = el('div', { class: 'ui-dialog-body' });
-    if (title) body.append(el('h3', { class: 'ui-dialog-title', text: title }));
-    if (message) body.append(el('p', { class: 'ui-dialog-msg', text: message }));
-    let input = null;
-    if (prompt) { input = el('input', { class: 'ui-dialog-input', type: 'text', value: defaultValue || '' }); body.append(input); }
-    const cancel = el('button', { class: 'ui-dialog-btn', text: cancelText || t('common.cancel') });
-    const ok = el('button', { class: 'ui-dialog-btn primary' + (danger ? ' danger' : ''), text: okText || t('common.ok') });
-    body.append(el('div', { class: 'ui-dialog-foot' }, [cancel, ok]));
-    dlg.append(body);
-    document.body.append(dlg);
-    let done = false;
-    const finish = (val) => { if (done) return; done = true; try { dlg.close(); } catch { /* ignore */ } dlg.remove(); resolve(val); };
-    const neg = () => finish(prompt ? null : false);
-    cancel.addEventListener('click', neg);
-    ok.addEventListener('click', () => finish(prompt ? (input ? input.value : '') : true));
-    dlg.addEventListener('cancel', (e) => { e.preventDefault(); neg(); });
-    // Programmatic close (e.g. closeAllOverlays on lock) must still settle the
-    // promise and remove the node; finish() is idempotent via `done`.
-    dlg.addEventListener('close', () => neg());
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) neg(); });
-    dlg.showModal();
-    if (input) { input.focus(); input.select(); input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(input.value); } }); }
-    else ok.focus();
-  });
-}
 // Confirm and prompt are ThemeForge's (named, IME-safe, Cancel first when dangerous, a sheet on a
-// phone), with DisPatch's words; uiDialog is the fallback when ui-components.js did not load.
+// phone), with DisPatch's words; the browser's own when ui-components.js did not load.
 const uiKit = () => (typeof window !== 'undefined' && window.UIComponents) || null;
 // The library's own words (Close, Copied...) follow the reader's language.
 const syncKitWords = () => { uiKit()?.loadLocale?.(document.documentElement.lang || 'en'); };
@@ -1870,14 +1846,14 @@ function uiConfirm(message, opts = {}) {
   if (kit && typeof kit.confirm === 'function') {
     return cancelOnBackdrop(kit.confirm({ title: opts.title, label: opts.title || t('common.confirm'), message, danger: !!opts.danger, confirmLabel: okText, cancelLabel: t('common.cancel') }));
   }
-  return uiDialog({ message, danger: opts.danger, okText, cancelText: t('common.cancel'), title: opts.title });
+  return Promise.resolve(window.confirm([opts.title, message].filter(Boolean).join('\n\n')));
 }
 function uiPrompt(title, defaultValue = '') {
   const kit = uiKit();
   if (kit && typeof kit.prompt === 'function') {
     return cancelOnBackdrop(kit.prompt({ title, value: defaultValue, confirmLabel: t('common.save'), cancelLabel: t('common.cancel') }));
   }
-  return uiDialog({ title, defaultValue, prompt: true, okText: t('common.save'), cancelText: t('common.cancel') });
+  return Promise.resolve(window.prompt(title, defaultValue));
 }
 
 // `regenerate`, not `retry`. They are two different things and both exist:
@@ -7466,6 +7442,7 @@ const tasksUi = createTasksUi({
 });
 if (document.getElementById('tasks-btn')) {
   document.getElementById('tasks-btn').addEventListener('click', () => tasksUi.openPage());
+  new MutationObserver(paintSwitchDot).observe(document.getElementById('tasks-btn'), { attributeFilter: ['data-waiting', 'class'] });
 }
 
 // ===================== WebSocket dispatch =====================
@@ -9358,30 +9335,51 @@ function paintAccountBlock() {
   host.hidden = !host.childNodes.length;
 }
 
-// ---- Tablet (600-1023px): the rail is a drawer (js/rail-drawer.js) ----
-// Loaded the first time the window is a tablet's; until then its button stays disabled.
+// ---- Tablet: the rail is a drawer (js/rail-drawer.js, loaded the first time) ----
 let railDrawer = null;
-let railDrawerLoading = false;
-function setRailOpen(open, opts) { railDrawer?.setOpen(open, opts); }
+let railTries = 0;       // failed loads: a browser remembers one per address, so a retry changes it
+function setRailOpen(open, opts) { if (railDrawer) railDrawer.setOpen(open, opts); else if (!open) plainRail(false); }
 function leaveRail(fn) { setRailOpen(false, { focus: false }); afterBacks(fn); }
-function loadRailDrawer() {
-  if (railDrawer || railDrawerLoading || !isTablet()) return;
-  railDrawerLoading = true;
-  import('./rail-drawer.js?v=2').then((m) => {
-    railDrawer = m.createRailDrawer({
+/** The module did not load: the button still opens the rail, without focus or Back handling. */
+function plainRail(on) {
+  dom.app?.classList.toggle('rail-open', on);
+  dom['tl-bot-switch']?.setAttribute('aria-expanded', String(on));
+  if (dom['rail-scrim']) dom['rail-scrim'].hidden = !on;
+}
+async function loadRailDrawer() {
+  if (railDrawer || !isTablet()) return;
+  try {
+    const m = await (railTries ? import(`./rail-drawer.js?v=2&retry=${railTries}`) : import('./rail-drawer.js?v=2'));
+    railDrawer ||= m.createRailDrawer({
       app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
       isTablet, mq: TABLET_MQ, historyPush, afterBacks, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
     });
-  }).catch((e) => { railDrawerLoading = false; console.warn('[rail]', e); });
+  } catch (e) {
+    railTries += 1;
+    dom['tl-bot-switch'].disabled = false;
+    console.warn('[rail]', e);
+  }
 }
 function wireRailDrawer() {
+  const b = dom['tl-bot-switch'];
+  if (!b) return;
   loadRailDrawer();
-  // The profile menu is placed beside its button once: a rotation or resize would leave it behind.
+  b.addEventListener('click', async () => {
+    if (railDrawer) return;
+    const on = b.getAttribute('aria-expanded') !== 'true';
+    if (on) await loadRailDrawer();
+    if (railDrawer) setRailOpen(on); else plainRail(on);
+  });
+  dom.app.addEventListener('click', (e) => { if (!railDrawer && !e.target.closest('#tl-bot-switch, [aria-haspopup]')) plainRail(false); });
+  // The profile menu is placed once: a rotation would leave it behind.
   let width = window.innerWidth;
   window.addEventListener('resize', () => {
     if (window.innerWidth === width) return;
     width = window.innerWidth;
     chipMenuCtl?.close();
+    if (railDrawer) return;
+    plainRail(false);
+    b.disabled = !isTablet() || !railTries;
     loadRailDrawer();
   });
 }

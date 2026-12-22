@@ -29,8 +29,7 @@ Surfaces (each at 1280x800 and 390x844):
                small diffs in the figures themselves
     lock       the sign-in tiles, as a browser nobody signed in on shows them
     minimal    the chat surface with minimal avatars (dispatch-avatar-style)
-    dialog     a themed ui-dialog (the in-app confirm/prompt), built with the
-               app's own markup and classes so it is painted by app.css
+    dialog     the library's prompt, as Rename chat opens it
     cmdk       the command palette (Ctrl+K)
 
 Besides the pictures it measures two things a palette can get wrong on each
@@ -201,23 +200,8 @@ TEXT_ROOT = {"appearance": "#botmanager", "people": "#botmanager", "system": "#b
 
 
 DIALOG_JS = """
-() => {
-  const dlg = document.createElement('dialog');
-  dlg.className = 'ui-dialog dp-dialog';
-  dlg.innerHTML = '<div class="ui-dialog-body">'
-    + '<h3 class="ui-dialog-title">Delete this chat?</h3>'
-    + '<p class="ui-dialog-msg">The conversation and its attachments are removed for everyone.</p>'
-    + '<input class="ui-dialog-input" type="text" value="Theme parity sample">'
-    + '<div class="ui-dialog-foot">'
-    + '<button class="ui-dialog-btn">Cancel</button>'
-    + '<button class="ui-dialog-btn primary">Rename</button>'
-    + '<button class="ui-dialog-btn primary danger">Delete</button>'
-    + '</div></div>';
-  document.body.append(dlg);
-  dlg.showModal();
-  dlg.querySelector('.ui-dialog-btn.primary').focus();
-  return true;
-}
+() => { window.UIComponents.prompt({ title: 'Rename chat', message: 'Everyone in this chat sees the new name.',
+          value: 'Theme parity sample', confirmLabel: 'Rename', cancelLabel: 'Cancel' }); return true; }
 """
 
 
