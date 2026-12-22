@@ -77,6 +77,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
@@ -1464,6 +1465,29 @@ def parse_pic_marker(body: str) -> tuple[str, str]:
     return prompt.strip(), (caption.strip() if sep else "")
 
 
+def _sub_markers(repl: Callable[[re.Match], str], text: str) -> str:
+    """``PIC_MARKER_RE.sub(repl, text)``, without its worst case: every opening that is never
+    closed made the pattern read the rest of the line, so a 64 KB message of nothing else (any
+    profile may send one) took 10 s on the event loop. Here the next line end and the next
+    ``]]`` are each looked for once."""
+    out: list[str] = []
+    pos, line_end, close = 0, -1, -1
+    while (hint := _PIC_HINT_RE.search(text, pos)) is not None:
+        body = hint.end()
+        if line_end < body:
+            line_end = text.find("\n", body)
+            line_end = len(text) if line_end < 0 else line_end
+        if close < body:
+            close = text.find("]]", body)
+            close = len(text) if close < 0 else close
+        m = PIC_MARKER_RE.match(text, hint.start()) if close < line_end else None
+        end = m.end() if m is not None else body
+        out += [text[pos:hint.start()], repl(m) if m is not None else text[hint.start():end]]
+        pos = end
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def extract_pic_markers(content: str) -> tuple[str, list[tuple[str, str]]]:
     """Strip ``[[pic:…]]`` markers out of text.
 
@@ -1501,7 +1525,7 @@ def extract_pic_markers(content: str) -> tuple[str, list[tuple[str, str]]]:
     def _clean(segment: str) -> str:
         # Tidy PER SEGMENT so the whitespace collapse never reaches the code
         # regions the walk copied through verbatim.
-        segment = PIC_MARKER_RE.sub(_sub, segment)
+        segment = _sub_markers(_sub, segment)
         segment = re.sub(r"[ \t]{2,}", " ", segment)
         return re.sub(r"\n{3,}", "\n\n", segment)
 
@@ -1545,7 +1569,7 @@ def strip_pic_markers(content: str) -> str:
         return content
 
     def _clean(segment: str) -> str:
-        segment = PIC_MARKER_RE.sub("", segment)
+        segment = _sub_markers(lambda _m: "", segment)
         segment = re.sub(r"[ \t]{2,}", " ", segment)
         return re.sub(r"\n{3,}", "\n\n", segment)
 

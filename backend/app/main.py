@@ -1544,7 +1544,11 @@ def _truncate(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
-_TITLE_NOISE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)|\[\[[^\]]*\]\]")
+# Every pattern below runs on the event loop over text any profile may send, up to 64 KB of it.
+# An opening with no end must not cost a scan of all that follows, once per opening: a message
+# of nothing but "[[media:" held the whole app for 20 s. So each part has a length no real
+# caption, path or address reaches, and never gives back what it took (``{..}+``).
+_TITLE_NOISE_RE = re.compile(r"!\[[^\]]{0,1000}+\]\([^)]{0,4096}+\)|\[\[[^\]]{0,4096}+\]\]")
 
 
 def _title_from(text: str, n: int = 50) -> str:
@@ -1555,8 +1559,8 @@ def _title_from(text: str, n: int = 50) -> str:
     return _truncate(words or text, n)
 
 
-_MEDIA_DIRECTIVE_RE = re.compile(r"\[\[media:([^\]|]+)(\|[^\]]*)?\]\]")
-_DOC_REF_RE = re.compile(r"\[\[doc:([^\]|]+)(?:\|([^\]]*))?\]\]")
+_MEDIA_DIRECTIVE_RE = re.compile(r"\[\[media:([^\]|]{1,4096}+)(\|[^\]]{0,4096}+)?\]\]")
+_DOC_REF_RE = re.compile(r"\[\[doc:([^\]|]{1,1024}+)(?:\|([^\]]{0,1024}+))?\]\]")
 _INGEST_MAX = 500 * 1024 * 1024  # 500MB safety cap
 
 
@@ -1770,12 +1774,12 @@ def _ingest_content_media(content: str) -> str:
 _MEDIA_EXT_GROUP = "|".join(e.lstrip(".") for e in sorted(MEDIA_EXTS))
 _SALVAGE_RE = re.compile(
     # markdown image whose URL is a local path: ![cap](/path/file.jpg)
-    r"!\[(?P<alt>[^\]]*)\]\(\s*(?P<md>(?:file://)?(?:~/|/)[^)\s]+)\s*\)"
+    r"!\[(?P<alt>[^\]]{0,1000}+)\]\(\s*(?P<md>(?:file://)?(?:~/|/)[^)\s]++)\s*\)"
     # dead-text form the model hallucinates: MEDIA:/path/file.jpg — requires a
     # media extension so prose like "social media: /r/pics" can't false-match
-    rf"|MEDIA:\s*(?P<dead>(?:file://)?(?:~/|/)[^\s\"'|\])]+\.(?:{_MEDIA_EXT_GROUP}))\b"
+    rf"|MEDIA:\s*(?P<dead>(?:file://)?(?:~/|/)[^\s\"'|\])]{{1,1024}}\.(?:{_MEDIA_EXT_GROUP}))\b"
     # bare local path with a media extension (only wrapped if the file exists)
-    rf"|(?P<bare>(?:~/|/)[\w][\w./@%+-]*\.(?:{_MEDIA_EXT_GROUP}))\b",
+    rf"|(?P<bare>(?:~/|/)[\w][\w./@%+-]{{0,512}}\.(?:{_MEDIA_EXT_GROUP}))\b",
     re.IGNORECASE,
 )
 _STASH_RE = re.compile("\x00(\\d+)\x00")
@@ -2012,7 +2016,7 @@ COOKIE_NAME = "lc_session"
 
 # Inline markdown image, e.g. ![alt](url) — stripped (with [[media:...]]) from a
 # reply quote's excerpt (_quote_excerpt).
-_IMG_MD_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_IMG_MD_RE = re.compile(r"!\[[^\]]{0,1000}+\]\([^)]*+\)")
 
 
 def _strip_media_text(s: str | None) -> str | None:
@@ -2046,7 +2050,7 @@ def _quote_excerpt(content: str | None) -> str:
 
 
 # Inline-image URL capture (the typed-send filter below keeps only store-resident URLs).
-_IMG_MD_URL_RE = re.compile(r"!\[[^\]]*\]\(([^)]*)\)")
+_IMG_MD_URL_RE = re.compile(r"!\[[^\]]{0,1000}+\]\(([^)]*+)\)")
 
 
 def _keep_uploaded_media_only(s: str | None) -> str | None:
