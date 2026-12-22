@@ -15028,7 +15028,9 @@ async def _regenerate_turn_inner(thread_id: str, bot_id: str,
                                  text: str | None, expect_text: str | None,
                                  edit_to: str | None, dispatch: bool = True) -> None:
     bot = config.get_bot(bot_id)
-    is_api = bool(bot is not None and bot.api)
+    # Advisor bots too: both rebuild the prompt from our own rows, so there is no gateway
+    # session to rewind (asking for one refused every regenerate on them).
+    is_api = bool(bot is not None and (bot.api or bot.advisor))
     agent_id = bot.agent_id if bot is not None else bot_id
     session_key = openclaw.session_key_for(agent_id, thread_id)
     entry_id: str | None = None

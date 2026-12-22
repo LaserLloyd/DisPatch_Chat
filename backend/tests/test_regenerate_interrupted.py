@@ -131,3 +131,24 @@ async def test_a_crash_half_way_is_repaired_at_the_next_start(wired, monkeypatch
         assert await after.held_replies() == {}
     finally:
         await after.close()
+
+
+@pytest.mark.asyncio
+async def test_an_advisor_bot_regenerates_without_a_gateway(wired, monkeypatch):
+    """Advisor bots (Atlas and every bot made in the app) answer from DisPatch's own rows. They
+    were sent to the gateway to be rewound, which refused: "needs the gateway connection"."""
+    db, frames = wired
+    monkeypatch.setattr(config, "get_bot", lambda bid: _Bot(api=False))
+    monkeypatch.setattr(main, "_gateway_client", None)
+    await db.connect()
+    try:
+        thread, user, old, _brief = await _seed(db)
+
+        async def turn(tid):
+            await db.add_message(tid, "assistant", "Paris.")
+        await (await asyncio.wait_for(_start(thread, user, monkeypatch, turn), 6))
+        texts = [m.content for m in await db.dump_messages(thread.id)]
+        assert "Paris." in texts and old.content not in texts
+        assert not [f for f in frames if f["type"] == "error"]
+    finally:
+        await db.close()
