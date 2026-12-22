@@ -406,7 +406,8 @@ def _fetch_leases(url: str) -> dict | None:
         # The key is the one the connection to the same rig server holds.
         key = _lease_key(url)
         if key:
-            req.add_header("Authorization", f"Bearer {key}")
+            # Unredirected: urllib copies ordinary headers to wherever a redirect points.
+            req.add_unredirected_header("Authorization", f"Bearer {key}")
         with urllib.request.urlopen(req, timeout=5.0) as r:
             return json.loads(r.read().decode("utf-8", "replace") or "{}")
     except Exception as e:
