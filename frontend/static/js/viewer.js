@@ -26,7 +26,7 @@ import { RAIL_ICONS, acquireInert, el, railIcon, releaseInert } from './util.js?
 import { t, fileSize } from './i18n.js?v=5';
 // markdown.js is versioned in lockstep across every importer (assets.test.js
 // enforces it) — this line moves with the rest when the integration pass bumps it.
-import { renderMarkdown, enhanceContent } from './markdown.js?v=41';
+import { renderMarkdown, enhanceContent } from './markdown.js?v=42';
 import { nimEnabled } from './nim.js?v=9';
 import { setHTML } from './trusted-html.js?v=1';
 

@@ -7,8 +7,11 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
     focus       a phone conversation has no tab bar, the composer at the bottom edge (also
                 with the keyboard up), tools in the ⋯ menu, Reconnecting clear of the name
     enter       on a touch-only phone Enter is a new line and Send sends; with a mouse Enter sends
-    rhythm      a thread opens on its New messages line; one time per run; touch actions on a tap
-                and as a bottom sheet on a long press; a reply's measure <= 80ch at 1440 px
+    rhythm      a thread opens on its New messages line; one time per run; touch actions quiet but
+                operable, shown on a tap or focus, ⋯ as a bottom sheet; press and hold left to the
+                system; a reply's measure <= 80ch at 1440 px
+    nohas       with every :has() rule removed (older engines): no tab bar in a chat, a tap and focus
+                still show a message's actions
     search      the message-search dialog does not move while results arrive, change
                 to "no results" or clear (the field stays put; no layout shift)
     composer    while a reply runs Stop stands in Send's place (Send returns beside it when a
@@ -881,6 +884,47 @@ def c_tt(browser, s, fails):
         print("tt reports:", sorted({(v.get("src"), v.get("line"), v.get("sample")) for v in seen}))
 
 
+
+NO_HAS_JS = """() => { let n = 0;
+    const strip = (c) => { for (let i = c.cssRules.length - 1; i >= 0; i--) { const r = c.cssRules[i];
+        if (r.selectorText !== undefined) { if (r.selectorText.includes(':has(')) { c.deleteRule(i); n++; } }
+        else if (r.cssRules && c.deleteRule) strip(r); } };
+    for (const sh of document.styleSheets) { try { strip(sh); } catch (e) {} } return n; }"""
+
+
+def c_nohas(browser, s, fails):
+    """An engine without :has() (Safari < 15.4, Firefox < 121) drops every rule that uses it.
+    Remove those rules and drive the phone: the tab bar must still hide in a chat, and a tap
+    and keyboard focus must still show a message's actions."""
+    o = s.api("Owner")
+    bots = o.ok("GET", "/api/bots")
+    atlas = next(b["id"] for b in (bots.get("bots", bots) if isinstance(bots, dict) else bots) if b["name"] == "Atlas")
+    tid = o.ok("POST", "/api/threads", {"bot_id": atlas, "title": "Older browser"})["id"]
+    o.ok("POST", f"/api/threads/{tid}/messages", {"role": "user", "content": "Two things, please."})
+    for i in range(2):
+        o.ok("POST", f"/api/threads/{tid}/messages", {"role": "assistant", "content": f"Thing {i + 1}: water the beds."})
+    o.ok("POST", f"/api/threads/{tid}/read", None)
+    p = Page(browser, s, "phone")
+    p.open_thread("Atlas", "Older browser")
+    n = p.pg.evaluate(NO_HAS_JS)
+    check(n > 0, "nohas: found no :has() rules to drop (the check would prove nothing)", fails)
+    tabs = p.pg.evaluate("() => { const t = document.getElementById('mobile-tabs'); return getComputedStyle(t).display !== 'none' && t.getBoundingClientRect().height > 0; }")
+    check(not tabs, "nohas: without :has() the tab bar shows inside a conversation (over the composer)", fails)
+    p.pg.locator("#messages .msg.assistant .bubble").first.tap()
+    p.wait(300)
+    o = p.pg.evaluate("() => +getComputedStyle(document.querySelector('#messages .msg.assistant .msg-act-btn')).opacity")
+    check(o > .5, f"nohas: without :has() a tap does not show a message's actions (opacity {o})", fails)
+    f = p.pg.evaluate("""() => { const r = document.querySelectorAll('#messages .msg.assistant')[1]; r.classList.remove('acts-open');
+        const c = r.querySelector('.msg-act-btn'); c.focus(); return document.activeElement === c ? +getComputedStyle(c).opacity : -1; }""")
+    p.wait(200)
+    check(f > .5, f"nohas: without :has() keyboard focus does not show a message's actions ({f})", fails)
+    p.pg.locator("#back-btn").click()
+    p.wait(500)
+    tabs = p.pg.evaluate("() => getComputedStyle(document.getElementById('mobile-tabs')).display !== 'none'")
+    check(tabs, "nohas: the tab bar does not come back on the list", fails)
+    p.close()
+
+
 def c_menus(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
@@ -995,9 +1039,26 @@ def c_enter(browser, s, fails):
             p.pg.locator("#send").click()
             p.wait(800)
             check(p.pg.input_value("#input") == "", "enter/phone: Send did not send the two-line message", fails)
+            # a tablet with a keyboard and no trackpad is touch-only too: Ctrl+Enter sends there
+            n3 = p.pg.eval_on_selector_all("#messages .msg.user", "es => es.length")
+            p.pg.locator("#input").click()
+            p.pg.keyboard.type("from the keyboard")
+            p.pg.keyboard.press("Control+Enter")
+            p.wait(800)
+            n4 = p.pg.eval_on_selector_all("#messages .msg.user", "es => es.length")
+            v = p.pg.input_value("#input")
+            check(v == "" and n4 == n3 + 1, f"enter/phone: Ctrl+Enter did not send on a touch-only device (value {v!r}, {n4 - n3} sent)", fails)
         else:
             check(v == "" and n2 == n + 1, f"enter/desktop: Enter did not send (value {v!r}, {n2 - n} sent)", fails)
             check(hint == "send", f"enter/desktop: enterkeyhint is {hint!r}", fails)
+            # Enter that confirms an input-method word (Japanese, Chinese) is not a send
+            p.pg.locator("#input").fill("にほんご")
+            sent = p.pg.evaluate("""() => { const i = document.getElementById('input');
+                const e = new KeyboardEvent('keydown', {key: 'Enter', isComposing: true, bubbles: true, cancelable: true});
+                i.dispatchEvent(e); return e.defaultPrevented; }""")
+            p.wait(500)
+            check(not sent and p.pg.input_value("#input") == "にほんご", "enter/desktop: an input-method Enter sent the message", fails)
+            p.pg.locator("#input").fill("")
         p.close()
 
 
@@ -1036,22 +1097,75 @@ def c_rhythm(browser, s, fails):
         const t = document.querySelector('#messages .msg.assistant .msg-time');
         return [...document.getElementById('messages').children].map(e => e.className).join(' | ') + ' sel=' + n + ' pos=' + getComputedStyle(t).position + ' w=' + t.getBoundingClientRect().width; }""")
     check(times == [False, False, True], f"rhythm: a run of three replies shows its time as {times} (want only the last; rows: {rows})", fails)
-    op = p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg.assistant')].map(r =>
-        +getComputedStyle(r.querySelector('.msg-actions')).opacity)""")
-    check(op[0] == 0 and op[-1] > 0, f"rhythm/touch: actions opacity {op} (want hidden, except on the newest reply)", fails)
+    # quiet, not hidden: Copy transparent, ⋯ faint; both operable, focusable, in the accessibility tree
+    q = p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg.assistant')].map(r => {
+        const c = r.querySelector('.msg-actions .msg-act-btn:not(.msg-more-btn)'), m = r.querySelector('.msg-more-btn');
+        const cs = (e) => getComputedStyle(e);
+        return {copy: +cs(c).opacity, more: +cs(m).opacity, pe: cs(c).pointerEvents + '/' + cs(m).pointerEvents,
+                vis: cs(c).visibility + '/' + cs(m).visibility, hidden: !!(c.closest('[aria-hidden="true"]') || m.closest('[aria-hidden="true"]'))}; })""")
+    check(q[0]["copy"] == 0 and 0 < q[0]["more"] < .75 and q[-1]["copy"] > .5,
+          f"rhythm/touch: quiet actions {q} (want Copy transparent and ⋯ faint, the newest reply shown)", fails)
+    check(all(r["pe"] == "auto/auto" and r["vis"] == "visible/visible" and not r["hidden"] for r in q),
+          f"rhythm/touch: a quiet action is not operable or not in the accessibility tree ({q})", fails)
+    f = p.pg.evaluate("""() => { const c = document.querySelector('#messages .msg.assistant .msg-act-btn'); c.focus();
+        const r = {focused: document.activeElement === c, op: +getComputedStyle(c).opacity}; c.blur(); return r; }""")
+    check(f["focused"] and f["op"] > .5, f"rhythm/touch: a quiet Copy cannot take focus or stays invisible with it ({f})", fails)
+    # a keyboard walk: Tab moves through every row's Copy and ⋯, each shown while it has focus
+    p.pg.evaluate("() => document.querySelector('#messages .msg.assistant .msg-act-btn').focus()")
+    walk = []
+    for _ in range(3):
+        p.pg.keyboard.press("Tab")
+        p.wait(150)
+        walk.append(p.pg.evaluate("""() => { const a = document.activeElement; const row = a.closest('.msg');
+            return {btn: a.classList.contains('msg-act-btn'), row: row ? [...document.querySelectorAll('#messages .msg.assistant')].indexOf(row) : -2,
+                    op: +getComputedStyle(a).opacity}; }"""))
+    check(all(w["btn"] and w["op"] > .5 for w in walk) and walk[1]["row"] == 1,
+          f"rhythm/touch: a Tab walk does not reach the next rows' actions visibly ({walk})", fails)
+    p.pg.evaluate("() => document.activeElement.blur()")
     p.pg.locator("#messages .msg.assistant .bubble").first.tap()
     p.wait(300)
-    o0 = p.pg.evaluate("() => +getComputedStyle(document.querySelector('#messages .msg.assistant .msg-actions')).opacity")
-    check(o0 > 0, "rhythm/touch: a tap on a reply does not show its actions", fails)
+    o0 = p.pg.evaluate("() => +getComputedStyle(document.querySelector('#messages .msg.assistant .msg-act-btn')).opacity")
+    check(o0 > .5, "rhythm/touch: a tap on a reply does not show its actions", fails)
+    # press and hold belongs to the system: no sheet, and the system's menu that follows is not cancelled
     box = p.pg.eval_on_selector("#messages .msg.assistant .bubble", RECT)
     x, y = box["x"] + 20, box["y"] + box["h"] / 2
     p.pg.evaluate("""([x, y]) => { const t = document.elementFromPoint(x, y);
         t.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'touch', clientX: x, clientY: y})); }""", [x, y])
     p.wait(700)
+    check(p.pg.evaluate("() => !document.querySelector('.msg-menu.as-sheet:not([hidden])')"),
+          "rhythm/touch: holding a finger on a message still opens a sheet", fails)
+    cm = p.pg.evaluate("""([x, y]) => { const t = document.elementFromPoint(x, y);
+        const e = new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: x, clientY: y}); t.dispatchEvent(e);
+        t.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerType: 'touch', clientX: x, clientY: y}));
+        return e.defaultPrevented; }""", [x, y])
+    check(not cm, "rhythm/touch: the system's long-press menu is cancelled (text selection lost on Android)", fails)
+    p.pg.keyboard.press("Escape")
+    p.wait(300)
+    # a tap that ends a text selection does not toggle the actions; a plain tap on the same row does
+    tap_at = """(sel) => { const r = document.querySelectorAll('#messages .msg.assistant')[1]; r.classList.remove('acts-open');
+        const b = r.querySelector('.bubble'); getSelection().removeAllRanges();
+        if (sel) { const range = document.createRange(); range.selectNodeContents(b.querySelector('p') || b); getSelection().addRange(range); }
+        const rc = b.getBoundingClientRect(); return {x: rc.x + 10, y: rc.y + rc.height / 2}; }"""
+    opened = "() => document.querySelectorAll('#messages .msg.assistant')[1].classList.contains('acts-open')"
+    for sel in (False, True):
+        pt = p.pg.evaluate(tap_at, sel)
+        p.pg.touchscreen.tap(pt["x"], pt["y"])
+        p.wait(300)
+        got = p.pg.evaluate(opened)
+        if sel:
+            check(not got, "rhythm/touch: a tap that ends a text selection toggled the actions", fails)
+        else:
+            check(got, "rhythm/touch: a plain tap on a reply did not toggle its actions (the selection check would prove nothing)", fails)
+    p.pg.evaluate("() => { getSelection().removeAllRanges(); document.querySelectorAll('#messages .msg.acts-open').forEach(r => r.classList.remove('acts-open')); }")
+    # ⋯ on touch opens every action as a bottom sheet
+    p.pg.locator("#messages .msg.assistant .bubble").first.tap()
+    p.wait(300)
+    p.pg.locator("#messages .msg.assistant .msg-more-btn").first.click()
+    p.wait(500)
     sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.as-sheet:not([hidden])'); if (!m) return null;
         const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-menu-quick button').length,
         first: (m.querySelector(':scope > button') || {}).textContent || ''}; }""")
-    check(sh is not None, "rhythm/touch: a long press does not open the actions sheet", fails)
+    check(sh is not None, "rhythm/touch: ⋯ on a phone does not open the actions sheet", fails)
     if sh:
         check(sh["w"] >= 360 and sh["bottom"] < 20, f"rhythm/touch: the sheet is not a bottom sheet ({sh})", fails)
         check(sh["quick"] == 2 and "Copy" in sh["first"], f"rhythm/touch: the sheet lacks the 👍 👎 row or Copy ({sh})", fails)
@@ -1068,7 +1182,7 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

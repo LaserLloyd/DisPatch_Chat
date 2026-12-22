@@ -56,8 +56,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [docs/security.md](docs/security.md), "Signing in on another address".
 - **Trusted Types, report-only, and a Permissions-Policy on the shell.** `/` and `/static/index.html` now send
   `Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types dispatch-html dompurify`
-  and a `Permissions-Policy` that turns off camera, geolocation, payment, USB, serial, HID, MIDI and screen capture
-  for the shell and its frames (the microphone stays with the voice add-on). Both are added on top; the enforced
+  and a `Permissions-Policy` that turns off geolocation, payment, USB, serial, HID, MIDI and screen capture for
+  the shell and its frames, and the camera for its frames (`camera=(self)`: a photo from the phone's camera picker
+  is never at stake; the microphone stays with the voice add-on). Both are added on top; the enforced
   CSP, cookies, CSRF and WebSocket checks are unchanged. Every HTML write in the chat code now goes through one
   policy module (`js/trusted-html.js`), and clearing writes use `replaceChildren()`. Nothing is enforced yet: the
   report-only drive still shows the service-worker registration and the vendor script loader, listed in
@@ -74,14 +75,18 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   doing (the server's phase, or "Working…" when it names none; the composer foot no longer repeats "Waiting for
   response…"). Stop stands in Send's place while the field is empty; typing a follow-up brings Send back beside it,
   because sends still queue while a reply runs. A stopped reply says **Reply stopped.** (`turn.stopped`, all eight
-  locales). On a touch-only device Enter is a new line and Send sends (`enterkeyhint` follows). `ui_fit.py --only
-  composer,enter` measures it.
+  locales). On a touch-only device Enter is a new line, Send sends and so does Ctrl/Cmd+Enter (a tablet with a
+  keyboard and no trackpad); `enterkeyhint` follows. Enter that confirms an input-method word never sends. Why
+  there is no hardware-keyboard guess: [docs/design/conversation-2026-12.md](docs/design/conversation-2026-12.md).
+  `ui_fit.py --only composer,enter` measures it.
 - **Message rhythm.** A thread with unread replies opens on a **New messages** line above the first of them
   (`msg.unread_divider`, all eight locales) instead of past them at the bottom. A run of messages from one sender
   within five minutes shows its time once, on the last (screen readers still hear every time). On touch, a
-  message's Copy and ⋯ show when you tap it, on keyboard focus and always on the newest reply; a long press
-  (450 ms, a finger that stays within 8 px) opens every action as a sheet at the bottom edge, 👍 👎 as one row on
-  top. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
+  message's Copy and ⋯ show when you tap it, on keyboard focus and always on the newest reply, and its ⋯ opens
+  every action as a sheet at the bottom edge, 👍 👎 as one row on top. Press and hold is left to the system: it
+  selects text as in any app. The quiet actions stay operable and in the accessibility tree (⋯ faintly visible on
+  every row), and every rule that does not need `:has()` works without it; the phone's tab bar hides in a
+  conversation by a `body.view-chat` class. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
   `ui_fit.py --only rhythm` measures it; swipe-to-reply was left out.
 - **Installed app.** The home-screen icon offers two shortcuts, **New chat** and **Search** (`manifest.webmanifest`
   `shortcuts`, `/?shortcut=new|search`, handled at the end of boot and dropped from the address bar). The icon

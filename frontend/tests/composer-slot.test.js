@@ -60,7 +60,9 @@ test('a stopped reply says so, in every locale', () => {
   assert.match(MAIN, /const stoppedByUser = !fullMsg && stopRequestedThread === data\.thread_id;/);
   assert.match(MAIN, /if \(stoppedByUser\) noteReplyStopped\(data\.thread_id\);/);
   assert.match(MAIN, /if \(meta\.stopped\) timeLine\.append\(el\('span', \{ class: 'msg-stopped', text: ` · \$\{t\('turn\.stopped'\)\}` \}\)\);/);
-  assert.match(MAIN, /if \(!on && stopRequestedThread === data\.thread_id\) noteReplyStopped\(data\.thread_id\);/);
+  // only when no row came back after the Stop (code review L1: a finished reply, or the kept part with its own stamp)
+  assert.match(MAIN, /if \(!on && stopRequestedThread === data\.thread_id\s*&& \(state\.messages\[state\.messages\.length - 1\]\?\.id \?\? null\) === stopRequestedLastId\) noteReplyStopped\(data\.thread_id\);/);
+  assert.match(MAIN, /stopRequestedThread = tid;\s*stopRequestedLastId = state\.messages\[state\.messages\.length - 1\]\?\.id \?\? null;/);
   assert.match(fn('noteReplyStopped'), /t\('turn\.stopped'\)/);
   for (const l of LOCALES) {
     const d = JSON.parse(read(`locales/${l}.json`));
@@ -69,13 +71,17 @@ test('a stopped reply says so, in every locale', () => {
   }
 });
 
-test('Enter is a new line on a touch-only device', () => {
+test('Enter is a new line on a touch-only device; Ctrl/Cmd+Enter sends there; IME Enter never sends', () => {
   assert.match(MAIN, /const touchOnly = \(\) => window\.matchMedia\('\(pointer: coarse\)'\)\.matches && !window\.matchMedia\('\(any-pointer: fine\)'\)\.matches;/);
   const key = MAIN.slice(MAIN.indexOf("dom['input'].addEventListener('keydown'"));
-  const body = key.slice(0, key.indexOf('});') + 3);
-  assert.ok(body.indexOf('if (touchOnly()) return;') > body.indexOf('if (e.shiftKey) return;'),
+  const body = key.slice(0, key.indexOf('\n  });') + 6);
+  assert.match(body, /if \(e\.key !== 'Enter' \|\| e\.isComposing\) return;/);
+  assert.match(body, /const touch = touchOnly\(\);/);
+  // the modifier branch sends on touch-only (a tablet with a keyboard and no trackpad, code review M1)
+  assert.match(body, /if \(e\.ctrlKey \|\| e\.metaKey\) \{\s*e\.preventDefault\(\);\s*if \(touch\) \{ sendMessage\(\); return; \}/);
+  assert.ok(body.indexOf('if (touch) return;') > body.indexOf('if (e.shiftKey) return;'),
     'touch-only returns before sendMessage()');
-  assert.ok(body.indexOf('if (touchOnly()) return;') < body.indexOf('sendMessage();'));
+  assert.ok(body.lastIndexOf('if (touch) return;') < body.lastIndexOf('sendMessage();'));
   assert.match(MAIN, /dom\['input'\]\.setAttribute\('enterkeyhint', touchOnly\(\) \? 'enter' : 'send'\);/);
 });
 

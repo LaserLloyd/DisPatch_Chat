@@ -8,14 +8,15 @@ Changes on phones you will notice, listed as they land:
 
 - **An open chat uses the whole phone screen.** The Bots / Chats / New chat bar hides while you are in a
   conversation; Back takes you to the list, where it is. Tools & more moved into the chat's ⋯ menu.
-- **On a phone, Enter starts a new line;** the Send button sends. With a keyboard or mouse attached, Enter sends
-  as before.
+- **On a phone or tablet, Enter starts a new line;** the Send button sends, and so does Ctrl+Enter (⌘+Enter on an
+  iPad) on a keyboard. With a mouse or trackpad, Enter sends as before.
 - **While a bot answers, Stop takes the Send button's place,** and a line beside the bot says what it is doing
   ("Working…", "Using web search…"). Stop now also stops the bots that answer directly (an API or advisor
   bot, Atlas for one), keeping what they had written, and says "Reply stopped."
-- **Press and hold a message for everything you can do with it** (Copy, 👍 👎, Reply, Edit, Delete…), in a
-  sheet at the bottom of the screen. A tap on a message shows its Copy and ⋯ buttons; the newest reply always
-  has them. A chat you have not read opens at a "New messages" line, and a run of messages shows its time once.
+- **Tap a message to show its Copy and ⋯ buttons; ⋯ opens everything you can do with it** (Copy, 👍 👎, Reply,
+  Edit, Delete…) in a sheet at the bottom of the screen. The newest reply always has them. Press and hold selects
+  text, as in any app. A chat you have not read opens at a "New messages" line, and a run of messages shows its
+  time once.
 - **A new chat you leave without writing in no longer stays in the list** as "No messages yet". It comes back
   with its first message. Searching finds the same words once per chat, with "N more like this", and a kids'
   profile shows a small "Kids" label in the chat header.

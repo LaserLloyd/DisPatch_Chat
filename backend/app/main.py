@@ -823,7 +823,9 @@ def _versioned_static_cache(path: str, query: str) -> str | None:
 
 
 SHELL_TRUSTED_TYPES = "require-trusted-types-for 'script'; trusted-types dispatch-html dompurify"
-SHELL_PERMISSIONS_POLICY = ("camera=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), "
+# camera=(self), not camera=(): a photo attached through the phone's own camera picker must
+# never depend on how a browser reads this policy (docs/design/trusted-types.md).
+SHELL_PERMISSIONS_POLICY = ("camera=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), "
                             "midi=(), display-capture=()")
 
 

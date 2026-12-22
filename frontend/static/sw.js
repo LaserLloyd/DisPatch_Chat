@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v252';  // v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
+const CACHE = 'local-chat-v253';  // v253: Code review fixes: on touch-only Ctrl/Cmd+Enter sends and an input-method Enter never does; press and hold is left to the system (text selection), a tap shows a message's actions and ⋯ opens them as a sheet; quiet actions stay operable and in the accessibility tree, the rules without :has() work without it; the phone tab bar hides by body.view-chat; Reply stopped only when nothing came back; one updated announcement; streaming renders an HTML comment whole (app.css, markdown.js?v=41->42 and importers checklist.js, viewer.js, main.js)
+// v252: Trusted Types groundwork: new js/trusted-html.js (the dispatch-html policy) joins SHELL; every HTML write in main.js, markdown.js, viewer.js, voice-heard.js, clients.js goes through it and every clearing write is replaceChildren() (dashboard.js, reactions.js too): markdown.js?v=40->41 and importers checklist.js, viewer.js, clients.js, dashboard.js, reactions.js, voice-heard.js, main.js
 // v251: PWA polish: home-screen shortcuts New chat and Search (manifest.webmanifest, no share target), the app badge counts waiting chats, coming back reconnects at once (ws.js?v=10->11 wake), one 'DisPatch was updated.' note after the hidden reload (main.js, locales toast.updated)
 // v250: small polish: the Purple card paints its own dark tokens under a light theme (theme.js?v=26->27), warning and error notices say their level beside an icon, a chat nobody wrote in leaves the list, identical search hits fold into one row, a Basic profile's chat header shows Kids (main.js, app.css, locales search.more_same, chip.kids)
 // v249: stream render: finished blocks render once, only the open tail re-renders per frame (markdown.js?v=39->40 streamSplit, importers checklist.js, viewer.js, main.js; app.css)
@@ -483,7 +484,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '143',
+  '/static/app.css': '144',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '7',
   '/static/favicon.svg': '3',
@@ -503,7 +504,7 @@ const VERSIONS = {
   '/static/js/bots-edit.js': '10',
   '/static/js/characters-page.js': '14',
   '/static/js/chatdrop.js': '5',
-  '/static/js/checklist.js': '21',
+  '/static/js/checklist.js': '22',
   '/static/js/clients.js': '19',
   '/static/js/connections.js': '11',
   '/static/js/cxn-overview.js': '3',
@@ -521,8 +522,8 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '3',
-  '/static/js/main.js': '215',
-  '/static/js/markdown.js': '41',
+  '/static/js/main.js': '216',
+  '/static/js/markdown.js': '42',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
   '/static/js/modelchip.js': '2',
@@ -559,7 +560,7 @@ const VERSIONS = {
   '/static/js/tools.js': '35',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
-  '/static/js/viewer.js': '16',
+  '/static/js/viewer.js': '17',
   '/static/js/voice-absent.js': '26',
   '/static/js/voice-heard.js': '2',
   '/static/js/w5-api.js': '6',

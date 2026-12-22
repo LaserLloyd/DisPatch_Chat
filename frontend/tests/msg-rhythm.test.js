@@ -5,8 +5,9 @@
 //   2. One time per run: a message followed by a grouped one (same sender, within
 //      five minutes) keeps its time for screen readers only.
 //   3. Touch: a message's Copy and ⋯ show on a tap, on keyboard focus and on the
-//      newest reply; a long press (450 ms, within 8 px) opens all its actions as a
-//      sheet with 👍 👎 as one row on top.
+//      newest reply; its ⋯ opens all its actions as a sheet with 👍 👎 as one row on
+//      top. Press and hold is the system's (text selection): no timer, no contextmenu
+//      cancel. Quiet actions stay operable; the rules that need no :has() work without it.
 //   4. A reply's column keeps about 72 characters a line above 900 px.
 //
 // Geometry and behaviour are driven in a browser by tests/e2e/ui_fit.py --only rhythm;
@@ -81,21 +82,25 @@ test('one time per run, still read by screen readers', () => {
 });
 
 test('touch: actions on demand, the newest reply keeps them, focus still shows them', () => {
-  const block = hoverNoneBlockWith('.msg-actions { opacity: 0; pointer-events: none; }');
-  for (const sel of ['.msg.acts-open .msg-actions', '.msg:has(:focus-visible) .msg-actions',
-    '.msg.assistant:not(:has(~ .msg.assistant)) .msg-actions']) {
-    assert.ok(block.includes(sel), `shown for ${sel}`);
-  }
+  const block = hoverNoneBlockWith('.msg-actions .msg-act-btn { opacity: 0; }');
+  assert.doesNotMatch(block, /pointer-events: none/, 'quiet actions stay operable (code review M3)');
+  assert.match(block, /\.msg-actions \.msg-more-btn \{ opacity: \.45; \}/);
+  // the tap, focus and open-notice rule has no :has(), so an engine without it keeps it
+  const plain = /\.msg\.acts-open \.msg-act-btn, \.msg-actions:focus-within \.msg-act-btn,\s*\.notice-details\[open\] \.msg-act-btn \{ opacity: \.75; \}/.exec(block);
+  assert.ok(plain, 'the rule without :has() exists');
+  assert.doesNotMatch(plain[0], /:has\(/);
+  assert.match(block, /\.msg\.assistant:not\(:has\(~ \.msg\.assistant\)\) \.msg-act-btn \{ opacity: \.75; \}/);
 });
 
-test('long press opens the message menu as a sheet; a tap toggles a row', () => {
+test('press and hold is the system\'s; a tap toggles a row; ⋯ on touch opens the sheet', () => {
   const wire = fn('wireMessageTouch');
-  assert.match(MAIN, /const LONG_PRESS_MS = 450;/);
-  assert.match(wire, /e\.pointerType === 'touch'/);
-  assert.match(wire, /Math\.hypot\(e\.clientX - x0, e\.clientY - y0\) > 8\) cancel\(\)/);
-  assert.match(wire, /openMsgMenu\(more, row\._sheetItems\(\), \{ sheet: true \}\)/);
+  assert.doesNotMatch(MAIN, /LONG_PRESS_MS|lastLongPress/);
+  assert.doesNotMatch(wire, /contextmenu|setTimeout|preventDefault/);
+  assert.doesNotMatch(CSS, /-webkit-touch-callout: none/);
   assert.match(wire, /row\.classList\.toggle\('acts-open'\)/);
+  assert.match(wire, /skip\(e\.target\) \|\| wasSelecting \|\| selectionIn\(\)\) return;/);
   assert.match(MAIN, /wireMessageTouch\(dom\['messages'\]\);/);
+  assert.match(fn('moreMsgBtn'), /openMsgMenu\(b, row\._sheetItems\(\), \{ sheet: true \}\)/);
   assert.match(fn('placeMsgMenu'), /if \(!m \|\| !a \|\| msgMenu\.sheet\) return;/);
   assert.match(fn('fillMsgMenu'), /\(quick && it\.quick \? quick : m\)\.append\(btn\);/);
   assert.match(CSS, /\.menu\.msg-menu\.as-sheet \{/);
@@ -106,10 +111,9 @@ test('a reply keeps a readable measure on wide screens', () => {
 });
 
 test('review fixes: the release click keeps the sheet, the sheet ignores resize and scroll, the pager clears the line', () => {
-  assert.match(MAIN, /if \(msgMenu\.sheet && Date\.now\(\) - lastLongPress < 700\) return;/);
   assert.match(MAIN, /if \(sheet\) return;   \/\/ a bottom sheet stays put/);
   const pager = readFileSync(join(STATIC, 'js', 'thread-pager.js'), 'utf8');
   assert.match(pager, /n\.classList\.contains\('unread-sep'\)/);
-  const block = hoverNoneBlockWith('.msg-actions { opacity: 0; pointer-events: none; }');
-  assert.ok(block.includes('.notice-details[open] .msg-actions'), 'an opened notice keeps its Copy and Delete on touch');
+  const block = hoverNoneBlockWith('.msg-actions .msg-act-btn { opacity: 0; }');
+  assert.ok(block.includes('.notice-details[open] .msg-act-btn'), 'an opened notice keeps its Copy and Delete on touch');
 });

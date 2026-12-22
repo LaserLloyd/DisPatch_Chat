@@ -126,8 +126,10 @@ def test_the_shell_reports_raw_html_writes_and_turns_off_unused_features(world, 
         assert "trusted-types dispatch-html dompurify" in tt, path
         assert "frame-ancestors 'self'" in h["content-security-policy"], path
         pp = h["permissions-policy"]
-        for feature in ("camera=()", "geolocation=()", "payment=()", "usb=()", "display-capture=()"):
+        for feature in ("geolocation=()", "payment=()", "usb=()", "display-capture=()"):
             assert feature in pp, (path, feature)
+        # the page itself keeps the camera (a photo from the phone's camera picker); frames do not get it
+        assert "camera=(self)" in pp and "camera=()" not in pp, pp
         assert "microphone" not in pp, "the voice add-on keeps the microphone"
     # API answers do not carry the shell's document policies.
     h = owner.get("/api/bots").headers

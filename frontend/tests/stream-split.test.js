@@ -58,6 +58,8 @@ test('never inside a $$ block', () => {
 test('a reference definition or an HTML block anywhere: render it all (0)', () => {
   assert.equal(streamSplit('See [x].\n\nMore.\n\n[x]: https://example.com\n\ny'), 0);
   assert.equal(streamSplit('<details>\n\nA\n\n</details>\n\nB\n\nc'), 0);
+  // an HTML comment over a blank line (code review L11): rendered whole, as the final render is
+  assert.equal(streamSplit('<!-- note\n\nstill the note -->\n\nAfter.\n\nx'), 0);
 });
 
 test('main.js renders the finished part once and only the tail again', () => {

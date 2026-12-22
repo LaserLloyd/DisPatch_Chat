@@ -1390,7 +1390,7 @@ const SPLIT_PAIRS = [['\\[', '\\]'], ['\\(', '\\)'], ['[[', ']]']];
 export function streamSplit(text) {
   const s = String(text || '');
   if (s.length > PLAIN_TEXT_CHARS) return 0;          // the whole renders as plain text
-  if (/^ {0,3}\[[^\]]+\]:/m.test(s) || /^ {0,3}<[a-zA-Z]/m.test(s) || s.includes('<<<BEGIN')) return 0;
+  if (/^ {0,3}\[[^\]]+\]:/m.test(s) || /^ {0,3}<[a-zA-Z!]/m.test(s) || s.includes('<<<BEGIN')) return 0;
   let cut = 0, fence = null, math = false, pos = 0, blank = false, started = false;
   let inList = false, inQuote = false;                // the current block holds list items / a quote
   const open = SPLIT_PAIRS.map(() => false);

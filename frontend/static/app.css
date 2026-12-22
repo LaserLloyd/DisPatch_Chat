@@ -1308,7 +1308,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   .app[data-view="chat"] { padding-bottom: 0; }
   .app[data-view="chat"] .chatview { height: 100dvh; }
   .app[data-view="chat"] .composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  body:has(#app[data-view="chat"]) .mobile-tabs { display: none; }
+  /* body.view-chat is set by setView() (main.js): no :has(), so no engine gets the bar over the composer. */
+  body.view-chat .mobile-tabs { display: none; }
   /* The header's width belongs to the bot's name: the tools launcher moves
      into the ⋯ menu ("Tools & more", main.js threadAction 'tools'). */
   .chat-header .ch-tools-btn:not([hidden]) { display: none; }
@@ -2104,17 +2105,19 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* Keyboard focus shows them; a mouse click (which focuses too) does not pin them. */
 .msg:has(:focus-visible) .msg-actions { opacity: 1; }
 @media (hover: none) {
-  /* On touch a message's Copy and ⋯ show when you tap it (main.js wireMessageTouch;
-     a long press opens them as a sheet), on keyboard focus, and always on the
-     newest reply, which is where Regenerate and feedback are wanted. */
-  .msg-actions { opacity: 0; pointer-events: none; }
-  .msg.acts-open .msg-actions, .msg.pressed .msg-actions, .msg:has(:focus-visible) .msg-actions,
-  .msg:has(.msg-more-btn[aria-expanded="true"]) .msg-actions,
-  .msg.assistant:not(:has(~ .msg.assistant)) .msg-actions, .notice-details[open] .msg-actions { opacity: .75; pointer-events: auto; }
-  /* The long press is ours: no text-selection callout over the sheet (links and pictures keep theirs). */
-  .msg .bubble { -webkit-touch-callout: none; }
-  .msg .bubble a, .msg .bubble img { -webkit-touch-callout: default; }
-  .msg.pressed .bubble { background-color: var(--bg-hover); }
+  /* On touch a message's actions are quiet until asked: ⋯ faint on every row, Copy
+     transparent. Both stay operable, in the accessibility tree and focusable (a screen
+     reader reaches them without a tap). A tap on the message (main.js wireMessageTouch),
+     keyboard focus and the newest reply show both; ⋯ opens every action as a sheet. */
+  .msg-actions { opacity: 1; }
+  .msg-actions .msg-act-btn { opacity: 0; }
+  .msg-actions .msg-more-btn { opacity: .45; }
+  /* Without :has() (older engines) these still work: */
+  .msg.acts-open .msg-act-btn, .msg-actions:focus-within .msg-act-btn,
+  .notice-details[open] .msg-act-btn { opacity: .75; }
+  /* Kept apart: an engine without :has() drops only this rule. */
+  .msg:has(.msg-more-btn[aria-expanded="true"]) .msg-act-btn,
+  .msg.assistant:not(:has(~ .msg.assistant)) .msg-act-btn { opacity: .75; }
   .msg-menu button { padding: 11px 12px; }
   /* Code-block copy: always visible on touch (no hover to reveal it). */
   .copy-btn { opacity: 1; padding: 6px 12px; }

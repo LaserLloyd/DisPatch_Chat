@@ -7,10 +7,13 @@ Status: **report-only** since the 2026-12 UI round. Nothing is blocked yet.
 The shell (`/` and `/static/index.html`) carries, on top of its existing policies:
 
 - `Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types dispatch-html dompurify`
-- `Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()`
+- `Permissions-Policy: camera=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()`
 
 The enforced meta CSP, `frame-ancestors`, cookies, CSRF and the WebSocket checks are unchanged. The microphone is
-not in the Permissions-Policy: the voice add-on owns it. There is no report endpoint: a report-only violation shows
+not in the Permissions-Policy: the voice add-on owns it. The camera is `(self)`, not `()`: attaching a photo
+through the phone's own camera picker is a file input, which browsers do not gate on this policy, but that was
+never checked on a real phone, and a broken photo upload would be a real loss in a family chat. `(self)` keeps
+the camera for the DisPatch page and still denies it to every frame it holds. There is no report endpoint: a report-only violation shows
 in the browser console and as a `securitypolicyviolation` event in the page, which is what the drive reads, and an
 unauthenticated report route would be a new way in.
 

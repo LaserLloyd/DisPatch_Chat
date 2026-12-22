@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=41';
-import { installChecklists, applyChecklistState } from './checklist.js?v=21';
+import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=42';
+import { installChecklists, applyChecklistState } from './checklist.js?v=22';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
 import { row as setRow } from './settings-ui.js?v=1';
@@ -106,7 +106,7 @@ import {
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=16';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=17';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -824,6 +824,9 @@ function announceMessage(msg) {
 // ===================== Mobile view switching =====================
 function setView(view) {
   dom.app.dataset.view = view;
+  // The phone hides its tab bar in a conversation by this class (app.css), not by
+  // body:has(): a browser without :has() must never get the bar over the composer.
+  document.body.classList.toggle('view-chat', view === 'chat');
   dom['mobile-tabs'].querySelectorAll('.tab').forEach((t) => {
     // The New chat tab is an action, not a view, so it is never "current": lit
     // while an existing chat was open, it told people they were in a new one.
@@ -2107,6 +2110,8 @@ function copyMsgBtn(msg) {
   }, [railIcon(RAIL_ICONS.copy)]);
   b.addEventListener('click', async (e) => {
     e.stopPropagation();
+    // Reached while quiet (touch, a screen reader): show the row so the ✓ is seen.
+    b.closest('.msg')?.classList.add('acts-open');
     try {
       await navigator.clipboard.writeText(
         (msg._shownContent != null ? msg._shownContent : msg.content) || '');
@@ -2130,7 +2135,11 @@ function moreMsgBtn(items) {
   }, [spriteIcon('ellipsis', 16)]);  // ⋯, the same glyph as the chat header's menu (≡ read as "list")
   b.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (msgMenu.anchor === b) closeMsgMenu(); else openMsgMenu(b, items);
+    if (msgMenu.anchor === b) { closeMsgMenu(); return; }
+    // Touch: every action of the message (Copy and 👍 👎 included) as a sheet at the bottom edge.
+    const row = b.closest('.msg');
+    if (row && row._sheetItems && window.matchMedia('(hover: none)').matches) openMsgMenu(b, row._sheetItems(), { sheet: true });
+    else openMsgMenu(b, items);
   });
   return b;
 }
@@ -2142,7 +2151,6 @@ function moreMsgBtn(items) {
 const msgMenu = { el: null, anchor: null, sheet: false };
 function closeMsgMenu() {
   if (msgMenu.anchor) msgMenu.anchor.setAttribute('aria-expanded', 'false');
-  if (msgMenu.anchor) msgMenu.anchor.closest('.msg')?.classList.remove('pressed');
   msgMenu.anchor = null;
   if (msgMenu.el) msgMenu.el.hidden = true;
   document.removeEventListener('click', _msgMenuOutside, true);
@@ -2151,14 +2159,13 @@ function closeMsgMenu() {
 }
 function _msgMenuOutside(e) {
   if (msgMenu.el && msgMenu.el.contains(e.target)) return;
-  if (msgMenu.sheet && Date.now() - lastLongPress < 700) return;   // the long press's own release
   if (msgMenu.anchor && msgMenu.anchor.contains(e.target)) return;
   closeMsgMenu();
 }
 function fillMsgMenu(items) {
   const m = msgMenu.el;
   m.replaceChildren();
-  // As a sheet (long-press on touch) the quick pair (👍 👎) is one row at the top.
+  // As a sheet (⋯ on touch) the quick pair (👍 👎) is one row at the top.
   const quick = msgMenu.sheet ? el('div', { class: 'msg-menu-quick', role: 'group' }) : null;
   if (quick && items.some((it) => it.quick)) m.append(quick);
   items.forEach((it, i) => {
@@ -2239,37 +2246,22 @@ function openMsgMenu(anchor, items, { sheet = false } = {}) {
   }, 0);
 }
 
-// Touch: a tap on a message shows its Copy and ⋯ (they stay hidden otherwise, so a
-// thread is not a column of icons); a long press (450 ms, a finger that stays within
-// 8 px) opens all its actions as a sheet at the bottom edge. Keyboard and screen-reader
-// paths are unchanged: the ⋯ button is still in every row.
-const LONG_PRESS_MS = 450;
-let lastLongPress = 0;
+// Touch: a tap on a message shows its Copy and ⋯ (quiet otherwise, so a thread is not a
+// column of icons); the ⋯ opens every action as a sheet. The system's long press is left to
+// the system: press and hold selects text, as in any app. A tap that ends a text selection,
+// or lands on a link, picture, code block or control inside the message, is not ours.
 function wireMessageTouch(box) {
-  let timer = 0, x0 = 0, y0 = 0;
-  const cancel = () => { clearTimeout(timer); timer = 0; };
-  const skip = (t) => t.closest('a, button, input, textarea, summary, video, img, pre, .msg-menu');
-  box.addEventListener('pointerdown', (e) => {
-    cancel();
-    const row = e.pointerType === 'touch' && !skip(e.target) && e.target.closest('.msg[data-id]');
-    if (!row || !row._sheetItems) return;
-    x0 = e.clientX; y0 = e.clientY;
-    timer = setTimeout(() => {
-      timer = 0; lastLongPress = Date.now();
-      const more = row.querySelector('.msg-more-btn') || row;
-      row.classList.add('pressed');
-      navigator.vibrate?.(10);
-      openMsgMenu(more, row._sheetItems(), { sheet: true });
-    }, LONG_PRESS_MS);
-  }, { passive: true });
-  box.addEventListener('pointermove', (e) => {
-    if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel();
-  }, { passive: true });
-  for (const ev of ['pointerup', 'pointercancel', 'scroll']) box.addEventListener(ev, cancel, { passive: true });
-  // The browser's own long-press menu would land on top of the sheet.
-  box.addEventListener('contextmenu', (e) => { if (Date.now() - lastLongPress < 1000) e.preventDefault(); });
+  let hadSelection = false;
+  const skip = (t) => t.closest('a, button, input, textarea, select, label, summary, video, img, pre, '
+    + '[role="button"], [contenteditable], .msg-actions, .msg-menu');
+  const selectionIn = () => {
+    const sel = window.getSelection();
+    return !!(sel && !sel.isCollapsed && sel.anchorNode && box.contains(sel.anchorNode));
+  };
+  box.addEventListener('pointerdown', () => { hadSelection = selectionIn(); }, { passive: true });
   box.addEventListener('click', (e) => {
-    if (!window.matchMedia('(hover: none)').matches || Date.now() - lastLongPress < 600 || skip(e.target)) return;
+    const wasSelecting = hadSelection; hadSelection = false;
+    if (!window.matchMedia('(hover: none)').matches || skip(e.target) || wasSelecting || selectionIn()) return;
     const row = e.target.closest('.msg[data-id]');
     box.querySelectorAll('.msg.acts-open').forEach((r) => { if (r !== row) r.classList.remove('acts-open'); });
     if (row) row.classList.toggle('acts-open');
@@ -3143,6 +3135,9 @@ function reflectComposerState() {
 // Which thread has an abort in flight. One at a time is enough: the button
 // belongs to the active thread and the state clears the moment the turn does.
 let stopRequestedThread = null;
+// The newest message when Stop was pressed: a turn that then ends with a new row (a reply that
+// finished anyway, or the kept part, which carries its own "Reply stopped." stamp) needs no line.
+let stopRequestedLastId = null;
 
 function clearStopRequest(threadId) {
   if (!threadId || stopRequestedThread !== threadId) return;
@@ -3161,6 +3156,7 @@ function stopReply() {
   const ok = !!(socket && socket.send({ type: 'abort', thread_id: tid }));
   if (!ok) { toast(t('toast.offline'), true); return; }
   stopRequestedThread = tid;
+  stopRequestedLastId = state.messages[state.messages.length - 1]?.id ?? null;
   reflectStopButton();
 }
 
@@ -7988,7 +7984,8 @@ function handleWs(data) {
       // A finished turn has no phase; a starting one has not reported its
       // first phase yet, and the previous turn's must not be left standing.
       setTurnPhase(data.thread_id, null);
-      if (!on && stopRequestedThread === data.thread_id) noteReplyStopped(data.thread_id);
+      if (!on && stopRequestedThread === data.thread_id
+        && (state.messages[state.messages.length - 1]?.id ?? null) === stopRequestedLastId) noteReplyStopped(data.thread_id);
       if (!on) clearStopRequest(data.thread_id);
       renderSidebar();
       // Only repaint the thread list when the turn belongs to the bot whose
@@ -8397,11 +8394,15 @@ function wireEvents() {
     autosize(); updateSendEnabled(); scheduleDraftSave();
   });
   dom['input'].addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    // Enter sends (always). Ctrl/Cmd+Enter inserts newline.
-    // Shift+Enter is native newline in textarea.
+    // isComposing: Enter that confirms an input-method word (Japanese, Chinese…) is not a send.
+    if (e.key !== 'Enter' || e.isComposing) return;
+    // With a mouse or trackpad: Enter sends, Ctrl/Cmd+Enter inserts a new line, Shift+Enter is
+    // the textarea's own new line. Touch-only (docs/design/conversation-2026-12.md): Enter is a
+    // new line and Ctrl/Cmd+Enter sends, so a tablet with a keyboard and no trackpad has a key.
+    const touch = touchOnly();
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
+      if (touch) { sendMessage(); return; }
       const ta = dom['input'];
       ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
       autosize();
@@ -8410,7 +8411,7 @@ function wireEvents() {
     }
     if (e.shiftKey) return;
     // Touch-only (no Shift+Enter on a screen keyboard): Enter is a new line, Send sends.
-    if (touchOnly()) return;
+    if (touch) return;
     e.preventDefault();
     sendMessage();
   });
@@ -10982,8 +10983,7 @@ function noteIfUpdated() {
   let was = false;
   try { was = sessionStorage.getItem('dispatch-updated') === '1'; sessionStorage.removeItem('dispatch-updated'); } catch {}
   if (!was) return;
-  toast(t('toast.updated'));
-  announce(t('toast.updated'), false, 'sr-status');
+  toast(t('toast.updated'));   // toast() announces it: one announcement, not three
 }
 
 // The boot veil (index.html) hides the assembling UI until the first real

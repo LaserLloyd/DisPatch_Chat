@@ -115,7 +115,9 @@ test('after the hidden reload onto a new version the app says so once', () => {
   assert.match(fnIn(MAIN, 'watchForUpdate'), /sessionStorage\.setItem\('dispatch-updated', '1'\)/);
   const note = fnIn(MAIN, 'noteIfUpdated');
   assert.match(note, /sessionStorage\.removeItem\('dispatch-updated'\)/);
-  assert.match(note, /announce\(t\('toast\.updated'\), false, 'sr-status'\);/);
+  // toast() announces it (and #toast is role=status): a second announce read it out twice (code review L6)
+  assert.match(note, /toast\(t\('toast\.updated'\)\);/);
+  assert.doesNotMatch(note, /announce\(/);
   for (const lang of LOCALES) {
     const d = JSON.parse(read(`locales/${lang}.json`));
     assert.ok(d.toast.updated, `${lang} toast.updated`);
