@@ -1592,6 +1592,16 @@
       "status": 503
     },
     {
+      "code": "imagestudio_prompt_too_long",
+      "docs": "imagestudio_prompt_too_long",
+      "fix": "Shorten the prompt.",
+      "message": "The prompt is {} characters; Image Studio sends at most {}, even with Send anyway",
+      "patterns": [
+        "The prompt is {} characters; Image Studio sends at most {}, even with Send anyway"
+      ],
+      "status": 422
+    },
+    {
       "code": "imagestudio_prompt_too_long_for_model",
       "docs": "imagestudio_prompt_too_long_for_model",
       "fix": "Shorten the prompt, or pick a model that takes longer ones.",

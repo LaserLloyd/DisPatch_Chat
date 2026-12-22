@@ -1080,6 +1080,17 @@
    "seeded": true
   },
   {
+   "code": "imagestudio_prompt_too_long",
+   "status": 422,
+   "message": "The prompt is {} characters; Image Studio sends at most {}, even with Send anyway",
+   "fix": "Shorten the prompt.",
+   "docs": "imagestudio_prompt_too_long",
+   "patterns": [
+    "The prompt is {} characters; Image Studio sends at most {}, even with Send anyway"
+   ],
+   "seeded": true
+  },
+  {
    "code": "imagestudio_clear_pick_one",
    "status": 422,
    "message": "Give either a picture id with its order, or a time range",

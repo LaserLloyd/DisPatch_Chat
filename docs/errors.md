@@ -177,6 +177,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`imagestudio_pictures_changed`](#imagestudio_pictures_changed) | 409 | The pictures changed since you confirmed; count again |
 | [`imagestudio_pins_not_a_list`](#imagestudio_pins_not_a_list) | 422 | That is not a list of option ids |
 | [`imagestudio_pins_not_saved`](#imagestudio_pins_not_saved) | 503 | The pins could not be saved just now |
+| [`imagestudio_prompt_too_long`](#imagestudio_prompt_too_long) | 422 | The prompt is {} characters; Image Studio sends at most {}, even with Send anyway |
 | [`imagestudio_prompt_too_long_for_model`](#imagestudio_prompt_too_long_for_model) | 422 | The prompt is too long for the chosen image model |
 | [`imagestudio_server_has_no_options`](#imagestudio_server_has_no_options) | 404 | The image server has no options |
 | [`imagestudio_server_sent_no_picture`](#imagestudio_server_sent_no_picture) | 502 | The image server sent something that is not a picture |
@@ -1646,6 +1647,14 @@ HTTP **422** - That is not a list of option ids
 HTTP **503** - The pins could not be saved just now
 
 **Fix:** Try again in a moment.
+
+## imagestudio_prompt_too_long
+
+<a id="imagestudio_prompt_too_long"></a>
+
+HTTP **422** - The prompt is {} characters; Image Studio sends at most {}, even with Send anyway
+
+**Fix:** Shorten the prompt.
 
 ## imagestudio_prompt_too_long_for_model
 
