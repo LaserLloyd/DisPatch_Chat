@@ -2180,6 +2180,28 @@ class Database:
         await self.db.execute("DELETE FROM maintenance_state WHERE key = ?", (self._HELD + thread_id,))
         await self.db.commit()
 
+    # -- turns of the bots that answer in this process (main.run_agent_turn) ---- #
+
+    async def open_turn(self, thread_id: str) -> str:
+        """Record that a message in ``thread_id`` is waiting for its answer; returns the key."""
+        key = f"turn:{new_id()}"
+        await self.db.execute("INSERT INTO maintenance_state (key, value) VALUES (?, ?)", (key, thread_id))
+        await self.db.commit()
+        return key
+
+    async def close_turn(self, key: str) -> None:
+        await self.db.execute("DELETE FROM maintenance_state WHERE key = ?", (key,))
+        await self.db.commit()
+
+    async def take_open_turns(self) -> list[str]:
+        """The threads whose turn never ended, forgotten as they are returned."""
+        cur = await self.db.execute("SELECT DISTINCT value FROM maintenance_state WHERE key LIKE 'turn:%'")
+        threads = [r["value"] for r in await cur.fetchall()]
+        if threads:
+            await self.db.execute("DELETE FROM maintenance_state WHERE key LIKE 'turn:%'")
+            await self.db.commit()
+        return threads
+
     async def delete_message(self, msg_id: str) -> None:
         await self.db.execute("DELETE FROM messages WHERE id = ?", (msg_id,))
         await self.db.commit()

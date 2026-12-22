@@ -6613,6 +6613,7 @@ async def _startup_recovery() -> None:
         log.error("DB quick_check did NOT return 'ok' — data may be corrupt; "
                   "consider restoring from %s", config.BACKUP_DIR)
     await _recover_superseded()
+    await _tell_unanswered()
     try:
         stranded = await db.reset_inflight_threads()
     except Exception:
@@ -7687,7 +7688,18 @@ async def run_agent_turn(thread_id: str, bot_id: str, text: str,
     "<bot> replied" push (every backend ends here, so this is the one hook).
     """
     before = await _newest_message_id(thread_id)
-    await _run_agent_turn(thread_id, bot_id, text, opts)
+    # A bot that answers in this process has nothing to recover a reply from after a restart, so
+    # the start needs to know who was still waiting (_tell_unanswered). A shutdown leaves the mark.
+    bot, mark = config.get_bot(bot_id), None
+    if bot is not None and (bot.api or bot.advisor):
+        with contextlib.suppress(Exception):
+            mark = await db.open_turn(thread_id)
+    try:
+        await _run_agent_turn(thread_id, bot_id, text, opts)
+    finally:
+        if mark and not _shutting_down:
+            with contextlib.suppress(Exception):
+                await db.close_turn(mark)
     await _push_if_replied(thread_id, bot_id, before)
 
 
@@ -14977,6 +14989,21 @@ async def _restore_rows(thread_id: str, snapshot: list[dict]) -> bool:
         await manager.broadcast({"type": "message", "thread_id": thread_id,
                                  "bot_id": bot_id, "message": msg.model_dump()})
     return ok
+
+
+async def _tell_unanswered() -> None:
+    """At start: say so in each chat whose question the last process took with it. The message
+    was stored and acknowledged, so without this it simply never got an answer."""
+    try:
+        for thread_id in await db.take_open_turns():
+            last = await db.list_messages(thread_id, limit=1)
+            if not last[0] or last[0][-1].role != "user":
+                continue                      # answered after all, or the chat is gone
+            await _deliver_assistant_text(
+                thread_id, "DisPatch restarted before it could answer. Please send your message again.",
+                metadata={"notice": {"level": "warn"}}, dedup_recent_window=False)
+    except Exception:
+        log.exception("startup: could not tell the chats that were waiting for an answer")
 
 
 async def _recover_superseded() -> None:
