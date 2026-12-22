@@ -19,6 +19,9 @@ Changes on phones you will notice, listed as they land:
 - **A new chat you leave without writing in no longer stays in the list** as "No messages yet". It comes back
   with its first message. Searching finds the same words once per chat, with "N more like this", and a kids'
   profile shows a small "Kids" label in the chat header.
+- **On a phone with DisPatch installed, press and hold its icon** for New chat and Search. The icon shows how
+  many chats are waiting for you, the app reconnects as soon as you come back to it, and after an update it says
+  "DisPatch was updated."
 
 ## What's new in 4.4
 

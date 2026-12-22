@@ -878,7 +878,8 @@
     "not_sent": "Message not sent",
     "not_sent_reason": "Message not sent: {reason}",
     "bots_failed": "Couldn't load bots: {error}",
-    "auth_failed": "Couldn't check who is signed in: {error}"
+    "auth_failed": "Couldn't check who is signed in: {error}",
+    "updated": "DisPatch was updated."
   },
   "error": {
     "locale_load": "Could not load translations — showing English."

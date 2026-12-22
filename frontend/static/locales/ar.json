@@ -942,7 +942,8 @@
     "not_sent": "لم تُرسل الرسالة",
     "not_sent_reason": "لم تُرسل الرسالة: {reason}",
     "bots_failed": "تعذّر تحميل البوتات: {error}",
-    "auth_failed": "تعذّر التحقق ممن سجّل الدخول: {error}"
+    "auth_failed": "تعذّر التحقق ممن سجّل الدخول: {error}",
+    "updated": "تم تحديث DisPatch."
   },
   "error": {
     "locale_load": "تعذّر تحميل الترجمات — سيتم العرض بالإنجليزية."

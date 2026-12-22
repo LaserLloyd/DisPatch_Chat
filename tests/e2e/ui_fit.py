@@ -144,7 +144,7 @@ def seed_content(s: Scratch) -> dict:
 
 class Page:
     def __init__(self, browser, s: Scratch, kind: str, *, width: int | None = None, profile: str | None = "Owner",
-                 lang: str = "en"):
+                 lang: str = "en", path: str = "/", init: str = ""):
         opts = dict(PHONE if kind == "phone" else DESKTOP)
         if width:
             opts["viewport"] = {"width": width, "height": opts["viewport"]["height"]}
@@ -152,13 +152,15 @@ class Page:
         self.ctx = browser.new_context(**opts)
         self.ctx.add_init_script(INIT_JS)
         self.ctx.add_init_script(f"try{{localStorage.setItem('dispatch-lang','{lang}')}}catch(e){{}}")
+        if init:
+            self.ctx.add_init_script(init)
         if profile:     # None: a fresh browser, which lands on the shared default profile
             self.ctx.add_cookies(s.api(profile).cookies_for_playwright(s.base))
         self.pg = self.ctx.new_page()
         self.pg.set_default_timeout(15000)
         self.errors: list[str] = []
         self.pg.on("pageerror", lambda e: self.errors.append(str(e)[:200]))
-        self.pg.goto(s.base + "/")
+        self.pg.goto(s.base + path)
         self.pg.wait_for_function("() => document.readyState === 'complete'")
         self.pg.wait_for_selector("#bot-list .bot-btn", state="attached")
         self.wait(1000)
@@ -790,6 +792,49 @@ def c_search_rtl(browser, s, fails):
     p.close()
 
 
+
+BADGE_JS = """
+(() => { window.__badge = [];
+  navigator.setAppBadge = (n) => { window.__badge.push(n); return Promise.resolve(); };
+  navigator.clearAppBadge = () => { window.__badge.push(0); return Promise.resolve(); }; })();
+"""
+
+
+def c_pwa(browser, s, fails):
+    """Home-screen shortcuts open New chat / Search, the app badge shows the waiting chats,
+    and the first start after a hidden update says "DisPatch was updated." once."""
+    p = Page(browser, s, "phone", path="/?shortcut=search", init=BADGE_JS)
+    p.wait(1200)
+    m = p.pg.evaluate("""() => ({search: !document.getElementById('search-backdrop').classList.contains('hidden'),
+        url: location.pathname + location.search, badge: window.__badge})""")
+    check(m["search"], "pwa: the Search shortcut did not open search", fails)
+    check(m["url"] == "/", f"pwa: the shortcut stayed in the address bar ({m['url']})", fails)
+    check(bool(m["badge"]) and m["badge"][-1] > 0, f"pwa: the app badge was not set for waiting chats ({m['badge']})", fails)
+    p.close()
+
+    p = Page(browser, s, "phone", path="/?shortcut=new")
+    p.wait(1500)
+    m = p.pg.evaluate("""() => ({view: document.getElementById('app').dataset.view, url: location.pathname + location.search,
+        empty: !!document.querySelector('#messages .empty-state, #chat-empty:not(.hidden)'),
+        composer: document.activeElement && document.activeElement.id})""")
+    check(m["view"] == "chat", f"pwa: the New chat shortcut did not open a chat ({m})", fails)
+    check(m["url"] == "/", f"pwa: the New chat shortcut stayed in the address bar ({m['url']})", fails)
+    p.close()
+
+    once = "try{if(!sessionStorage.getItem('__seen')){sessionStorage.setItem('__seen','1');sessionStorage.setItem('dispatch-updated','1')}}catch(e){}"
+    p = Page(browser, s, "desktop", init=once)
+    p.wait(600)
+    m = p.pg.evaluate("""() => ({toast: document.getElementById('toast').textContent,
+        sr: (document.getElementById('sr-status') || {}).textContent, left: sessionStorage.getItem('dispatch-updated')})""")
+    check("DisPatch was updated." in (m["toast"] or "") or "DisPatch was updated." in (m["sr"] or ""),
+          f"pwa: no updated note after an update ({m})", fails)
+    check(m["left"] is None, "pwa: the updated flag was not cleared (it would show again)", fails)
+    p.pg.reload(); p.pg.wait_for_function("() => document.readyState === 'complete'"); p.wait(1500)
+    again = p.pg.evaluate("() => document.getElementById('toast').textContent")
+    check("updated" not in (again or ""), f"pwa: the updated note showed twice ({again})", fails)
+    p.close()
+
+
 def c_menus(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
@@ -977,7 +1022,7 @@ def c_rhythm(browser, s, fails):
     p.close()
 
 
-CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

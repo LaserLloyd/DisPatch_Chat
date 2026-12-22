@@ -862,7 +862,8 @@
     "not_sent": "メッセージを送信できませんでした",
     "not_sent_reason": "メッセージを送信できませんでした: {reason}",
     "bots_failed": "ボットを読み込めませんでした: {error}",
-    "auth_failed": "サインイン中のユーザーを確認できませんでした: {error}"
+    "auth_failed": "サインイン中のユーザーを確認できませんでした: {error}",
+    "updated": "DisPatch を更新しました。"
   },
   "error": {
     "locale_load": "翻訳を読み込めませんでした — 英語で表示します。"

@@ -862,7 +862,8 @@
     "not_sent": "消息未发送",
     "not_sent_reason": "消息未发送：{reason}",
     "bots_failed": "无法加载机器人：{error}",
-    "auth_failed": "无法检查谁已登录：{error}"
+    "auth_failed": "无法检查谁已登录：{error}",
+    "updated": "DisPatch 已更新。"
   },
   "error": {
     "locale_load": "无法加载翻译 — 显示英文。"

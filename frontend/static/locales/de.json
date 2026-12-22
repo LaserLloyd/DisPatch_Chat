@@ -878,7 +878,8 @@
     "not_sent": "Nachricht nicht gesendet",
     "not_sent_reason": "Nachricht nicht gesendet: {reason}",
     "bots_failed": "Bots konnten nicht geladen werden: {error}",
-    "auth_failed": "Konnte nicht prüfen, wer angemeldet ist: {error}"
+    "auth_failed": "Konnte nicht prüfen, wer angemeldet ist: {error}",
+    "updated": "DisPatch wurde aktualisiert."
   },
   "error": {
     "locale_load": "Übersetzungen konnten nicht geladen werden — zeige Englisch."

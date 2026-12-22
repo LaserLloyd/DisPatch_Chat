@@ -75,6 +75,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (450 ms, a finger that stays within 8 px) opens every action as a sheet at the bottom edge, 👍 👎 as one row on
   top. A reply's text keeps about 72 characters a line above 900 px (it ran past 140 at 1440 px).
   `ui_fit.py --only rhythm` measures it; swipe-to-reply was left out.
+- **Installed app.** The home-screen icon offers two shortcuts, **New chat** and **Search** (`manifest.webmanifest`
+  `shortcuts`, `/?shortcut=new|search`, handled at the end of boot and dropped from the address bar). The icon
+  shows how many chats wait for you (`navigator.setAppBadge`, the same threads that light a bot's dot; cleared at
+  zero; nothing where the Badging API is missing). Coming back to the app (a back-forward-cache restore, the phone
+  waking it, the network returning) reconnects at once instead of after the backoff, and a socket that stayed
+  silent while asleep is replaced (`ChatSocket.wake`). After the silent reload onto a new version the app says
+  "DisPatch was updated." once (`toast.updated`, all eight locales). A share target was left out: a share is an
+  OS-started navigation, the session cookie is `SameSite=Strict`, and whether it arrives could not be shown on a
+  real phone; `SameSite` is not relaxed for it. `ui_fit.py --only pwa` drives the rest.
 - **Small polish.** Settings -> Theme: the **Purple** card shows its own dark preview under a light theme (its
   tokens are the `:root` defaults, so the card inherited the active palette; `theme.js` now gives it the `:root`
   tokens from the stylesheet). A warning or error notice says **Warning** / **Error** beside its own icon, not only

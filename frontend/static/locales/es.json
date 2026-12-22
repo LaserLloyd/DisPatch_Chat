@@ -893,7 +893,8 @@
     "not_sent": "Mensaje no enviado",
     "not_sent_reason": "Mensaje no enviado: {reason}",
     "bots_failed": "No se pudieron cargar los bots: {error}",
-    "auth_failed": "No se pudo comprobar quién ha iniciado sesión: {error}"
+    "auth_failed": "No se pudo comprobar quién ha iniciado sesión: {error}",
+    "updated": "DisPatch se ha actualizado."
   },
   "error": {
     "locale_load": "No se pudieron cargar las traducciones — se muestra en inglés."

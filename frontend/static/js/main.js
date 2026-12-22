@@ -3,7 +3,7 @@
 // Leaf modules (util/api/ws/markdown) hold no app state, so there are no cycles.
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
-import { ChatSocket } from './ws.js?v=10';
+import { ChatSocket } from './ws.js?v=11';
 import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=40';
 import { installChecklists, applyChecklistState } from './checklist.js?v=20';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=24';
-import { initPrivacy, privacyRow, allowsPersistentSession, wipeStudioKeys } from './privacy.js?v=25';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=25';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -985,6 +985,30 @@ try {
 
 function renderSidebar() {
   repaintPreserving(dom['bot-list'], '.bot-btn', () => renderSidebarInner());
+  syncAppBadge();
+}
+
+// The installed app's icon shows how many chats wait for you: the threads that light a
+// bot's dot (fresh, and not a system thread unless a person is needed). Feature-detected;
+// a browser without the Badging API does nothing.
+function unreadBadgeCount() {
+  let n = 0;
+  for (const [tid, since] of Object.entries(state.unread)) {
+    if (!isFreshUnread(since)) continue;
+    if (isSystemId(tid, state.threadKind) && !state.attention[tid]) continue;
+    n += 1;
+  }
+  return n;
+}
+let appBadgeShown = -1;
+function syncAppBadge() {
+  if (typeof navigator.setAppBadge !== 'function') return;
+  // A popout is a second window of the same app (it would fight the main one), and in
+  // privacy mode nothing about the conversations is left on the device, the icon included.
+  const n = state.started && !POPOUT && !privacyEnabled() ? unreadBadgeCount() : 0;
+  if (n === appBadgeShown) return;
+  appBadgeShown = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 function renderSidebarInner() {
   const list = dom['bot-list'];
@@ -10166,6 +10190,8 @@ async function reboot({ resumed = false } = {}) {
   state.bots = [];
   state.activeThreadId = null; state.activeThread = null;
   state.unread = {}; state.thinking = {}; state.progress = {};
+  // A lock, a sign-out or a profile switch takes the last profile's count off the icon.
+  appBadgeShown = -1; syncAppBadge();
   state.streamingIds = new Set();
   // Partial reply text must not survive a lock or a profile switch.
   Object.keys(streamBuffers).forEach((k) => delete streamBuffers[k]);
@@ -10776,6 +10802,15 @@ function wireAuthEvents() {
   });
 }
 
+// Coming back to the page reconnects at once: a page restored from the back-forward
+// cache (pageshow persisted), a phone that woke the app, a network that returned.
+function wireWake() {
+  const wake = () => { if (state.started && socket) socket.wake(); };
+  window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
+  window.addEventListener('online', wake);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+}
+
 // ===================== Boot =====================
 
 // The rail, tab bar, chat header and composer ship their line icons in index.html. Two
@@ -10906,7 +10941,17 @@ async function startApp() {
       history.replaceState({ view: 'bots' }, '', '/');
       openFromPing(linked);
     }
+    // /?shortcut=new|search: the home-screen icon's shortcuts (manifest.webmanifest).
+    // Once per launch: startApp runs again after an unlock, and must not make another chat.
+    const shortcut = POPOUT_PARAMS.get('shortcut');
+    POPOUT_PARAMS.delete('shortcut');
+    if (shortcut) {
+      history.replaceState({ view: 'bots' }, '', '/');
+      if (shortcut === 'new') void newChatFromTab();
+      else if (shortcut === 'search') openSearch();
+    }
   }
+  noteIfUpdated();
   // A tapped notification while the app is already open (sw.js
   // notificationclick focuses this window and posts the thread id).
   navigator.serviceWorker?.addEventListener('message', (ev) => {
@@ -10919,6 +10964,25 @@ async function startApp() {
   refreshUnread();
   armIdleTimer();
   dismissBootVeil();   // first real render is on screen — fade the veil away
+}
+
+// An open app reloads itself onto a new version while hidden (index.html, controllerchange).
+// Say so once when it comes back, so a changed screen is not a surprise. The flag is set
+// here, not in the inline script (its hash is pinned in the CSP).
+function watchForUpdate() {
+  const sw = navigator.serviceWorker;
+  if (!sw || !sw.controller) return;               // first install: nothing was replaced
+  sw.addEventListener('controllerchange', () => {
+    if (performance.now() < 15000) return;         // a cold start does not reload (index.html)
+    try { sessionStorage.setItem('dispatch-updated', '1'); } catch {}
+  });
+}
+function noteIfUpdated() {
+  let was = false;
+  try { was = sessionStorage.getItem('dispatch-updated') === '1'; sessionStorage.removeItem('dispatch-updated'); } catch {}
+  if (!was) return;
+  toast(t('toast.updated'));
+  announce(t('toast.updated'), false, 'sr-status');
 }
 
 // The boot veil (index.html) hides the assembling UI until the first real
@@ -11612,6 +11676,8 @@ async function init() {
     openSettingsTab(tab);
   });
   wireAuthEvents();
+  wireWake();
+  watchForUpdate();
   wireHarnessView();          // harness pane buttons (start/stop/restart/model/jobs) — orphaned by the 2026-09-10 terminal-pane removal
   wireStudioForgeView();      // sister: studioforge-back button. same regression. wired here so neither pane is read-only.
   wireMailView();

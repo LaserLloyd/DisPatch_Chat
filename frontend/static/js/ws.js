@@ -2,6 +2,7 @@
 // URL is derived from window.location so it works over LAN / Tailscale too.
 
 const HEARTBEAT_MS = 30000;
+const WAKE_ANSWER_MS = 4000;   // wake(): how long a quiet socket has to answer a ping
 
 export class ChatSocket {
   constructor({ onMessage, onStatus, onReconnect, onOpen, onSignInRequired }) {
@@ -116,6 +117,29 @@ export class ChatSocket {
       if (!this.closedByUser) this.connect();
     }, this.backoff);
     this.backoff = Math.min(this.backoff * 1.7, this.maxBackoff);
+  }
+
+  // The page is back (bfcache restore, the phone woke, the network returned): a socket
+  // that is not open reconnects now instead of after the backoff, and an open one that
+  // has heard nothing for longer than a heartbeat is replaced (it died while asleep).
+  wake() {
+    if (this.closedByUser) return;
+    const sock = this.ws;
+    const open = sock && sock.readyState === WebSocket.OPEN;
+    if (open && Date.now() - this.lastAlive < HEARTBEAT_MS + 5000) return;
+    if (open) {
+      // Quiet for longer than a heartbeat (timers sleep in a hidden tab): ask, and replace
+      // the socket only if nothing answers in a few seconds (the close handler reconnects).
+      const asked = Date.now();
+      this.send({ type: 'ping' });
+      setTimeout(() => {
+        if (this.ws === sock && this.lastAlive < asked) { try { sock.close(); } catch {} }
+      }, WAKE_ANSWER_MS);
+      return;
+    }
+    if (sock && sock.readyState === WebSocket.CONNECTING) return;
+    this.backoff = 500;
+    this.connect();
   }
 
   // Stop for good (used when the app locks): no reconnect until connect() again.
