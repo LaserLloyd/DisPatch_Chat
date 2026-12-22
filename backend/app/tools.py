@@ -374,7 +374,10 @@ def _http_url_ok(url) -> bool:
     """An http(s) URL with a host, bounded, no NUL — what a frame may load."""
     if not isinstance(url, str) or len(url) > 2048 or "\x00" in url:
         return False
-    u = urlsplit(url.strip())
+    try:
+        u = urlsplit(url.strip())
+    except ValueError:                      # "http://[": brackets that hold no address
+        return False
     return u.scheme in ("http", "https") and bool(u.netloc)
 
 

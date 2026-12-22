@@ -5,13 +5,17 @@ and a mistyped address is a sentence, never a crash.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import subprocess
 import sys
 import time
 import urllib.request
 
+import pytest
+
 from app import connections, openclaw, pool_guard, tools
+from app.livetools import fetch_url
 
 #: Starts a grandchild that holds the output pipes open, says its pid, then waits.
 PARENT = ("import subprocess, sys, time\n"
@@ -85,3 +89,18 @@ def test_the_rig_key_stays_with_the_rig_when_the_lease_read_is_redirected(monkey
     onward = urllib.request.HTTPRedirectHandler().redirect_request(
         sent[0], None, 302, "Found", {}, "http://elsewhere.example/")
     assert onward.get_header("Authorization") is None
+
+
+@pytest.mark.parametrize("url", ["http://" + "a" * 70 + ".example/v1", "http://a..example/v1"])
+def test_a_name_that_cannot_exist_is_not_a_crash(url):
+    connections.reset_for_tests()
+    assert connections.check_target(url) == url          # like any name that does not resolve
+    result = asyncio.run(fetch_url.fetch(url))
+    assert not result.ok and "Could not resolve" in result.content
+
+
+@pytest.mark.parametrize("url", ["http://[", "http://[::1/x", "https://[nonsense]/"])
+def test_a_tool_address_that_cannot_be_read_is_refused_in_words(url):
+    with pytest.raises(tools.ToolValidationError) as e:
+        tools.validate_tools([{"id": "board", "kind": "url", "url": url}])
+    assert e.value.field == "url"

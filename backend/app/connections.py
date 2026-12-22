@@ -412,7 +412,7 @@ def _resolve_all(host: str, port: int) -> list[str]:
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         addrs = sorted({i[4][0].split("%", 1)[0] for i in infos})
-    except (socket.gaierror, OSError):
+    except (socket.gaierror, OSError, UnicodeError):    # UnicodeError: not a possible host name
         addrs = []
     _resolved_hosts[host] = (now, addrs)
     return addrs

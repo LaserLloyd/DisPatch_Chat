@@ -91,7 +91,7 @@ async def _vetted_ips(host: str, port: int, block_private: bool) -> list[str]:
     except ValueError:
         try:
             raw = await _resolver(host, port)
-        except OSError:
+        except (OSError, UnicodeError):     # UnicodeError: not a possible host name
             raise FetchError(f"Could not resolve host '{host}'.") from None
     if not raw:
         raise FetchError(f"Could not resolve host '{host}'.")
