@@ -177,10 +177,11 @@ assistants*.
 on-box automation still works) or a strong one is set.
 
 #### `auth.security_file_mode`
-🟠 `security.yaml` is readable by other users on this machine, and it holds the
-PIN hash and the API token.
+🟠 Other accounts on this computer can read a file that holds keys, the API token
+or what signs the Owner in. The finding names the files.
 
-**Fix:** `chmod 600 <data dir>/security.yaml`.
+**Fix:** `chmod 600` on the files it names. On Windows, keep the data folder inside
+your own user folder on an NTFS drive (exFAT has no permissions) and restart.
 
 #### `process.root`
 Running as the root user.

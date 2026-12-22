@@ -50,7 +50,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import auth, config
+from . import auth, config, fsperm
 
 try:                                        # package metadata, not a hard dep
     from . import __version__ as APP_VERSION
@@ -1123,6 +1123,19 @@ def _tls_declared() -> bool:
     return config.env("BEHIND_TLS").strip().lower() not in ("", "0", "false", "no")
 
 
+def _credential_files() -> list[Path]:
+    """The files in the data folder that hold a key or a way in, as far as they exist."""
+    data = Path(config.DATA_DIR)
+    names = [auth.SECURITY_PATH, auth.RECOVERY_PATH, auth.TRUSTED_PATH, auth.SETUP_TOKEN_PATH, config.CONFIG_PATH,
+             data / "agents" / "secrets.json", data / "image.yaml", data / "push-vapid.json"]
+    found = []
+    for p in names:
+        with contextlib.suppress(OSError):           # a folder nobody may enter has its own finding
+            if Path(p).is_file():
+                found.append(Path(p))
+    return found
+
+
 def _security_findings(bind: dict | None = None) -> list[dict]:
     # `bind` comes from the process probe (which computed it in a worker
     # thread). Falling back means re-deriving it here WITHOUT the /proc scan —
@@ -1225,16 +1238,16 @@ def _security_findings(bind: dict | None = None) -> list[dict]:
         out.append(_finding(
             "auth.api_token", OK, "API token set", "Remote inbound calls require it."))
 
-    # --- security.yaml permissions ---
-    with contextlib.suppress(OSError):
-        if auth.SECURITY_PATH.exists():
-            mode = stat.S_IMODE(auth.SECURITY_PATH.stat().st_mode)
-            if mode & 0o077:
-                out.append(_finding(
-                    "auth.security_file_mode", WARN, "security.yaml is readable by others",
-                    f"{auth.SECURITY_PATH} is mode {oct(mode)}; it holds the PIN hash "
-                    "and the API token.",
-                    f"chmod 600 {auth.SECURITY_PATH}"))
+    # --- credential files other accounts on this computer can read ---
+    # Asked of fsperm, not of the mode bits: on Windows those always read "everyone".
+    exposed = [p for p in _credential_files() if fsperm.others_can_read(p)]
+    if exposed:
+        names = ", ".join(p.name for p in exposed)
+        out.append(_finding(
+            "auth.security_file_mode", WARN, f"Other accounts on this computer can read {names}",
+            "These files hold keys, the API token or what signs the Owner in.",
+            "Keep the data folder inside your own user folder, on a drive formatted as NTFS, then restart "
+            "DisPatch." if fsperm.IS_WINDOWS else "chmod 600 " + " ".join(str(p) for p in exposed)))
     return out
 
 
