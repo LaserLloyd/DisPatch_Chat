@@ -95,6 +95,8 @@ DENY_PATTERNS = (
     # DisPatch's own credential files, by NAME wherever they sit — the deny
     # roots only cover the live data dir's copies, not a backup or a copy.
     "security.yaml", "trusted-devices.yaml",
+    # The copy kept of a damaged state file (app/statefile.py): it holds what the file held.
+    "*.damaged-*",
 )
 
 #: Editor/backup siblings of a denied file are the standard way a secret
@@ -146,6 +148,11 @@ def _builtin_deny_roots() -> tuple[Path, ...]:
         # configures this very feature.
         data / "security.yaml", data / "trusted-devices.yaml",
         data / "RECOVERY-CODE.txt", data / "backups", data / CONFIG_NAME,
+        # The other places a key or a way in is kept: inline provider keys, the picture
+        # provider's, the push signing key, the setup token, the agents' own store, and an
+        # unpacked backup waiting for the restart that applies it.
+        data / "config.yaml", data / "image.yaml", data / "push-vapid.json", data / "SETUP-TOKEN.txt",
+        data / "agents", data / "restore-staging",
     ]
     out: list[Path] = []
     for r in roots:

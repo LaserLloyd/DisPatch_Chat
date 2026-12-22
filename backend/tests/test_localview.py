@@ -360,10 +360,16 @@ def test_data_dir_secrets_denied(view_env):
     (data / "chats.db-wal").write_text("x")
     (data / "backups").mkdir(exist_ok=True)
     (data / "backups" / "snap.db").write_text("x")
+    for name in ("config.yaml", "image.yaml", "push-vapid.json", "SETUP-TOKEN.txt"):
+        (data / name).write_text("x")                    # an inline key, a signing key, a way in
+    for folder in ("agents", "restore-staging"):
+        (data / folder).mkdir(exist_ok=True)
+        (data / folder / "plain.txt").write_text("x")
     _write_config([str(data)])
     c = _unlocked(make_client)
     for name in ("security.yaml", "trusted-devices.yaml", "RECOVERY-CODE.txt",
-                 "chats.db-wal", "local-viewer.yaml", "backups/snap.db"):
+                 "chats.db-wal", "local-viewer.yaml", "backups/snap.db", "config.yaml", "image.yaml",
+                 "push-vapid.json", "SETUP-TOKEN.txt", "agents/plain.txt", "restore-staging/plain.txt"):
         r = c.get(f"/api/local/stat?path={data}/{name}")
         assert r.status_code == 403, name
 
@@ -762,6 +768,8 @@ def test_config_refuses_root_and_proc_self_root(view_env):
     # DisPatch's own credential files, outside the data dir (a copy, a backup).
     "security.yaml", "trusted-devices.yaml", "security.yaml.bak",
     "Trusted-Devices.yaml",
+    # What statefile.keep_damaged leaves beside a repaired file.
+    "security.yaml.damaged-20260102-030405", "config.yaml.damaged-20260102-030405",
 ])
 def test_deny_patterns_cover_backup_siblings(view_env, name):
     make_client, site = view_env
