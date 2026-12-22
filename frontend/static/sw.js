@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v261';  // v261: tablet drawer fixes from the review (new js/rail-drawer.js, loaded on a tablet only); Text size and Motion reach tool pages (theme.css, app-sdk.js); the library's words in the app's language
+const CACHE = 'local-chat-v262';  // v262: small text back above 4.5:1 in Daylight, LaserLloyd Light and Night Red (app.css, dashboard.css)
+// v261: tablet drawer fixes from the review (new js/rail-drawer.js, loaded on a tablet only); Text size and Motion reach tool pages (theme.css, app-sdk.js); the library's words in the app's language
 // v260: tablet: the bot switcher has the list header's first row; the profile menu opens above its button below 1024px (app.css; signin.js and its importers)
 // v259: the library's confirm and rename dialogs keep their padding (app.css .ui-dialog.dp-dialog; main.js, railmenu.js and its importer pins.js)
 // v258: the delete confirm is named in the reader's language (main.js)
@@ -495,9 +496,9 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '150',
+  '/static/app.css': '151',
   '/static/apple-touch-icon.png': '3',
-  '/static/dashboard.css': '8',
+  '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
   '/static/image-viewer.css': '2',
   '/static/js/about.js': '28',
