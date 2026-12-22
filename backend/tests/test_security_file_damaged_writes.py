@@ -44,3 +44,18 @@ def test_no_setting_is_saved_into_a_damaged_file(damaged, change):
     auth.SECURITY_PATH.write_text(good, encoding="utf-8")              # repaired
     auth._bust_cache()
     assert auth.verify_pin("2468") and auth.verify_api_token(key)
+
+
+def test_a_new_pin_does_not_replace_a_damaged_file(damaged):
+    """The new hash went into the stand-in first and hid what it was; the recovery code on disk was
+    replaced as well, by one that opened nothing."""
+    c, good, key = damaged
+    before, code = auth.SECURITY_PATH.read_bytes(), auth.RECOVERY_PATH.read_bytes()
+    r = c.post("/api/auth/setup", json={"current_password": "owner-pass1", "current_pin": "2468", "new_pin": "9753"})
+    assert auth.SECURITY_PATH.read_bytes() == before and auth.RECOVERY_PATH.read_bytes() == code, r.text
+    assert r.status_code >= 400
+    with pytest.raises(auth.SecurityUnreadable):
+        auth.set_pin("9753")
+    assert auth.SECURITY_PATH.read_bytes() == before and auth.RECOVERY_PATH.read_bytes() == code
+    auth.clear_pin()                                                   # `admin reset`: the way out
+    assert auth.load().pin_set is False

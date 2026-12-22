@@ -315,6 +315,8 @@ class SecurityConfig:
     #: file, but nothing is ended, deleted, cached or written on the strength of it. No annotation
     #: on purpose: it says something about this reading, so it is not a field of the file.
     unavailable = False
+    #: Set with it, and for a damaged file: this is the locked stand-in, never to be saved.
+    stand_in = False
 
     @property
     def pin_set(self) -> bool:
@@ -460,7 +462,7 @@ def require_readable() -> None:
 
 def _write(cfg: SecurityConfig, plaintext_pin: str | None = None, *,
            replace_unreadable: bool = False) -> None:
-    if (cfg.unavailable or cfg.pin_hash == _LOCKDOWN_HASH) and not replace_unreadable:
+    if cfg.stand_in and not replace_unreadable:
         # ``cfg`` is the stand-in, not the file: writing it would drop the PIN and the API key, and
         # turn damage somebody can repair into a file that is locked for good.
         _bust_cache()
@@ -578,8 +580,10 @@ _LOCKDOWN_HASH = "!unreadable-security-yaml!"
 
 def _lockdown_config() -> SecurityConfig:
     """FAIL-CLOSED config: locked, with no way to mint a full session."""
-    return SecurityConfig(pin_hash=_LOCKDOWN_HASH, salt="00" * 16,
-                          machine_loopback_trust=False, machine_scopes=[])
+    cfg = SecurityConfig(pin_hash=_LOCKDOWN_HASH, salt="00" * 16,
+                         machine_loopback_trust=False, machine_scopes=[])
+    cfg.stand_in = True
+    return cfg
 
 
 #: Waits between tries when security.yaml cannot be opened or does not parse. An editor saves by
@@ -748,7 +752,7 @@ def load() -> SecurityConfig:
 def unreadable() -> bool:
     """Is security.yaml there but damaged or not readable? Then no PIN can be checked, right or
     wrong, and saying "Incorrect PIN" would send the owner looking for the wrong fault."""
-    return load().pin_hash == _LOCKDOWN_HASH
+    return load().stand_in
 
 
 def _bust_cache() -> None:
@@ -767,6 +771,7 @@ def lock_timeout() -> int:
 def set_pin(new_pin: str) -> None:
     """Set/replace the real PIN, rotate the recovery code, log out all sessions."""
     with _lock:
+        require_readable()               # first: the new hash would hide that ``cfg`` is the stand-in
         cfg = load()
         salt = secrets.token_hex(16)
         cfg.pin_hash = _hash_pin(new_pin, salt, cfg.iterations)
