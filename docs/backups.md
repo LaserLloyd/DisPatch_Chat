@@ -49,7 +49,7 @@ is never inside it.
 **The schedule**: turn on `system.encrypted_backup_enabled` (off by default). DisPatch checks every ten minutes and
 writes one when the last is older than `system.encrypted_backup_interval_hours` (24), keeping the newest
 `system.encrypted_backup_keep` (7). When one fails, `schedule.last_error` in `GET /api/backups` says why and
-`/api/health` turns `degraded` until one works. `system.encrypted_backup_include_media` adds the media, File Server and chat-face (`avatar-snapshots`) folders.
+`scheduled_backup_ok` in the full `/api/health` is false until one works. `system.encrypted_backup_include_media` adds the media, File Server and chat-face (`avatar-snapshots`) folders.
 
 ## Restoring
 

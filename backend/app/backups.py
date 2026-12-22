@@ -1437,7 +1437,7 @@ def schedule_error() -> dict[str, str] | None:
 
 
 def _scheduled_pass() -> None:
-    """One look at the schedule. A failure is kept for the Backups page and /api/health: it was
+    """One look at the schedule. A failure is kept for the Backups page and the health details: it was
     only logged, so somebody who had switched backups on had none and was never told."""
     global _schedule_error
     from . import settings_store

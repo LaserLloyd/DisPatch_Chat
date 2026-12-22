@@ -114,11 +114,13 @@ def test_the_app_says_so_in_plain_words_and_still_starts(world):
     assert r.json()["error"]["code"] == "roster_unreadable"
     assert "Nothing was changed" in r.json()["detail"]
     health = owner.get("/api/health").json()
-    assert health["status"] == "degraded" and health["roster_ok"] is False
+    # Not "degraded": the shipped compose file starts the web server in front only when the
+    # container check passes, so that word would lock everybody out over a typo.
+    assert health["status"] == "ok" and health["roster_ok"] is False
     # A restart with the file still damaged: the start-up writers (app bots, the kit sync) must
     # neither replace it nor keep the family's chats down.
     config._last_good_bots = None
     config._invalidate_bots_cache()
     again = world.client()
-    assert again.get("/api/health").json()["status"] == "degraded"
+    assert again.get("/api/health").json()["status"] == "ok"
     assert config.CONFIG_PATH.read_text(encoding="utf-8") == "bots: [oops"

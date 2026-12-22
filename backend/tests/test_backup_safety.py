@@ -367,8 +367,9 @@ def test_a_failing_schedule_is_told_not_only_logged(world, monkeypatch):
     with pytest.raises(BackupError):
         backups._scheduled_pass()
     assert "free space" in owner.get("/api/backups").json()["schedule"]["last_error"]["message"]
-    assert owner.get("/api/health").json()["status"] == "degraded"
+    health = owner.get("/api/health").json()
+    assert health["scheduled_backup_ok"] is False and health["status"] == "ok"
     monkeypatch.setattr(backups, "create_archive", real)
     backups._scheduled_pass()
     assert owner.get("/api/backups").json()["schedule"]["last_error"] is None
-    assert owner.get("/api/health").json()["status"] == "ok"
+    assert owner.get("/api/health").json()["scheduled_backup_ok"] is True

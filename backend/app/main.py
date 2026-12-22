@@ -8289,8 +8289,7 @@ async def health(request: Request):
     degraded = (_db_integrity_ok is False
                 or any(v["stale"] for v in loops.values())
                 or backup_stale or _last_backup_ok is False
-                or _file_sweep_skipped is not None or bool(config.roster_problem())
-                or backups.schedule_error() is not None)
+                or _file_sweep_skipped is not None)
     body = {
         # "ok" unless something we can actually name is wrong. A liveness
         # field nobody reads is the same as no field at all, so a stale loop
@@ -8315,7 +8314,11 @@ async def health(request: Request):
         # (counts only, never names or paths). None = it ran normally.
         "file_sweep_skipped": _file_sweep_skipped,
         # False: config.yaml cannot be read, so every bot change is refused (config.roster_problem).
+        # Neither this nor the next one makes the status "degraded": the container check reads that
+        # as unhealthy, and the shipped compose file then does not start the web server in front.
+        # A typo in a file must not lock the house out of its chats.
         "roster_ok": not config.roster_problem(),
+        "scheduled_backup_ok": backups.schedule_error() is None,
         # Additive companions to the two latching fields above: how long ago
         # the last attempt was, and whether that is longer than the cadence
         # allows. Existing consumers reading last_backup_ok are untouched.
