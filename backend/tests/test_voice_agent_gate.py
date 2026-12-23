@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from _extfake import KNOBS, ext_env, install, thread_for
+from _extfake import KNOBS, ext_env, install, thread_for, turns_land
 from starlette.websockets import WebSocketDisconnect
 
 from app import accounts, apps_loader, config, extensions, main, openclaw, policy
@@ -112,6 +112,7 @@ def test_a_member_voice_turn_on_an_advisor_bot_still_runs(hh):
         assert json.loads(ws.receive_text())["type"] == "ready"
         ws.send_text("hello there")                   # spoken or typed: the same submit
         assert json.loads(ws.receive_text())["id"]
+    turns_land(c, 1)
     assert [t[1] for t in c.turns] == ["adv"]
 
 
@@ -123,6 +124,7 @@ def test_the_owner_voice_turn_on_an_agent_bot_still_runs(hh):
         assert json.loads(ws.receive_text())["type"] == "ready"
         ws.send_text("what's on today")
         assert json.loads(ws.receive_text())["id"]
+    turns_land(c, 1)
     assert [t[1] for t in c.turns] == ["main"]
 
 
@@ -135,6 +137,7 @@ def test_a_member_granted_dispatch_agents_may_use_voice_on_an_agent_bot(hh):
         assert json.loads(ws.receive_text())["type"] == "ready"
         ws.send_text("go")
         assert json.loads(ws.receive_text())["id"]
+    turns_land(c, 1)
     assert [t[1] for t in c.turns] == ["main"]
 
 
@@ -164,6 +167,7 @@ def test_an_owner_extension_turn_on_an_agent_bot_is_not_refused(hh):
     with c.websocket_connect(f"/ws/voice/{tid}", headers=ORIGIN) as ws:
         assert json.loads(ws.receive_text())["type"] == "ready"
         assert c.portal.call(lambda: KNOBS.ctx.submit_turn(tid, "hi"))
+    turns_land(c, 1)
     assert [t[1] for t in c.turns] == ["main"]
 
 

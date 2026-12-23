@@ -292,3 +292,13 @@ def thread_for(c, bot_id: str = "main") -> str:
 def run(c, coro_fn):
     """Run an async callable on the TestClient's loop (where the app lives)."""
     return c.portal.call(coro_fn)
+
+
+def turns_land(c, n: int) -> None:
+    """Wait for ``n`` turns in ``c.turns``: submit_turn answers when the message is stored, and the turn
+    itself is a task the server's loop starts a moment later (later still on a busy machine)."""
+    import asyncio
+    for _ in range(250):
+        if len(c.turns) >= n:
+            return
+        c.portal.call(asyncio.sleep, 0.02)

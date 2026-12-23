@@ -336,11 +336,10 @@ def test_a_resend_of_a_stored_but_undispatched_message_runs_the_turn(app_client)
         ws.receive_json()
         ws.send_json({"type": "send", "thread_id": tid, "text": "are you there?",
                       "client_msg_id": "cm-1"})
-        for _ in range(6):
+        for _ in range(250):                   # the turn is a task: on a busy machine it starts late
             if app_client.agent_turns:
                 break
-            ws.send_json({"type": "ping"})
-            ws.receive_json()
+            time.sleep(0.02)
     assert app_client.agent_turns == [(tid, "main", "are you there?")], (
         "a resend must finish the job, not confirm a turn that never started")
 

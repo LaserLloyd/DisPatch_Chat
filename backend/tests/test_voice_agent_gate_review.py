@@ -19,7 +19,7 @@ import json
 import textwrap
 
 import pytest
-from _extfake import KNOBS, ext_env, install, thread_for
+from _extfake import KNOBS, ext_env, install, thread_for, turns_land
 from test_advisor import _hooks, _run_with_reply, adv_env
 
 from app import accounts, advisor, apps_loader, config, extensions, main, openclaw, policy
@@ -93,11 +93,13 @@ def test_an_app_route_gated_with_depends_applies_the_agent_rule(app_world):
     assert turns == []
 
     r = owner.post("/api/apps/turnprobe/go", json={"thread_id": tid, "bot_id": "main"})
+    _wait(owner, lambda: turns)
     assert r.json()["dispatched"] is True and [t[0] for t in turns] == ["main"]
 
     machine = world.client(world.LOOPBACK, origin=False)             # an on-box cron
     r = machine.post("/api/apps/turnprobe/go", json={"thread_id": tid, "bot_id": "main"})
     assert r.status_code == 200, r.text
+    _wait(owner, lambda: len(turns) >= 2)
     assert r.json()["dispatched"] is True and len(turns) == 2
 
     r = member.post("/api/apps/turnprobe/go", json={"thread_id": tid, "bot_id": "adv"})
@@ -124,7 +126,7 @@ def test_an_app_turn_with_no_recorded_caller_fails_closed(world, monkeypatch):
     c = world.client()
     assert c.portal.call(go, "main") is False
     assert c.portal.call(go, "adv") is True
-    c.portal.call(asyncio.sleep, 0.05)
+    _wait(c, lambda: turns)
     assert [b for b, _ in turns] == ["adv"] and turns[0][1].dispatch is False
 
 
@@ -252,8 +254,10 @@ def test_a_mid_call_revocation_takes_effect_on_the_next_submit(hh):
     with k.websocket_connect(f"/ws/voice/{tid}", headers=ORIGIN) as ws:
         assert json.loads(ws.receive_text())["type"] == "ready"
         assert c.portal.call(lambda: KNOBS.ctx.submit_turn(tid, "one"))
+        turns_land(c, 1)
         accounts.update_profile(pid, grants=[])                     # the Owner revokes it
         assert c.portal.call(lambda: KNOBS.ctx.submit_turn(tid, "two"))
+    turns_land(c, 2)
     assert [_dispatch(t) for t in c.turns] == [True, False]
 
 
@@ -269,6 +273,7 @@ def test_the_owner_is_unaffected_once_the_members_socket_closed(hh):
     with c.websocket_connect(f"/ws/voice/{own}", headers=ORIGIN) as ws:
         assert json.loads(ws.receive_text())["type"] == "ready"
         assert c.portal.call(lambda: KNOBS.ctx.submit_turn(own, "owner speaking"))
+    turns_land(c, 1)
     assert [_dispatch(t) for t in c.turns] == [True]
 
 
@@ -280,6 +285,7 @@ def test_the_members_hang_up_turn_still_runs_with_dispatch_off(hh):
     with k.websocket_connect(f"/ws/voice/{tid}", headers=ORIGIN) as ws:
         assert json.loads(ws.receive_text())["type"] == "ready"
     assert c.portal.call(lambda: KNOBS.ctx.submit_turn(tid, "committed on hang-up"))
+    turns_land(c, 1)
     assert [_dispatch(t) for t in c.turns] == [False]
 
 

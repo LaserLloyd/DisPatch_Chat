@@ -165,6 +165,7 @@ def test_the_orphan_sweep_leaves_every_picture_alone(roster, tmp_path):
 
 def test_the_app_says_so_in_plain_words_and_still_starts(world):
     owner = world.create_owner()
+    world.settle()
     order = {"bots": [{"id": b.id, "order": i} for i, b in enumerate(config.load_bots())]}
     config.CONFIG_PATH.write_text("bots: [oops", encoding="utf-8")
     r = owner.put("/api/bots/order", json=order)
@@ -189,6 +190,7 @@ def test_a_start_with_a_damaged_roster_forgets_no_delivered_chat(world):
     on what each had been given went, and after the repair every guide was posted again."""
     from app import kits
     world.create_owner()
+    world.settle()                        # the sync drops notes on bots that do not exist ("p1")
     copies = [b.id for b in config.load_bots() if b.scope == "personal"] or ["p1"]
 
     def note(doc):

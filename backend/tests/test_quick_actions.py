@@ -130,10 +130,12 @@ def real_turn_client(tmp_path, monkeypatch):
 
 
 
-def _wait_for_turn(ws, client, timeout_rounds=6):
-    for _ in range(timeout_rounds):
+def _wait_for_turn(ws, client, timeout_s=5.0):
+    until = time.monotonic() + timeout_s       # the turn is a task: on a busy machine it starts late
+    while time.monotonic() < until:
         if client.agent_turns:
             return
+        time.sleep(0.01)
         ws.send_json({"type": "ping"})
         while ws.receive_json().get("type") != "pong":
             pass

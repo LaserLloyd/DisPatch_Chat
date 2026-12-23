@@ -367,7 +367,7 @@ def test_unlocked_browser_may_still_use_inbound_writes(gate_env):
 # The KDF cost is lowered for the suite. These two tests are why that is safe.
 # --------------------------------------------------------------------------- #
 
-def test_shipped_kdf_cost_is_not_weakened():
+def test_shipped_kdf_cost_is_not_weakened(monkeypatch):
     """The DEFAULT must stay at production strength.
 
     conftest drops PBKDF2_ITERATIONS to 1,000 for every other test — 414 hashes
@@ -376,20 +376,21 @@ def test_shipped_kdf_cost_is_not_weakened():
     value and no test notices. This reads the default with the env override
     absent, so it fails if the floor ever moves.
     """
-    import importlib
-    import os
+    import importlib.util
+    import sys
 
     from app import auth
 
-    saved = os.environ.pop("DISPATCH_PBKDF2_ITERATIONS", None)
-    try:
-        fresh = importlib.reload(auth)
-        assert fresh.PBKDF2_ITERATIONS >= 200_000, (
-            f"shipped KDF cost dropped to {fresh.PBKDF2_ITERATIONS}")
-    finally:
-        if saved is not None:
-            os.environ["DISPATCH_PBKDF2_ITERATIONS"] = saved
-        importlib.reload(auth)
+    # A second copy, never importlib.reload(auth): a reload makes new exception classes in the shared
+    # module, and the app's handlers, registered for the old ones, then missed every SecurityUnreadable
+    # raised by a later test (500 instead of 503).
+    monkeypatch.delenv("DISPATCH_PBKDF2_ITERATIONS", raising=False)
+    spec = importlib.util.spec_from_file_location("app._auth_shipped_default", auth.__file__)
+    fresh = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, fresh)      # dataclasses look their module up
+    spec.loader.exec_module(fresh)
+    assert fresh.PBKDF2_ITERATIONS >= 200_000, (
+        f"shipped KDF cost dropped to {fresh.PBKDF2_ITERATIONS}")
 
 
 def test_pin_round_trips_at_full_production_cost(tmp_path, monkeypatch):

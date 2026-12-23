@@ -696,6 +696,18 @@ class World:
         assert r.status_code == 200, r.text
         return c
 
+    def settle(self) -> None:
+        """Wait for the server's copies sync. A new profile (create_owner too) asks for one, and it runs
+        on the server's own thread after the request was answered: a test that then changes config.yaml
+        or the kit notes under it races it."""
+        from app import kits
+
+        async def idle() -> None:
+            # Runs on the server's loop, so after the callback request_sync() queued there.
+            while (task := kits._server.get("task")) is not None and not task.done():
+                await task
+        self._clients[-1].portal.call(idle)
+
     def person(self, owner_client, name, role, *, pin=None, password=None, **extra):
         body = {"name": name, "role": role, **extra}
         if pin:
@@ -713,6 +725,22 @@ class World:
     def close(self):
         for c in self._clients:
             c.__exit__(None, None, None)
+
+
+@pytest.fixture(autouse=True)
+def _health_flags_stay_in_their_test():
+    """What main remembers for /api/health (the last backup, the file sweep, the database check) lives in
+    the module. The backup loop's first pass comes 60 s after a start, so on a busy machine one slow test
+    could leave a failed backup behind, and /api/health said "degraded" in whichever test looked next."""
+    import sys
+    names = ("_last_backup_ok", "_last_backup_at", "_last_good_backup", "_file_sweep_skipped", "_db_integrity_ok")
+    main = sys.modules.get("app.main")
+    before = {n: getattr(main, n, None) for n in names}          # None: their value at import
+    yield
+    main = sys.modules.get("app.main")
+    for n, v in before.items():
+        if main is not None:
+            setattr(main, n, v)
 
 
 @pytest.fixture

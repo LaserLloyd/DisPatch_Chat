@@ -160,6 +160,10 @@ def _ws_env(monkeypatch, frames):
 async def _drain(n=30):
     for _ in range(n):
         await asyncio.sleep(0.01)
+    for _ in range(300):                       # and until the turns it started are over
+        if all(t.done() for t in main._background):
+            return
+        await asyncio.sleep(0.01)
 
 
 # --------------------------------------------------------------------------- #

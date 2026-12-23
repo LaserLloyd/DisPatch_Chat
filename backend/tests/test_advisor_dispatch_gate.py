@@ -169,6 +169,7 @@ def test_a_member_voice_turn_on_an_advisor_runs_with_dispatch_off(hh):
         assert json.loads(ws.receive_text())["type"] == "ready"
         ws.send_text("spoken words")
         assert json.loads(ws.receive_text())["id"]
+    _wait_turns(c, 1)
     assert [t[1] for t in c.turns] == ["adv"] and _dispatch_of(c.turns[0]) is False
 
 

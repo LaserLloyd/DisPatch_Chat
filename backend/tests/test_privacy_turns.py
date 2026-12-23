@@ -156,6 +156,10 @@ def test_extension_turn_entry_points(world, monkeypatch, turns, addon):
 
     n0 = len(turns.agent)
     assert not isinstance(call(lambda: ctx.submit_turn(ok_tid, "spoken words")), Exception)
+    for _ in range(250):                       # the turn is a task the server's loop starts after the answer
+        if len(turns.agent) > n0:
+            break
+        time.sleep(0.02)
     assert len(turns.agent) > n0, "positive control: submit_turn on an allowed bot must start a turn"
     for label, tid in (("household bot off the list", bad_basic), ("another profile's personal bot", bad_personal)):
         before = (len(turns.agent), len(turns.model))

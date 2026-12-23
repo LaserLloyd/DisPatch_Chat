@@ -314,6 +314,14 @@ def test_a_run_that_is_not_the_live_one_is_never_adopted(ext_env):
 # --------------------------------------------------------------------------- #
 
 
+async def _holding(tid) -> None:
+    """Until the submitted turn really holds the thread: before that an abort has nothing to cancel."""
+    for _ in range(250):
+        if main._turn_holder.get(tid) is not None:
+            return
+        await asyncio.sleep(0.02)
+
+
 def _install_holding_turn(monkeypatch, *, persist_partial: str | None):
     """run_agent_turn double that holds the thread like a real direct turn
     and follows the cancel rule the way T2's backends do."""
@@ -350,7 +358,7 @@ def test_abort_keep_partial_returns_the_row_the_backend_persisted(ext_env, monke
 
     async def go():
         await ctx().submit_turn(tid, "when is the dentist", metadata={"voice": True})
-        await asyncio.sleep(0.05)
+        await _holding(tid)
         return await ctx().abort_turn(tid, keep_partial=True)
 
     row_id = c.portal.call(go)
@@ -370,7 +378,7 @@ def test_abort_without_keep_partial_persists_nothing(ext_env, monkeypatch):
 
     async def go():
         await ctx().submit_turn(tid, "x", metadata={"voice": True})
-        await asyncio.sleep(0.05)
+        await _holding(tid)
         out = await ctx().abort_turn(tid, keep_partial=False)
         return out, [m.content for m in await main.db.dump_messages(tid)]
 
@@ -541,7 +549,7 @@ def test_gateway_abort_answers_within_its_bound(ext_env, monkeypatch):
 
     async def go():
         await ctx().submit_turn(tid, "x", metadata={"voice": True})
-        await asyncio.sleep(0.05)
+        await _holding(tid)
         t0 = time.monotonic()
         out = await ctx().abort_turn(tid, keep_partial=True)
         took = time.monotonic() - t0
