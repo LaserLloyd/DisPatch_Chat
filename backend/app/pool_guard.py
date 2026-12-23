@@ -51,7 +51,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import config, image_jobs
+from . import config, image_jobs, llm_api
 
 log = logging.getLogger("pool_guard")
 
@@ -557,7 +557,9 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
 
     Even when it is on, ONLY A BACKGROUND MODEL (tier 3) IS EVER UNLOADED. Until
     2026-12-24 every idle, unpinned model went, the one a person was chatting
-    with a minute earlier included, for a picture nobody was waiting for.
+    with a minute earlier included, for a picture nobody was waiting for. A
+    background model a person's turn used in the last half hour stays too: the
+    tier the host reports is the one it was loaded with.
     """
     # BEFORE anything else, including the headroom probe: a leased rig is
     # off-limits no matter how much VRAM happens to be free, because the
@@ -645,7 +647,7 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
         if (m.get("active_requests") or 0) > 0:
             skipped_active.append(mid)
             continue
-        if not _is_background(m):
+        if not _is_background(m) or llm_api.in_use_by_a_person(mid):
             skipped_tier.append(mid)
             continue
         if _model_pinned(mid):

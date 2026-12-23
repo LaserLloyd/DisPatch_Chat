@@ -1520,14 +1520,15 @@ def test_a_wanted_picture_overtakes_waiting_background_ones(env, monkeypatch):
 
 def test_background_pictures_are_not_stranded_behind_wanted_ones(env, monkeypatch):
     """Four wanted pictures fill the rig's room. One background job past its deadline is ended
-    anyway, and one that has waited half of it goes first."""
+    anyway, and the oldest that has waited half of it goes first - only one, the rest is theirs."""
     c = env()
     forge = _use(monkeypatch, FakeForge())
 
     async def fill():
         bot = config.get_bot("main")
         ids = {}
-        for name, band, age in (("overdue", 3, 1.2), ("patient", 3, 0.6), ("w1", 1, 0), ("w2", 1, 0),
+        for name, band, age in (("overdue", 3, 1.2), ("patient", 3, 0.6), ("patient too", 3, 0.55),
+                                ("w1", 1, 0), ("w2", 1, 0),
                                 ("w3", 1, 0), ("w4", 1, 0)):
             t = await main.db.create_thread(bot_id="main", owner_profile_id=None)
             job, _ = await main._start_image_job(t.id, bot, image_jobs.ImageSpec(prompt=name, priority=band))

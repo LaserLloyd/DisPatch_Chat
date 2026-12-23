@@ -832,6 +832,18 @@ def _call_headers(cfg: Resolved) -> dict[str, str]:
     return headers
 
 
+#: StudioForge model id -> when a person's turn last used it (monotonic). The server keeps the
+#: tier a model was LOADED with: one a background job loaded still reads as background while
+#: somebody chats with it, so the picture refill (pool_guard) asks here too.
+_person_models: dict[str, float] = {}
+PERSON_MODEL_KEEP_S = 30 * 60.0
+
+
+def in_use_by_a_person(model_id: str) -> bool:
+    at = _person_models.get(model_id)
+    return at is not None and time.monotonic() - at < PERSON_MODEL_KEEP_S
+
+
 def _finish_body(body: dict[str, Any], cfg: Resolved, extra_body: dict | None) -> None:
     """Merge the preset's extras, the entry's, then this call's own urgency. The urgency goes
     only to a StudioForge, or where the entry already states one: other servers may refuse
@@ -843,6 +855,8 @@ def _finish_body(body: dict[str, Any], cfg: Resolved, extra_body: dict | None) -
         stated = "priority" in body
         if (stated and cfg.band.force) or (cfg.studioforge and not stated):
             body["priority"] = cfg.band.value
+        if cfg.studioforge and cfg.band.value == 1:
+            _person_models[cfg.model] = time.monotonic()
 
 
 def resolve(bot: config.Bot) -> Resolved:

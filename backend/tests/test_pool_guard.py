@@ -179,6 +179,25 @@ def test_a_refill_moves_only_background_models(monkeypatch, dry_run):
     assert verdict["ok"] is False           # still short: this round is skipped, not forced
 
 
+def test_a_background_model_somebody_chats_with_is_kept(monkeypatch):
+    """The host reports the tier a model was LOADED with. A nightly job loaded this one at 3 and
+    a person has been chatting with it since: their call says 1, the row still says 3."""
+    from app import llm_api
+    loaded = [{"model_id": "chat-model", "active_requests": 0, "priority": 3},
+              {"model_id": "digest-model", "active_requests": 0, "priority": 3}]
+    _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
+    monkeypatch.setattr(pool_guard, "_model_pinned", lambda mid: False)
+    monkeypatch.setattr(llm_api, "_person_models", {})
+    for model, band in (("chat-model", llm_api.BAND_PERSON), ("digest-model", llm_api.BAND_BACKGROUND)):
+        cfg = llm_api.Resolved(llm_api.PROVIDER_BY_ID["custom"], "http://rig.example/v1", model, "", "", 1,
+                               studioforge=True, band=band)
+        llm_api._finish_body({}, cfg, None)
+    verdict = pool_guard.free_vram_before_mint(dry_run=True)
+    assert verdict["unloaded"] == ["digest-model"] and verdict["skipped_tier"] == ["chat-model"]
+    llm_api._person_models["chat-model"] -= llm_api.PERSON_MODEL_KEEP_S + 1      # long gone
+    assert pool_guard.free_vram_before_mint(dry_run=True)["unloaded"] == ["chat-model", "digest-model"]
+
+
 def test_guard_still_short_after_unload_blocks(monkeypatch):
     loaded = [{"model_id": "bench", "active_requests": 0, "priority": 3}]
     _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)

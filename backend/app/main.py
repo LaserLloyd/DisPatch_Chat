@@ -5025,12 +5025,13 @@ async def _image_job_sweep() -> None:
     # Best band first, oldest first within one (the rows arrive oldest first and
     # the sort is stable): a picture somebody is waiting for must not stand behind
     # four that nobody is. Two things keep the background ones from being stranded:
-    # one that has waited half its time counts as wanted (and is the oldest there), and
-    # one past its deadline never waits for room, it only has to be ended.
+    # the oldest that has waited half its time goes first (one per pass, so a backlog of
+    # them cannot fill the room), and one past its deadline never waits for room, it only
+    # has to be ended.
     overdue = [j for j in waiting if _image_job_expired(j)]
     waiting = [j for j in waiting if not _image_job_expired(j)]
-    waiting.sort(key=lambda j: 1 if _image_job_expired(j, share=0.5)
-                 else _image_job_spec(j).priority)
+    aged = next((j for j in waiting if _image_job_expired(j, share=0.5)), None)
+    waiting.sort(key=lambda j: 0 if j is aged else _image_job_spec(j).priority)
     room = max(0, MAX_OPEN_RENDERS - len(accepted))
     if len(waiting) > room:
         held = waiting[room:]
