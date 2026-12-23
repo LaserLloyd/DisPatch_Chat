@@ -867,3 +867,22 @@ def test_the_refill_is_not_blocked_by_a_benchmark_on_the_5090s(monkeypatch):
     monkeypatch.setattr(pool_guard, "_fetch_leases", lambda url: _leases(_bench_on(2)))
     v = pool_guard.free_vram_before_mint(dry_run=True)
     assert v["ok"] is False and v["backend"] == "leased"
+
+
+def test_a_card_without_a_free_figure_is_unknown_not_full(monkeypatch):
+    """Read as 0 free, it made the guard unload other models for no reason."""
+    monkeypatch.setattr(pool_guard, "gpu_status",
+                        lambda: {"gpus": [{"index": 0, "used_bytes": 5}], "loaded": []})
+    assert pool_guard.mint_gpu_free_gb({}) is None
+    monkeypatch.setattr(pool_guard, "gpu_status",
+                        lambda: {"gpus": [{"index": 0}, {"index": 1, "free_bytes": 9e9}], "loaded": []})
+    assert pool_guard.mint_gpu_free_gb({}) == (9.0, "best:gpu1")
+
+
+def test_an_unknown_selected_card_is_not_replaced_by_another_ones_memory(monkeypatch):
+    monkeypatch.setattr(pool_guard, "gpu_status",
+                        lambda: {"gpus": [{"index": 0}, {"index": 1, "free_bytes": 30e9}], "loaded": []})
+    monkeypatch.setattr(pool_guard, "image_backend_state", lambda _s: {"gpu_selected": 0})
+    assert pool_guard.mint_gpu_free_gb({}) is None
+    monkeypatch.setattr(pool_guard, "image_backend_state", lambda _s: {"gpu_selected": 1})
+    assert pool_guard.mint_gpu_free_gb({}) == (30.0, "selected:gpu1")

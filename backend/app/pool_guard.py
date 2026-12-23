@@ -445,7 +445,7 @@ def _gpu_free_map(status: dict | None) -> dict[int, float]:
     for g in (status or {}).get("gpus") or []:
         try:
             idx = int(g["index"])
-            free = float(g.get("free_bytes") or 0)
+            free = float(g["free_bytes"])   # not reported = unknown: the card is left out, never read as full
         except (KeyError, TypeError, ValueError):
             continue
         out[idx] = free / 1e9
@@ -471,8 +471,9 @@ def mint_gpu_free_gb(cli_status: dict | None = None) -> tuple[float, str] | None
     sel = image_backend_state(
         cli_status if cli_status is not None else _image_cli_status()
     )["gpu_selected"]
-    if sel is not None and sel in free:
-        return free[sel], f"selected:gpu{sel}"
+    if sel is not None:
+        # That card or nothing: another card's free memory says nothing about it.
+        return (free[sel], f"selected:gpu{sel}") if sel in free else None
     best = max(free, key=free.get)
     return free[best], f"best:gpu{best}"
 
