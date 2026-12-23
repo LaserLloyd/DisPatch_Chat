@@ -73,6 +73,9 @@
 .wizard-choices { display: grid; gap: 8px; margin: 6px 0 12px; }
 .wizard-choice { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-tertiary); cursor: pointer; font-size: 0.875rem; color: var(--text-primary); }
 .wizard-choice:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* The three offers on the last page. */
+.wizard-offers { border: 0; padding: 0; margin-block-start: 16px; }
+.wizard-offers legend { font-weight: 600; padding: 0; margin-block-end: 8px; }
 .wizard-choice input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; flex: none; }
 .wizard .modal-footer { display: flex; justify-content: flex-end; }
 .wizard-people .dev-row { gap: .5rem; flex-wrap: wrap; }

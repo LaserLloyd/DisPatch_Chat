@@ -11,7 +11,7 @@ away for good when you press **Finish**. Every step is an API call, so a script 
 | 3 | **Voice** (optional) | A link to Settings -> Voice; voice chat is a separate add-on | - |
 | 4 | **People** (optional) | Creates User and Basic profiles (a User gets its own Atlas; a Basic profile gets the household bots you pick) and makes sure the shared **DisPatch** profile exists: a User with no PIN that locked and unsigned devices land on. You, the first Admin, use the household Atlas | `POST /api/wizard/family` |
 | 5 | **Network** | *This computer only* (the default) or *my home network*, with the HTTPS note | `POST /api/wizard/network` (Admins: `admin_system`) |
-| 6 | **Done** | A checklist of what is left (a working model, encrypted backups, saving your recovery code) | `GET /api/wizard`, `POST /api/wizard/finish` |
+| 6 | **Done** | A checklist of what is left (a working model, encrypted backups, saving your recovery code) and three offers, off unless ticked: remember devices for 90 days, encrypted backups, answer only at known addresses | `GET /api/wizard`, `PATCH /api/settings`, `POST /api/wizard/finish` |
 
 `GET /api/wizard` answers `{needed, claimed}` to anyone and the full checklist to someone who may manage settings.
 `POST /api/wizard/step/{voice|family}` with `{"status": "skipped"}` records a skipped optional step. (The route keeps its 3.x name `family`; the screen is called People.)

@@ -16,7 +16,7 @@
 // from the page. A restore that cannot put a key back lists it (`re_enter`). Pre-restore copies
 // are their own kind and, like pre-migration copies, cannot be deleted from here.
 
-import { w5 as realApi, saveBlob, errorText } from './w5-api.js?v=6';
+import { w5 as realApi, saveBlob, errorText } from './w5-api.js?v=7';
 import { t, fileSize, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { card, row, check, button, actions, result, band } from './settings-ui.js?v=1';
@@ -30,6 +30,12 @@ export function scheduleSummary(s) {
   const age = s.last_archive_age_hours;
   const last = age == null ? t('bkp.never') : t('bkp.hours_ago', { count: Math.round(age) });
   return t('bkp.sched_on', { hours: s.interval_hours, keep: s.keep, last });
+}
+
+/** The schedule's last try failed: when and why (the server's own sentence), or ''. */
+export function scheduleTrouble(s) {
+  const e = s && s.last_error;
+  return e && e.message ? t('bkp.last_failed', { when: e.at ? fullTimestamp(e.at) : '', message: e.message }) : '';
 }
 
 /** Which actions a listing row offers. */
@@ -127,6 +133,7 @@ export function mountBackups(host, deps = {}) {
   const summary = el('p', { class: 'dev-group-hint bkp-summary', role: 'status' });
   const pending = el('div', { class: 'bkp-pending' });
   pending.hidden = true;
+  const trouble = el('div', { class: 'bkp-trouble', role: 'alert' });
   const list = card();
   list.classList.add('bkp-list');
   const pass = el('input', { type: 'password', class: 'ui-input', autocomplete: 'new-password',
@@ -157,6 +164,7 @@ export function mountBackups(host, deps = {}) {
     let d;
     try { d = await api.backups(); } catch (e) { list.replaceChildren(plain('bkp-none', el('p', { class: 'ui-error', role: 'alert', text: errorText(e) }))); return; }
     summary.textContent = scheduleSummary(d.schedule);
+    const bad = [scheduleTrouble(d.schedule)];
     const ownerOnly = !!(d.schedule && d.schedule.generated_key) && deps.isProtected === false;
     revealBtn.hidden = !offerReveal(d.schedule, deps.isProtected) && !ownerOnly;
     revealBtn.disabled = ownerOnly;
@@ -168,11 +176,13 @@ export function mountBackups(host, deps = {}) {
     try {
       const p = await api.pendingRestore();
       pending.hidden = !p.pending;
+      if (p.error) bad.push(t('bkp.restore_failed', { message: p.error }));
       if (p.pending) {
         const cancel = button({ text: t('bkp.cancel_restore'), onClick: async () => { await api.cancelPendingRestore(); toast(t('bkp.restore_cancelled')); refresh(); } });
         pending.replaceChildren(band({ state: 'warn', text: `${t('bkp.restore_staged_title')} ${t('bkp.restore_staged', { source: p.source || '' })}`, action: cancel }));
       }
     } catch { pending.hidden = true; }
+    trouble.replaceChildren(...bad.filter(Boolean).map((text) => band({ state: 'warn', text })));
   }
 
   /** One backup: name, kind and tier pills, size and date; Verify, Restore, Delete (last). */
@@ -349,6 +359,7 @@ export function mountBackups(host, deps = {}) {
   profileCard.classList.add('sys-form');
 
   host.append(
+    trouble,
     pending,
     part(t('bkp.encrypted_title'), t('bkp.encrypted_hint'), summary, backupForm, list,
       actions(refreshBtn),

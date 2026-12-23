@@ -315,8 +315,9 @@ export class MessageWindow {
     const nodes = this.build(a, b, { lead: true });
     const frag = this.box.ownerDocument.createDocumentFragment();
     for (const n of nodes) frag.append(n);
-    // before the typing bubble / streaming bubble if there is one
+    // before the typing bubble / streaming bubble / failed-reply card if there is one
     const tail = [...this.box.children].find((n) => n.classList.contains('typing') || n.classList.contains('streaming')
+      || (n.classList.contains('msg') && n.classList.contains('error'))
       || n.dataset.cmid !== undefined);
     this.box.insertBefore(frag, tail || null);
     this._setGap('top', a);

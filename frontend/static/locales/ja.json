@@ -88,7 +88,8 @@
     "pinned_mark": "上部に固定",
     "unread_mark": "新しいメッセージ",
     "switch_bot": "ボットを切り替え",
-    "unread_others": "別のボットから新しいメッセージ"
+    "unread_others": "別のボットから新しいメッセージ",
+    "first_hint": "{name} をタップしてチャットを始めましょう。"
   },
   "chat": {
     "select": "チャットを選択",
@@ -234,7 +235,12 @@
     "feedback_reason_other": "その他",
     "not_heard": "音声チャットでは聞かれていません",
     "voice_cut": "音声チャットで途中で止められました",
-    "open_picture": "画像全体を開く"
+    "open_picture": "画像全体を開く",
+    "unanswered": "このメッセージには返信がありませんでした。何も失われていません。「再試行」を押すともう一度質問できます。",
+    "previous_back": "停止しました。前の返信に戻しました。",
+    "previous_back_failed": "新しい返信を作れませんでした。前の返信に戻しました。",
+    "copy_code": "コードをコピー",
+    "code": "コード"
   },
   "progress": {
     "hint_show": "途中経過を表示",
@@ -337,7 +343,9 @@
     "motion": "動き",
     "motion_desc": "「減らす」にすると、端末の設定にかかわらず、ここでのスライドやフェードを止めます。",
     "motion_device": "端末の設定どおり",
-    "motion_reduce": "減らす"
+    "motion_reduce": "減らす",
+    "part_failed": "このページを読み込めませんでした。接続を確認して DisPatch を再読み込みしてください。チャットに入力した内容は残ります。",
+    "part_reload": "再読み込み"
   },
   "files": {
     "title": "ファイルサーバー",
@@ -1167,7 +1175,8 @@
     "col_open": "新しいウィンドウ",
     "open_window_aria": "{name} を DisPatch の中ではなく新しいウィンドウで開く",
     "settings_aria": "{name} の設定",
-    "settings_none": "このツールには専用の設定はありません。"
+    "settings_none": "このツールには専用の設定はありません。",
+    "need_pin": "一部の画面（コーディング、メール、クライアント、モデルサーバー）はオーナーの PIN が必要で、PIN がない間はオフのままです。設定 → アカウント で設定してください。"
   },
   "win": {
     "back_to_chat": "チャットに戻る",
@@ -1411,7 +1420,9 @@
     "oidc_button": "{provider} でサインイン",
     "oidc_provider": "自分のアカウント",
     "pick_wait": "この端末で短時間に何度も切り替えが行われました。{time} 待ってからもう一度試すか、PIN のあるプロファイルを選んでください。",
-    "role_shared": "共有 · PIN なし"
+    "role_shared": "共有 · PIN なし",
+    "letter_keys": "PIN に文字が含まれています",
+    "number_keys": "数字キー"
   },
   "portal": {
     "title": "このページを開くにはサインインしてください",
@@ -1466,7 +1477,7 @@
     "current_pin": "現在の PIN",
     "saved": "パスワードを保存しました。",
     "prompt_title": "パスワードを設定",
-    "prompt_body": "共有の PIN でサインインしました。プロファイルを守るためにパスワードを追加してください。PIN も引き続き使えます。"
+    "prompt_body": "このプロファイルには PIN はありますが、パスワードがありません。パスワードのほうが安全です。PIN も引き続き使えます。"
   },
   "tasks": {
     "title": "タスク",
@@ -1839,6 +1850,7 @@
     "machine_create": "キーを作成",
     "machine_rotate": "キーを交換",
     "machine_rotate_confirm": "キーを交換しますか？ 古いキーを使っているものは動かなくなります。",
+    "machine_rotate_confirm_keep": "キーを交換しますか？ 古いキーは選んだ期間だけ使え、その後は使えなくなります。",
     "machine_once": "このキーは今すぐコピーしてください。表示されるのは一度だけです。",
     "machine_key_label": "新しいアクセスキー",
     "machine_copy": "コピー",
@@ -1922,7 +1934,13 @@
     "lock_lead_list": "サインインしていない端末にはサインイン画面が表示されます。",
     "devices_sub": {
       "other": "記憶された端末 ({count})"
-    }
+    },
+    "machine_keep": "キーを置き換えたとき、古いキーは",
+    "machine_keep_0": "すぐに使えなくなる",
+    "machine_keep_1": "あと 1 時間使える",
+    "machine_keep_24": "あと 1 日使える",
+    "machine_keep_168": "あと 1 週間使える",
+    "machine_old_until": "古いキーは {when} まで使えます。"
   },
   "schema": {
     "reset": "既定に戻す",
@@ -2128,7 +2146,8 @@
     "add_pack_installed": "{name} パック（追加済み）",
     "feat_pictures_hint": "このボットが返信で画像を送れるようにします。画像作成の設定が必要です（AI と接続）。",
     "pack_title": "共有リアクションカード",
-    "pack_hint": "リアクションを使うどのボットでも表示できる画像です。ボットごとのリアクション画像は、そのボットの詳細で設定します。"
+    "pack_hint": "リアクションを使うどのボットでも表示できる画像です。ボットごとのリアクション画像は、そのボットの詳細で設定します。",
+    "roster_damaged": "ボット一覧のファイルが壊れているため、今はボットを変更できません。表示されているボットは引き続き使えます。データフォルダーの config.yaml を直す（ログに行番号があります）か、設定 → システム でバックアップを復元してください。"
   },
   "wiz": {
     "title": "DisPatch へようこそ",
@@ -2185,7 +2204,15 @@
     "done_intro": "セットアップが完了しました。残りの項目:",
     "finish": "完了",
     "family_add_user": "一般ユーザーを追加",
-    "family_add_basic": "ベーシックのプロファイルを追加"
+    "family_add_basic": "ベーシックのプロファイルを追加",
+    "offer_title": "ほかの人が使う前に（チェックしない限り変わりません）",
+    "offer_devices": "端末を 90 日間記憶する。",
+    "offer_devices_hint": "スマートフォンはサインインしたままになります。通知にはこれが必要です。",
+    "offer_backup": "毎日、暗号化してバックアップする。",
+    "offer_backup_hint": "設定 → システム → バックアップに復元キーが表示されます。別の場所に保管してください。",
+    "offer_hosts": "知っているアドレスでだけ応答する。",
+    "offer_hosts_hint": "今使っているアドレスは自動で追加されます。ほかのアドレスは使う前に 設定 → システム → ネットワーク で追加してください。",
+    "offer_hosts_hint_local": "今はこのコンピューターで開いています。スマートフォンやほかのコンピューターは別のアドレスを使うため、先に 設定 → システム → ネットワーク で追加してください。追加しないと拒否されることがあります。"
   },
   "bkp": {
     "title": "バックアップ",
@@ -2260,7 +2287,9 @@
     "re_enter_after": "前回の復元では次のキーを戻せませんでした。もう一度入力してください: {names}",
     "reveal_owner_only": "復旧キーを表示できるのは Owner だけです。",
     "refresh": "更新",
-    "file_hint": "別のコンピューターのバックアップファイルですか？ .dpbk ファイルを DisPatch のデータフォルダ内の backups/archives フォルダに置いて、「更新」を押してください。"
+    "file_hint": "別のコンピューターのバックアップファイルですか？ .dpbk ファイルを DisPatch のデータフォルダ内の backups/archives フォルダに置いて、「更新」を押してください。",
+    "last_failed": "前回の定期バックアップに失敗しました（{when}）: {message}",
+    "restore_failed": "前回の起動時にバックアップを復元できませんでした: {message}"
   },
   "host_notice": {
     "title": "DisPatch のコンピューターに保存されます",
@@ -2423,7 +2452,7 @@
     "use_notifications": "通知",
     "files_upload": "ファイルサーバーにアップロード",
     "files_read": "自分のファイルの一覧表示とダウンロード",
-    "use_images": "画像生成",
+    "use_images": "画像",
     "voice_lab": "音声クローン",
     "create_characters": "自分のボットを作り、家族共用ボットをコピーする",
     "choose_backend": "ボットの接続またはエージェントを選択",

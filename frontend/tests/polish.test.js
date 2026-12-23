@@ -67,11 +67,15 @@ test('an empty chat is left out of the list unless it is open, pinned, busy or a
       { id: 'file-only', last_message: '', message_count: 1 }, { id: 'draft' },
     ],
   };
-  const listed = new Function('state', `${src}; return listedThreads();`)(state);
+  const run = (phone = false, view = 'chat') => new Function('state', 'isMobile', 'dom', `${src}; return listedThreads();`)(
+    state, () => phone, { app: { dataset: { view } } });
+  const listed = run();
   assert.deepEqual(listed.map((th) => th.id), ['said', 'open', 'pin', 'busy', 'file-only', 'draft'],
     'a chat with only a file, or with an unsent draft, stays listed');
+  assert.ok(!run(true, 'threads').some((th) => th.id === 'open'), 'a phone back on the list drops the empty chat it just left');
+  assert.ok(run(true, 'chat').some((th) => th.id === 'open'), 'and keeps it while it is on screen');
   state.threadsView = 'archived';
-  assert.equal(new Function('state', `${src}; return listedThreads();`)(state).length, 7);
+  assert.equal(run().length, 7);
   assert.match(fnIn(MAIN, 'renderThreadsInner'), /if \(!listedThreads\(\)\.length && threadPager\.hasMore\) \{[^}]*appendThreadsMore\(wrap\);/,
     'a first page of empty chats still offers the next page');
   const inner = fnIn(MAIN, 'renderThreadsInner');
@@ -84,7 +88,9 @@ test('identical search hits in one chat are one row with a count', () => {
   const body = fnIn(MAIN, 'renderSearchResults');
   assert.match(body, /const key = `\$\{h\.thread_id\}\\u0000\$\{toPlainPreview\(h\.snippet\)\}`;/);
   assert.match(body, /for \(const \{ h, more \} of groups\.values\(\)\)/);
-  assert.match(body, /more \? el\('div', \{ class: 'sh-more', text: t\('search\.more_same', \{ count: more \}\) \}\) : null/);
+  // a button that unfolds them: each match can be opened
+  assert.match(body, /el\('button', \{ type: 'button', class: 'sh-more', text: t\('search\.more_same', \{ count: more\.length \}\) \}\)/);
+  assert.match(body, /all\.replaceWith\(\.\.\.rows\)/);
 });
 
 test('a Basic profile sees a Kids chip in the chat header', () => {

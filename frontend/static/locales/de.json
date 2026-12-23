@@ -89,7 +89,8 @@
     "pinned_mark": "Oben angeheftet",
     "unread_mark": "Neue Nachrichten",
     "switch_bot": "Bot wechseln",
-    "unread_others": "Neue Nachrichten von einem anderen Bot"
+    "unread_others": "Neue Nachrichten von einem anderen Bot",
+    "first_hint": "Tippe auf {name}, um einen Chat zu beginnen."
   },
   "chat": {
     "select": "Wähle einen Chat",
@@ -236,7 +237,12 @@
     "feedback_reason_other": "Sonstiges",
     "not_heard": "Im Sprachchat nicht gehört",
     "voice_cut": "Im Sprachchat unterbrochen",
-    "open_picture": "Ganzes Bild öffnen"
+    "open_picture": "Ganzes Bild öffnen",
+    "unanswered": "Diese Nachricht hat keine Antwort bekommen. Es ist nichts verloren: Mit „Nochmal“ fragst du noch einmal.",
+    "previous_back": "Gestoppt. Die vorherige Antwort ist wieder da.",
+    "previous_back_failed": "Eine neue Antwort hat nicht geklappt. Die vorherige ist wieder da.",
+    "copy_code": "Code kopieren",
+    "code": "Code"
   },
   "progress": {
     "hint_show": "Arbeit zeigen",
@@ -340,7 +346,9 @@
     "motion": "Bewegung",
     "motion_desc": "Reduzieren schaltet hier Gleiten und Einblenden ab, auch wenn das Gerät es erlaubt.",
     "motion_device": "Wie am Gerät eingestellt",
-    "motion_reduce": "Reduzieren"
+    "motion_reduce": "Reduzieren",
+    "part_failed": "Diese Seite konnte nicht geladen werden. Prüfe die Verbindung und lade DisPatch neu; was du in einem Chat getippt hast, bleibt erhalten.",
+    "part_reload": "Neu laden"
   },
   "files": {
     "title": "Dateiserver",
@@ -1193,7 +1201,8 @@
     "col_open": "Neues Fenster",
     "open_window_aria": "{name} in einem neuen Fenster statt in DisPatch öffnen",
     "settings_aria": "Einstellungen für {name}",
-    "settings_none": "Dieses Werkzeug hat keine eigenen Einstellungen."
+    "settings_none": "Dieses Werkzeug hat keine eigenen Einstellungen.",
+    "need_pin": "Einige Bereiche (Coding, E-Mail, Kunden, Modellserver) verlangen die PIN des Owners und bleiben ohne PIN aus. Lege sie unter Einstellungen → Konto fest."
   },
   "win": {
     "back_to_chat": "Zurück zum Chat",
@@ -1438,7 +1447,9 @@
     "oidc_button": "Mit {provider} anmelden",
     "oidc_provider": "deinem Konto",
     "pick_wait": "Sehr viele schnelle Wechsel von diesem Gerät. Warte {time} und versuche es dann erneut, oder wähle ein Profil mit PIN.",
-    "role_shared": "Gemeinsam · keine PIN"
+    "role_shared": "Gemeinsam · keine PIN",
+    "letter_keys": "Meine PIN enthält Buchstaben",
+    "number_keys": "Zifferntasten"
   },
   "portal": {
     "title": "Melde dich an, um diese Seite zu öffnen",
@@ -1493,7 +1504,7 @@
     "current_pin": "Aktuelle PIN",
     "saved": "Passwort gespeichert.",
     "prompt_title": "Passwort festlegen",
-    "prompt_body": "Du hast dich mit der gemeinsamen PIN angemeldet. Lege ein Passwort fest, um dein Profil zu schützen; die PIN funktioniert weiter."
+    "prompt_body": "Dein Profil hat eine PIN, aber kein Passwort. Ein Passwort schützt es besser; die PIN funktioniert weiter."
   },
   "tasks": {
     "title": "Aufgaben",
@@ -1866,6 +1877,7 @@
     "machine_create": "Schlüssel erstellen",
     "machine_rotate": "Schlüssel ersetzen",
     "machine_rotate_confirm": "Schlüssel ersetzen? Alles, was den alten Schlüssel nutzt, funktioniert dann nicht mehr.",
+    "machine_rotate_confirm_keep": "Schlüssel ersetzen? Der alte Schlüssel gilt noch für die gewählte Zeit und endet dann.",
     "machine_once": "Kopiere diesen Schlüssel jetzt. Er wird nur einmal angezeigt.",
     "machine_key_label": "Neuer Zugangsschlüssel",
     "machine_copy": "Kopieren",
@@ -1950,7 +1962,13 @@
     "devices_sub": {
       "one": "Gemerkte Geräte ({count})",
       "other": "Gemerkte Geräte ({count})"
-    }
+    },
+    "machine_keep": "Beim Ersetzen des Schlüssels: alter Schlüssel",
+    "machine_keep_0": "endet sofort",
+    "machine_keep_1": "gilt noch 1 Stunde",
+    "machine_keep_24": "gilt noch 1 Tag",
+    "machine_keep_168": "gilt noch 1 Woche",
+    "machine_old_until": "Der alte Schlüssel gilt bis {when}."
   },
   "schema": {
     "reset": "Auf Standard zurücksetzen",
@@ -2160,7 +2178,8 @@
     "add_pack_installed": "Paket {name} (hinzugefügt)",
     "feat_pictures_hint": "Erlaubt diesem Bot, Bilder in seinen Antworten zu senden. Dafür muss die Bilderstellung eingerichtet sein (KI & Verbindungen).",
     "pack_title": "Gemeinsame Reaktionskarten",
-    "pack_hint": "Bilder, die jeder Bot mit Reaktionen zeigen kann. Die eigenen Reaktionsbilder eines Bots stellst du in seinen Details ein."
+    "pack_hint": "Bilder, die jeder Bot mit Reaktionen zeigen kann. Die eigenen Reaktionsbilder eines Bots stellst du in seinen Details ein.",
+    "roster_damaged": "Die Datei mit der Bot-Liste ist beschädigt, deshalb lassen sich Bots gerade nicht ändern. Die Bots, die du siehst, funktionieren weiter. Repariere config.yaml im Datenordner (das Protokoll nennt die Zeile) oder stelle unter Einstellungen → System ein Backup wieder her."
   },
   "wiz": {
     "title": "Willkommen bei DisPatch",
@@ -2217,7 +2236,15 @@
     "done_intro": "Alles eingerichtet. Das bleibt noch:",
     "finish": "Abschließen",
     "family_add_user": "Nutzer hinzufügen",
-    "family_add_basic": "Basis-Profil hinzufügen"
+    "family_add_basic": "Basis-Profil hinzufügen",
+    "offer_title": "Bevor andere es nutzen (nichts ändert sich ohne Häkchen)",
+    "offer_devices": "Geräte 90 Tage lang merken.",
+    "offer_devices_hint": "Handys bleiben angemeldet, und Benachrichtigungen brauchen das.",
+    "offer_backup": "Jeden Tag verschlüsselt sichern.",
+    "offer_backup_hint": "Einstellungen → System → Backups zeigt den Wiederherstellungsschlüssel; bewahre ihn woanders auf.",
+    "offer_hosts": "Nur unter bekannten Adressen antworten.",
+    "offer_hosts_hint": "Die Adresse, die du gerade nutzt, wird eingetragen. Weitere trägst du unter Einstellungen → System → Netzwerk ein, bevor du sie nutzt.",
+    "offer_hosts_hint_local": "Du bist gerade an diesem Computer. Handys und andere Computer nutzen eine andere Adresse: Trage sie zuerst unter Einstellungen → System → Netzwerk ein, sonst werden sie eventuell abgewiesen."
   },
   "bkp": {
     "title": "Backups",
@@ -2292,7 +2319,9 @@
     "re_enter_after": "Die letzte Wiederherstellung konnte diese Schlüssel nicht zurückholen. Gib sie erneut ein: {names}",
     "reveal_owner_only": "Nur der Owner kann den Wiederherstellungsschlüssel anzeigen.",
     "refresh": "Aktualisieren",
-    "file_hint": "Backup-Datei von einem anderen Computer? Lege die .dpbk-Datei in den Ordner backups/archives im Datenordner von DisPatch und drücke dann Aktualisieren."
+    "file_hint": "Backup-Datei von einem anderen Computer? Lege die .dpbk-Datei in den Ordner backups/archives im Datenordner von DisPatch und drücke dann Aktualisieren.",
+    "last_failed": "Das letzte geplante Backup ist fehlgeschlagen ({when}): {message}",
+    "restore_failed": "DisPatch hat das Backup beim letzten Start nicht wiederhergestellt: {message}"
   },
   "host_notice": {
     "title": "Auf dem DisPatch-Rechner gespeichert",
@@ -2455,7 +2484,7 @@
     "use_notifications": "Benachrichtigungen",
     "files_upload": "Auf den Dateiserver hochladen",
     "files_read": "Eigene Dateien auflisten und herunterladen",
-    "use_images": "Bilderzeugung",
+    "use_images": "Bilder",
     "voice_lab": "Stimmklonen",
     "create_characters": "Eigene Bots erstellen und Haushalts-Bots kopieren",
     "choose_backend": "Verbindung oder Agent eines Bots wählen",

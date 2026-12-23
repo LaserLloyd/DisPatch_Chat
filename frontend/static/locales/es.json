@@ -90,7 +90,8 @@
     "pinned_mark": "Fijado arriba",
     "unread_mark": "Mensajes nuevos",
     "switch_bot": "Cambiar de bot",
-    "unread_others": "Mensajes nuevos de otro bot"
+    "unread_others": "Mensajes nuevos de otro bot",
+    "first_hint": "Toca {name} para empezar un chat."
   },
   "chat": {
     "select": "Elige un chat",
@@ -238,7 +239,12 @@
     "feedback_reason_other": "Otro",
     "not_heard": "No se oyó en el chat de voz",
     "voice_cut": "Cortado en el chat de voz",
-    "open_picture": "Abrir la imagen completa"
+    "open_picture": "Abrir la imagen completa",
+    "unanswered": "Este mensaje no obtuvo respuesta. No se perdió nada: pulsa Reintentar para volver a preguntar.",
+    "previous_back": "Detenido. La respuesta anterior ha vuelto.",
+    "previous_back_failed": "No se pudo generar otra respuesta. La anterior ha vuelto.",
+    "copy_code": "Copiar código",
+    "code": "Código"
   },
   "progress": {
     "hint_show": "ver proceso",
@@ -342,7 +348,9 @@
     "motion": "Movimiento",
     "motion_desc": "Reducir quita los deslizamientos y fundidos aquí, aunque el dispositivo los permita.",
     "motion_device": "Como esté el dispositivo",
-    "motion_reduce": "Reducir"
+    "motion_reduce": "Reducir",
+    "part_failed": "No se pudo cargar esta página. Comprueba la conexión y vuelve a cargar DisPatch; lo que escribiste en un chat se conserva.",
+    "part_reload": "Volver a cargar"
   },
   "files": {
     "title": "Servidor de archivos",
@@ -1218,7 +1226,8 @@
     "col_open": "Ventana nueva",
     "open_window_aria": "Abrir {name} en una ventana nueva en lugar de dentro de DisPatch",
     "settings_aria": "Ajustes de {name}",
-    "settings_none": "Esta herramienta no tiene ajustes propios."
+    "settings_none": "Esta herramienta no tiene ajustes propios.",
+    "need_pin": "Algunos paneles (código, correo, clientes, servidor de modelos) piden el PIN del propietario y siguen apagados si no hay uno. Créalo en Ajustes → Cuenta."
   },
   "win": {
     "back_to_chat": "Volver al chat",
@@ -1464,7 +1473,9 @@
     "oidc_button": "Iniciar sesión con {provider}",
     "oidc_provider": "tu cuenta",
     "pick_wait": "Demasiados cambios rápidos desde este dispositivo. Espera {time} y vuelve a intentarlo, o elige un perfil que tenga PIN.",
-    "role_shared": "Compartido · sin PIN"
+    "role_shared": "Compartido · sin PIN",
+    "letter_keys": "Mi PIN tiene letras",
+    "number_keys": "Teclado numérico"
   },
   "portal": {
     "title": "Inicia sesión para abrir esta página",
@@ -1519,7 +1530,7 @@
     "current_pin": "PIN actual",
     "saved": "Contraseña guardada.",
     "prompt_title": "Crea una contraseña",
-    "prompt_body": "Iniciaste sesión con el PIN compartido. Añade una contraseña para proteger tu perfil; el PIN seguirá funcionando."
+    "prompt_body": "Tu perfil tiene PIN, pero no contraseña. Una contraseña lo protege mejor; el PIN sigue funcionando."
   },
   "tasks": {
     "title": "Tareas",
@@ -1892,6 +1903,7 @@
     "machine_create": "Crear clave",
     "machine_rotate": "Cambiar la clave",
     "machine_rotate_confirm": "¿Cambiar la clave? Todo lo que use la clave anterior dejará de funcionar.",
+    "machine_rotate_confirm_keep": "¿Cambiar la clave? La anterior sigue valiendo durante el tiempo elegido y luego deja de funcionar.",
     "machine_once": "Copia esta clave ahora. Solo se muestra una vez.",
     "machine_key_label": "Clave de acceso nueva",
     "machine_copy": "Copiar",
@@ -1976,7 +1988,13 @@
     "devices_sub": {
       "one": "Dispositivos recordados ({count})",
       "other": "Dispositivos recordados ({count})"
-    }
+    },
+    "machine_keep": "Al reemplazar la clave, la anterior",
+    "machine_keep_0": "deja de valer enseguida",
+    "machine_keep_1": "vale 1 hora más",
+    "machine_keep_24": "vale 1 día más",
+    "machine_keep_168": "vale 1 semana más",
+    "machine_old_until": "La clave anterior vale hasta el {when}."
   },
   "schema": {
     "reset": "Restablecer valores predeterminados",
@@ -2187,7 +2205,8 @@
     "add_pack_installed": "Paquete {name} (añadido)",
     "feat_pictures_hint": "Permite que este bot envíe imágenes en sus respuestas. Necesita tener configurada la creación de imágenes (IA y conexiones).",
     "pack_title": "Tarjetas de reacción compartidas",
-    "pack_hint": "Imágenes que puede mostrar cualquier bot con reacciones. Las imágenes de reacción propias de cada bot se configuran en sus Detalles."
+    "pack_hint": "Imágenes que puede mostrar cualquier bot con reacciones. Las imágenes de reacción propias de cada bot se configuran en sus Detalles.",
+    "roster_damaged": "El archivo con la lista de bots está dañado, así que ahora no se pueden cambiar. Los bots que ves siguen funcionando. Repara config.yaml en la carpeta de datos (el registro indica la línea) o restaura una copia en Ajustes → Sistema."
   },
   "wiz": {
     "title": "Te damos la bienvenida a DisPatch",
@@ -2244,7 +2263,15 @@
     "done_intro": "Todo está configurado. Esto es lo que queda:",
     "finish": "Terminar",
     "family_add_user": "Añadir un Usuario",
-    "family_add_basic": "Añadir un perfil Básico"
+    "family_add_basic": "Añadir un perfil Básico",
+    "offer_title": "Antes de que lo usen otros (nada cambia si no lo marcas)",
+    "offer_devices": "Recordar los dispositivos 90 días.",
+    "offer_devices_hint": "Los teléfonos siguen con la sesión abierta, y las notificaciones lo necesitan.",
+    "offer_backup": "Copia de seguridad diaria, cifrada.",
+    "offer_backup_hint": "Ajustes → Sistema → Copias muestra la clave de recuperación; guárdala en otro sitio.",
+    "offer_hosts": "Responder solo en direcciones conocidas.",
+    "offer_hosts_hint": "La dirección que usas ahora se añade sola. Añade las demás en Ajustes → Sistema → Red antes de usarlas.",
+    "offer_hosts_hint_local": "Ahora estás en este ordenador. Los teléfonos y otros ordenadores usan otra dirección: añádela antes en Ajustes → Sistema → Red, o puede que se les rechace."
   },
   "bkp": {
     "title": "Copias de seguridad",
@@ -2319,7 +2346,9 @@
     "re_enter_after": "La última restauración no pudo recuperar estas claves. Vuelve a introducirlas: {names}",
     "reveal_owner_only": "Solo el Owner puede mostrar la clave de recuperación.",
     "refresh": "Actualizar",
-    "file_hint": "¿Un archivo de copia de otro ordenador? Pon el archivo .dpbk en la carpeta backups/archives de la carpeta de datos de DisPatch y pulsa Actualizar."
+    "file_hint": "¿Un archivo de copia de otro ordenador? Pon el archivo .dpbk en la carpeta backups/archives de la carpeta de datos de DisPatch y pulsa Actualizar.",
+    "last_failed": "La última copia programada falló ({when}): {message}",
+    "restore_failed": "DisPatch no restauró la copia al iniciarse la última vez: {message}"
   },
   "host_notice": {
     "title": "Guardado en el ordenador de DisPatch",
@@ -2482,7 +2511,7 @@
     "use_notifications": "Notificaciones",
     "files_upload": "Subir al Servidor de archivos",
     "files_read": "Ver y descargar sus propios archivos",
-    "use_images": "Generación de imágenes",
+    "use_images": "Imágenes",
     "voice_lab": "Clonación de voz",
     "create_characters": "Crear bots propios y copiar bots del hogar",
     "choose_backend": "Elegir la conexión o el agente de un bot",

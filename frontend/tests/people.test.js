@@ -618,7 +618,7 @@ test('main.js: admin tabs follow canAdmin()', () => {
   // (2026-10-19), and Voice left the list: a Member who holds use_voice gets it too.
   assert.match(MAIN, /b\.classList\.toggle\('hidden', !canAdmin\(\) \|\| \(OWNER_TABS\.includes\(tab\) && !isHostRole\(\)\)\)/);
   assert.match(MAIN, /const ADMIN_TABS = SECTIONS\.filter\(\(s\) => s\.perm === 'admin'\)\.map\(\(s\) => s\.id\);/);
-  assert.match(MAIN, /case 'people':\s+await mountPeopleSettings/);
+  assert.match(MAIN, /case 'people': \{\s+const people = await lazy\('people', \(\) => import\('\.\/people\.js\?v=\d+'\), pane\);\s+if \(people\) await people\.mountPeopleSettings/);
 });
 
 test('main.js: the sign-in gate does not toast, does not drop to Restricted, and does not start the app', () => {
@@ -637,7 +637,7 @@ test('ws.js: a 1008 close is not retried in a loop', async () => {
 
 test('sw.js: the three new modules are precached and the cache name moved on', () => {
   for (const f of ['profiles', 'signin', 'people']) assert.ok(SW.includes(`'/static/js/${f}.js'`), f);
-  assert.match(SW, /const CACHE = 'local-chat-v264'/);
+  assert.match(SW, /const CACHE = 'local-chat-v265'/);
 });
 
 test('the retired terms are gone from the strings a user reads', () => {

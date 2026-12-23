@@ -307,6 +307,17 @@ test('window: the bottom spacer appears when the reader is far back, and ensureT
   assert.ok(box.querySelector(`[data-id="${state.messages[state.messages.length - 1].id}"]`));
 });
 
+test('window: a failed reply\'s card stays under the newest row when the list is painted again', { skip: dom.skip }, () => {
+  const { box, w, el } = setupWindow(400);
+  w.render();
+  box.append(el('div', { class: 'msg error', text: 'no answer' }));
+  box.scrollTop = 0;
+  w.update();
+  w.ensureTail();
+  assert.ok(box.lastElementChild.classList.contains('error'), box.lastElementChild.className);
+  assert.equal(box.querySelectorAll('.msg.error').length, 1);
+});
+
 test('window: a live message at the end past the cap drops rows from the top and keeps the reader in place', { skip: dom.skip }, () => {
   const { box, w, state, el } = setupWindow(299);
   w.render();

@@ -2,13 +2,13 @@
 // One cohesive module: state, rendering, events, and WebSocket dispatch.
 // Leaf modules (util/api/ws/markdown) hold no app state, so there are no cycles.
 
-import { api, setOnLocked, setOnSignInRequired } from './api.js?v=39';
+import { api, setOnLocked, setOnSignInRequired } from './api.js?v=40';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=42';
-import { installChecklists, applyChecklistState } from './checklist.js?v=22';
+import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=43';
+import { installChecklists, applyChecklistState } from './checklist.js?v=23';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
-import { row as setRow } from './settings-ui.js?v=1';
+import { row as setRow, band as setBand } from './settings-ui.js?v=1';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
 // helpers could never provide. `fmtSize` was renamed `fileSize` on the way over.
@@ -22,9 +22,9 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=37';
+} from './reactions.js?v=38';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=15';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=19';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=20';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
@@ -56,28 +56,26 @@ import { createChatDrop } from './chatdrop.js?v=5';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
-} from './thread-pager.js?v=4';
+} from './thread-pager.js?v=5';
 import { renderStorageCard, renderRetentionCard } from './storage-card.js?v=3';
 import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=3';
 import { installExpiredImages } from './media-expired.js?v=1';
 import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=8';
 import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=26';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=33';
-import { addBotRow } from './bots-edit.js?v=10';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=34';
+import { addBotRow } from './bots-edit.js?v=11';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
 // modules to extend without a cascade).
-import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=6';
+import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=7';
 // 3.2: the Settings sections, the old tab ids that lead to them, and the settings search.
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=22';
+} from './settings-nav.js?v=23';
 import { mountSettingsResize } from './settings-resize.js?v=2';
-import { mountConnections } from './connections.js?v=11';
-import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=14';
-import { mountBackups } from './backup.js?v=9';
-import { maybeStartWizard } from './wizard.js?v=12';
+import { mountConnections } from './connections.js?v=12';
+import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=15';
 // thread-sections.js owns the Today / System notices / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
 // to render headers (suppressed while search is open) and WHERE the buckets
@@ -94,7 +92,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=38';
+} from './tools.js?v=39';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
@@ -103,7 +101,7 @@ import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=17';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=18';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -111,21 +109,20 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=15';
-import { mountPeopleSettings } from './people.js?v=24';
+} from './signin.js?v=16';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=8';
+import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=15';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=16';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
 import { initProfilePicture } from './profile-picture.js?v=10';
-import { initPeoplePerms } from './people-perms.js?v=12';
-import { mountAgentsSettings } from './agents.js?v=8';
+import { initPeoplePerms } from './people-perms.js?v=13';
+import { mountAgentsSettings } from './agents.js?v=9';
 import { pushRow, rebindPushAfterResume } from './push.js?v=6';
 import { imageJobMessageEl } from './imagejobs.js?v=9';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=6';
@@ -164,6 +161,7 @@ const state = {
   loadingOlder: false, // a "Load earlier" request is in flight
   threadsView: 'chats', // the rail shows 'chats' or the 'archived' view of the selected character
   streamingIds: new Set(), // message ids currently being streamed
+  failed: {},          // thread_id -> why its last question got no answer (paintFailure)
   unread: {},          // thread_id -> ISO time of oldest unread bot message
   progress: {},        // thread_id -> live working items (thinking/tool calls)
   turnPhase: {},       // thread_id -> gateway phase string ('starting_model', 'tool:brave_search', …)
@@ -791,6 +789,8 @@ function toast(msg, isError = false, { undo = null, ms = 0 } = {}) {
 
 function setConnected(ok) {
   state.connected = ok;
+  // A reply in the making when the link broke: if it is not there when the link is back, say so.
+  if (!ok) for (const [tid, on] of Object.entries(state.thinking)) if (on) state.failed[tid] ||= { text: t('msg.unanswered') };
   dom.reconnect.classList.toggle('hidden', ok);
   const dot = dom['conn-dot'];
   if (dot) {
@@ -825,7 +825,9 @@ function announceMessage(msg) {
 
 // ===================== Mobile view switching =====================
 function setView(view) {
+  const left = dom.app.dataset.view === 'chat' && view !== 'chat';
   dom.app.dataset.view = view;
+  if (left && isMobile()) renderThreads();   // an empty chat just left is no longer listed
   // The phone hides its tab bar in a conversation by this class (app.css), not by
   // body:has(): a browser without :has() must never get the bar over the composer.
   document.body.classList.toggle('view-chat', view === 'chat');
@@ -1117,6 +1119,8 @@ function renderSidebarInner() {
     list.append(btn);
   });
   if (phoneMake) addMake();
+  // A phone that never opened a chat: two tiles and an empty page say nothing about what to do.
+  if (bots.length && railPhoneLayout() && !readLastCharacter()) list.append(el('p', { class: 'rail-first-hint', text: t('threads.first_hint', { name: bots[0].name }) }));
 
   // Bots parked from Settings → Bots are rows in the Tools popup (js/tools.js
   // draws it: under the tools on the desktop, a "More bots" tile on the phone).
@@ -1263,7 +1267,9 @@ function threadSectionsVisible() {
 // "No messages yet". The open chat, a pinned one and one a bot is working in stay.
 // Nothing is deleted; the row comes back with its first message.
 function listedThreads() {
-  return state.threads.filter((th) => th.last_message || th.message_count > 0 || th.id === state.activeThreadId
+  // On a phone the list is a screen of its own: the empty chat you just went Back from is not open.
+  const openId = isMobile() && dom.app.dataset.view !== 'chat' ? null : state.activeThreadId;
+  return state.threads.filter((th) => th.last_message || th.message_count > 0 || th.id === openId
     || th.is_pinned || state.thinking[th.id] || state.drafts.has(th.id) || state.threadsView === 'archived');
 }
 
@@ -1659,6 +1665,7 @@ function removeThread(id) {
   delete state.scrollPositions[id];
   delete state.unread[id];
   delete state.progress[id];
+  delete state.failed[id];
   renderSidebar();
   if (state.activeThreadId === id) clearChatView();
 }
@@ -1814,6 +1821,20 @@ function splitUserContent(content) {
 // Themed in-app dialogs (replace native prompt()/confirm(), which look broken
 // in an installed PWA). Return a Promise; Esc / backdrop / Cancel resolve to
 // the negative result. Built on the native <dialog> for free focus-trap + a11y.
+/** A page of the app that is not needed to chat, fetched when it is opened. One that cannot be fetched
+ *  says so where it would have been (`host`) and offers another try; resolves to null then. */
+const lazyModules = {};
+async function lazy(name, load, host) {
+  try { return await (lazyModules[name] ||= load()); } catch (e) {
+    delete lazyModules[name];
+    console.warn('[lazy]', name, e);
+    if (host) {
+      host.replaceChildren(el('div', { class: 'empty-state' }, [el('p', { role: 'alert', text: t('settings.part_failed') }),
+        el('button', { type: 'button', class: 'btn-secondary', text: t('settings.part_reload'), onclick: () => location.reload() })]));
+    }
+    return null;
+  }
+}
 let displayPrefsModule = null;
 function displayPrefs() {
   if (!displayPrefsModule) displayPrefsModule = import('./display-prefs.js?v=1');
@@ -2766,6 +2787,7 @@ function renderMessages(stick = true) {
     messageWindow().render();
   }
   if (state.thinking[state.activeThreadId]) box.append(typingEl());
+  else paintFailure();
 
   // Bug 1: Restore saved scroll position if available (and user wasn't at the
   // bottom), otherwise scroll to bottom if stick is true.
@@ -2993,22 +3015,54 @@ function announceResponding() {
   announce(t('msg.announce_responding', { name: who }), false, 'sr-status');
 }
 
-function appendErrorBubble(text, threadId) {
+/** The last thing said in the open chat, past tool lines and system notices. */
+function lastSaid() {
+  return [...state.messages].reverse().find((m) => !(m.metadata && m.metadata.sub) && !classifyNotice(m));
+}
+// The server's line after a restart that took a question with it. By its code; the sentence is for a
+// server that does not send one.
+const isRestartNotice = (m) => (m.metadata?.notice?.code === 'restart_lost')
+  || (!!m.metadata?.notice && /^DisPatch restarted before it could answer/.test(m.content || ''));
+
+/** The open chat's last question got no answer: say so, with Retry. Known from the error frame, from the
+ *  chat's own status after a reload, or because the link broke while the bot was at work. */
+function paintFailure({ live = false } = {}) {
+  const tid = state.activeThreadId;
+  dom['messages'].querySelector('.msg.error')?.remove();
+  if (!tid || state.thinking[tid] || pendingFor(tid)) return;
+  const last = lastSaid();
+  if (!last || last.role !== 'user') { delete state.failed[tid]; return; }
+  const row = state.threads.find((x) => x.id === tid) || state.activeThread;
+  const lost = state.messages.some((m) => isRestartNotice(m) && m.created_at >= last.created_at);
+  const why = state.failed[tid] || (lost || (row && row.status === 'error') ? { text: t('msg.unanswered') } : null);
+  if (why) appendErrorBubble(why, tid, live);
+}
+
+/** Is the open chat what the person is looking at? A phone's list, Settings and a full-page tool cover it. */
+function chatOnScreen() {
+  return !settingsOpen() && !document.body.classList.contains('tool-full')
+    && (!isMobile() || dom.app.dataset.view === 'chat');
+}
+
+/** `live`: it failed just now, so a reader at the end stays at the end. A repaint moves nobody. */
+function appendErrorBubble(why, threadId, live = false) {
+  const { text, detail = '' } = why;
+  const follow = live && isNearBottom();
   const box = dom['messages'];
   const bubble = el('div', { class: 'bubble', dir: 'auto' });   // see renderMessage: content picks its own direction
   bubble.append(el('span', { class: 'bubble-error-text' }, iconLabel(RAIL_ICONS.alert, text)));
-
-  // Retry button only if there's a last user message to replay
+  if (detail) bubble.append(el('span', { class: 'bubble-error-detail', text: detail }));
   const tid = threadId || state.activeThreadId;
   const retryBtn = el('button', { class: 'retry-btn', text: t('msg.retry') });
   retryBtn.addEventListener('click', () => {
     if (!tid) return;
     const ok = !!(socket && socket.send({ type: 'retry', thread_id: tid }));
     if (ok) {
+      delete state.failed[tid];
       node.remove();
       state.thinking[tid] = true;
       reflectComposerState();
-    }
+    } else toast(t('toast.offline'), true);
   });
   bubble.append(retryBtn);
 
@@ -3016,7 +3070,7 @@ function appendErrorBubble(text, threadId) {
     el('div', { class: 'msg-col' }, [bubble]),
   ]);
   box.append(node);
-  scrollToBottom();
+  if (follow) scrollToBottom();
 }
 
 // ===================== Scroll handling =====================
@@ -3507,6 +3561,7 @@ function markThreadFresh(threadId) {
 // on a supposedly-open socket surfaces a Retry chip that restores the text.
 const pendingSends = new Map();   // client_msg_id -> {frame, thread_id, text, sentAt}
 const PENDING_RETRY_MS = 20000;
+const pendingFor = (tid) => [...pendingSends.values()].some((p) => p.thread_id === tid);
 let pendingSweepTimer = null;
 let restoredComposerText = null;  // text the Retry chip put back — auto-removed on delivery
 
@@ -5065,8 +5120,9 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
     case 'help':
       paintHelpPane();
       break;
-    case 'people':
-      await mountPeopleSettings(pane, {
+    case 'people': {
+      const people = await lazy('people', () => import('./people.js?v=25'), pane);
+      if (people) await people.mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
         extraGroups: () => peopleRuleGroups(),
         collapseActivity: true,
@@ -5076,6 +5132,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       });
       mountSchemaHosts(pane);
       break;
+    }
     case 'plugins':
       // plugins.js builds the groups; the tools table inside it is tools.js's.
       await mountPluginsSettings(pane, {
@@ -5091,6 +5148,9 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
         onGuide: () => resync(),
       });
       if (canAdmin()) mountSchemaHosts(pane);
+      // The coding, mail, clients and model-server panes open with the Owner's PIN.
+      pane.querySelector('.tools-need-pin')?.remove();
+      if (isHostRole() && state.auth.claimed && !state.auth.pinSet) pane.prepend(el('p', { class: 'dev-group-hint tools-need-pin', text: t('tools.need_pin') }));
       break;
     case 'system':
       mountLanguagePicker('system');   // the local viewer row lives under System -> Advanced
@@ -5323,6 +5383,19 @@ function openRowMenu(btn, items) {
 
 /** Characters became the open section: the page, the Add menu, the reactions and
  *  avatar-pool subsections. */
+/** Admins: the server cannot read the bot list file, so every change to a bot would be refused. Said
+ *  before they try (GET /api/health, `roster_ok`; a server without the field says nothing). */
+async function warnDamagedRoster(pane) {
+  const h = await api.health().catch(() => null);
+  pane.querySelector('.roster-damaged')?.remove();
+  if (h && h.roster_ok === false) {
+    const note = setBand({ state: 'bad', text: t('chars.roster_damaged') });
+    note.classList.add('roster-damaged');
+    note.setAttribute('role', 'alert');
+    pane.prepend(note);
+  }
+}
+
 function mountCharactersSection(pane, anchor = '') {
   if (!pane) return;
   wireCharactersToolbar();
@@ -5336,6 +5409,7 @@ function mountCharactersSection(pane, anchor = '') {
     mountReactions: (h) => mountReactionManager(h), unmountReactions: () => unmountReactionManager(),
     canManageReactions: canAdmin() } });
   const manager = canAdmin();
+  if (manager) warnDamagedRoster(pane);
   for (const sel of ['.settings-adv[data-adv="characters"]']) {
     const n = pane.querySelector(sel);
     if (n) n.hidden = !manager;
@@ -5358,7 +5432,7 @@ async function mountPicturePools(pane) {
   pools.hidden = true;
   if (!sessionCan('manage_characters')) { host.replaceChildren(); return; }
   try {
-    const mod = await import('./pool-setup.js?v=1');
+    const mod = await import('./pool-setup.js?v=2');
     if (mine !== poolOverviewSeq || typeof mod.mountPoolOverview !== 'function') return;
     await mod.mountPoolOverview(host, {
       toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
@@ -5652,7 +5726,7 @@ async function mountSystemSection(pane) {
     }
   }
   const bk = document.getElementById('sys-backups-host');
-  if (bk) mountBackups(bk, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, isProtected: !!state.auth.protected });
+  if (bk) lazy('backup', () => import('./backup.js?v=10'), bk).then((m) => m && m.mountBackups(bk, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, isProtected: !!state.auth.protected }));
   mountSchemaHosts(pane);
 }
 
@@ -7572,6 +7646,7 @@ function handleWs(data) {
         && !(data.message.metadata && data.message.metadata.sub);
       // A delivered reply ends the visible "working" state immediately —
       // don't keep the typing bubble up waiting for the stopped event.
+      if (isFinalReply && !data.message.metadata?.notice) delete state.failed[data.thread_id];
       if (isFinalReply && state.thinking[data.thread_id]) {
         state.thinking[data.thread_id] = false;
         setTurnPhase(data.thread_id, null);
@@ -7579,6 +7654,9 @@ function handleWs(data) {
       }
       if (data.thread_id === state.activeThreadId) {
         appendMessageToView(data.message);
+        // An answer takes the failure's card away (a late one, or the reply that a failed Regenerate put
+        // back). A notice is not an answer: the card stays.
+        if (isFinalReply) paintFailure({ live: true });
         scheduleCacheRefresh(data.thread_id);
         if (isFinalReply) {
           reflectComposerState();
@@ -7605,6 +7683,7 @@ function handleWs(data) {
       if (!data.thread_id) break;
       const on = data.status === 'started';
       state.thinking[data.thread_id] = on;
+      if (on) { delete state.failed[data.thread_id]; if (data.thread_id === state.activeThreadId) dom['messages'].querySelector('.msg.error')?.remove(); }
       if (on) state.progress[data.thread_id] = [];   // fresh turn, fresh log
       // A fresh turn is a fresh attempt — drop any standing warning from a
       // PREVIOUS refusal on this thread now rather than let the chip keep
@@ -7654,7 +7733,8 @@ function handleWs(data) {
       if (data.thread_id === state.activeThreadId) renderProgressPanel();
       break;
     }
-    case 'error':
+    case 'error': {
+      let turnFailed = false;
       if (data.code === 'bad_action') {
         // The action was hidden or renamed since this tab loaded the list.
         clearQuickAction();
@@ -7666,9 +7746,18 @@ function handleWs(data) {
       if (data.code === 'permission_denied') {
         toast(t('people.err_denied'), true);
         announce(t('people.err_denied'), true);
+      } else if (/previous reply is back/.test(data.message || '')) {
+        // Regenerate was stopped, or failed: the chat is as it was, so a quiet line is enough.
+        toast(t(/^Stopped/.test(data.message) ? 'msg.previous_back' : 'msg.previous_back_failed'));
+        if (data.thread_id) delete state.failed[data.thread_id];
       } else {
-        toast(data.message + (data.detail ? ` (${data.detail})` : ''), true);
         announce(data.message, true);
+        // A failed turn, or a refusal ("only the newest message can be edited") that has nothing to retry?
+        const open = data.thread_id && data.thread_id === state.activeThreadId;
+        turnFailed = !!data.thread_id && (!!state.thinking[data.thread_id] || !open || lastSaid()?.role === 'user');
+        if (turnFailed) state.failed[data.thread_id] = { text: data.message, detail: data.detail || '' };
+        // The failure is a card with Retry where the person can see it; a toast would say it twice.
+        if (!turnFailed || !open || !chatOnScreen() || !isNearBottom()) toast(data.message + (data.detail ? ` (${data.detail})` : ''), true);
       }
       // AgentRefused — a verdict on the thread's model/thinking choice, not
       // an outage (see main.py's err_frame['refused']). The preference is
@@ -7702,9 +7791,12 @@ function handleWs(data) {
       setTurnPhase(data.thread_id || state.activeThreadId, null);
       if (data.thread_id === state.activeThreadId) {
         reflectComposerState();
-        appendErrorBubble(data.message, data.thread_id);
+        paintFailure({ live: true });
+        // Something was written before it failed: the card stands under it all the same.
+        if (turnFailed && !dom['messages'].querySelector('.msg.error')) appendErrorBubble({ text: data.message, detail: data.detail || '' }, data.thread_id, true);
       }
       break;
+    }
     case 'stream_start': {
       if (!data.thread_id || !data.message_id) break;
       if (data.thread_id !== state.activeThreadId) break;
@@ -7752,7 +7844,7 @@ function handleWs(data) {
       setTurnPhase(data.thread_id, null);
       const stoppedByUser = !fullMsg && stopRequestedThread === data.thread_id;
       clearStopRequest(data.thread_id);
-      if (fullMsg) announceMessage(fullMsg);
+      if (fullMsg) { announceMessage(fullMsg); delete state.failed[data.thread_id]; }
       // Streamed reply delivered — clear the working state right away.
       if (state.thinking[data.thread_id]) {
         state.thinking[data.thread_id] = false;
@@ -7802,6 +7894,7 @@ function handleWs(data) {
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(fullMsg.id)}"]`);
           maybeFlashMoodFace(fullMsg, rowEl);
         }
+        paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
         // Streamed reply landed in a background thread — mark it unread, same
         // as the plain 'message' path does. Backfill threadBot first so the
@@ -9926,7 +10019,7 @@ async function reboot({ resumed = false } = {}) {
   // never starts with the last one's bots (the old Settings roster was wiped for the same reason).
   state.bots = [];
   state.activeThreadId = null; state.activeThread = null;
-  state.unread = {}; state.thinking = {}; state.progress = {};
+  state.unread = {}; state.thinking = {}; state.progress = {}; state.failed = {};
   // A lock, a sign-out or a profile switch takes the last profile's count off the icon.
   appBadgeShown = -1; syncAppBadge();
   state.streamingIds = new Set();
@@ -10790,7 +10883,8 @@ async function refreshAuthAndBoot() {
   let s;
   try { s = await api.authStatus(); }
   catch (e) {
-    toast(t('toast.auth_failed', { error: e.message }), true);
+    // No status = nothing answered: say that, not the browser's "Failed to fetch".
+    toast(e.status ? t('toast.auth_failed', { error: e.message }) : t('toast.offline'), true);
     // FAIL CLOSED. This used to synthesise "there is no PIN anywhere and you are fully
     // signed in" -- the most permissive answer available, chosen for the one case where we know
     // the least. On an Android cold start the radio is often still reconnecting, so this is the
@@ -10879,10 +10973,10 @@ function renderSearchResults(q) {
   const groups = new Map();
   for (const h of searchHits) {
     const key = `${h.thread_id}\u0000${toPlainPreview(h.snippet)}`;
-    if (groups.has(key)) groups.get(key).more += 1;
-    else groups.set(key, { h, more: 0 });
+    if (groups.has(key)) groups.get(key).more.push(h);
+    else groups.set(key, { h, more: [] });
   }
-  for (const { h, more } of groups.values()) {
+  const hitRow = (h) => {
     const bot = botById(h.bot_id);
     const row = el('div', { class: 'search-hit', tabindex: '0', role: 'button' }, [
       el('div', { class: 'sh-top' }, [
@@ -10893,13 +10987,19 @@ function renderSearchResults(q) {
       // "**Valley trail**" and "| 24 km |". The thread-list reducer drops the
       // syntax and keeps the words (and the match markers) in order.
       el('div', { class: 'sh-snip' }, [highlightSnippet(toPlainPreview(h.snippet))]),
-      more ? el('div', { class: 'sh-more', text: t('search.more_same', { count: more }) }) : null,
     ]);
     row.addEventListener('click', () => openSearchHit(h));
     row.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSearchHit(h); }
     });
-    box.append(row);
+    return row;
+  };
+  for (const { h, more } of groups.values()) {
+    box.append(hitRow(h));
+    if (!more.length) continue;
+    const all = el('button', { type: 'button', class: 'sh-more', text: t('search.more_same', { count: more.length }) });
+    all.addEventListener('click', () => { const rows = more.map(hitRow); all.replaceWith(...rows); rows[0].focus(); });
+    box.append(all);
   }
 }
 async function openSearchHit(h) {
@@ -11456,7 +11556,11 @@ async function init() {
   // 3.0 (W5): the server's default theme / language / avatar style for a device that has none of its
   // own, and - on an install that is not set up - the first-run wizard (it can be put off for the session).
   applyDeviceDefaults();
-  const wizard = await maybeStartWizard({
+  // Fetched only where setup is not finished (the server sends the steps to whoever may finish it).
+  const setup = await schemaApi.wizard().catch(() => null);
+  const setupModule = setup?.needed && Array.isArray(setup.steps) ? await lazy('wizard', () => import('./wizard.js?v=13')) : null;
+  if (setup?.needed && Array.isArray(setup.steps) && !setupModule) toast(t('settings.part_failed'), true);
+  const wizard = await setupModule?.maybeStartWizard({
     toast, openTab: (tab) => openSettingsTab(tab),
     // The first Admin was just created (and signed in) from inside the wizard: learn who we are.
     onAccountCreated: async () => { await refreshAuthQuiet(); armSignInNotice(); applyAuthChrome(); },

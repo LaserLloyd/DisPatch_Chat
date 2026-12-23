@@ -32,7 +32,8 @@ const sources = jsFiles.map((f) => ({ f, text: blankNonCode(readFileSync(f, 'utf
 const html = readFileSync(join(STATIC, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
 
 // Server setting ids that look like keys (PATCH /api/settings names), not labels.
-const SETTING_IDS = new Set(['people.default_profile', 'people.lock_target']);
+const SETTING_IDS = new Set(['people.default_profile', 'people.lock_target',
+  'people.remember_device_days', 'people.allowed_hosts', 'people.host_check']);
 const KEY = /^[a-z][a-z0-9]*(?:\.[a-z0-9_]+)+$/;
 const used = new Map(); // key -> where
 const prefixes = []; // template-literal prefixes

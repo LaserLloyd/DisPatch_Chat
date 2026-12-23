@@ -103,7 +103,7 @@ test('the wizard People step builds User and Basic rows, with an optional PIN', 
   assert.deepEqual(W.familyPayload([{ role: 'user', name: ' A ', pin: '1234' }, { role: 'basic', name: 'B', pin: '' }, { role: 'user', name: ' ', pin: '' }]),
     { people: [{ name: 'A', role: 'user', pin: '1234' }, { name: 'B', role: 'basic' }] });
   const src = read('js/wizard.js');
-  assert.doesNotMatch(src, /member|restricted|animals|assistants/);
+  assert.doesNotMatch(src.replaceAll('people.remember_device_days', ''), /member|restricted|animals|assistants/);
 });
 
 test('INT-2 wiring: My bots tab and the chat-menu copy item are wired; the profile switch sits on the bar', async () => {

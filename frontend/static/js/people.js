@@ -23,8 +23,8 @@
 // `deps` ({ toast, confirm, role, onChanged?, api?, w5?, extraGroups?, collapseActivity? }),
 // which is also how the tests drive it without main.js.
 
-import { api as realApi } from './api.js?v=39';
-import { w5 as realW5 } from './w5-api.js?v=6';
+import { api as realApi } from './api.js?v=40';
+import { w5 as realW5 } from './w5-api.js?v=7';
 import { t, has, relTime, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { section, card, row, check, more, button, actions, band } from './settings-ui.js?v=1';
@@ -36,7 +36,7 @@ import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } 
 import {
   askDialog, countsTally, permTables, permissionsPanel, householdPanel, giveToPanel, backendsPanel,
   profileCalls, errorText,
-} from './people-perms.js?v=12';
+} from './people-perms.js?v=13';
 
 let seq = 0;          // a newer mount supersedes a slower, older one
 let uid = 0;

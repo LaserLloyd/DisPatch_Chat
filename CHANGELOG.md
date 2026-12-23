@@ -69,6 +69,17 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A damaged database says what to do.** When `chats.db` cannot be opened, the last line of the log names the newest copy
   that works and the command that puts it back; `python -m app.backups restore` takes a snapshot or a copy's folder too.
 
+- **Three offers on the last page of the setup wizard,** each off unless ticked: remember devices for 90 days
+  (notifications need remembered devices), daily encrypted backups, and answering only at known addresses. The address in
+  use goes on the list before the list counts, so ticking the last one cannot shut its owner out.
+- **Settings shows what the server knows.** Backups says when and why the last scheduled backup failed, or why a restore
+  did not happen at the last start. Characters says when the bot list file is damaged, before anyone tries a change. Tools
+  says that some panes need the Owner's PIN when there is none. **Access for programs** offers to keep the replaced key
+  working for an hour, a day or a week, and shows until when.
+- **`tests/e2e/resilience.py`** breaks something under an open page (server stopped or killed, link cut, reply failed,
+  no network, storage blocked or full, a hostile chat, a slow phone, 13 checks) and asks whether the person is told, whether
+  anything is lost or doubled, and whether the page recovers by itself.
+
 ### Security
 
 - The new routes (`GET /auth/portal`, `GET /auth/handoff`, `POST /api/auth/handoff`,
@@ -110,6 +121,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or video outside the refused folders; the text says so now.
 
 ### Changed
+
+- **Less to load before the first chat.** Settings → People and Backups are fetched when they are opened, the setup wizard only where setup is not finished;
+  one that cannot be fetched says so and offers to load again. All are still kept for offline use.
 
 - **Tablets get two panes (600 to 1023 px):** the chat list and the chat side by side, where a tablet
   in portrait used to get the phone's one-pane layout with a tab bar (up to 768 px) or a squeezed
@@ -222,6 +236,20 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the `401`/`403` HTML note. Scripts, assets and a page framed in DisPatch's pane answer as before.
 
 ### Fixed
+
+- **A question that got no answer keeps its card with Retry,** also after a reload, after the connection broke, or when a
+  server restart took the question with it (one that had failed before the restart loses it). The failure is no longer shown twice (in the chat and as a toast), and Regenerate followed by Stop
+  ends in a quiet line instead of an error.
+- **The page starts in a browser that blocks storage.** Reading `sessionStorage` threw there and ended the start half-way.
+  A chat opened on a slow connection waits up to a minute for its messages instead of showing as empty after 20 seconds.
+  With no network, the start page says "Not connected" instead of "Failed to fetch".
+- **A PIN with letters can be typed on a phone:** the sign-in form offers "My PIN has letters". The card about adding a
+  password no longer speaks of a shared PIN.
+- **Keyboard and phone details.** A code block wider than its box takes focus and scrolls with the arrow keys. Identical
+  search hits unfold, so each can be opened. Closing Tools on a phone gives the focus back to the ⋯ button. A phone that has
+  never opened a chat says what to tap, and an empty chat just left is gone from the list at once.
+- **The image pool guard no longer takes one graphics card's free memory for another's:** when the selected card reports
+  no figure, the answer is "unknown".
 
 - **An agent or app bot's picture can be changed again.** Settings → Characters → Details had no Picture field,
   and the full editor (which has one) is not offered for agent and app bots, so their owner had no way to upload

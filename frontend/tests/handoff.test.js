@@ -326,7 +326,7 @@ test('landing: a browser nobody vouched for is ASKED, and only a click signs it 
       ? { ok: true, next: '/apps/board/' }
       : { ok: false, confirm: true, next: '/apps/board/', profile: { id: 'p1', name: 'Sam' } }) };
   };
-  const done = run({ doc, win, fetchImpl, i18n: noI18n, armDelayMs: 30 });
+  const done = run({ doc, win, fetchImpl, i18n: noI18n, armDelayMs: 400 });
   await settle();
   assert.deepEqual(went, [], 'nothing happens until the person answers');
   assert.deepEqual(bodies, [{ ticket: TICKET, next: '/apps/board/' }]);
@@ -339,7 +339,7 @@ test('landing: a browser nobody vouched for is ASKED, and only a click signs it 
   yes.click();
   await settle();
   assert.equal(bodies.length, 1, 'a press before the button is live does nothing');
-  await new Promise((r) => setTimeout(r, 60));
+  await new Promise((r) => setTimeout(r, 600));
   assert.equal(yes.disabled, false);
   assert.match(yes.textContent, /Sam/, 'it names the ticket\'s own profile, as the server said');
   assert.equal(doc.getElementById('handoff-actions').hidden, false);

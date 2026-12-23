@@ -25,7 +25,7 @@
 // isProtected, links?(), api? }), which is also how the tests drive it without
 // main.js. A missing dep degrades: no `links` = no shortcuts section.
 
-import { api as realApi } from './api.js?v=39';
+import { api as realApi } from './api.js?v=40';
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import { section, card, row, toggle, more, pill, button } from './settings-ui.js?v=1';

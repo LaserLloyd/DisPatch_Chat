@@ -47,6 +47,11 @@ Changes on phones you will notice, listed as they land:
   on every bot you make in the app.
 - **A chat tells you when an answer was cut off:** at the length limit, by a lost connection, or because DisPatch
   restarted before it could answer. When an AI service has a problem, the message says what to do instead of naming keys.
+- **A question that got no answer keeps its Retry button,** also after you reload the page, or when DisPatch restarted while it was
+  answering.
+- **Signing in on a phone with a PIN that has letters:** tap "My PIN has letters" under the field.
+- **The setup wizard ends with three offers** (remember devices, daily encrypted backups, only known addresses). Nothing
+  changes unless you tick it.
 
 ## What's new in 4.4
 

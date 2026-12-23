@@ -932,7 +932,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* ===================== Retry button ===================== */
 .retry-btn {
-  display: inline-block; margin-top: 8px; font-size: 0.75rem;
+  display: inline-block; margin-block-start: 8px; font-size: 0.75rem;
   background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--error-text);
   border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: var(--radius-sm);
   padding: 4px 10px; cursor: pointer;
@@ -2134,7 +2134,8 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .search-hit .sh-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: var(--text-muted); }
 .search-hit .sh-bot { font-weight: 700; color: var(--text-secondary); }
 .search-hit .sh-snip { font-size: 0.8438rem; color: var(--text-primary); line-height: 1.5; }
-.search-hit .sh-more { font-size: 0.75rem; color: var(--text-muted); }
+.sh-more { display: block; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; background: none; text-align: start; font: inherit; font-size: 0.75rem; color: var(--text-secondary); text-decoration: underline; cursor: pointer; }
+.sh-more:hover { color: var(--text-primary); }
 /* A Basic profile's chat header (renderChatHeader). */
 .kids-chip { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; line-height: 1.0625rem;
   background: var(--accent-wash); color: var(--accent-text); vertical-align: 1px; }
@@ -3482,7 +3483,8 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
 .dash-card-title .rail-icon, .dash-log-toggle .rail-icon,
 .dash-stale .rail-icon, .dash-fix-glyph .rail-icon { width: 1em; height: 1em; flex: none; }
 
-.bubble-error-text { display: inline-flex; align-items: center; gap: 5px; }
+.bubble-error-text { display: inline-flex; align-items: center; gap: 5px; margin-inline-end: 10px; }
+.bubble-error-detail { display: block; margin-block-start: 4px; font-size: 0.8125rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .bubble-error-text .rail-icon { width: 1em; height: 1em; flex: none; }
 .empty-emoji .rail-icon { width: 38px; height: 38px; display: block; margin: 0 auto; opacity: .55; }
 .lock-emoji .rail-icon { width: 40px; height: 40px; display: block; margin: 0 auto; }
@@ -5350,3 +5352,12 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   .app.rail-folded .gear-row > .profile-chip .profile-chip-text { width: 28px; height: 28px; font-size: 0.8125rem; }
   .app.rail-folded .gear-row::after { flex-basis: 0; }
 }
+
+/* A phone that never opened a chat (main.js renderSidebarInner). */
+.rail-first-hint { grid-column: 1 / -1; margin: 14px 8px 0; text-align: center; font-size: 0.9375rem; line-height: 1.45; color: var(--text-secondary); }
+@media (min-width: 600px) { .rail-first-hint { display: none; } }
+/* The letters keyboard for a PIN: only where the keyboard is on the screen. */
+@media (hover: hover) and (pointer: fine) { .signin-keys { display: none; } }
+.code-block-wrapper :is(pre, code):focus-visible, .bubble pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Access for programs: how long the replaced key lives (machine-access.js). */
+.cxn-keep { display: grid; gap: 4px; font-size: 0.8125rem; color: var(--text-secondary); }

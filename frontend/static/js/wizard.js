@@ -13,10 +13,10 @@
 //
 // Pure helpers are exported for the tests; nothing runs at import time.
 
-import { w5 as realApi, errorText } from './w5-api.js?v=6';
+import { w5 as realApi, errorText } from './w5-api.js?v=7';
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
-import { describeTest } from './connections.js?v=11';
+import { describeTest } from './connections.js?v=12';
 
 export const STEPS = ['owner', 'connection', 'voice', 'family', 'network', 'done'];
 export const OPTIONAL = new Set(['voice', 'family']);
@@ -78,8 +78,13 @@ export function familyPayload(rows) {
   return { people };
 }
 
-export const dismissedForNow = (storage = typeof sessionStorage === 'undefined' ? null : sessionStorage) => {
-  try { return !!storage && storage.getItem(LATER_KEY) === '1'; } catch { return false; }
+// Reading the global can itself throw (a browser that blocks storage), so that is inside the try too:
+// thrown from here, it ended the page's start half-way.
+export const dismissedForNow = (storage) => {
+  try {
+    const s = storage === undefined ? globalThis.sessionStorage : storage;
+    return !!s && s.getItem(LATER_KEY) === '1';
+  } catch { return false; }
 };
 
 // ------------------------------------------------------------------ DOM
@@ -290,15 +295,46 @@ export function openWizard(initial, ctx = {}) {
       field(t('wiz.network_url'), url, t('wiz.network_url_hint')), notes, actions(save));
   }
 
+  /** Three things worth switching on before others use the install; nothing changes unless ticked. */
+  function offers() {
+    const tick = (id, key) => {
+      const input = el('input', { type: 'checkbox', id: `wz-offer-${id}` });
+      return { input, row: el('label', { class: 'wizard-choice', for: `wz-offer-${id}` }, [input,
+        el('span', {}, [el('strong', { text: t(`wiz.offer_${key}`) }), ' ', el('span', { class: 'muted', text: t(`wiz.offer_${key}_hint`) })])]) };
+    };
+    const here = globalThis.location ? location.hostname : '';
+    const devices = tick('devices', 'devices'), backup = tick('backup', 'backup'), hosts = tick('hosts', 'hosts');
+    // On this computer itself the address in use says nothing about the one a phone will use.
+    if (['localhost', '127.0.0.1', '[::1]'].includes(here)) hosts.row.querySelector('.muted').textContent = t('wiz.offer_hosts_hint_local');
+    return {
+      node: el('fieldset', { class: 'wizard-choices wizard-offers' }, [el('legend', { text: t('wiz.offer_title') }), devices.row, backup.row, hosts.row]),
+      // One at a time; one that is saved stays ticked and locked, so when the next is refused the page
+      // shows what did change, and pressing Finish again sends only the rest.
+      async save() {
+        const keep = async (o, fn) => { if (o.input.checked && !o.input.disabled) { await fn(); o.input.disabled = true; } };
+        await keep(devices, () => api.patchSettings({ 'people.remember_device_days': 90 }));
+        await keep(backup, () => api.patchSettings({ 'system.encrypted_backup_enabled': true }));
+        await keep(hosts, async () => {
+          // This address goes on the list first, and only then does the list count: the other way
+          // round would shut out the person who ticked the box.
+          const have = (await api.settings()).values?.['people.allowed_hosts']?.value || [];
+          if (here && !have.includes(here)) await api.patchSettings({ 'people.allowed_hosts': [...have, here] });
+          await api.patchSettings({ 'people.host_check': 'enforce' });
+        });
+      },
+    };
+  }
+
   function stepDone() {
+    const extra = offers();
     const list = el('ul', { class: 'wizard-checklist' });
     for (const s of state.steps || []) {
       list.append(el('li', { class: s.done ? 'done' : '' }, [
         el('span', { 'aria-hidden': 'true' }, [s.done ? spriteIcon('check', 14) : (s.skipped ? '–' : '○'), ' ']),
         el('strong', { text: s.title }), s.hint && !s.done ? el('span', { class: 'muted', text: ` ${s.hint}` }) : null]));
     }
-    content.append(el('p', { text: t('wiz.done_intro') }), list, actions(btn(t('wiz.finish'), 'btn-primary', async () => {
-      try { await api.wizardFinish(); } catch (e) { showError(e); return; }
+    content.append(el('p', { text: t('wiz.done_intro') }), list, extra.node, actions(btn(t('wiz.finish'), 'btn-primary', async () => {
+      try { await extra.save(); await api.wizardFinish(); } catch (e) { showError(e); return; }
       close();
       ctx.onFinished && ctx.onFinished();
     })));

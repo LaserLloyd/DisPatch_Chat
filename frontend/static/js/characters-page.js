@@ -29,8 +29,8 @@ import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=9';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
-import { askDialog, errorText } from './people-perms.js?v=12';
-import { kitSection } from './bot-kits.js?v=13';
+import { askDialog, errorText } from './people-perms.js?v=13';
+import { kitSection } from './bot-kits.js?v=14';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
@@ -968,7 +968,7 @@ export function mountCharactersPage(host, opts = {}) {
       det.addEventListener('toggle', async () => {
         if (!det.open || host.dataset.mounted) return;
         host.dataset.mounted = '1';
-        try { (await import('./pool-setup.js?v=1'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
+        try { (await import('./pool-setup.js?v=2'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
       });
       return el('div', { class: 'ui-setting cp-block cp-more-row' }, [det]);
     };

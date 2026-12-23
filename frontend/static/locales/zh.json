@@ -88,7 +88,8 @@
     "pinned_mark": "已置顶",
     "unread_mark": "新消息",
     "switch_bot": "切换机器人",
-    "unread_others": "其他机器人有新消息"
+    "unread_others": "其他机器人有新消息",
+    "first_hint": "点按 {name} 开始聊天。"
   },
   "chat": {
     "select": "选择一个对话",
@@ -234,7 +235,12 @@
     "feedback_reason_other": "其他",
     "not_heard": "语音聊天中未听到",
     "voice_cut": "在语音聊天中被打断",
-    "open_picture": "打开完整图片"
+    "open_picture": "打开完整图片",
+    "unanswered": "这条消息没有得到回答。没有丢失任何内容：点“重试”再问一次。",
+    "previous_back": "已停止。上一条回复已恢复。",
+    "previous_back_failed": "新回复没有成功。上一条回复已恢复。",
+    "copy_code": "复制代码",
+    "code": "代码"
   },
   "progress": {
     "hint_show": "显示过程",
@@ -337,7 +343,9 @@
     "motion": "动画",
     "motion_desc": "选择“减少”后，即使设备允许，这里也不再滑动和淡入淡出。",
     "motion_device": "跟随设备设置",
-    "motion_reduce": "减少"
+    "motion_reduce": "减少",
+    "part_failed": "无法加载此页面。请检查连接并重新加载 DisPatch；你在聊天中输入的内容会保留。",
+    "part_reload": "重新加载"
   },
   "files": {
     "title": "文件服务器",
@@ -1167,7 +1175,8 @@
     "col_open": "新窗口",
     "open_window_aria": "在新窗口中打开 {name}，而不是在 DisPatch 内",
     "settings_aria": "{name} 的设置",
-    "settings_none": "此工具没有自己的设置。"
+    "settings_none": "此工具没有自己的设置。",
+    "need_pin": "部分面板（编程、邮件、客户、模型服务器）需要所有者的 PIN，没有 PIN 时保持关闭。请在“设置 → 账户”中设置。"
   },
   "win": {
     "back_to_chat": "返回聊天",
@@ -1411,7 +1420,9 @@
     "oidc_button": "使用 {provider} 登录",
     "oidc_provider": "你的账户",
     "pick_wait": "此设备切换得太频繁了。请等 {time} 后再试，或选择一个设有 PIN 的个人资料。",
-    "role_shared": "共享 · 无 PIN"
+    "role_shared": "共享 · 无 PIN",
+    "letter_keys": "我的 PIN 包含字母",
+    "number_keys": "数字键盘"
   },
   "portal": {
     "title": "登录后才能打开此页面",
@@ -1466,7 +1477,7 @@
     "current_pin": "当前 PIN",
     "saved": "密码已保存。",
     "prompt_title": "设置密码",
-    "prompt_body": "你是用共享 PIN 登录的。请添加密码来保护你的个人资料；PIN 仍然可用。"
+    "prompt_body": "你的个人资料有 PIN，但没有密码。密码的保护更好；PIN 仍然可用。"
   },
   "tasks": {
     "title": "任务",
@@ -1839,6 +1850,7 @@
     "machine_create": "创建密钥",
     "machine_rotate": "更换密钥",
     "machine_rotate_confirm": "更换密钥？使用旧密钥的一切都会停止工作。",
+    "machine_rotate_confirm_keep": "更换密钥？旧密钥在所选时间内仍可使用，之后失效。",
     "machine_once": "请立即复制此密钥。它只显示一次。",
     "machine_key_label": "新的访问密钥",
     "machine_copy": "复制",
@@ -1922,7 +1934,13 @@
     "lock_lead_list": "未登录的设备会显示登录界面。",
     "devices_sub": {
       "other": "已记住的设备 ({count})"
-    }
+    },
+    "machine_keep": "更换密钥时，旧密钥",
+    "machine_keep_0": "立即失效",
+    "machine_keep_1": "再有效 1 小时",
+    "machine_keep_24": "再有效 1 天",
+    "machine_keep_168": "再有效 1 周",
+    "machine_old_until": "旧密钥在 {when} 之前有效。"
   },
   "schema": {
     "reset": "恢复默认",
@@ -2128,7 +2146,8 @@
     "add_pack_installed": "{name} 角色包（已添加）",
     "feat_pictures_hint": "让这个机器人在回复中发送图片。需要先设置图片生成（AI 与连接）。",
     "pack_title": "共享反应卡片",
-    "pack_hint": "所有带反应的机器人都能显示的图片。每个机器人自己的反应图片在它的详情中设置。"
+    "pack_hint": "所有带反应的机器人都能显示的图片。每个机器人自己的反应图片在它的详情中设置。",
+    "roster_damaged": "机器人列表文件已损坏，目前无法更改机器人。你看到的机器人仍可使用。请修复数据文件夹中的 config.yaml（日志会指出行号），或在“设置 → 系统”中恢复备份。"
   },
   "wiz": {
     "title": "欢迎使用 DisPatch",
@@ -2185,7 +2204,15 @@
     "done_intro": "设置完成。还剩这些：",
     "finish": "完成",
     "family_add_user": "添加用户",
-    "family_add_basic": "添加基础个人资料"
+    "family_add_basic": "添加基础个人资料",
+    "offer_title": "在其他人使用之前（不勾选就不会改变）",
+    "offer_devices": "记住设备 90 天。",
+    "offer_devices_hint": "手机保持登录状态，通知功能也需要它。",
+    "offer_backup": "每天进行加密备份。",
+    "offer_backup_hint": "恢复密钥在“设置 → 系统 → 备份”中；请另外保存。",
+    "offer_hosts": "只在你认识的地址上响应。",
+    "offer_hosts_hint": "会自动添加你现在使用的地址。其他地址请先在“设置 → 系统 → 网络”中添加再使用。",
+    "offer_hosts_hint_local": "你现在就在这台电脑上。手机和其他电脑使用另一个地址：请先在 设置 → 系统 → 网络 中添加，否则它们可能会被拒绝。"
   },
   "bkp": {
     "title": "备份",
@@ -2260,7 +2287,9 @@
     "re_enter_after": "上次恢复未能找回这些密钥。请重新输入：{names}",
     "reveal_owner_only": "只有 Owner 可以显示恢复密钥。",
     "refresh": "刷新",
-    "file_hint": "来自另一台电脑的备份文件？请把 .dpbk 文件放进 DisPatch 数据文件夹里的 backups/archives 文件夹，然后点击刷新。"
+    "file_hint": "来自另一台电脑的备份文件？请把 .dpbk 文件放进 DisPatch 数据文件夹里的 backups/archives 文件夹，然后点击刷新。",
+    "last_failed": "上次计划备份失败（{when}）：{message}",
+    "restore_failed": "DisPatch 上次启动时没有恢复备份：{message}"
   },
   "host_notice": {
     "title": "保存在 DisPatch 电脑上",
@@ -2423,7 +2452,7 @@
     "use_notifications": "通知",
     "files_upload": "上传到文件服务器",
     "files_read": "查看和下载自己的文件",
-    "use_images": "图片生成",
+    "use_images": "图片",
     "voice_lab": "语音克隆",
     "create_characters": "创建自己的机器人并复制家庭机器人",
     "choose_backend": "选择机器人的连接或智能体",

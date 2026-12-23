@@ -177,10 +177,19 @@ export function renderSignIn(host, { profiles, currentId = null, onSubmit, remem
     const back = el('button', { type: 'button', class: 'btn-secondary signin-back', text: t('signin.back') });
     const toggle = modes.length > 1 ? el('button', { type: 'button', class: 'lock-forgot signin-toggle' }) : null;
 
+    // A PIN may hold letters; a phone's number pad cannot type them. Touch screens only.
+    const keys = el('button', { type: 'button', class: 'lock-forgot signin-keys' });
+    const setKeys = (letters) => {
+      input.setAttribute('inputmode', letters ? 'text' : 'numeric');
+      keys.textContent = t(letters ? 'signin.number_keys' : 'signin.letter_keys');
+    };
+    keys.addEventListener('click', () => { setKeys(input.getAttribute('inputmode') !== 'text'); input.blur(); input.focus(); });
+
     const applyMode = () => {
       const pin = mode === 'pin';
       label.textContent = t(pin ? 'signin.pin_for' : 'signin.password_for', { name: profile.name });
-      input.setAttribute('inputmode', pin ? 'numeric' : 'text');
+      setKeys(!pin);
+      keys.hidden = !pin;
       input.setAttribute('autocomplete', pin ? 'one-time-code' : 'current-password');
       if (toggle) toggle.textContent = t(pin ? 'signin.use_password' : 'signin.use_pin');
       input.value = '';
@@ -222,6 +231,7 @@ export function renderSignIn(host, { profiles, currentId = null, onSubmit, remem
     const form = el('form', { class: 'signin-form', 'data-no-submit': '', novalidate: '' }, [
       el('div', { class: 'signin-who' }, [avatar(profile, 'signin-avatar'), el('strong', { text: profile.name }), el('span', { class: 'signin-role', text: roleLabel(profile.role) })]),
       el('div', { class: 'sec-field signin-field' }, [label, input]),
+      keys,
       toggle,
       err,
       wait,

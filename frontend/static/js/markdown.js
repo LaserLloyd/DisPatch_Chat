@@ -1061,6 +1061,28 @@ export function ensureHighlighter() {
  *  If highlightCode is ever changed to pass anything through unescaped, this
  *  write becomes an XSS sink — route it through the sanitizer at that point
  *  rather than trusting this comment. */
+let scrollWatch = null;
+/** A code block wider than its box is a Tab stop with a name, so the arrow keys can scroll it to the
+ *  end of the line; one that fits is not. Checked again when it changes size (a turned phone, the
+ *  wrap button); a streamed reply draws new blocks, which come through here again. */
+function watchScroller(pre) {
+  if (typeof ResizeObserver !== 'function') return;
+  scrollWatch ||= new ResizeObserver((entries) => {
+    for (const { target: p } of entries) {
+      const over = p.scrollWidth > p.clientWidth + 1;
+      if (over === p.hasAttribute('tabindex')) continue;
+      if (over) {
+        const lang = p.closest('.code-block-wrapper')?.querySelector('.code-block-lang')?.textContent.trim();
+        p.tabIndex = 0;
+        p.setAttribute('role', 'region');
+        p.setAttribute('aria-label', lang ? `${t('msg.code')}: ${lang}` : t('msg.code'));
+      } else for (const a of ['tabindex', 'role', 'aria-label']) p.removeAttribute(a);
+    }
+  });
+  // Highlighted code is its own scroller inside the block (the highlighter's stylesheet).
+  for (const n of [pre, ...pre.querySelectorAll(':scope > code')]) scrollWatch.observe(n);
+}
+
 function rehighlight(container) {
   container.querySelectorAll('.code-block-wrapper pre > code').forEach((codeEl) => {
     if (codeEl.dataset.hl === '1' || codeEl.classList.contains('markdown-block-art')) return;
@@ -1140,7 +1162,7 @@ function renderCodeBlock(code, lang, { copyText } = {}) {
     `<span class="code-block-wrap__glyph" aria-hidden="true">↵</span></button>`;
   const header = `<div class="code-block-header">${langLabel}` +
     `<span class="code-block-actions">${wrapBtn}` +
-    `<button type="button" class="code-block-copy" data-code="${escapeHtml(dataCode)}"${encAttr} aria-label="Copy code">` +
+    `<button type="button" class="code-block-copy" data-code="${escapeHtml(dataCode)}"${encAttr} aria-label="${escapeHtml(t('msg.copy_code'))}">` +
     `<span class="code-block-copy__idle">${escapeHtml(t('msg.copy'))}</span>` +
     `<span class="code-block-copy__done">${escapeHtml(t('msg.copied'))}</span></button></span></div>`;
   const body = `<div class="code-block-wrapper">${header}${codeHtml}</div>`;
@@ -1746,17 +1768,18 @@ export function enhanceContent(container, { noLocal = false } = {}) {
   // (Control UI parity). Any bare <pre> without our chrome — e.g. the plain-text
   // fallback path — still gets a copy affordance.
   container.querySelectorAll('pre').forEach((pre) => {
+    watchScroller(pre);
     if (pre.closest('.code-block-wrapper') || pre.querySelector('.copy-btn')) return;
     const block = pre.querySelector('code');
     if (!block || block.classList.contains('markdown-block-art')) return;
     const btn = document.createElement('button');
     btn.className = 'copy-btn';
-    btn.textContent = 'Copy';
+    btn.textContent = t('msg.copy');
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(block.innerText);
-        btn.textContent = 'Copied'; btn.classList.add('copied');
-        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1400);
+        btn.textContent = t('msg.copied'); btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = t('msg.copy'); btn.classList.remove('copied'); }, 1400);
       } catch { /* clipboard unavailable */ }
     });
     pre.appendChild(btn);
@@ -1875,7 +1898,7 @@ export function installMarkdownHandlers(onToast, { onOpenFile } = {}) {
       }
       try {
         await navigator.clipboard.writeText(full);
-        onToast?.(`Copied ${full}`);
+        onToast?.(t('viewer.copied', { path: full }));
       } catch { /* clipboard unavailable */ }
     }
   });

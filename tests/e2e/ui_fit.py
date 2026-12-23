@@ -771,7 +771,7 @@ def c_polish(browser, s, fails):
     p.pg.wait_for_selector("#search-input", state="visible")
     p.pg.locator("#search-input").fill("marigold"); p.wait(1200)
     hits = p.pg.evaluate("""() => [...document.querySelectorAll('#search-results .search-hit')].map((h) => ({
-        more: (h.querySelector('.sh-more') || {}).textContent || null}))""")
+        more: h.nextElementSibling && h.nextElementSibling.matches('.sh-more') ? h.nextElementSibling.textContent : null}))""")
     check(len(hits) == 1 and hits[0]["more"] == "2 more like this in this chat", f"polish: identical hits were not folded ({hits})", fails)
     p.pg.keyboard.press("Escape")
     p.close()

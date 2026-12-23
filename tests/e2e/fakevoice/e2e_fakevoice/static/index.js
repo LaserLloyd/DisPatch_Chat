@@ -49,6 +49,14 @@ export async function mount(shell) {
       },
     }));
   }
+  // A full-page pane with no tool row behind it (shell.tools.openPane), for resilience.py --only
+  // pagetool. Opened from the test, so no extra button changes the screens other drives measure.
+  if (shell.tools && shell.tools.openPane) {
+    window.__e2ePage = () => shell.tools.openPane({
+      id: 'e2e-page', title: 'Demo page', render: (root) => { const p = document.createElement('p'); p.textContent = 'A page of the test add-on.'; root.append(p); },
+    });
+    disposers.push(() => { delete window.__e2ePage; });
+  }
   return {
     unmount: () => { for (const d of disposers.splice(0)) { try { typeof d === 'function' ? d() : d && d.remove && d.remove(); } catch { /* best effort */ } } },
     onLocale: () => {},

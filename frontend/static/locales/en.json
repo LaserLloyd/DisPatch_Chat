@@ -89,7 +89,8 @@
     "pinned_mark": "Pinned to the top",
     "unread_mark": "New messages",
     "switch_bot": "Switch bot",
-    "unread_others": "New messages from another bot"
+    "unread_others": "New messages from another bot",
+    "first_hint": "Tap {name} to start a chat."
   },
   "chat": {
     "select": "Select a chat",
@@ -236,7 +237,12 @@
     "feedback_reason_other": "Other",
     "not_heard": "Not heard in voice chat",
     "voice_cut": "Cut off in voice chat",
-    "open_picture": "Open the full picture"
+    "open_picture": "Open the full picture",
+    "unanswered": "This message got no answer. Nothing was lost: press Retry to ask again.",
+    "previous_back": "Stopped. The previous reply is back.",
+    "previous_back_failed": "A new reply did not work. The previous one is back.",
+    "copy_code": "Copy code",
+    "code": "Code"
   },
   "progress": {
     "hint_show": "show work",
@@ -340,7 +346,9 @@
     "motion": "Motion",
     "motion_desc": "Reduce turns off sliding and fading here, even if the device allows it.",
     "motion_device": "As the device is set",
-    "motion_reduce": "Reduce"
+    "motion_reduce": "Reduce",
+    "part_failed": "This page could not be loaded. Check the connection and load DisPatch again; what you typed in a chat is kept.",
+    "part_reload": "Load again"
   },
   "files": {
     "title": "File Server",
@@ -1193,7 +1201,8 @@
     "col_open": "New window",
     "open_window_aria": "Open {name} in a new window instead of inside DisPatch",
     "settings_aria": "Settings for {name}",
-    "settings_none": "This tool has no settings of its own."
+    "settings_none": "This tool has no settings of its own.",
+    "need_pin": "Some panes (coding, mail, clients, model server) ask for the Owner’s PIN and stay off while there is none. Set one in Settings → Account."
   },
   "advisor": {
     "card_title": "Hand this to {agent}?",
@@ -1415,7 +1424,9 @@
     "oidc_button": "Sign in with {provider}",
     "oidc_provider": "your account",
     "pick_wait": "Lots of quick switches from this device. Wait {time}, then try again, or pick a profile that has a PIN.",
-    "role_shared": "Shared · no PIN"
+    "role_shared": "Shared · no PIN",
+    "letter_keys": "My PIN has letters",
+    "number_keys": "Number keys"
   },
   "portal": {
     "title": "Sign in to open this page",
@@ -1470,7 +1481,7 @@
     "current_pin": "Current PIN",
     "saved": "Password saved.",
     "prompt_title": "Set a password",
-    "prompt_body": "You signed in with the shared PIN. Add a password to protect your profile; the PIN keeps working."
+    "prompt_body": "Your profile has a PIN but no password. A password protects it better; the PIN keeps working."
   },
   "tasks": {
     "title": "Tasks",
@@ -1843,6 +1854,7 @@
     "machine_create": "Create key",
     "machine_rotate": "Replace key",
     "machine_rotate_confirm": "Replace the key? Anything using the old key stops working.",
+    "machine_rotate_confirm_keep": "Replace the key? The old key works for the time you chose, then stops.",
     "machine_once": "Copy this key now. It is shown only once.",
     "machine_key_label": "New access key",
     "machine_copy": "Copy",
@@ -1927,7 +1939,13 @@
     "devices_sub": {
       "one": "Remembered devices ({count})",
       "other": "Remembered devices ({count})"
-    }
+    },
+    "machine_keep": "When the key is replaced, the old key",
+    "machine_keep_0": "stops at once",
+    "machine_keep_1": "works for 1 more hour",
+    "machine_keep_24": "works for 1 more day",
+    "machine_keep_168": "works for 1 more week",
+    "machine_old_until": "The old key works until {when}."
   },
   "schema": {
     "reset": "Reset to default",
@@ -2137,7 +2155,8 @@
     "add_pack_installed": "{name} pack (added)",
     "feat_pictures_hint": "Lets this bot send pictures in its replies. Needs picture making set up (AI & Connections).",
     "pack_title": "Shared reaction cards",
-    "pack_hint": "Pictures every bot with reactions can show. Each bot's own reaction pictures are set in its Details."
+    "pack_hint": "Pictures every bot with reactions can show. Each bot's own reaction pictures are set in its Details.",
+    "roster_damaged": "The file with the bot list is damaged, so bots cannot be changed right now. The bots you see keep working. Repair config.yaml in the data folder (the log names the line), or restore a backup in Settings → System."
   },
   "wiz": {
     "title": "Welcome to DisPatch",
@@ -2194,7 +2213,15 @@
     "done_intro": "You are set up. What is left:",
     "finish": "Finish",
     "family_add_user": "Add a User",
-    "family_add_basic": "Add a Basic profile"
+    "family_add_basic": "Add a Basic profile",
+    "offer_title": "Before others use it (nothing changes unless you tick it)",
+    "offer_devices": "Remember devices for 90 days.",
+    "offer_devices_hint": "Phones stay signed in, and notifications need this.",
+    "offer_backup": "Back up every day, encrypted.",
+    "offer_backup_hint": "Settings → System → Backups shows the recovery key; keep it somewhere else.",
+    "offer_hosts": "Answer only at addresses you know.",
+    "offer_hosts_hint": "The address you are using now is added for you. Add others in Settings → System → Network before you use them.",
+    "offer_hosts_hint_local": "You are on this computer now. Phones and other computers use another address: add that one in Settings → System → Network first, or they may be refused."
   },
   "bkp": {
     "title": "Backups",
@@ -2269,7 +2296,9 @@
     "re_enter_after": "The last restore could not put back these keys. Enter them again: {names}",
     "reveal_owner_only": "Only the Owner can show the recovery key.",
     "refresh": "Refresh",
-    "file_hint": "Backup file from another computer? Put the .dpbk file in the backups/archives folder of DisPatch's data folder, then press Refresh."
+    "file_hint": "Backup file from another computer? Put the .dpbk file in the backups/archives folder of DisPatch's data folder, then press Refresh.",
+    "last_failed": "The last scheduled backup failed ({when}): {message}",
+    "restore_failed": "DisPatch did not restore the backup when it last started: {message}"
   },
   "host_notice": {
     "title": "Saved on the DisPatch computer",
@@ -2432,7 +2461,7 @@
     "use_notifications": "Notifications",
     "files_upload": "Upload to the File Server",
     "files_read": "List and download own files",
-    "use_images": "Image generation",
+    "use_images": "Pictures",
     "voice_lab": "Voice cloning",
     "create_characters": "Make own bots and copy household bots",
     "choose_backend": "Choose a bot's connection or agent",

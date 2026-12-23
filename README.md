@@ -98,3 +98,9 @@ ChatGPT Business is a shared ChatGPT workspace with admin controls for users, ro
 ## License and contact
 
 MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licences; see [docs/about.md](docs/about.md#license). Report problems through [GitHub issues](https://github.com/LaserLloyd/DisPatch_Chat/issues); security reports follow [SECURITY.md](SECURITY.md).
+
+## Recent updates
+
+- **2026-12-23:** A failed reply says why and keeps its Retry button, also after a reload. Settings shows when a scheduled backup failed or the bot list is damaged, the setup wizard ends with three safety offers, and a PIN with letters can be typed on a phone.
+
+Older changes are in the [changelog](CHANGELOG.md).

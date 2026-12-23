@@ -50,7 +50,7 @@
 // Pure-ish module: no side effects at import time (it is in sw.js SHELL and
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
-import { api } from './api.js?v=39';
+import { api } from './api.js?v=40';
 import { SOURCE_URL } from './about.js?v=28';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
@@ -864,7 +864,11 @@ export function closeToolsMenu({ focusButton = false } = {}) {
   if (chatBtn) chatBtn.setAttribute('aria-expanded', 'false');
   if (btn) {
     btn.setAttribute('aria-expanded', 'false');
-    if (wasOpen && focusButton) btn.focus({ preventScroll: true });
+    if (wasOpen && focusButton) {
+      btn.focus({ preventScroll: true });
+      // In a phone's chat the rail button is not on screen: the ⋯ button that led here takes the focus.
+      if (document.activeElement !== btn) $('thread-menu-btn')?.focus({ preventScroll: true });
+    }
   }
 }
 

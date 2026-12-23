@@ -224,7 +224,7 @@ export const api = {
   setupOwner: ({ name, password, newPin, setupToken } = {}) => j('/api/auth/setup', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(compact({ name, password, new_pin: newPin, setup_token: setupToken })) }),
   changePassword: ({ current, currentPin, newPassword } = {}) => j('/api/auth/password', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(compact({ current, current_pin: currentPin, new: newPassword })) }),
   apiTokenInfo: () => j('/api/auth/api-token'),
-  rotateApiToken: () => j('/api/auth/api-token', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ rotate: true }) }),
+  rotateApiToken: (overlapHours = 0) => j('/api/auth/api-token', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ rotate: true, ...(overlapHours ? { overlap_hours: overlapHours } : {}) }) }),
   setMachineAccess: ({ machineLoopbackTrust, machineScopes } = {}) => j('/api/auth/api-token', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(compact({ machine_loopback_trust: machineLoopbackTrust, machine_scopes: machineScopes })) }),
 
   people: () => j('/api/people'),
@@ -276,7 +276,9 @@ export const api = {
   thread: (tid) => j(`/api/threads/${encodeURIComponent(tid)}`),
   createThread: (botId) => j('/api/threads', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ bot_id: botId }) }),
   // The newest `limit` (100) messages, oldest first; `beforeId` pages further back (keyset).
-  messages: (tid, beforeId, limit = 100) => j(`/api/threads/${encodeURIComponent(tid)}/messages?limit=${Number(limit) || 100}${beforeId ? `&before=${encodeURIComponent(beforeId)}` : ''}`),
+  messages: (tid, beforeId, limit = 100) => j(`/api/threads/${encodeURIComponent(tid)}/messages?limit=${Number(limit) || 100}${beforeId ? `&before=${encodeURIComponent(beforeId)}` : ''}`,
+    // A first start on a slow phone still fetches the whole app beside this: at 20 s the chat opened empty.
+    { timeoutMs: 60_000 }),
   rename: (tid, title) => j(`/api/threads/${encodeURIComponent(tid)}`, { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ title }) }),
   pin: (tid, pinned) => j(`/api/threads/${encodeURIComponent(tid)}`, { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ pinned }) }),
   archive: (tid) => j(`/api/threads/${encodeURIComponent(tid)}`, { method: 'DELETE' }),

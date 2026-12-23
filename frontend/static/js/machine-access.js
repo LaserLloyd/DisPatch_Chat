@@ -6,8 +6,8 @@
 // machine scope, with the raw id only in a title. The new key is shown once with a Copy button and
 // never stored by the page. Loaded on demand by connections.js, so it stays off the startup path.
 
-import { errorText } from './w5-api.js?v=6';
-import { t } from './i18n.js?v=5';
+import { errorText } from './w5-api.js?v=7';
+import { t, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
 import * as ui from './settings-ui.js?v=1';
 
@@ -61,18 +61,25 @@ export async function machineAccessGroup({ api, toast = () => {}, confirm = asyn
   const shown = el('div', { class: 'ui-setting people-key cxn-key-shown', hidden: '' });
   const rotate = ui.button({ id: 'cxn-machine-rotate', text: t(info.has_token ? 'people.machine_rotate' : 'people.machine_create'),
     onClick: async () => {
-      if (info.has_token && !await ctx.confirm(t('people.machine_rotate_confirm'), { danger: true })) return;
+      if (info.has_token && !await ctx.confirm(t(canKeep && Number(keep.value) ? 'people.machine_rotate_confirm_keep' : 'people.machine_rotate_confirm'), { danger: true })) return;
       rotate.disabled = true;
       try {
-        const r = await ctx.api.rotateApiToken();
+        const r = await ctx.api.rotateApiToken(Number(keep.value));
         info.has_token = true;
-        status.textContent = t('people.machine_has_key');
+        info.previous_until = (r && r.previous_until) ?? (Number(keep.value) ? Date.now() / 1000 + Number(keep.value) * 3600 : null);
+        status.textContent = keyStatus(info);
         rotate.textContent = t('people.machine_rotate');
         if (r && r.api_token) showKey(shown, r.api_token, ctx);
       } catch (e) { ctx.toast(errText(e), true); } finally { rotate.disabled = !owner; }
     } });
+  // Replacing the key stops every script that has the old one. `previous_until` is in the answer of a
+  // server that can keep the old key alive for a while; an older one never offers it.
+  const keep = el('select', { class: 'ui-select', id: 'cxn-machine-keep' },
+    [0, 1, 24, 168].map((h) => el('option', { value: String(h), text: t(`people.machine_keep_${h}`) })));
+  keep.disabled = !owner;
+  const canKeep = 'previous_until' in info && info.has_token;
   const keyRow = ui.row({ label: t('people.machine_key'),
-    hint: t(info.has_token ? 'people.machine_has_key' : 'people.machine_no_key'), control: rotate, badges: lock(rotate) });
+    hint: keyStatus(info), control: canKeep ? ui.actions(el('label', { class: 'cxn-keep' }, [el('span', { text: t('people.machine_keep') }), keep]), rotate) : rotate, badges: lock(rotate) });
   const status = keyRow.querySelector('.ui-setting__desc');
   status.classList.add('people-machine-status');
 
@@ -102,6 +109,13 @@ export async function machineAccessGroup({ api, toast = () => {}, confirm = asyn
   return ui.section({ id: 'cxn-machine', anchor: 'machine', title: t('people.machine_title'), hint: t('cxn.machine_what') },
     ui.card(keyRow, shown, scopeRow, trustRow),
     el('div', { class: 'schema-host', dataset: { schema: 'connections#machine' } }));
+}
+
+/** Is there a key, and does the one before it still work? */
+export function keyStatus(info) {
+  if (!info.has_token) return t('people.machine_no_key');
+  const until = Number(info.previous_until) * 1000;
+  return until > Date.now() ? `${t('people.machine_has_key')} ${t('people.machine_old_until', { when: fullTimestamp(new Date(until).toISOString()) })}` : t('people.machine_has_key');
 }
 
 /** The new key, once, with a Copy button. It is never stored by the page. */

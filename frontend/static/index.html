@@ -59,7 +59,7 @@
          viewer, and the server refuses its routes to everyone else. -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'sha256-iBWJKxisMRNjON5Dx5OoSpQ1zEEPVUIbFJcho7xdNi0=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-eM5N2jbMhnGWO7vBpdZ0hu363EPK8NZfVEEGiJO5bfs=';
+    script-src 'self' 'sha256-iBWJKxisMRNjON5Dx5OoSpQ1zEEPVUIbFJcho7xdNi0=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-dYX9XHXBFNhxjsSVWqQsOBRIDY0fEedX4fc8ovaMtcs=';
     style-src 'self';
     img-src 'self' data: blob:;
     media-src 'self' blob:;
@@ -165,11 +165,11 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=11" />
-  <link rel="stylesheet" href="/static/app.css?v=152" />
+  <link rel="stylesheet" href="/static/app.css?v=153" />
   <link rel="stylesheet" href="/static/image-viewer.css?v=2" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
-  <link rel="stylesheet" href="/static/w5.css?v=7" />
+  <link rel="stylesheet" href="/static/w5.css?v=8" />
   <link rel="stylesheet" href="/static/profiles.css?v=17" />
   <link rel="stylesheet" href="/static/settings.css?v=2" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
@@ -1412,7 +1412,7 @@
           });
         });
         // Proactively check for an update on load so a stale tab self-heals.
-        try { reg.update(); } catch {}
+        try { reg.update().catch(() => {}); } catch {}
       }).catch(() => {});
       });
     }
@@ -1425,6 +1425,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=227"></script>
+  <script type="module" src="/static/js/main.js?v=228"></script>
 </body>
 </html>

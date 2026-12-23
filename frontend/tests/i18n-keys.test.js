@@ -66,6 +66,10 @@ function flatten(obj, prefix = '') {
 // EXPLICIT, not a wildcard sweep: each entry names the exact expression that
 // builds it, because an allowlist nobody can audit is how the dead keys got in.
 const DYNAMIC = [
+  // js/machine-access.js  how long the old key lives:  t(`people.machine_keep_${h}`)
+  { re: /^people\.machine_keep_(0|1|24|168)$/, built: 'machine-access.js  t(`people.machine_keep_${h}`)' },
+  // js/wizard.js  offers():  t(`wiz.offer_${key}`) and its _hint
+  { re: /^wiz\.offer_(devices|backup|hosts)(_hint)?$/, built: 'wizard.js  t(`wiz.offer_${key}`)' },
   // js/settings_schema.js  customUnits() / the Custom… unit picker:  t(`schema.unit_${u}`)
   { re: /^schema\.unit_(seconds|minutes|hours|days|megabytes|gigabytes)$/, built: 'settings_schema.js  t(`schema.unit_${u}`)' },
   // js/main.js  paintAccountChoices():  t(`acct.opt_${c}`) over accountChoices()

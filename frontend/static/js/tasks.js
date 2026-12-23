@@ -19,11 +19,11 @@
 // Wording: UI verbs are "Assign task" / "Send to agent" (the brief); the backend is "OpenClaw" or
 // "Claude Agent" as the server names it; costs are always "estimate".
 
-import { api as realApi } from './api.js?v=39';
+import { api as realApi } from './api.js?v=40';
 import { t, relTime } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=24';
 import { createTaskCard, stateLabel, costLabel } from './task_card.js?v=5';
-import { agentApi } from './agents.js?v=8';
+import { agentApi } from './agents.js?v=9';
 
 export const FILTER_STATES = ['', 'queued', 'running', 'awaiting_approval', 'succeeded', 'failed', 'cancelled'];
 const PROMPT_MAX = 20000;

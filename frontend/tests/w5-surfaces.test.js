@@ -600,13 +600,16 @@ test('index.html: AI & Connections is a household section; All settings is gone 
 });
 
 test('main.js: hooks the new modules, registers the locked handler and starts the wizard after boot', () => {
-  for (const m of ['w5-api', 'connections', 'settings_schema', 'wizard']) {
-    assert.match(MAIN, new RegExp(`from './${m}\\.js\\?v=\\d+'`), m);
+  for (const m of ['w5-api', 'connections', 'settings_schema', 'wizard', 'people', 'backup']) {
+    // the last three are fetched when they are opened (not in the startup graph), and precached
+    const lazy = ['wizard', 'people', 'backup'].includes(m);
+    assert.match(MAIN, new RegExp(lazy ? `import\\('./${m}\\.js\\?v=\\d+'\\)` : `from './${m}\\.js\\?v=\\d+'`), m);
+    if (lazy) assert.doesNotMatch(MAIN, new RegExp(`from './${m}\\.js`));
     assert.ok(SW.includes(`'/static/js/${m}.js'`), `${m} precached`);
   }
   assert.ok(SW.includes("'/static/w5.css'"));
   assert.match(MAIN, /w5SetOnLocked\(\(\) => handleLocked\(\)\);/);
-  assert.match(MAIN, /await refreshAuthAndBoot\(\);\s+[\s\S]{0,400}applyDeviceDefaults\(\);\s+(?:const wizard = await )?maybeStartWizard\(/);
+  assert.match(MAIN, /await refreshAuthAndBoot\(\);\s+[\s\S]{0,400}applyDeviceDefaults\(\);[\s\S]{0,300}setup\?\.needed && Array\.isArray\(setup\.steps\) \? await lazy\('wizard', [\s\S]{0,300}\?\.maybeStartWizard\(/);
   assert.match(MAIN, /case 'connections':\s+await mountConnectionsSection\(pane\)/);
   assert.match(MAIN, /const ctl = await mountConnections\(host, \{/);
   assert.match(MAIN, /function mountSchemaHosts\(pane/);

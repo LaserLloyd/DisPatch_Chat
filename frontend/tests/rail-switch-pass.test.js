@@ -23,7 +23,7 @@ test('the chip menu and the command palette offer the lock under the rail button
 
 test('Settings -> People changes repaint the rail (Default profile, profiles added or removed)', () => {
   // Was: picking "The profile list" left the rail saying "Go to DisPatch" until a reload.
-  const call = MAIN.slice(MAIN.indexOf('await mountPeopleSettings(pane, {'), MAIN.indexOf('mountSchemaHosts(pane);'));
+  const call = MAIN.slice(MAIN.indexOf('await people.mountPeopleSettings(pane, {')).split('mountSchemaHosts(pane);')[0];
   assert.match(call, /onChanged: async \(\) => \{ if \(await refreshAuthQuiet\(\)\) \{ paintProfileChrome\(\); paintLockButton\(\); \} \}/);
 });
 
