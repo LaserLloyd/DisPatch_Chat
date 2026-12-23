@@ -29,6 +29,7 @@ import time
 import uuid
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -174,6 +175,27 @@ _thread_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 #: behind the lock (cancel the queued ones, stop the running one), and keeps
 #: speculation off a thread a real turn holds (app/extensions.py).
 _turn_holder: dict[str, asyncio.Task | None] = {}
+#: Who started a turn (TurnOptions.origin). Decided from the server's own principal,
+#: never from anything a request says about itself. "" = nobody we can vouch for, which
+#: everything downstream treats as background work.
+ORIGIN_PERSON = "person"
+ORIGIN_MACHINE = "machine"
+
+
+@dataclass
+class _TurnMark:
+    """The latest turn to hold a thread's lock: who asked, and when it ran (epoch)."""
+    origin: str
+    task: asyncio.Task | None
+    started: float
+    ended: float | None = None
+    before: _TurnMark | None = None     # the turn before this one, for its late replies
+
+
+_turn_marks: dict[str, _TurnMark] = {}
+#: A reply can land a little after its turn ended (the transcript follower, a gateway
+#: backfill). Inside this window it still counts as that turn's reply.
+_TURN_LATE_REPLY_S = 30.0
 _agent_sem = asyncio.Semaphore(SETTINGS.max_concurrency)
 _background: set[asyncio.Task] = set()
 # Set during lifespan teardown; guards against spawning fresh background work
@@ -3032,6 +3054,7 @@ async def _thread_owner_may_generate(thread_id: str, generator: str) -> bool:
 async def _prepare_persist(
     thread_id: str, role: str, content: str,
     media_url: str | None, metadata: dict | None, created_at: str | None,
+    origin: str = "",
 ) -> _Prepared:
     """Everything that happens to a message BEFORE it is written down.
 
@@ -3120,7 +3143,7 @@ async def _prepare_persist(
             content = image_jobs.strip_pic_markers(content)
         content, pic_specs, pic_drops = await _pic_specs_from_markers(
             content, bot_id, thread_id, metadata=metadata,
-            replaying=replaying and not _replay_is_fresh(created_at))
+            replaying=replaying and not _replay_is_fresh(created_at), origin=origin)
         metadata = _demote_tool_warning(content, metadata)
         # Autopilot fills the silence AFTER the demote so a collapsed tool
         # warning never earns a picture, and only for LIVE replies — a replay
@@ -3275,10 +3298,10 @@ async def _persist_and_broadcast_message(
     thread_id: str, role: str, content: str,
     media_url: str | None = None, metadata: dict | None = None,
     source_id: str | None = None, created_at: str | None = None,
-    provisional: str | bool | None = None,
+    provisional: str | bool | None = None, origin: str = "",
 ) -> MessageOut:
     prep = await _prepare_persist(thread_id, role, content, media_url,
-                                  metadata, created_at)
+                                  metadata, created_at, origin=origin)
     content, metadata, bot_id, fired = (prep.content, prep.metadata,
                                         prep.bot_id, prep.fired)
     if prep.skip:
@@ -3371,7 +3394,7 @@ async def _persist_and_stream_message(
     thread_id: str, role: str, content: str,
     media_url: str | None = None, metadata: dict | None = None,
     source_id: str | None = None, created_at: str | None = None,
-    provisional: str | bool | None = None,
+    provisional: str | bool | None = None, origin: str = "",
 ) -> MessageOut:
     """Persist the message, then stream its text to clients.
 
@@ -3384,7 +3407,7 @@ async def _persist_and_stream_message(
     freshness, no `created_at`).
     """
     prep = await _prepare_persist(thread_id, role, content, media_url,
-                                  metadata, created_at)
+                                  metadata, created_at, origin=origin)
     content, metadata, bot_id, fired = (prep.content, prep.metadata,
                                         prep.bot_id, prep.fired)
     if prep.skip:
@@ -4104,7 +4127,7 @@ async def _start_image_job(thread_id: str, bot, spec: image_jobs.ImageSpec
 async def _pic_specs_from_markers(content: str, bot_id: str | None,
                                   thread_id: str, *,
                                   metadata: dict | None = None,
-                                  replaying: bool = False,
+                                  replaying: bool = False, origin: str = "",
                                   ) -> tuple[str, list[image_jobs.ImageSpec], list[str]]:
     """Strip `[[pic:…]]` from an assistant reply and decide what it earned.
 
@@ -4194,11 +4217,13 @@ async def _pic_specs_from_markers(content: str, bot_id: str | None,
                 prompt=full_prompt, caption=display_caption,
                 workflow=bot.image_workflow, ratio=bot.image_ratio,
                 backend=backend,
-                # Explicit, not the dataclass default: this is the bot
-                # decorating its own reply, nobody is waiting on it, and the
-                # rig contract reserves tier 1 for work a person IS waiting
-                # on. Background, always.
-                priority=3)
+                # Explicit, not the dataclass default. A picture in the reply to
+                # something a person typed or said is one they are looking at the
+                # chat for (tier 1); the server cannot tell "asked for" from
+                # "decoration", and the limiter bounds both. Everything else (a
+                # program's post, a machine-started turn, a reply whose turn is
+                # not known) is background.
+                priority=1 if origin == ORIGIN_PERSON else 3)
         except (ValueError, image_jobs.ImageJobError) as e:
             # Dropped, not fatal: the reply it arrived in is already sanitized
             # and about to be persisted. Nothing was superseded and no limiter
@@ -4567,7 +4592,8 @@ async def _deliver_image_job(job: dict, data: bytes, files_rel: str) -> None:
     _notify_push("image", job["thread_id"], "Image ready")
 
 
-def _image_job_expired(job: dict) -> bool:
+def _image_job_expired(job: dict, *, share: float = 1.0) -> bool:
+    """Has the job used up its deadline (or ``share`` of it)?"""
     try:
         started = datetime.fromisoformat(job["created_at"])
     except (TypeError, ValueError):
@@ -4576,7 +4602,7 @@ def _image_job_expired(job: dict) -> bool:
     # may be naive. Comparing the two raises, and an exception here would
     # abandon the sweep — so normalise instead of assuming.
     now = datetime.now(UTC) if started.tzinfo else datetime.now()
-    return (now - started).total_seconds() > _image_job_deadline_s(job)
+    return (now - started).total_seconds() > _image_job_deadline_s(job) * share
 
 
 #: job id -> deadline, decided the first time a job is looked at (no config re-read per sweep pass).
@@ -4996,13 +5022,22 @@ async def _image_job_sweep() -> None:
     # queue, not a refusal, and nothing is lost.
     accepted = [j for j in jobs if j.get("rig_job_id")]
     waiting = [j for j in jobs if not j.get("rig_job_id")]
+    # Best band first, oldest first within one (the rows arrive oldest first and
+    # the sort is stable): a picture somebody is waiting for must not stand behind
+    # four that nobody is. Two things keep the background ones from being stranded:
+    # one that has waited half its time counts as wanted (and is the oldest there), and
+    # one past its deadline never waits for room, it only has to be ended.
+    overdue = [j for j in waiting if _image_job_expired(j)]
+    waiting = [j for j in waiting if not _image_job_expired(j)]
+    waiting.sort(key=lambda j: 1 if _image_job_expired(j, share=0.5)
+                 else _image_job_spec(j).priority)
     room = max(0, MAX_OPEN_RENDERS - len(accepted))
     if len(waiting) > room:
         held = waiting[room:]
         waiting = waiting[:room]
         log.info("image queue: %d render(s) open on the rig, holding %d "
                  "submission(s) for the next tick", len(accepted), len(held))
-    await asyncio.gather(*(one(j) for j in accepted + waiting))
+    await asyncio.gather(*(one(j) for j in overdue + accepted + waiting))
 
 
 async def _resume_image_jobs() -> None:
@@ -6088,12 +6123,14 @@ async def _deliver_unlocked(
             msg = await _persist_and_stream_message(
                 thread_id, "assistant", text, media_url=media_url,
                 metadata=metadata, source_id=source_id,
-                created_at=created_at, provisional=provisional)
+                created_at=created_at, provisional=provisional,
+                origin=_reply_origin(thread_id, metadata, created_at))
         else:
             msg = await _persist_and_broadcast_message(
                 thread_id, "assistant", text, media_url=media_url,
                 metadata=metadata, source_id=source_id, created_at=created_at,
-                provisional=provisional)
+                provisional=provisional,
+                origin=_reply_origin(thread_id, metadata, created_at))
         # Only once the complete copy is genuinely on disk. `msg` can be an
         # unpersisted placeholder (an all-marker reply), and retiring the old
         # row for one of those would delete a message and post nothing.
@@ -7650,6 +7687,10 @@ class TurnOptions(NamedTuple):
       action       a quick-action id (app/quick_actions.py): the turn runs on
                    the action's expanded prompt, the stored row keeps the
                    typed text. Applied in _compose_agent_text, for every backend
+      origin       ORIGIN_PERSON / ORIGIN_MACHINE: who started the turn, from
+                   the server's own principal (see _origin_of). It only orders work
+                   on the GPU rig (a picture in the reply, a model call); it is never
+                   a permission. "" = unknown = background
     """
     user_msg_id: str | None = None
     model: str | None = None
@@ -7661,6 +7702,54 @@ class TurnOptions(NamedTuple):
     prefetched: Any = None
     action: str | None = None
     dispatch: bool = True
+    origin: str = ""
+
+
+def _origin_of(principal: Any) -> str:
+    """TurnOptions.origin for a caller, from the principal the SERVER resolved."""
+    kind = getattr(principal, "kind", "")
+    if kind in ("profile", "open"):
+        return ORIGIN_PERSON
+    return ORIGIN_MACHINE if kind == "machine" else ""
+
+
+def _hold_turn(thread_id: str, opts: TurnOptions | None) -> None:
+    """This task now holds the thread's turn lock: say so, and whose turn it is."""
+    task = asyncio.current_task()
+    _turn_holder[thread_id] = task
+    before = _turn_marks.get(thread_id)
+    if before is not None:
+        before.before = None            # two are enough
+        before.ended, before.task = before.ended or time.time(), None
+    _turn_marks[thread_id] = _TurnMark(opts.origin if opts else "", task, time.time(),
+                                       before=before)
+
+
+def _end_turn_mark(thread_id: str) -> None:
+    mark = _turn_marks.get(thread_id)
+    if mark is not None and mark.task is asyncio.current_task():
+        mark.ended, mark.task = time.time(), None
+
+
+def _reply_origin(thread_id: str, metadata: dict | None, created_at: str | None) -> str:
+    """Who started the turn this bot reply belongs to, or "" when that is not known.
+
+    Asked by the delivery funnel, because one reply can arrive by any of five roads
+    (the turn itself, the live socket, the watcher, the follower, a backfill) and only
+    the first runs in the turn's own task. For the others the reply's own time decides: a
+    recovered reply from before this turn is not this turn's. (One that carries no time
+    counts as written now.)"""
+    mark, meta = _turn_marks.get(thread_id), metadata or {}
+    if mark is None or meta.get("mirrored") or meta.get("imported"):
+        return ""
+    if mark.task is not None and mark.task is asyncio.current_task():
+        return mark.origin
+    at = time.time() - (_iso_age_seconds(created_at) or 0.0)
+    while mark is not None and at < mark.started - 1.0:
+        mark = mark.before
+    if mark is None or (mark.ended is not None and at > mark.ended + _TURN_LATE_REPLY_S):
+        return ""
+    return mark.origin
 
 
 # A vote this box's own /api/messages/{id}/feedback route ever wrote — mirrors
@@ -7821,6 +7910,14 @@ def _direct_turn_kwargs(fn, opts: TurnOptions | None) -> dict:
     return kw
 
 
+def _turn_band(fn, opts: TurnOptions | None) -> dict:
+    """``band=`` for a direct backend: a person's turn is 1 unless the bot's settings say
+    otherwise, a program's is 2 whatever they say; a turn nobody can vouch for says nothing."""
+    band = {ORIGIN_PERSON: llm_api.BAND_PERSON,
+            ORIGIN_MACHINE: llm_api.BAND_WAITED_FOR}.get(opts.origin if opts else "")
+    return {"band": band} if band is not None and _accepts(fn, "band") else {}
+
+
 async def _with_thread_model_prefs(thread_id: str,
                                    opts: TurnOptions | None) -> TurnOptions:
     """Fold a thread's standing model/thinking prefs into its TurnOptions.
@@ -7865,6 +7962,7 @@ async def run_agent_turn(thread_id: str, bot_id: str, text: str,
     try:
         await _run_agent_turn(thread_id, bot_id, text, opts)
     finally:
+        _end_turn_mark(thread_id)
         if mark and not _shutting_down:
             with contextlib.suppress(Exception):
                 await db.close_turn(mark)
@@ -7925,10 +8023,11 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
     if bot is not None and bot.api:
         _thread_bot[thread_id] = bot_id   # authoritative attribution for redaction
         async with _thread_locks[thread_id]:
-            _turn_holder[thread_id] = asyncio.current_task()
+            _hold_turn(thread_id, opts)
             _forget_thread_delivery(thread_id)
             await llm_api.run_api_turn(thread_id, bot_id, agent_text,
-                                       **_direct_turn_kwargs(llm_api.run_api_turn, opts))
+                                       **_direct_turn_kwargs(llm_api.run_api_turn, opts),
+                                       **_turn_band(llm_api.run_api_turn, opts))
         return
     # An advisor is a third backend on the same seam: direct API like the
     # bot above, plus a knowledge corpus and agent handoffs (app/advisor.py).
@@ -7938,6 +8037,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
         # first; the rest of the chain stays behind it as the fallback.
         opts = await _with_thread_model_prefs(thread_id, opts)
         kw = _direct_turn_kwargs(advisor.run_turn, opts)
+        kw.update(_turn_band(advisor.run_turn, opts))
         if opts.model:
             kw["model"] = opts.model
         if not opts.dispatch:
@@ -7953,7 +8053,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
                 th = await db.get_thread(thread_id)
             kw["owner_profile_id"] = th.owner_profile_id if th is not None else None
         async with _thread_locks[thread_id]:
-            _turn_holder[thread_id] = asyncio.current_task()
+            _hold_turn(thread_id, opts)
             _forget_thread_delivery(thread_id)
             await advisor.run_turn(thread_id, bot_id, agent_text, **kw)
         return
@@ -7978,7 +8078,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
     _mirror_nudge()                   # someone is chatting → mirror polls fast
     opts = await _with_thread_model_prefs(thread_id, opts)
     async with lock:
-        _turn_holder[thread_id] = asyncio.current_task()
+        _hold_turn(thread_id, opts)
         # Inside the lock: with turns queued, stopping the follower any earlier
         # would let the PREVIOUS turn's finally spawn a fresh follower that
         # tails this turn's transcript concurrently with its watcher.
@@ -8195,7 +8295,7 @@ async def _run_unified_agent_turn(thread_id: str, bot_id: str, bot: config.Bot, 
     _thread_bot[thread_id] = bot_id
     opts = await _with_thread_model_prefs(thread_id, opts)
     async with _thread_locks[thread_id]:
-        _turn_holder[thread_id] = asyncio.current_task()
+        _hold_turn(thread_id, opts)
         _forget_thread_delivery(thread_id)
         await db.update_thread_status(thread_id, "thinking")
         await manager.broadcast({"type": "thinking", "thread_id": thread_id, "bot_id": bot_id,
@@ -12411,16 +12511,15 @@ async def image_job_create(request: Request, payload: ImageJobIn):
     if not exists or not ownership.may_see_thread(policy.of(request).principal, towner, write=True):
         raise HTTPException(404, "Unknown thread")
 
-    # Explicit, not the model's own default: this route always has a
-    # placeholder sitting in a thread with somebody looking at it — the
-    # genuinely user-initiated case the rig contract reserves tier 1 for —
-    # so an OMITTED priority means interactive here, even though
-    # `ImageJobIn.priority` itself now defaults to background (3) per the
-    # contract's general rule for every other, unspecified caller.
+    # An OMITTED priority is decided by who is calling, as the server knows it:
+    # a signed-in person is waiting for the picture (1); an agent, script or
+    # cron with the machine key made automated work somebody may be waiting for
+    # (2), and says 3 itself when it is a batch. `ImageJobIn.priority`'s own
+    # default (3) is the contract's rule for a caller nobody classified.
     # `model_fields_set` is what tells "the caller said 3" apart from
     # "the caller said nothing and pydantic filled in 3".
     priority = (payload.priority if "priority" in payload.model_fields_set
-               else 1)
+               else 2 if policy.of(request).principal.is_machine else 1)
 
     bot = config.resolve_bot(payload.bot_id)
     if bot is None:
@@ -14088,12 +14187,12 @@ def _app_dispatch_turn(thread_id: str, bot_id: str, text: str) -> bool:
         return False
     if not bot.api and not openclaw.cli_available():
         return False
-    if not dispatch:
-        # An advisor asked on behalf of someone without dispatch_agents: no markers acted on.
-        _track(asyncio.create_task(run_agent_turn(thread_id, bot_id, text,
-                                                  TurnOptions(dispatch=False))))
-        return True
-    _track(asyncio.create_task(run_agent_turn(thread_id, bot_id, text)))
+    # dispatch=False: an advisor asked on behalf of someone without dispatch_agents acts on
+    # no markers.
+    origin = ORIGIN_MACHINE if pol is not None and pol.machine else _origin_of(
+        pol.principal if pol is not None else None)
+    _track(asyncio.create_task(run_agent_turn(
+        thread_id, bot_id, text, TurnOptions(dispatch=dispatch, origin=origin))))
     return True
 
 
@@ -14700,21 +14799,20 @@ async def _ack(ws: WebSocket, client_msg_id: str | None,
 def _turn_for_socket(ws: WebSocket, thread_id: str, bot_id: str, text: str,
                      action: str | None = None):
     """run_agent_turn for a turn a socket asked for with no options of its
-    own (a retry, a resend): a quick action (the id stored on the row) and the
-    caller's dispatch_agents are carried along; any other plain socket calls the
-    three-argument form exactly as before."""
-    dispatch = extensions.caller_may_dispatch(manager.principal_of(ws))
-    if action or not dispatch:
-        return run_agent_turn(thread_id, bot_id, text,
-                              TurnOptions(action=action or None, dispatch=dispatch))
-    return run_agent_turn(thread_id, bot_id, text)
+    own (a retry, a resend): a quick action (the id stored on the row), the
+    caller's dispatch_agents and who the caller is are carried along."""
+    who = manager.principal_of(ws)
+    return run_agent_turn(thread_id, bot_id, text,
+                          TurnOptions(action=action or None,
+                                      dispatch=extensions.caller_may_dispatch(who),
+                                      origin=_origin_of(who)))
 
 
-def _dispatch_kw(ws: WebSocket) -> dict:
-    """``{"dispatch": False}`` when this socket's person may not run agents (an advisor
-    then acts on no research/handoff marker), else ``{}`` - a caller who may is called
-    exactly as before."""
-    return {} if extensions.caller_may_dispatch(manager.principal_of(ws)) else {"dispatch": False}
+def _caller_kw(ws: WebSocket) -> dict:
+    """What a regenerate carries about the socket's person: ``dispatch`` (False = an advisor
+    acts on no research/handoff marker) and ``origin`` (who started the turn)."""
+    who = manager.principal_of(ws)
+    return {"dispatch": extensions.caller_may_dispatch(who), "origin": _origin_of(who)}
 
 
 def _action_of(metadata: dict | None) -> str | None:
@@ -14885,7 +14983,8 @@ async def _handle_send(ws: WebSocket, data: dict) -> None:
     # code had, while giving the reader loop back immediately.
     # Read now, not inside the task: the socket may be gone by the time the
     # turn starts.
-    dispatch = extensions.caller_may_dispatch(manager.principal_of(ws))
+    who = manager.principal_of(ws)
+    dispatch, origin = extensions.caller_may_dispatch(who), _origin_of(who)
 
     async def _publish_then_run() -> None:
         # The publish must not be able to cancel the turn.
@@ -14907,20 +15006,13 @@ async def _handle_send(ws: WebSocket, data: dict) -> None:
         except Exception:
             log.exception("publish failed for thread %s; running the turn anyway",
                           thread_id)
-        # Same "absent is not null" rule TurnOptions documents: a send with no
-        # quote calls run_agent_turn exactly as it always has (three args,
-        # opts defaulting on the far side) so nothing about the ordinary send
-        # path changes shape.
-        if reply_target is not None or action_def is not None or not dispatch:
-            await run_agent_turn(thread_id, thread.bot_id, text,
-                                 TurnOptions(user_msg_id=user_msg.id,
-                                            reply_to=(reply_target.id
-                                                      if reply_target else None),
-                                            action=(action_def.id
-                                                    if action_def else None),
-                                            dispatch=dispatch))
-        else:
-            await run_agent_turn(thread_id, thread.bot_id, text)
+        await run_agent_turn(thread_id, thread.bot_id, text,
+                             TurnOptions(user_msg_id=user_msg.id,
+                                         reply_to=(reply_target.id
+                                                   if reply_target else None),
+                                         action=(action_def.id
+                                                 if action_def else None),
+                                         dispatch=dispatch, origin=origin))
 
     _track(asyncio.create_task(_publish_then_run()))
     if cmid:
@@ -15244,7 +15336,7 @@ async def _regenerate_turn(thread_id: str, bot_id: str, user_msg: MessageOut,
                            *, text: str | None = None,
                            expect_text: str | None = None,
                            edit_to: str | None = None,
-                           dispatch: bool = True) -> None:
+                           dispatch: bool = True, origin: str = "") -> None:
     """Rewind, drop the superseded rows, ask again, and keep the old answer.
 
     The order is load-bearing. The rewind happens FIRST and nothing is deleted
@@ -15264,7 +15356,7 @@ async def _regenerate_turn(thread_id: str, bot_id: str, user_msg: MessageOut,
     try:
         await _regenerate_turn_inner(thread_id, bot_id, user_msg, text=text,
                                      expect_text=expect_text, edit_to=edit_to,
-                                     dispatch=dispatch)
+                                     dispatch=dispatch, origin=origin)
     finally:
         _regen_inflight.discard(thread_id)
 
@@ -15272,7 +15364,8 @@ async def _regenerate_turn(thread_id: str, bot_id: str, user_msg: MessageOut,
 async def _regenerate_turn_inner(thread_id: str, bot_id: str,
                                  user_msg: MessageOut, *,
                                  text: str | None, expect_text: str | None,
-                                 edit_to: str | None, dispatch: bool = True) -> None:
+                                 edit_to: str | None, dispatch: bool = True,
+                                 origin: str = "") -> None:
     bot = config.get_bot(bot_id)
     # Advisor bots too: both rebuild the prompt from our own rows, so there is no gateway
     # session to rewind (asking for one refused every regenerate on them).
@@ -15310,7 +15403,8 @@ async def _regenerate_turn_inner(thread_id: str, bot_id: str,
     opts = TurnOptions(user_msg_id=user_msg.id, rewind_entry=entry_id,
                        replaces=tuple(m.id for m in superseded),
                        reply_to=(user_msg.metadata or {}).get("reply_to") or None,
-                       action=_action_of(user_msg.metadata), dispatch=dispatch)
+                       action=_action_of(user_msg.metadata), dispatch=dispatch,
+                       origin=origin)
     def settle(*, stopped: bool):
         return _settle_regenerate(
             thread_id, bot_id, user_msg, superseded, snapshot, kept_ids,
@@ -15399,7 +15493,7 @@ async def _handle_regenerate(ws: WebSocket, data: dict) -> None:
         return
     _regen_inflight.add(thread_id)
     _track(asyncio.create_task(
-        _regenerate_turn(thread_id, thread.bot_id, last_user, **_dispatch_kw(ws))))
+        _regenerate_turn(thread_id, thread.bot_id, last_user, **_caller_kw(ws))))
 
 
 async def _handle_edit_rerun(ws: WebSocket, data: dict) -> None:
@@ -15452,7 +15546,7 @@ async def _handle_edit_rerun(ws: WebSocket, data: dict) -> None:
     _track(asyncio.create_task(
         _regenerate_turn(thread_id, thread.bot_id, msg, text=content,
                          expect_text=msg.content or "", edit_to=content,
-                         **_dispatch_kw(ws))))
+                         **_caller_kw(ws))))
 
 
 async def _handle_retry(ws: WebSocket, data: dict) -> None:
@@ -15816,7 +15910,10 @@ async def _ext_submit_turn(ext_id: str, thread_id: str, text: str, *,
                             thinking=thinking or None, prefetched=adopted,
                             # A caller without dispatch_agents has a socket on this thread:
                             # an advisor's research/handoff markers are not acted on.
-                            dispatch=not extensions.turn_dispatch_refused(thread_id))
+                            dispatch=not extensions.turn_dispatch_refused(thread_id),
+                            # Whose socket this is (never what the extension says).
+                            origin=(ORIGIN_PERSON if extensions.person_on_thread(thread_id)
+                                    else ""))
     try:
         await manager.broadcast(frame)
         await _broadcast_thread_update(thread_id)

@@ -492,8 +492,8 @@ curl -X POST http://127.0.0.1:8765/api/image-jobs \
 
 Optional fields: `workflow` (image-server-specific; omit it and the bot's
 `image_workflow` fills in, or the server picks its own default), `ratio` (`"3:2"`), `width` + `height` (both or
-neither), `negative`, `caption`, `priority` (`1` interactive — the default for
-this route — `2` normal, `3` background; anything else is a `422`).
+neither), `negative`, `caption`, `priority` (`1` a person is waiting, `2` automated work somebody waits
+for — the default with the API key — `3` a batch nobody waits for; anything else is a `422`).
 
 `GET /api/image-jobs/<job_id>` reports one job's state — but an agent rarely
 needs it. **The thread is the status display.** The message goes from

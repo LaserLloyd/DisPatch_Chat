@@ -358,6 +358,9 @@ class KnowledgeIndex:
         cfg = self.embed
         assert cfg is not None
         headers = {"Authorization": f"Bearer {cfg.api_key}"} if cfg.api_key else {}
+        from . import connections
+        if await asyncio.to_thread(connections.is_studioforge, cfg.base_url):
+            headers.update(connections.STUDIOFORGE_CLIENT)
         url = cfg.base_url.rstrip("/") + "/embeddings"
         async with httpx.AsyncClient(timeout=timeout) as client:
             r = await client.post(url, headers=headers, json={

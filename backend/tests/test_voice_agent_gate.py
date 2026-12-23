@@ -126,6 +126,25 @@ def test_the_owner_voice_turn_on_an_agent_bot_still_runs(hh):
         assert json.loads(ws.receive_text())["id"]
     turns_land(c, 1)
     assert [t[1] for t in c.turns] == ["main"]
+    assert c.turns[0][3].origin == "person"
+
+
+def test_a_voice_turn_on_an_unclaimed_install_is_a_persons(ext_env):
+    """Nobody has signed up yet and there is no principal, but somebody is speaking. A turn an
+    extension starts with no socket behind it is not a person's."""
+    c, _ = ext_env
+    extensions._ext_callers.clear(); extensions._ext_last_closed.clear()
+    install()
+    KNOBS.handler_mode = "submit"
+    tid = thread_for(c, "main")
+    assert extensions.person_on_thread(tid) is False
+    with c.websocket_connect(f"/ws/voice/{tid}", headers=ORIGIN) as ws:
+        assert json.loads(ws.receive_text())["type"] == "ready"
+        ws.send_text("what's on today")
+        assert json.loads(ws.receive_text())["id"]
+    turns_land(c, 1)
+    assert c.turns[0][3].origin == "person"
+    extensions._ext_callers.clear(); extensions._ext_last_closed.clear()
 
 
 def test_a_member_granted_dispatch_agents_may_use_voice_on_an_agent_bot(hh):
@@ -218,3 +237,7 @@ def test_an_app_turn_on_an_agent_bot_needs_dispatch_agents(hh, monkeypatch):
     assert attempt(max_pol, "adv") is True                        # a Member, advisor bot
     assert attempt(policy.Policy(policy.machine_principal("test"))) is True   # a cron
     assert attempt(None) is False                                 # no recorded caller: fail closed
+    # who started it, from the recorded caller: only that decides how urgent the rig work is
+    assert attempt(None, "adv") is True
+    turns_land(c, 3)
+    assert [t[3].origin for t in c.turns] == ["person", "machine", ""]

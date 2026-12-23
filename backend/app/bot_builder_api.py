@@ -78,7 +78,8 @@ async def provider_complete(chain: list[dict], system: str, user: str) -> str:
     for entry in chain:
         try:
             cfg = await asyncio.to_thread(llm_api.resolve_api, entry, "AI build", "ai-build")
-            cfg = dataclasses.replace(cfg, system_prompt=system)
+            # Somebody pressed the button and is watching it.
+            cfg = dataclasses.replace(cfg, system_prompt=system, band=llm_api.Band(1))
             reply = await llm_api.complete(cfg, [{"role": "user", "content": user}])
         except llm_api.ApiError as e:
             last = e

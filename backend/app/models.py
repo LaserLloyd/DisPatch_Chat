@@ -341,7 +341,8 @@ class ImageJobIn(BaseModel):
     # The rig's queue band: 1 interactive, 2 normal, 3 background. Defaults to
     # 3 per the rig contract — an omitted priority means background, and tier
     # 1 is reserved for work a person is actively waiting on. A caller that
-    # knows a person is waiting on this specific picture should say so.
+    # knows a person is waiting on this specific picture should say so. (The
+    # route reads an OMITTED value from who is calling: a person 1, a machine 2.)
     priority: int = Field(default=3, ge=1, le=3)
 
 

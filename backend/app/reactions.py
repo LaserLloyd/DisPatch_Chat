@@ -1400,7 +1400,7 @@ def generate(prompt: str, *, name: str = "", style: str = "", workflow: str = ""
         try:
             made = pool_pictures.make(pool_pictures.TOOL, prompt, "1:1", payer=None,
                                       style=str(style or ""), workflow=str(workflow or ""),
-                                      cli=_IMAGE_CLI, out_dir=out_dir, priority=False)
+                                      cli=_IMAGE_CLI, out_dir=out_dir, priority=1)
         except pool_pictures.PoolPictureError as e:
             raise ReactionError(e.message, e.status) from None
         src_path = Path(made)
@@ -1413,7 +1413,7 @@ def generate(prompt: str, *, name: str = "", style: str = "", workflow: str = ""
 
     try:
         blob = pool_pictures.make(src, prompt, "1:1", payer=payer,
-                                  workflow=str(workflow or ""))
+                                  workflow=str(workflow or ""), priority=1)
     except pool_pictures.PoolPictureError as e:
         raise ReactionError(e.message, e.status) from None
     staged = _stage_bytes(blob, out_dir)

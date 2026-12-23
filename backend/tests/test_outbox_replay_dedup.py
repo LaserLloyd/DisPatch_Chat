@@ -54,7 +54,7 @@ def app_client(tmp_path, monkeypatch):
     main._inflight_runs.clear()
     turns: list[tuple] = []
 
-    async def _fake_turn(thread_id, bot_id, text):
+    async def _fake_turn(thread_id, bot_id, text, opts=None):
         turns.append((thread_id, bot_id, text))
 
     monkeypatch.setattr(main, "run_agent_turn", _fake_turn)

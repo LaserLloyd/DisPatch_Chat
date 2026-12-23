@@ -118,9 +118,9 @@ def test_guard_headroom_ok_unloads_nothing(monkeypatch):
 
 def test_guard_short_unloads_nompinned_and_skips_pinned_active(monkeypatch):
     loaded = [
-        {"model_id": "bench", "active_requests": 0},   # free to unload
-        {"model_id": "pinned-one", "active_requests": 0},  # pinned → keep
-        {"model_id": "busy-one", "active_requests": 2},    # in use → keep
+        {"model_id": "bench", "active_requests": 0, "priority": 3},   # free to unload
+        {"model_id": "pinned-one", "active_requests": 0, "priority": 3},  # pinned → keep
+        {"model_id": "busy-one", "active_requests": 2, "priority": 3},    # in use → keep
     ]
     _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
     # bench unloads and frees 8 GB on GPU 1 → headroom OK afterwards
@@ -154,8 +154,33 @@ def test_guard_short_unloads_nompinned_and_skips_pinned_active(monkeypatch):
     assert verdict["skipped_active"] == ["busy-one"]
 
 
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_refill_moves_only_background_models(monkeypatch, dry_run):
+    """2026-12-24: every idle, unpinned model went for a shelf refill, the one a person was
+    chatting with included. Only a KNOWN tier 3 may go; an unknown tier is somebody's."""
+    loaded = [
+        {"model_id": "companion", "active_requests": 0, "priority": 1},
+        {"model_id": "agent-work", "active_requests": 0, "priority": 2},
+        {"model_id": "shelf-filler", "active_requests": 0, "priority": 3},
+        {"model_id": "no-tier", "active_requests": 0},
+        {"model_id": "odd-tier", "active_requests": 0, "priority": "3"},
+        {"model_id": "null-tier", "active_requests": 0, "priority": None},
+    ]
+    _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
+    asked: list[str] = []
+    monkeypatch.setattr(pool_guard, "_model_pinned", lambda mid: False)
+    monkeypatch.setattr(pool_guard, "_unload_model", lambda mid: asked.append(mid) or True)
+    monkeypatch.setenv("LOCAL_CHAT_POOL_FREE_VRAM", "1")
+    verdict = pool_guard.free_vram_before_mint(dry_run=dry_run)
+    assert asked == ([] if dry_run else ["shelf-filler"])
+    assert verdict["unloaded"] == ["shelf-filler"]
+    assert verdict["skipped_tier"] == ["companion", "agent-work", "no-tier", "odd-tier", "null-tier"]
+    assert "5 kept (not background work)" in verdict["reason"]
+    assert verdict["ok"] is False           # still short: this round is skipped, not forced
+
+
 def test_guard_still_short_after_unload_blocks(monkeypatch):
-    loaded = [{"model_id": "bench", "active_requests": 0}]
+    loaded = [{"model_id": "bench", "active_requests": 0, "priority": 3}]
     _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
     monkeypatch.setattr(pool_guard, "gpu_status",
                         lambda: _status({0: 3.2, 1: 4.2}))  # unload freed nothing
@@ -166,7 +191,7 @@ def test_guard_still_short_after_unload_blocks(monkeypatch):
 
 
 def test_guard_dry_run_never_touches_the_rig(monkeypatch):
-    loaded = [{"model_id": "bench", "active_requests": 0}]
+    loaded = [{"model_id": "bench", "active_requests": 0, "priority": 3}]
     _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
     unloaded: list[str] = []
     monkeypatch.setattr(pool_guard, "_unload_model",

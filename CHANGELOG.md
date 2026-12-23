@@ -122,6 +122,21 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Work on a shared GPU server is ordered by who is waiting.** Three bands: 1 a person is using it, 2 automated work
+  somebody waits for, 3 background.
+  - Refilling a picture set (`DISPATCH_POOL_FREE_VRAM=1`) unloads only idle models the server reports at priority 3. It
+    used to unload every idle, unpinned model, the one a person was chatting with included.
+  - A picture in a bot's reply to a typed or spoken message is sent at 1 (it was 3); one in a program's post, or in a
+    turn a program started, stays at 3. `POST /api/image-jobs` without a `priority` means 1 for a signed-in person and
+    2 for the API key (it was 1 for both). The reaction **Generate** and picture-set **Test** buttons send 1. Who started
+    a turn comes from the server's own sign-in, never from the request, and changes no permission.
+  - DisPatch's own picture queue starts the best band first, then the oldest. A picture that has waited half its time
+    limit counts as wanted, and one past it is ended even while the queue is full.
+  - Model calls: a person's turn asks at 1 unless the bot's settings state another `priority` (it said nothing, which the
+    server reads as background), a turn a program started through an app at 2, the nightly advisor digest at 3, the AI bot
+    builder at 1. These are sent only to a StudioForge server (a connection of that type, or the server in `DISPATCH_GPU_LEASE_URL`) or where the
+    bot's `extra_body` already states a `priority`. StudioForge calls also carry `X-SF-Client: dispatch-chat`.
+  - Replies fetched whole (the bot builder, a speculative voice reply) now honour the entry's `extra_body`.
 - **Less to load before the first chat.** Settings → People and Backups are fetched when they are opened, the setup wizard only where setup is not finished;
   one that cannot be fetched says so and offers to load again. All are still kept for offline use.
 

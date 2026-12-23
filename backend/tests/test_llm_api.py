@@ -1811,3 +1811,147 @@ def test_a_stored_old_deepseek_id_is_sent_under_the_current_name(monkeypatch):
 ])
 def test_only_deepseeks_own_api_renames_the_old_id(block):
     assert llm_api.resolve_api(block, "X").model == block["model"]
+
+
+# --------------------------------------------------------------------------- #
+# Who is calling, and how urgent it is (a StudioForge orders its work by both)
+# --------------------------------------------------------------------------- #
+
+RIG = "http://127.0.0.1:9/v1"
+CLOUD = "https://api.example.com/v1"
+
+
+def _record(monkeypatch):
+    seen: list[httpx.Request] = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    async def allowed(url, message):
+        return None
+
+    _mock_http(monkeypatch, handler)
+    monkeypatch.setattr(llm_api, "_refuse_blocked", allowed)
+    return seen
+
+
+def _call(api, *, band=None, stream=False):
+    import dataclasses
+    cfg = dataclasses.replace(llm_api.resolve_api(api, "T"), band=band)
+    if stream:
+        asyncio.run(llm_api.complete_streaming(cfg, [{"role": "user", "content": "x"}], api, None))
+    else:
+        asyncio.run(llm_api.complete(cfg, [{"role": "user", "content": "x"}]))
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_only_a_studioforge_is_told_who_calls_and_how_urgently(db_env, monkeypatch, stream):
+    monkeypatch.setenv("LOCAL_CHAT_GPU_LEASE_URL", "http://127.0.0.1:9/api/leases")
+    seen = _record(monkeypatch)
+    for url in (RIG, CLOUD):
+        _call({"provider": "custom", "base_url": url, "model": "m"}, band=llm_api.Band(2), stream=stream)
+    rig, cloud = seen
+    assert rig.headers["X-SF-Client"] == "dispatch-chat"
+    assert json.loads(rig.content)["priority"] == 2
+    assert "x-sf-client" not in cloud.headers
+    assert "priority" not in json.loads(cloud.content), "a cloud provider may refuse the field"
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_a_calls_own_urgency_wins_over_the_configured_one(db_env, monkeypatch, stream):
+    api = {"provider": "custom", "base_url": RIG, "model": "m",
+           "extra_body": {"priority": 1, "top_k": 5}}
+    seen = _record(monkeypatch)
+    _call(api, stream=stream)
+    _call(api, band=llm_api.BAND_BACKGROUND, stream=stream)
+    _call(api, band=llm_api.BAND_PERSON, stream=stream)
+    bodies = [json.loads(r.content) for r in seen]
+    assert [b["priority"] for b in bodies] == [1, 3, 1]
+    assert [b["top_k"] for b in bodies] == [5, 5, 5], "the entry's extras are honoured on both paths"
+    assert [b["stream"] for b in bodies] == [stream] * 3
+
+
+def test_a_studioforge_connection_marks_its_server(db_env):
+    from app import connections
+    assert connections.is_studioforge(RIG) is False
+    connections.create(type="studioforge", name="Rig", base_url="http://127.0.0.1:9/v1",
+                       allow_private=True)
+    assert connections.is_studioforge(RIG) is True
+    assert connections.is_studioforge("http://127.0.0.1:10/v1") is False
+    assert connections.is_studioforge(CLOUD) is False
+
+
+def test_the_caller_label_does_not_follow_a_redirect_elsewhere(db_env, monkeypatch):
+    monkeypatch.setenv("LOCAL_CHAT_GPU_LEASE_URL", "http://127.0.0.1:9/api/leases")
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        if len(seen) == 1:
+            return httpx.Response(307, headers={"Location": CLOUD + "/chat/completions"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    async def allowed(url, message):
+        return None
+
+    _mock_http(monkeypatch, handler)
+    monkeypatch.setattr(llm_api, "_refuse_blocked", allowed)
+    _call({"provider": "custom", "base_url": RIG, "model": "m"})
+    assert "x-sf-client" in seen[0].headers and "x-sf-client" not in seen[1].headers
+
+
+@pytest.mark.parametrize("kind", ["api", "advisor"])
+@pytest.mark.parametrize("origin, stated, sent", [
+    ("person", None, 1), ("machine", None, 2), ("", None, None),
+    ("person", 2, 2), ("machine", 1, 2), ("", 1, 1)])
+def test_a_turns_band_on_a_studioforge(db_env, monkeypatch, kind, origin, stated, sent):
+    """A person's turn says 1 even when nobody configured it (the server would file the model
+    under background, and a refill would unload it); a program's says 2 over any setting."""
+    from app import advisor
+    monkeypatch.setenv("LOCAL_CHAT_GPU_LEASE_URL", "http://127.0.0.1:9/api/leases")
+    extra = {"extra_body": {"priority": stated}} if stated else {}
+    _api_bot(**extra)
+    if kind == "advisor":
+        config.upsert_bot(config.Bot(id="llm-custom", name="Tester", advisor={"providers": [
+            {"provider": "custom", "base_url": RIG, "model": "m", **extra}]}))
+        monkeypatch.setattr(advisor, "_owns_corpus", _yes)
+    seen = _record(monkeypatch)
+
+    async def go():
+        t = await db_env.create_thread(bot_id="llm-custom", owner_profile_id=None)
+        await db_env.add_message(t.id, "user", "hi")
+        await main.run_agent_turn(t.id, "llm-custom", "hi", main.TurnOptions(origin=origin))
+
+    asyncio.run(go())
+    assert [json.loads(r.content).get("priority") for r in seen] == [sent]
+
+
+async def _yes(*a, **k):
+    return True
+
+
+def test_a_whole_reply_call_drops_stream_options(db_env, monkeypatch):
+    seen = _record(monkeypatch)
+    _call({"provider": "custom", "base_url": RIG, "model": "m",
+           "extra_body": {"stream_options": {"include_usage": True}}})
+    assert "stream_options" not in json.loads(seen[0].content)
+
+
+def test_the_embedding_calls_carry_the_label_to_a_studioforge_only(db_env, monkeypatch, tmp_path):
+    from app import advisor, knowledge
+    monkeypatch.setenv("LOCAL_CHAT_GPU_LEASE_URL", "http://127.0.0.1:9/api/leases")
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 0.0]}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(knowledge.httpx, "AsyncClient",
+                        lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    for url in (RIG, CLOUD):
+        idx = knowledge.KnowledgeIndex(tmp_path / "k", tmp_path / "k.db",
+                                       advisor._embed_config({"base_url": url, "model": "e"}))
+        asyncio.run(idx._embed_texts(["x"], 5))
+    assert [r.headers.get("x-sf-client") for r in seen] == ["dispatch-chat", None]

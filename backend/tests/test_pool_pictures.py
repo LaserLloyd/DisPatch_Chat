@@ -524,9 +524,9 @@ def test_the_tool_argv_is_byte_identical_for_reaction_pools(tool):
     cfg = reactions.pool_load("marlow").config
     reactions._pool_generate_one(cfg, "glad", bot_id="marlow")
     assert tool.calls[1][9:13] == ["--style", "sketch", "--workflow", "wf-b"]
-    # the one-off Generate into the shared pack: no priority band, 1:1, as before
+    # the one-off Generate into the shared pack: a person pressed it, so band 1; 1:1, as before
     reactions.generate("a waving fox", style="ink", workflow="wf-a")
-    assert tool.calls[2] == [tool.cli, "--count", "1", "--ratio", "1:1", "--output", out,
+    assert tool.calls[2] == [tool.cli, "--count", "1", "--priority", "1", "--ratio", "1:1", "--output", out,
                              "--style", "ink", "--workflow", "wf-a", "--", "a waving fox"]
     assert tool.calls and all(c[0] == tool.cli for c in tool.calls)
 
@@ -897,3 +897,26 @@ def test_a_tool_test_picture_waits_for_no_refill_and_never_feeds_the_back_off(to
     assert pool_guard.consecutive_failures() == before
     if stats is not None:
         assert pool_guard.refill_failure_stats()["total"] == stats
+
+
+def test_the_test_button_asks_at_the_interactive_band(tool):
+    """Somebody pressed Test and is watching it; a refill (3) is what nobody waits for."""
+    r = tool.owner.post("/api/pool-pictures/test", json=TEST_BODY)
+    assert r.status_code == 200, r.text
+    argv = tool.calls[-1]
+    assert argv[argv.index("--priority") + 1] == "1"
+
+
+@pytest.mark.parametrize("asked, band", [({}, 3), ({"priority": 1}, 1)])
+def test_the_image_server_source_gets_the_same_band(house, monkeypatch, asked, band):
+    seen = []
+
+    async def render(spec):
+        seen.append(spec.priority)
+        return _png()
+
+    monkeypatch.setattr(pool_pictures, "payer_allowed", lambda source, payer: (True, ""))
+    monkeypatch.setattr(pool_pictures, "ready", lambda source: (True, ""))
+    monkeypatch.setattr(pool_pictures, "_server_render", render)
+    pool_pictures.make(pool_pictures.SERVER, "a fox", "1:1", payer=None, **asked)
+    assert seen == [band]

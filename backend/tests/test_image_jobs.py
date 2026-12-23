@@ -1356,11 +1356,196 @@ def test_the_explicit_ask_submits_at_the_interactive_band(env, monkeypatch):
     assert [a["spec"].priority for a in forge.enqueue_args] == [1]
 
 
-def test_the_bots_own_spontaneous_marker_submits_at_the_background_band(
+def test_an_unsaid_band_depends_on_who_asks(env, monkeypatch):
+    """The machine key's caller made automated work (2); a signed-in person waits for it (1).
+    Both may still say otherwise, and nothing in the body can claim to be a person."""
+    c = _unlocked(env)
+    tid = _thread(c)
+    key = c.post("/api/auth/api-token", json={"rotate": True}).json()["api_token"]
+    machine = env(("203.0.113.50", 45000))
+    body = {"bot_id": "main", "thread_id": tid, "prompt": "a teapot"}
+    got = []
+    r = machine.post("/api/image-jobs", json={**body, "origin": "person"}, headers={"X-API-Key": key})
+    if r.status_code == 202:
+        assert c.get(f"/api/image-jobs/{r.json()['job_id']}").json()["priority"] == 2
+    for client, headers, over in ((machine, {"X-API-Key": key}, {}),
+                                  (machine, {"X-API-Key": key}, {"priority": 3}),
+                                  (c, BROWSER, {})):
+        r = client.post("/api/image-jobs", json={**body, **over}, headers=headers)
+        assert r.status_code == 202, r.text
+        got.append(c.get(f"/api/image-jobs/{r.json()['job_id']}").json()["priority"])
+    assert got == [2, 3, 1]
+
+
+def _band_of(c, tid):
+    rows = _placeholders(c, tid)
+    return _job_of(c, rows[-1])["priority"] if rows else None
+
+
+@pytest.fixture
+def gateway_reply(monkeypatch):
+    """A gateway bot whose every turn answers with one picture marker."""
+    from types import SimpleNamespace
+
+    async def send(agent_id, session_key, message, thread_id, **kw):
+        return SimpleNamespace(metadata={"model": "fake", "session_id": "s1"}, payloads=[
+            SimpleNamespace(text=f"Here: [[pic:{message[:20]}]]", sub=False, media_url=None)])
+
+    async def nothing(*a, **kw):
+        return []
+
+    async def rewound(*a, **kw):
+        return "entry", "leaf"
+
+    monkeypatch.setattr(main, "_send_with_gateway_retry", send)
+    monkeypatch.setattr(main, "_rewind_gateway_session", rewound)
+    monkeypatch.setattr(main, "_media_second_look", nothing)
+    monkeypatch.setattr(main, "_reconcile_transcript", nothing)
+    monkeypatch.setattr(main, "_follow_session", nothing)
+    monkeypatch.setattr(main, "_watch_progress", nothing)
+    main._turn_marks.clear()
+
+
+def _wait_band(c, tid):
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        if (band := _band_of(c, tid)) is not None:
+            return band
+        time.sleep(0.05)
+    raise AssertionError("no picture job was started")
+
+
+def test_a_picture_in_the_reply_to_a_typed_message_is_tier_one(env, gateway_reply):
+    """The whole road: a frame on the real socket, a turn, the marker in its reply. The frame
+    claims to be a machine; the server's own principal decides."""
+    c = env()
+    tid = _thread(c)
+    with c.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "send", "thread_id": tid, "text": "show me a teapot",
+                      "origin": "machine", "client_msg_id": "c-prio-1"})
+        assert _wait_band(c, tid) == 1
+        # Asking again is a person asking too (Retry, Regenerate).
+        for kind in ("retry", "regenerate"):
+            async def forget(db=main.db):
+                await db.db.execute("DELETE FROM image_jobs")
+                await db.db.execute("DELETE FROM messages WHERE thread_id = ? AND role != 'user'", (tid,))
+                await db.db.commit()
+            until = time.monotonic() + 10
+            while main._turn_running(tid) and time.monotonic() < until:
+                time.sleep(0.05)
+            c.portal.call(forget)
+            image_jobs.limiter.reset()
+            main._turn_marks.clear()
+            ws.send_json({"type": kind, "thread_id": tid})
+            assert _wait_band(c, tid) == 1, kind
+
+
+@pytest.mark.parametrize("origin, band", [("person", 1), ("machine", 3), ("", 3), (None, 3)])
+def test_the_turns_origin_decides_the_marker_band(env, gateway_reply, origin, band):
+    c = env()
+    opts = None if origin is None else main.TurnOptions(origin=origin)
+    tid = _thread(c)
+    c.portal.call(main.run_agent_turn, tid, "main", "a teapot", opts)
+    assert _band_of(c, tid) == band
+
+
+def test_a_program_posting_during_a_persons_turn_stays_background(env):
+    """/api/inject and a REST post are never the reply of the turn that happens to run."""
+    c = env()
+    tid = _thread(c)
+    main._turn_marks[tid] = main._TurnMark(main.ORIGIN_PERSON, None, time.time())
+    try:
+        _say(c, tid, "[[pic:a teapot]]")
+        assert _band_of(c, tid) == 3
+        r = c.post(f"/api/threads/{tid}/messages",
+                   json={"role": "assistant", "content": "[[pic:a kettle]]",
+                         "metadata": {"origin": "person"}})
+        assert r.status_code == 200, r.text
+        assert _band_of(c, tid) == 3
+        # ... while the turn's own reply, arriving by another road, is the person's.
+        c.portal.call(lambda: main._deliver_assistant_text(tid, "[[pic:a cup]] there"))
+        assert _band_of(c, tid) == 1
+    finally:
+        main._turn_marks.pop(tid, None)
+
+
+def test_a_reply_belongs_to_the_turn_it_was_written_in():
+    now = time.time()
+
+    def iso(at):
+        return datetime.fromtimestamp(at, UTC).isoformat()
+
+    main._turn_marks["t-origin"] = mark = main._TurnMark(main.ORIGIN_PERSON, None, now - 100)
+    try:
+        ask = main._reply_origin
+        assert ask("t-origin", None, None) == "person"
+        assert ask("t-origin", {"followup": True}, iso(now - 50)) == "person"   # a backfill of it
+        assert ask("t-origin", {"followup": True}, iso(now - 500)) == ""        # an older reply
+        assert ask("t-origin", {"mirrored": True}, None) == ""
+        assert ask("t-other", None, None) == ""
+        # a program's turn follows: what was written before it is still the person's
+        main._turn_marks["t-origin"] = main._TurnMark(main.ORIGIN_MACHINE, None, now - 5, before=mark)
+        assert ask("t-origin", {"followup": True}, iso(now - 50)) == "person"
+        assert ask("t-origin", None, None) == "machine"
+        main._turn_marks["t-origin"] = mark
+        mark.ended = now - 10
+        assert ask("t-origin", None, None) == "person"                          # just late
+        mark.ended = now - 60
+        assert ask("t-origin", None, None) == ""                                # something else's
+        assert ask("t-origin", None, iso(now - 70)) == "person"                 # written in time
+    finally:
+        main._turn_marks.pop("t-origin", None)
+
+
+def test_a_wanted_picture_overtakes_waiting_background_ones(env, monkeypatch):
+    """Four at a time go to the rig. Six background ones were queued first; the one a person
+    waits for is in the first four, and the rest keep their order."""
+    c = env()
+    forge = _use(monkeypatch, FakeForge())
+
+    async def fill():
+        bot = config.get_bot("main")
+        for i in range(6):
+            t = await main.db.create_thread(bot_id="main", owner_profile_id=None)
+            await main._start_image_job(t.id, bot, image_jobs.ImageSpec(prompt=f"shelf {i}", priority=3))
+        t = await main.db.create_thread(bot_id="main", owner_profile_id=None)
+        await main._start_image_job(t.id, bot, image_jobs.ImageSpec(prompt="wanted", priority=1))
+        await main._image_job_sweep()
+
+    monkeypatch.setattr(main, "_wake_image_jobs", lambda: None)
+    c.portal.call(fill)
+    assert [a["spec"].prompt for a in forge.enqueue_args] == ["wanted", "shelf 0", "shelf 1", "shelf 2"]
+
+
+def test_background_pictures_are_not_stranded_behind_wanted_ones(env, monkeypatch):
+    """Four wanted pictures fill the rig's room. One background job past its deadline is ended
+    anyway, and one that has waited half of it goes first."""
+    c = env()
+    forge = _use(monkeypatch, FakeForge())
+
+    async def fill():
+        bot = config.get_bot("main")
+        ids = {}
+        for name, band, age in (("overdue", 3, 1.2), ("patient", 3, 0.6), ("w1", 1, 0), ("w2", 1, 0),
+                                ("w3", 1, 0), ("w4", 1, 0)):
+            t = await main.db.create_thread(bot_id="main", owner_profile_id=None)
+            job, _ = await main._start_image_job(t.id, bot, image_jobs.ImageSpec(prompt=name, priority=band))
+            at = datetime.now(UTC) - timedelta(seconds=image_jobs.DEADLINE_S * age)
+            await main.db.db.execute("UPDATE image_jobs SET created_at = ? WHERE id = ?", (at.isoformat(), job))
+            ids[name] = job
+        await main.db.db.commit()
+        await main._image_job_sweep()
+        return (await main.db.get_image_job(ids["overdue"]))["state"]
+
+    monkeypatch.setattr(main, "_wake_image_jobs", lambda: None)
+    assert c.portal.call(fill) == image_jobs.FAILED
+    assert [a["spec"].prompt for a in forge.enqueue_args] == ["patient", "w1", "w2", "w3"]
+
+
+def test_a_marker_posted_by_a_program_submits_at_the_background_band(
         env, monkeypatch):
-    """A bot decorating its own reply — nobody is waiting on it specifically —
-    is the case the rig contract reserves tier 3 for.
-    """
+    """An injected post is no reply to a person: nobody is waiting on its picture."""
     c = env()
     tid = _thread(c)
     forge = _use(monkeypatch, FakeForge())

@@ -1194,18 +1194,20 @@ class _Emitter(llm_api.StreamEmitter):
 async def generate(cfg: AdvisorConfig, messages: list[dict],
                    emitter: _Emitter, *, tools: list[dict] | None = None,
                    on_tool: Callable[[dict, livetools.ToolResult], Awaitable[None]] | None = None,
-                   ) -> tuple[str, str, str]:
+                   band: llm_api.Band | None = None) -> tuple[str, str, str]:
     """Run the provider chain. Returns (raw_text, model, provider_id).
 
     With ``tools`` (OpenAI schemas) an OpenAI-shape provider runs the tool
     loop (:func:`_tool_rounds`); ``on_tool`` hears every call that ran. The
-    Anthropic path takes no tools."""
+    Anthropic path takes no tools. ``band``: how urgent the call is (``llm_api.Band``)."""
     last_error: llm_api.ApiError | None = None
     for i, entry in enumerate(cfg.providers):
         try:
             # In a thread: it looks the connection's host up, and with the internet down that
             # wait would stop every chat, not only this one.
             res = await asyncio.to_thread(llm_api.resolve_api, entry, cfg.name, cfg.bot_id)
+            if band is not None:
+                res = replace(res, band=band)
         except llm_api.ApiError as e:
             last_error = e
             continue
@@ -1495,7 +1497,8 @@ async def speculate(thread_id: str, bot_id: str, text: str, *,
             prompt.tool_texts.append(result.content)    # the adopting turn's echo check reads it
 
         return await generate(cfg, prompt.messages, run.sink,   # type: ignore[arg-type]
-                              tools=_tool_schemas(cfg), on_tool=on_tool)
+                              tools=_tool_schemas(cfg), on_tool=on_tool,
+                              band=llm_api.BAND_PERSON)     # somebody is speaking right now
 
     run._start(go(), track=h.track)
     return run
@@ -1507,7 +1510,8 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
                    model: str | None = None,
                    dispatch: bool = True,
                    query: str | None = None,
-                   owner_profile_id: str | None = None) -> None:
+                   owner_profile_id: str | None = None,
+                   band: llm_api.Band | None = None) -> None:
     """Answer `text` in `thread_id`. Same failure contract as llm_api.run_api_turn.
 
     ``owner_profile_id`` (4.0): the thread's owner as ``main`` read it. Only a
@@ -1525,6 +1529,7 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
 
     ``model`` is the thread's model pref (the header chip): that chain entry
     is tried first, the rest stay behind it as the fallback.
+    ``band`` is this turn's urgency on a StudioForge; None = as configured.
     """
     h = _h()
     await h.set_status(thread_id, "thinking")
@@ -1572,7 +1577,8 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
                     dedup_recent_window=False)
 
             raw, model, provider = await generate(cfg, prompt.messages, emitter,
-                                                  tools=_tool_schemas(cfg), on_tool=on_tool)
+                                                  tools=_tool_schemas(cfg), on_tool=on_tool,
+                                                  band=band)
 
         # Reasoning out first, THEN the markers: visible_text() would strip
         # the markers too, and they are what the next step acts on.
@@ -2177,7 +2183,8 @@ async def digest(day: str | None = None, *, force: bool = False) -> list[dict]:
         try:
             raw, model, _ = await generate(
                 cfg, [{"role": "system", "content": "You write concise, factual notes."},
-                      {"role": "user", "content": prompt}], emitter)   # type: ignore[arg-type]
+                      {"role": "user", "content": prompt}], emitter,   # type: ignore[arg-type]
+                band=llm_api.BAND_BACKGROUND)     # a nightly note: nobody waits, whatever the bot's chat setting
         except llm_api.ApiError as e:
             results.append({"bot": bot.id, "error": e.message})
             continue

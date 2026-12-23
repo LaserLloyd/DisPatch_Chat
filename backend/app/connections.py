@@ -850,6 +850,26 @@ def credential_for_block(block: dict) -> str | None:
     return credential(c)
 
 
+def is_studioforge(base_url: str) -> bool:
+    """Is the server at ``base_url`` known to be a StudioForge? Either a connection of that
+    type points at it, or it is the server whose lease book this install is told to read
+    (``DISPATCH_GPU_LEASE_URL``; only StudioForge has one). Nothing is probed: what it
+    decides (the caller label, a stated load priority) must not reach a cloud provider,
+    some of which refuse a field they do not know."""
+    lease = config.env("GPU_LEASE_URL") or ""
+    if lease and same_server(lease, base_url):
+        return True
+    try:
+        return any(c.type == "studioforge" and same_server(c.base_url, base_url)
+                   for c in list_all())
+    except (sqlite3.Error, OSError):
+        return False
+
+
+#: What StudioForge files our calls under (its ``X-SF-Client`` header).
+STUDIOFORGE_CLIENT = {"X-SF-Client": "dispatch-chat"}
+
+
 def credential_for_url(base_url: str) -> str | None:
     """The key of the connection that points at the same server as ``base_url``, or None.
 

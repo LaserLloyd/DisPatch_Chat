@@ -322,6 +322,7 @@ _CREDENTIAL_HEADERS = frozenset({
     "authorization", "proxy-authorization", "cookie",
     "x-api-key", "api-key", "x-goog-api-key", "openai-organization",
     "anthropic-api-key",
+    "x-sf-client",              # no credential, but it is for the server we chose only
 })
 
 
@@ -762,6 +763,21 @@ def current_model_id(base_url: str, model: str) -> str:
 
 
 @dataclass(frozen=True)
+class Band:
+    """How urgent one call is to a StudioForge: 1 a person is using it, 2 somebody waits,
+    3 background (also what the server assumes for a call that says nothing).
+    ``force`` replaces a value the bot's own settings state; without it that value stays."""
+    value: int
+    force: bool = True
+
+
+#: A person's own turn: 1, unless the bot's settings say otherwise.
+BAND_PERSON = Band(1, force=False)
+BAND_WAITED_FOR = Band(2)
+BAND_BACKGROUND = Band(3)
+
+
+@dataclass(frozen=True)
 class Resolved:
     """A bot's `api` block after defaults, presets and the environment."""
 
@@ -771,6 +787,13 @@ class Resolved:
     api_key: str
     system_prompt: str
     max_history_chars: int
+    #: The entry's own ``extra_body`` (after the preset's; it wins). `complete` reads it here.
+    extra_body: dict | None = field(default=None, hash=False, compare=False)
+    #: The server is a StudioForge (connections.is_studioforge): it is told who is calling,
+    #: and may be told how urgent the call is.
+    studioforge: bool = False
+    #: This CALL's urgency. None = what the entry says, else the server's own default.
+    band: Band | None = None
 
 
 def resolve_key(api: dict) -> str:
@@ -793,6 +816,33 @@ def resolve_key(api: dict) -> str:
         if from_env.strip():
             return from_env.strip()
     return str(api.get("api_key") or "").strip()
+
+
+def _is_studioforge(base_url: str) -> bool:
+    from . import connections
+    return connections.is_studioforge(base_url)
+
+
+def _call_headers(cfg: Resolved) -> dict[str, str]:
+    """The headers of one model call: the key, and to a StudioForge who is calling."""
+    headers = _auth_headers(cfg.api_key)
+    if cfg.studioforge:
+        from . import connections
+        headers.update(connections.STUDIOFORGE_CLIENT)
+    return headers
+
+
+def _finish_body(body: dict[str, Any], cfg: Resolved, extra_body: dict | None) -> None:
+    """Merge the preset's extras, the entry's, then this call's own urgency. The urgency goes
+    only to a StudioForge, or where the entry already states one: other servers may refuse
+    a field they do not know."""
+    body.update(cfg.provider.extra_body or {})
+    if isinstance(extra_body, dict):
+        body.update(extra_body)
+    if cfg.band is not None:
+        stated = "priority" in body
+        if (stated and cfg.band.force) or (cfg.studioforge and not stated):
+            body["priority"] = cfg.band.value
 
 
 def resolve(bot: config.Bot) -> Resolved:
@@ -851,7 +901,9 @@ def resolve_api(api: dict, name: str, bot_id: str = "") -> Resolved:
         DEFAULT_SYSTEM_PROMPT.format(name=bot.name)
     return Resolved(provider=provider, base_url=base_url, model=model,
                     api_key=api_key, system_prompt=system,
-                    max_history_chars=max(500, budget))
+                    max_history_chars=max(500, budget),
+                    extra_body=api["extra_body"] if isinstance(api.get("extra_body"), dict) else None,
+                    studioforge=_is_studioforge(base_url))
 
 
 # --------------------------------------------------------------------------- #
@@ -1018,13 +1070,14 @@ async def _complete_openai(cfg: Resolved, history: list[dict]) -> Reply:
     body = {
         "model": cfg.model,
         "messages": [{"role": "system", "content": cfg.system_prompt}, *history],
-        "stream": False,
     }
-    body.update(cfg.provider.extra_body or {})
+    _finish_body(body, cfg, cfg.extra_body)
+    body["stream"] = False              # after the extras: this path reads one whole reply
+    body.pop("stream_options", None)    # ... and some servers refuse this without a stream
     async with http_client() as client:
         try:
             status, raw = await _request(client, "POST", url,
-                                         headers=_auth_headers(cfg.api_key),
+                                         headers=_call_headers(cfg),
                                          json_body=body)
         except ApiError:
             raise
@@ -1245,16 +1298,14 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
         # as `delta.tool_calls` fragments, merged in `merge_tool_call_deltas`.
         body["tools"] = list(tools)
         body["tool_choice"] = "auto"
-    body.update(cfg.provider.extra_body or {})
-    if isinstance(extra_body, dict):
-        body.update(extra_body)
+    _finish_body(body, cfg, extra_body)
     raw = ""
     for attempt in (0, 1):
         retry_in: float | None = None
         try:
             async with http_client(read_timeout) as client:
                 resp = await _send_following(client, "POST", url,
-                                             headers=_auth_headers(cfg.api_key),
+                                             headers=_call_headers(cfg),
                                              json_body=body)
                 try:
                     if resp.status_code >= 400:
@@ -2062,7 +2113,8 @@ async def speculate(thread_id: str, bot_id: str, text: str, *,
         raise ApiError("This bot is not connected to a provider",
                        f"{bot_id!r} has no `api` block in config.yaml.")
     base = await asyncio.to_thread(resolve, bot)        # looks a connection's host up
-    cfg = dataclasses.replace(base, system_prompt=with_voice_system(base.system_prompt, voice))
+    cfg = dataclasses.replace(base, system_prompt=with_voice_system(base.system_prompt, voice),
+                              band=BAND_PERSON)         # somebody is speaking right now
     rows, _ = await hooks.list_messages(thread_id, HISTORY_ROW_LIMIT)
     head_id = getattr(rows[-1], "id", None) if rows else None
     history = append_user_turn(
@@ -2084,7 +2136,8 @@ async def speculate(thread_id: str, bot_id: str, text: str, *,
 
 async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
                        voice: Any = None,
-                       prefetched: SpeculativeRun | None = None) -> None:
+                       prefetched: SpeculativeRun | None = None,
+                       band: Band | None = None) -> None:
     """Answer `text` in `thread_id` using the bot's direct provider.
 
     Contract-identical to ``main.run_agent_turn``: the thread goes to
@@ -2099,6 +2152,8 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
     by :func:`speculate` that this turn adopts instead of making a new call.
     Cancelled with the keep-partial flag set (:func:`cancel_direct_turn`), a
     reply that was already being delivered is finished and its row reported.
+
+    ``band``: this turn's urgency on a StudioForge.
     """
     hooks = _hooks
     if hooks is None:                            # pragma: no cover - wiring bug
@@ -2122,7 +2177,8 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
         else:
             base = await asyncio.to_thread(resolve, bot)     # looks a connection's host up
             cfg = dataclasses.replace(
-                base, system_prompt=with_voice_system(base.system_prompt, voice))
+                base, system_prompt=with_voice_system(base.system_prompt, voice),
+                band=band)
             rows, _ = await hooks.list_messages(thread_id, HISTORY_ROW_LIMIT)
             history = _ensure_trailing_user(
                 build_history(rows, cfg.max_history_chars, truncate_heard=True), text)

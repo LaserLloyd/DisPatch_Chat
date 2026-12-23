@@ -47,7 +47,7 @@ def app_client(tmp_path, monkeypatch):
     # Agent turns are stubbed — these tests exercise the WS protocol only.
     turns: list[tuple] = []
 
-    async def _fake_turn(thread_id, bot_id, text):
+    async def _fake_turn(thread_id, bot_id, text, opts=None):
         turns.append((thread_id, bot_id, text))
     monkeypatch.setattr(main, "run_agent_turn", _fake_turn)
 

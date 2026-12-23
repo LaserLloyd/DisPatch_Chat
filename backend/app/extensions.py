@@ -1952,6 +1952,18 @@ def turn_dispatch_refused(thread_id: str) -> bool:
     return False
 
 
+def person_on_thread(thread_id: str) -> bool:
+    """Is an extension turn on this thread a PERSON's (a signed-in profile, or an open
+    install's visitor)? Read from the sockets the host itself admitted: an open one, or the
+    last one within HANGUP_GRACE_S of closing. It only decides how urgent the work is on
+    the GPU, never what the turn may do."""
+    kinds = {who[0] for who in (_ext_callers.get(thread_id) or {}).values()}
+    last = _ext_last_closed.get(thread_id)
+    if not kinds and last is not None and time.monotonic() - last[0] < HANGUP_GRACE_S:
+        kinds = {last[1][0]}
+    return bool(kinds & {"profile", "open"})
+
+
 router = APIRouter()
 
 
@@ -2081,10 +2093,9 @@ async def thread_websocket_endpoint(ws: WebSocket, name: str, thread_id: str):
     # Remembered for ctx.submit_turn, which is told no caller: whose socket this is, so an
     # extension turn is checked against that person's dispatch_agents at submit time (an
     # advisor's markers; defence in depth behind 3b for an agent character).
-    who = None
-    if principal is not None:
-        who = (principal.kind, principal.profile_id)
-        _caller_open(thread_id, id(me), who)
+    # No principal here = an install nobody has claimed yet, used on its own computer (2. above).
+    who = (principal.kind, principal.profile_id) if principal is not None else ("open", None)
+    _caller_open(thread_id, id(me), who)
     try:
         # Inside the try: a handshake cancelled mid-eviction (shutdown) still
         # gives its slot back in the finally below.
@@ -2106,8 +2117,7 @@ async def thread_websocket_endpoint(ws: WebSocket, name: str, thread_id: str):
                 else:
                     await ws.close(code=INTERNAL)
     finally:
-        if who is not None:
-            _caller_closed(thread_id, id(me))
+        _caller_closed(thread_id, id(me))
         cur = _slots.get((name, key))
         if cur is not None and me in cur:
             cur.remove(me)

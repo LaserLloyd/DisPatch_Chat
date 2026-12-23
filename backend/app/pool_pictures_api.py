@@ -163,7 +163,7 @@ def _make_one(plan: dict, payer) -> tuple[bytes, str]:
         made = pool_pictures.make(pool_pictures.TOOL, plan["samples"][0]["prompt"], plan["ratio"],
                                   payer=None, style=plan["style"], workflow=plan["workflow"],
                                   negative=plan["negative"], cli=reactions._IMAGE_CLI,
-                                  out_dir=out_dir, actor="test", tally=False)
+                                  out_dir=out_dir, priority=1, actor="test", tally=False)
         path = Path(made)
         try:
             return path.read_bytes(), _MEDIA.get(path.suffix.lower(), "image/png")
@@ -172,7 +172,7 @@ def _make_one(plan: dict, payer) -> tuple[bytes, str]:
                 path.unlink(missing_ok=True)
     blob = pool_pictures.make(source, plan["samples"][0]["prompt"], plan["ratio"],
                               payer=payer, workflow=plan["workflow"],
-                              negative=plan["negative"])
+                              negative=plan["negative"], priority=1)
     from . import image_jobs
     return blob, _MEDIA.get(image_jobs.image_suffix(blob), "image/png")
 

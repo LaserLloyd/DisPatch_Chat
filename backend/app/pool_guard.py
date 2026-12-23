@@ -513,6 +513,19 @@ def _model_pinned(model_id: str) -> bool:
     return bool(s and s.get("pinned"))
 
 
+#: The rig's load tiers: 1 = a person is using it, 2 = somebody waits for it,
+#: 3 = background. A shelf refill is background work itself, so only another
+#: background model may be moved for it.
+_BACKGROUND_TIER = 3
+
+
+def _is_background(row: dict) -> bool:
+    """Is this loaded model's tier KNOWN to be background? A row with no tier, or one
+    we cannot read, is somebody's model until the rig says otherwise."""
+    tier = row.get("priority")
+    return isinstance(tier, int) and not isinstance(tier, bool) and tier == _BACKGROUND_TIER
+
+
 def _unload_model(model_id: str) -> bool:
     bin_ = gpu_cli_bin()
     if not bin_ or not _safe_model_id(model_id):
@@ -527,7 +540,8 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     """Ensure headroom on the mint GPU before a refill round.
 
     Returns {"ok", "headroom_before", "headroom_after", "unloaded",
-             "skipped_pinned", "skipped_active", "reason"}.
+             "skipped_pinned", "skipped_active", "reason"}, plus
+    "skipped_tier" when the round got as far as looking at loaded models.
 
     ok=False → caller must NOT mint this round (rig genuinely short).
     ok=True with reason "gpu-cli-unavailable" → fail open, mint as before.
@@ -540,6 +554,10 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     ``DISPATCH_POOL_FREE_VRAM`` unset or "0" (the default) the check still
     runs — it still says "don't mint, the rig is short", which is the part
     that stops the refusal storm — but nothing is ever unloaded.
+
+    Even when it is on, ONLY A BACKGROUND MODEL (tier 3) IS EVER UNLOADED. Until
+    2026-12-24 every idle, unpinned model went, the one a person was chatting
+    with a minute earlier included, for a picture nobody was waiting for.
     """
     # BEFORE anything else, including the headroom probe: a leased rig is
     # off-limits no matter how much VRAM happens to be free, because the
@@ -619,12 +637,16 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     unloaded: list[str] = []
     skipped_pinned: list[str] = []
     skipped_active: list[str] = []
+    skipped_tier: list[str] = []
     for m in (status or {}).get("loaded") or []:
         mid = m.get("model_id")
         if not mid or not _safe_model_id(mid):
             continue
         if (m.get("active_requests") or 0) > 0:
             skipped_active.append(mid)
+            continue
+        if not _is_background(m):
+            skipped_tier.append(mid)
             continue
         if _model_pinned(mid):
             skipped_pinned.append(mid)
@@ -643,14 +665,16 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
         reason += f"; {len(skipped_pinned)} pinned kept"
     if skipped_active:
         reason += f"; {len(skipped_active)} in-use kept"
+    if skipped_tier:
+        reason += f"; {len(skipped_tier)} kept (not background work)"
     if after is not None and not ok:
         reason += f"; STILL SHORT ({after:.1f} GB < {min_free_gb:.1f} GB)"
     if dry_run:
         reason = f"DRY-RUN would unload {len(unloaded)}; " + reason
     return {"ok": ok, "headroom_before": before, "headroom_after": after,
             "unloaded": unloaded, "skipped_pinned": skipped_pinned,
-            "skipped_active": skipped_active, "backend": "up",
-            "reason": reason}
+            "skipped_active": skipped_active, "skipped_tier": skipped_tier,
+            "backend": "up", "reason": reason}
 
 
 # --------------------------------------------------------------------------- #

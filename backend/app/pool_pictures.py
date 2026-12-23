@@ -328,17 +328,15 @@ def limit_reached(source: str, payer: accounts.Profile | None) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def tool_argv(cli, prompt: str, ratio: str, out_dir: Path, *, priority: bool = True,
+def tool_argv(cli, prompt: str, ratio: str, out_dir: Path, *, priority: int = 3,
               style: str = "", workflow: str = "", negative: str = "") -> list[str]:
     """The picture tool's command line, exactly as the pools have always built it.
 
-    ``priority`` adds ``--priority 3`` (the background band: nobody waits on a shelf refill);
-    the one-off Generate into the shared pack never sent it. Style and workflow are clipped to
+    ``priority`` is the rig's band and is always stated: 3 for a shelf refill (nobody waits),
+    1 for a picture a person pressed a button for. Style and workflow are clipped to
     60 characters and skipped when they start with a dash; ``--`` ends option parsing, so the
     prompt is a positional and never a flag."""
-    argv = [str(cli), "--count", "1"]
-    if priority:
-        argv += ["--priority", "3"]
+    argv = [str(cli), "--count", "1", "--priority", str(int(priority))]
     argv += ["--ratio", ratio or "1:1", "--output", str(out_dir)]
     if style and not style.strip().startswith("-"):
         argv += ["--style", style[:60]]
@@ -473,7 +471,8 @@ async def _server_render(spec: image_jobs.ImageSpec) -> bytes:
 
 
 def _spec(prompt: str, ratio: str, *, backend: str, workflow: str = "",
-          negative: str = "", cap: int | None = None) -> image_jobs.ImageSpec:
+          negative: str = "", cap: int | None = None,
+          priority: int = 3) -> image_jobs.ImageSpec:
     """The ``ImageSpec`` for a service picture: the prompt guard (``image_guard.check_prompt``)
     runs here. A refusal is a :class:`PoolPictureError` with the guard's own sentence."""
     text = (prompt or "").strip()
@@ -481,7 +480,7 @@ def _spec(prompt: str, ratio: str, *, backend: str, workflow: str = "",
         text = text[:cap]
     try:
         return image_jobs.ImageSpec(prompt=text, ratio=(ratio or "1:1"), backend=backend,
-                                    workflow=workflow, negative=negative, priority=3)
+                                    workflow=workflow, negative=negative, priority=priority)
     except ValueError as e:                     # ImageGuardError is a ValueError
         raise PoolPictureError(str(getattr(e, "message", "") or e), "pool_picture_refused",
                                status=422) from None
@@ -489,13 +488,14 @@ def _spec(prompt: str, ratio: str, *, backend: str, workflow: str = "",
 
 def make(source: str, prompt: str, ratio: str, *, payer: accounts.Profile | None,
          style: str = "", workflow: str = "", negative: str = "",
-         cli=None, out_dir: Path | None = None, priority: bool = True,
+         cli=None, out_dir: Path | None = None, priority: int = 3,
          actor: str = "", tally: bool = True) -> Path | bytes:
     """One picture from ``source`` (already resolved: ``tool``, ``server`` or a service id).
     BLOCKING: call it from a worker thread.
 
     ``tool`` returns the saved file (a Path inside ``out_dir``; the caller publishes and unlinks
-    it); ``cli`` / ``out_dir`` / ``priority`` / ``actor`` / ``tally`` belong to this branch. A service
+    it); ``cli`` / ``out_dir`` / ``actor`` / ``tally`` belong to this branch. ``priority`` is the rig's
+    band (3 = a refill, 1 = a person pressed the button); the image server gets it too. A service
     returns the picture's bytes. Every refusal raises :class:`PoolPictureError`; a service
     refusal for access or a daily limit is raised BEFORE any request leaves the computer."""
     if source == TOOL:
@@ -523,7 +523,7 @@ def make(source: str, prompt: str, ratio: str, *, payer: accounts.Profile | None
         if not is_ready:
             raise PoolPictureError(why, "pool_source_not_ready", status=503)
         spec = _spec(prompt, ratio, backend="server", workflow=workflow, negative=negative,
-                     cap=image_jobs.MAX_PROMPT_CHARS)
+                     cap=image_jobs.MAX_PROMPT_CHARS, priority=priority)
         return _run_async(_server_render(spec))
 
     try:

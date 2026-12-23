@@ -273,3 +273,19 @@ def test_no_log_sentinel(people, household_atlas, monkeypatch, caplog, capfd):
     rows = accounts.recent_activity(500) if hasattr(accounts, "recent_activity") else []
     assert sentinel_in not in json.dumps(rows, default=str)
     assert re.search(r"SENTINEL", json.dumps(rows, default=str)) is None
+
+
+def test_a_draft_is_asked_for_at_the_interactive_band(monkeypatch):
+    """The person who pressed the button is watching it (and the entry's extras are kept)."""
+    import asyncio
+    seen = []
+
+    async def complete(cfg, history):
+        seen.append((cfg.band, cfg.extra_body))
+        return llm_api.Reply(text="ok")
+
+    monkeypatch.setattr(llm_api, "complete", complete)
+    entry = {"provider": "lmstudio", "base_url": "http://127.0.0.1:9/v1", "model": "m",
+             "extra_body": {"top_k": 5}}
+    asyncio.run(bot_builder_api.provider_complete([entry], "s", "u"))
+    assert seen == [(llm_api.Band(1), {"top_k": 5})]

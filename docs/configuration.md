@@ -368,11 +368,14 @@ itself, so a forged call can at worst cost one wasted poll. The safety net is
 unchanged either way: every job still has a ten-minute deadline, and the sweep
 still runs on its own cadence.
 
-Jobs submitted through a thread go to the image server's **interactive** queue
-band (`priority: 1`); `POST /api/image-jobs` accepts an explicit `priority` of
-`1`, `2` or `3` if a caller knows its picture is not urgent. Reaction- and
-avatar-pool refills submit at `3` (background), so a shelf top-up never puts a
-waiting person behind it.
+Every job tells the image server how urgent it is: `1` a person is waiting for
+it, `2` automated work somebody waits for, `3` background. A picture in a bot's
+reply to something a person typed or said goes at `1`; one in a program's post,
+or in a turn a program started, at `3`. `POST /api/image-jobs` accepts an
+explicit `priority`; without one, a signed-in person's request is `1` and the API
+key's is `2`. Reaction- and avatar-pool refills go at `3`, the **Generate** and
+**Test** buttons at `1`. DisPatch's own waiting jobs start in the same order,
+oldest first within a band.
 
 A render can also end as **cancelled** — DisPatch withdraws one that has passed
 its deadline or whose thread was deleted, and an operator interrupting the job
@@ -690,7 +693,7 @@ legacy), like everything else in this file.
 | `DISPATCH_PROMPT_HELPER` | unset | Executable that prints a character's Tier 1 / Tier 2 / negative prompt strings, for avatar banks set to `identity_source: prompt-helper`. Unset means no helper; such a bank then fails loudly instead of composing. |
 | `DISPATCH_GPU_CLI` | unset (guard off) | A GPU-host companion CLI that answers `status --json`, `models settings --json -- <id>` and `models unload --json -- <id>`. Only needed when the image host's GPUs are shared with an LLM server. Never guessed from PATH — set it explicitly. |
 | `DISPATCH_MINT_MIN_FREE_GB` | `10` | Free VRAM (GiB) the image host must have before a refill is attempted; below it the refill backs off instead of tight-looping refused calls. |
-| `DISPATCH_POOL_FREE_VRAM` | `0` | `1` lets the guard unload non-pinned, idle LLM models on the image host to make room. Leave at `0` when those GPUs belong to someone else — the headroom check and back-off still run, nothing is evicted. |
+| `DISPATCH_POOL_FREE_VRAM` | `0` | `1` lets the guard unload idle, non-pinned **background** LLM models (load priority 3) on the image host to make room. A model at priority 1 or 2, or whose priority the host does not report, is never unloaded. Leave at `0` when those GPUs belong to someone else — the headroom check and back-off still run, nothing is evicted. |
 | `DISPATCH_GLYPH_FONTS` / `DISPATCH_TEXT_FONTS` | built-in search path | `:`-separated font files for the starter reaction cards (pictograms / captions). Overrides the built-in Linux/macOS list; Pillow's bitmap font is the last resort. |
 | `DISPATCH_DSH_BIN` | unset | Explicit path to `dsh` for the coding-agent harness when it is installed outside the service's `PATH` (a user-local npm prefix, say). |
 
