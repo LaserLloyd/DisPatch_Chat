@@ -32,6 +32,7 @@ const DATA_THEME = { oled: 'amoled', dark: 'dark', light: 'light' };
 // The rail button's glyph: a painter's palette (RAIL_ICONS.palette). Until 3.2
 // it was a local four-square swatch, which read as an "apps" grid.
 let grid = null;
+let moreGrid = null;   // the opt-in themes, behind "More themes"
 
 /** The runtime, or null when it failed to load. Everything below degrades to
  *  "no gallery" rather than throwing: the page still paints with whatever
@@ -86,11 +87,17 @@ function card(ui, t) {
 /** Move the checked state to `slug`. The checked card is the tab stop; the
  *  rest are reachable with the arrow keys, radio-group style. */
 function paintSelection(slug) {
-  if (!grid) return;
-  for (const b of grid.querySelectorAll('.theme-card')) {
-    const on = b.dataset.palette === slug;
-    b.setAttribute('aria-checked', String(on));
-    b.tabIndex = on ? 0 : -1;
+  for (const g of galleries()) {
+    const cards = [...g.querySelectorAll('.theme-card')];
+    const has = cards.some((b) => b.dataset.palette === slug);
+    // The theme in use is never hidden in a closed drop-down, also when it was set elsewhere.
+    if (has && g === moreGrid) document.getElementById('theme-more').open = true;
+    cards.forEach((b, i) => {
+      const on = b.dataset.palette === slug;
+      b.setAttribute('aria-checked', String(on));
+      // A group with nothing chosen is entered at its first card.
+      b.tabIndex = on || (!has && i === 0) ? 0 : -1;
+    });
   }
 }
 
@@ -98,39 +105,52 @@ function buildGallery(ui) {
   grid = document.getElementById('theme-grid');
   if (!grid) return;
   const themes = ui.list();
-  const nodes = [];
-  themes.forEach((t, i) => {
-    // The opt-in themes follow the core set behind a labelled rule, so the
-    // six DisPatch has always shipped read as the main choice.
-    if (t.set !== 'core' && (i === 0 || themes[i - 1].set === 'core')) {
-      nodes.push(el('h4', {
-        class: 'set-card-title', role: 'presentation',
-        'data-i18n': 'settings.theme_more', text: 'More themes',
-      }));
-    }
-    nodes.push(card(ui, t));
-  });
+  const core = themes.filter((t) => t.set === 'core');
+  const extra = themes.filter((t) => t.set !== 'core');
+  moreGrid = document.getElementById('theme-grid-more');
+  const more = document.getElementById('theme-more');
+  // Without the drop-down (an older page) every theme stays in the one grid.
+  const split = !!(moreGrid && more && core.length && extra.length);
   // Each card previews its theme by its own data-palette, Purple included: since ThemeForge
   // 2.1 the base theme has its own [data-palette="purple"] block, so the card no longer
   // inherits the page's palette and needs no tokens copied onto it.
-  grid.replaceChildren(...nodes);
+  grid.replaceChildren(...(split ? core : themes).map((t) => card(ui, t)));
+  // The opt-in themes wait behind "More themes", named in its line, so the six DisPatch has
+  // always shipped are the choice you see. It starts open when one of the others is in use.
+  if (split) {
+    moreGrid.replaceChildren(...extra.map((t) => card(ui, t)));
+    const names = document.getElementById('theme-more-names');
+    if (names) names.textContent = extra.map((t) => t.name).join(', ');
+    more.hidden = false;
+  } else {
+    moreGrid = null;
+  }
   paintSelection(ui.current());
   // theme.js runs from <head>, before any dictionary exists, so the badges
   // carry English until the boot pass translates the document. Translating the
   // grid here covers the case where this module rebuilds it later.
-  if (hasDictionary()) applyDom(grid);
+  for (const g of galleries()) {
+    if (hasDictionary()) applyDom(g);
+    wireKeys(ui, g);
+  }
+}
 
+/** The grids on screen: the core themes, and the opt-in ones when they have their own. */
+const galleries = () => [grid, moreGrid].filter(Boolean);
+
+function wireKeys(ui, group) {
   // ←/→ (or ↑/↓) walk the group and apply as they go, the way a radio group
   // behaves; Home/End jump. Direction follows the writing direction so an RTL
   // locale's "next" is left, matching wireSettingsTabs().
-  grid.addEventListener('keydown', (e) => {
+  group.addEventListener('keydown', (e) => {
     const keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
     if (!keys.includes(e.key)) return;
-    const slugs = ui.list().map((t) => t.slug);
+    const slugs = [...group.querySelectorAll('.theme-card')].map((c) => c.dataset.palette);
     const rtl = document.documentElement.getAttribute('dir') === 'rtl';
     const fwd = e.key === 'ArrowDown' || e.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
     const back = e.key === 'ArrowUp' || e.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
-    const cur = Math.max(0, slugs.indexOf(ui.current()));
+    const on = e.target && e.target.dataset ? slugs.indexOf(e.target.dataset.palette) : -1;
+    const cur = Math.max(0, on >= 0 ? on : slugs.indexOf(ui.current()));
     let next = cur;
     if (fwd) next = (cur + 1) % slugs.length;
     else if (back) next = (cur - 1 + slugs.length) % slugs.length;
@@ -138,7 +158,7 @@ function buildGallery(ui) {
     else if (e.key === 'End') next = slugs.length - 1;
     e.preventDefault();
     ui.set(slugs[next]);
-    const b = grid.querySelector(`.theme-card[data-palette="${slugs[next]}"]`);
+    const b = group.querySelector(`.theme-card[data-palette="${slugs[next]}"]`);
     if (b) b.focus();
   });
 }

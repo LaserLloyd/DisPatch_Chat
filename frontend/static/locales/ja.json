@@ -267,6 +267,7 @@
     "tabs_aria": "設定のセクション",
     "tab_reactions": "リアクション",
     "theme_more": "その他のテーマ",
+    "toc_aria": "このページの内容",
     "theme_revision": "テーマのリビジョン {date}",
     "language": "言語",
     "minimal_avatars": "画像の代わりに名前",
@@ -712,7 +713,8 @@
     "mismatch": "PIN が一致しません",
     "need_current": "削除するには現在の PIN を入力してください",
     "need_current_any": "先に現在の PIN を入力してください",
-    "recovery_note": "PIN を忘れたときは、DisPatch のコンピューター上の <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> にある復旧コードを使うか、そこにある <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> を編集してください。"
+    "lost_pin": "PIN を忘れたとき",
+    "recovery_note": "DisPatch のコンピューター上の <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> にある復旧コードを使うか、そこにある <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> を編集してください。"
   },
   "search": {
     "aria": "メッセージを検索",
@@ -1054,6 +1056,7 @@
     "complete": "完了にする"
   },
   "links": {
+    "add_title": "ショートカットを追加",
     "glyph": "ボタンの絵文字",
     "label": "名前",
     "add": "追加",

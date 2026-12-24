@@ -268,9 +268,9 @@ test('tabs: a full-width tab bar - icon, label, count, a hint - with ARIA and ar
   const now = host.querySelector('[data-tab="household"]');
   assert.equal(now.getAttribute('aria-selected'), 'true');
   assert.equal(win.document.activeElement, now);
-  // the CSS draws it as a bar with a filled selected tab, in theme tokens
+  // the CSS draws it as a bar whose selected tab is raised and outlined, in theme tokens
   const css = read('profiles.css');
-  assert.match(css, /\.cp-tabs \.ui-tab\.cp-tab\[aria-selected="true"\] \{ background: var\(--selected\);[^}]*color: var\(--on-selected\)/);
+  assert.match(css, /\.cp-tabs \.ui-tab\.cp-tab\[aria-selected="true"\] \{ background: var\(--surface-1\);[^}]*border-color: var\(--border-strong\);[^}]*color: var\(--text-primary\)/);
   assert.match(css, /\.cp-tabs \{ display: grid;/);
 });
 

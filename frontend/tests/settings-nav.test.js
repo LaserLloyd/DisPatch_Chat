@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   SECTIONS, SECTION_IDS, TAB_ALIASES, RESERVED_TAB_IDS, resolveSettingsTarget, STATIC_ROWS,
-  schemaTarget, buildSearchIndex, searchSettings,
+  schemaTarget, buildSearchIndex, searchSettings, keepRowInView,
 } from '../static/js/settings-nav.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -147,6 +147,32 @@ test('schemaTarget: ui_section wins, else the group\'s section', () => {
   assert.deepEqual(schemaTarget({ group: 'nope' }), { id: 'system', anchor: '' });
 });
 
+test('settings search: marking a result scrolls the result list only, never the boxes around it', () => {
+  const list = { scrollTop: 0, clientHeight: 100 };
+  const row = (offsetTop) => ({ offsetTop, offsetHeight: 40, scrollIntoView() { assert.fail('scrolls every ancestor too'); } });
+  keepRowInView(list, row(0));
+  assert.equal(list.scrollTop, 0, 'already in view');
+  keepRowInView(list, row(80));
+  assert.equal(list.scrollTop, 20, 'just far enough down');
+  keepRowInView(list, row(60));
+  assert.equal(list.scrollTop, 20, 'in view: stays');
+  keepRowInView(list, row(4));
+  assert.equal(list.scrollTop, 4, 'back up');
+  const src = read('js/settings-nav.js');
+  const mount = src.slice(src.indexOf('export function mountSettingsSearch('), src.indexOf('export function revealAnchor('));
+  assert.ok(mount.length > 500);
+  assert.doesNotMatch(mount, /scrollIntoView/);
+});
+
+test('app.css: on a desktop the section list scrolls, not the column that holds the search box', () => {
+  const css = read('app.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const desktop = [...css.matchAll(/@media \(min-width: 900px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
+  assert.match(desktop, /\.settings-nav \{ overflow: visible; \}/);
+  assert.match(desktop, /\.settings-tabs \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
+  // It has to come after the base rule, which makes the phone's list scroll.
+  assert.ok(css.indexOf('.settings-nav { overflow: visible; }') > css.indexOf('flex: 0 0 224px'));
+});
+
 test('index.html: a vertical tablist with group headings, a search box and a back button; no tab strip', () => {
   assert.match(HTML, /<div class="settings-tabs" id="settings-tabs" role="tablist" aria-orientation="vertical"/);
   for (const g of ['you', 'bots', 'addons']) assert.match(HTML, new RegExp(`data-i18n="settings\\.group_${g}"`));
@@ -180,10 +206,10 @@ test('main.js: phone list <-> section with history, last section and Advanced pe
 
 test('app.css: the side nav is a desktop column; under 900px the nav is the page', () => {
   const css = read('app.css');
-  assert.match(css, /\.settings-nav \{\n  flex: 0 0 224px;/);
+  assert.match(css, /\.settings-nav \{\n  flex: 0 0 240px;/);
   assert.match(css, /@media \(max-width: 899px\) \{\n  \.settings-body \{ display: block; position: relative; \}\n  \.settings-modal\[data-view="list"\] \.settings-panes \{ display: none; \}\n  \.settings-modal\[data-view="pane"\] \.settings-nav \{ display: none; \}/);
   // Mirrors under RTL (logical properties, flipped chevrons).
-  assert.match(css, /border-inline-end: 1px solid var\(--border-strong\);/);
+  assert.match(css, /border-inline-end: 1px solid var\(--divider\);/);
   assert.match(css, /\[dir="rtl"\] \.settings-back svg \{ transform: scaleX\(-1\); \}/);
 });
 
@@ -200,7 +226,9 @@ test('Account: one sign-in change at a time, by profile; every non-shared profil
   assert.match(open, /pwHost\.hidden = !accountChoice\.startsWith\('pw_'\);/);
   assert.match(MAIN, /await appApi\('\/api\/auth\/pin', \{ method: 'POST', body: \{ current: cur, new: np \} \}\);/);
   // The recovery note (server paths) only for the Owner with a PIN.
-  assert.match(MAIN, /note\.hidden = !\(owner && pinSet\);/);
+  assert.match(MAIN, /if \(lost\) lost\.hidden = !\(owner && pinSet\);\s+if \(owner && pinSet\) \{/);
+  // It waits, closed, behind "Lost your PIN?".
+  assert.match(HTML, /<details class="set-more acct-lost-pin" id="sec-lost" hidden>\s*<summary><span data-i18n="security\.lost_pin">[^<]*<\/span><\/summary>\s*<p class="dev-row-hint" id="sec-note">/);
   // The old always-open form and the auto-lock sentence are gone from the markup.
   assert.match(HTML, /<div class="sec-body acct-form" id="sec-pin-form" hidden>/);
   assert.doesNotMatch(HTML, /Auto-locks after 10 min|Safe-Mode view/);

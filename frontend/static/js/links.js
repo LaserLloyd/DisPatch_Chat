@@ -25,7 +25,7 @@
 // mode's wipe must forget a device's links like everything else it forgets.
 
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
-import { card, row, check, button, actions } from './settings-ui.js?v=1';
+import { card, row, check, button, actions, more } from './settings-ui.js?v=1';
 
 const KEY = 'dispatch-custom-links';
 
@@ -310,11 +310,12 @@ export function linksSection(t, { onChange = null } = {}) {
   }
   let n = 0;
   const f = (key, input) => row({ id: `links-in-${++n}`, label: t(key), control: input });
+  // The form waits behind its name: most visits read the list or never need one.
   return el('div', { id: 'links-row' }, [
     list,
-    card(f('links.glyph', glyph), f('links.label', label), f('links.url_or_path', url),
+    more({ title: t('links.add_title') }, card(f('links.glyph', glyph), f('links.label', label), f('links.url_or_path', url),
       el('div', { class: 'ui-setting' }, [viewer])),
     err,
-    actions(add),
+    actions(add)),
   ]);
 }

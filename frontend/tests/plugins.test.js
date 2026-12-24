@@ -139,15 +139,15 @@ async function setup(over = {}) {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-test('Tools: intro, Shortcuts, Your tools, Built-in lookups, Add-ons, Advanced, Good to know', { skip: dom.skip }, async () => {
+test('Tools: intro, Your tools, Shortcuts, Built-in lookups, Add-ons, Advanced, Good to know', { skip: dom.skip }, async () => {
   const { mod, pane, deps, rec } = await setup();
   await mod.mountPluginsSettings(pane, deps);
   const titles = [...pane.querySelectorAll('.dev-group-title')].map((h) => h.textContent);
-  assert.deepEqual(titles, ['Shortcuts on this device', 'Your tools', 'Built-in lookups', 'Add-ons']);
+  assert.deepEqual(titles, ['Your tools', 'Shortcuts on this device', 'Built-in lookups', 'Add-ons']);
   assert.match(pane.querySelector('.plugins-intro').textContent, /^Tools are apps and pages you open inside DisPatch/);
   const order = [...pane.children].map((n) => n.id || n.dataset.anchor || n.className);
   assert.deepEqual(order.map((o) => String(o).split(' ')[0]), [
-    'set-intro', 'plugins-shortcuts', 'plugins-tools', 'plugins-lookups', 'plugins-addons', 'advanced', 'notices']);
+    'set-intro', 'plugins-tools', 'plugins-shortcuts', 'plugins-lookups', 'plugins-addons', 'advanced', 'notices']);
   // The editor's own heading is dropped: the group header says it.
   assert.equal(pane.querySelector('#plugins-shortcuts .bm-links strong'), null);
   assert.ok(pane.querySelector('#plugins-shortcuts .bm-links-in-label'));

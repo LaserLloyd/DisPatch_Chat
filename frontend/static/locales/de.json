@@ -269,6 +269,7 @@
     "tabs_aria": "Einstellungsbereiche",
     "tab_reactions": "Reaktionen",
     "theme_more": "Weitere Themes",
+    "toc_aria": "Auf dieser Seite",
     "theme_revision": "Theme-Revision {date}",
     "language": "Sprache",
     "minimal_avatars": "Namen statt Bildern",
@@ -720,7 +721,8 @@
     "mismatch": "PINs stimmen nicht überein",
     "need_current": "Gib deine aktuelle PIN ein, um sie zu entfernen",
     "need_current_any": "Gib zuerst deine aktuelle PIN ein",
-    "recovery_note": "PIN vergessen? Nutze den Wiederherstellungscode in <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> auf dem DisPatch-Rechner oder bearbeite dort <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>."
+    "lost_pin": "PIN vergessen?",
+    "recovery_note": "Nutze den Wiederherstellungscode in <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> auf dem DisPatch-Rechner oder bearbeite dort <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>."
   },
   "search": {
     "aria": "Nachrichten suchen",
@@ -1078,6 +1080,7 @@
     "complete": "Erledigen"
   },
   "links": {
+    "add_title": "Verknüpfung hinzufügen",
     "glyph": "Button-Emoji",
     "label": "Name",
     "add": "Hinzufügen",

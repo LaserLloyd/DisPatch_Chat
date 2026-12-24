@@ -218,6 +218,7 @@ export function renderProfilePicture(host, deps = {}) {
       onChanged: async () => { if (d.onProfileChanged) await d.onProfileChanged(); },
     }),
   ]);
+  // Part of the "who you are" card: that card already shows the picture this row changes.
   const who = host.querySelector('.acct-who-group');
-  if (who) who.after(group); else host.prepend(group);
+  if (who) who.append(group); else host.prepend(group);
 }

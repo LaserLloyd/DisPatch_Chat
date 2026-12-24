@@ -33,7 +33,7 @@
 }
 
 /* ---- Sections -------------------------------------------------------------- */
-:where(#botmanager) .dev-group { margin: var(--space-5) var(--space-4) 0; padding: 0; }
+:where(#botmanager) .dev-group { margin: var(--space-6) var(--space-4) 0; padding: 0; }
 :where(#botmanager .settings-pane) > .dev-group:first-child { margin-top: var(--space-4); }
 :where(#botmanager .settings-pane) > :last-child { margin-bottom: var(--space-5); }
 :where(#botmanager) .dev-group[hidden] { display: none; }
@@ -47,8 +47,8 @@
 #botmanager .settings-pane > :is(div, form, ul):not(.dev-group, .set-band, .sys-cleanup) > .set-band { margin-inline: 0; }
 :where(#botmanager) .dev-group-title {
   margin: 0 0 var(--space-2); padding: 0;
-  color: var(--text-secondary); font-size: var(--fs-micro); font-weight: var(--fw-bold);
-  letter-spacing: .06em; text-transform: uppercase; line-height: var(--lh-snug);
+  color: var(--text-primary); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: var(--lh-snug);
+  letter-spacing: normal; text-transform: none;
 }
 :where(#botmanager) .dev-group-hint {
   margin: calc(var(--space-1) - var(--space-2)) 0 var(--space-2);
@@ -61,8 +61,11 @@
 :where(#botmanager) :is(.settings-sub-body, .settings-adv, .settings-notices) > .dev-group:first-of-type { margin-top: var(--space-2); }
 :where(#botmanager .settings-pane) > .schema-host.dev-group { margin-top: var(--space-5); }
 :where(#botmanager) .dev-group > .theme-grid { padding: var(--space-1) 0 var(--space-2); }
-/* "More themes" (theme.js) is a card title inside the grid: it spans every column. */
-:where(#botmanager) .theme-grid > .set-card-title { grid-column: 1 / -1; margin: var(--space-4) 0 0; }
+/* The opt-in themes wait behind one line that names them. */
+:where(#botmanager) .theme-more[hidden] { display: none; }
+:where(#botmanager) .theme-more-names { min-width: 0; color: var(--text-secondary); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+:where(#botmanager) .theme-more > .theme-grid { padding: 0 0 var(--space-2); }
+:where(#botmanager) .theme-more > .theme-revision { padding: 0; }
 :where(#botmanager) .dev-group > .theme-revision { padding: 0 0 var(--space-1); }
 
 /* Hosts a module fills inside a section sit flush with its title (Quick setup under What is set up). */
@@ -72,7 +75,7 @@
 /* Card title: the only heading inside a card or section body. */
 :where(#botmanager) .set-card-title {
   margin: var(--space-4) 0 var(--space-2); padding: 0;
-  color: var(--text-primary); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: var(--lh-snug);
+  color: var(--text-primary); font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: var(--lh-snug);
 }
 :where(#botmanager) :is(.dev-group-title, .dev-group-hint) + .set-card-title { margin-top: var(--space-2); }
 /* A card title that is not inside a card (straight in a section, a schema host, a
@@ -81,8 +84,8 @@
 :where(#botmanager .settings-pane) :is(.dev-group, .schema-host, .bkp-section, .settings-sub-body, details > div) > h4.set-card-title,
 :where(#botmanager .settings-pane) > h4.set-card-title {
   margin: var(--space-4) 0 var(--space-2);
-  color: var(--text-secondary); font-size: var(--fs-micro); font-weight: var(--fw-bold);
-  letter-spacing: .06em; text-transform: uppercase; line-height: var(--lh-snug);
+  color: var(--text-primary); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: var(--lh-snug);
+  letter-spacing: normal; text-transform: none;
 }
 :where(#botmanager .settings-pane) :is(.dev-group, .schema-host, .bkp-section, .settings-sub-body, details > div) > h4.set-card-title:first-child,
 :where(#botmanager .settings-pane) :is(.dev-group-title, .dev-group-hint) + h4.set-card-title { margin-top: var(--space-2); }
@@ -103,7 +106,7 @@
 /* ---- Cards and rows: the two row kits render identically ------------------- */
 :where(#botmanager .settings-pane) :is(.dev-group-body, .ui-settings, .set-choices) {
   display: flex; flex-direction: column; padding: 0;
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
 }
 :where(#botmanager .settings-pane) .dev-group-body:empty { display: none; }
 :where(#botmanager .settings-pane) .dev-group-body--block { display: block; }
@@ -165,7 +168,7 @@
   min-height: 44px; box-sizing: border-box; margin: 0;
   padding: var(--space-2) var(--space-3);
   list-style: none; cursor: pointer;
-  border: 1px solid var(--border); border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
   background: var(--surface-2); color: var(--text-primary);
   font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: var(--lh-snug);
 }
@@ -354,8 +357,20 @@
 #botmanager .settings-pane .acct-signin-body > .acct-form { padding: var(--space-3) var(--space-4); }
 #botmanager .settings-pane .acct-signin-body > .sec-account.dev-row-block > .dev-row-text { margin-bottom: var(--space-2); }
 #botmanager .settings-pane .acct-prompt-actions { margin: 0; margin-inline-start: auto; }
-#botmanager .settings-pane .acct-lock-row:has(> #bm-lock.hidden):has(#sec-note[hidden]) { display: none; }
-#botmanager .settings-pane .acct-lock-row:has(> #bm-lock.hidden) .acct-lock-label { display: none; }
+#botmanager .settings-pane .acct-lock-row:has(> #bm-lock.hidden) { display: none; }
+#botmanager .settings-pane .acct-lost-pin { padding-inline: var(--space-4); }
+#botmanager .settings-pane .acct-lost-pin[hidden] { display: none; }
+#botmanager .settings-pane .acct-lost-pin > p { margin: 0 0 var(--space-3); }
+/* The row above shows it, unless pictures are switched off there ("Bot pictures: names"). */
+#botmanager .settings-pane .acct-who-group:is(:has(> .acct-who img), :not(:has(.pp-preview-wrap :is(img, video)))) .pp-preview-wrap { display: none; }
+/* Your picture belongs to the card that shows it: one card, two rows. */
+#botmanager .settings-pane .acct-who-group:has(> [data-anchor="picture"]) > .acct-who { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+#botmanager .settings-pane .acct-who-group > [data-anchor="picture"] { margin: 0; }
+#botmanager .settings-pane .acct-who-group > [data-anchor="picture"] > .dev-group-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#botmanager .settings-pane .acct-who-group > [data-anchor="picture"] > .pp-row {
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md); background: var(--surface-2);
+}
 #botmanager .settings-pane .acct-lock-row > #bm-lock { margin-inline-start: auto; }
 
 /* ---- Result line, links ------------------------------------------------------ */
@@ -416,7 +431,7 @@
 :where(#botmanager .settings-pane) table.set-matrix { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 :where(#botmanager .settings-pane) table.set-matrix :is(th, td) { padding: var(--space-2) var(--space-3); vertical-align: middle; }
 :where(#botmanager .settings-pane) table.set-matrix td:has(> .set-mark) { text-align: center; }
-:where(#botmanager .settings-pane) table.set-matrix .set-matrix-now { min-width: 12rem; }
+:where(#botmanager .settings-pane) table.set-matrix .set-matrix-now { min-width: 17rem; }
 :where(#botmanager .settings-pane) table.set-matrix .set-matrix-now > :is(select, .ui-select) { width: 100%; max-width: 18rem; }
 :where(#botmanager .settings-pane) .set-mark {
   display: inline-grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0;
@@ -489,6 +504,10 @@
   :where(#botmanager .settings-pane) .ui-setting:has(> .ui-setting__control > .pin-toggle:only-child) > .ui-setting__text { flex: 1 1 0; }
   :where(#botmanager .settings-pane) .ui-setting:has(> .ui-setting__control > .pin-toggle:only-child) > .ui-setting__control { width: auto; flex: none; margin-inline-start: auto; }
   :where(#botmanager .settings-pane) .dev-row:has(> .pin-toggle) > .pin-toggle { margin-inline-start: auto; }
+  /* People: picture, name and Edit share one line, so the list stays a list. A second button wraps under. */
+  #botmanager .settings-pane .dev-group-body > .dev-row.people-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  #botmanager .settings-pane .people-row > .dev-row-text { flex: 1 1 0; min-width: 9rem; }
+  #botmanager .settings-pane .people-row > button { width: auto; }
   /* Button rows wrap; a lone primary goes full width. */
   :where(#botmanager .settings-pane) .set-actions > .btn-primary:only-child { flex: 1 1 100%; }
   /* Tables: cards per row where asked for (the matrix always). */
@@ -537,3 +556,14 @@
   #botmanager .settings-pane .cxn-mxn-job > .set-more > summary { min-height: 44px; }
   #botmanager .settings-pane .cp-chip { min-width: 44px; }
 }
+
+/* ---- Tools: the tools this install cannot run, folded under one line ---------- */
+#botmanager .tools-away-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-1);
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); text-align: start; cursor: pointer;
+}
+#botmanager .tools-away-toggle:hover { color: var(--text-primary); }
+#botmanager .tools-away-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+[dir="rtl"] #botmanager .tools-away-toggle[aria-expanded="false"] svg { transform: scaleX(-1); }
+@media (max-width: 899px) { #botmanager .tools-away-toggle { min-height: 44px; } }

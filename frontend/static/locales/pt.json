@@ -271,6 +271,7 @@
     "tabs_aria": "Secções das definições",
     "tab_reactions": "Reações",
     "theme_more": "Mais temas",
+    "toc_aria": "Nesta página",
     "theme_revision": "Revisão do tema {date}",
     "language": "Idioma",
     "minimal_avatars": "Nomes em vez de imagens",
@@ -727,7 +728,8 @@
     "mismatch": "Os PIN não coincidem",
     "need_current": "Introduz o teu PIN atual para o remover",
     "need_current_any": "Introduz primeiro o teu PIN atual",
-    "recovery_note": "Esqueceste-te do PIN? Usa o código de recuperação em <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> no computador do DisPatch, ou edita lá <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>."
+    "lost_pin": "Esqueceste-te do PIN?",
+    "recovery_note": "Usa o código de recuperação em <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> no computador do DisPatch, ou edita lá <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>."
   },
   "search": {
     "aria": "Procurar mensagens",
@@ -1101,6 +1103,7 @@
     "complete": "Concluir"
   },
   "links": {
+    "add_title": "Adicionar um atalho",
     "glyph": "Emoji do botão",
     "label": "Nome",
     "add": "Adicionar",

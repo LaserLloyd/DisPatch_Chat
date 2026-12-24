@@ -165,13 +165,13 @@
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
   <link rel="stylesheet" href="/static/theme.css?v=11" />
-  <link rel="stylesheet" href="/static/app.css?v=153" />
+  <link rel="stylesheet" href="/static/app.css?v=154" />
   <link rel="stylesheet" href="/static/image-viewer.css?v=2" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=8" />
-  <link rel="stylesheet" href="/static/profiles.css?v=17" />
-  <link rel="stylesheet" href="/static/settings.css?v=2" />
+  <link rel="stylesheet" href="/static/profiles.css?v=18" />
+  <link rel="stylesheet" href="/static/settings.css?v=3" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
        ties; theme.css holds only what the theme folder does not own. No
@@ -179,7 +179,7 @@
   <link rel="stylesheet" href="/static/ui-theme/ui-theme.css" />
   <link rel="stylesheet" href="/static/ui-theme/adapters/dispatch-extra.css" />
   <script src="/static/ui-theme/ui-components.js" defer></script>
-  <script type="module" src="/static/js/theme.js?v=28"></script>
+  <script type="module" src="/static/js/theme.js?v=29"></script>
 </head>
 <body>
   <!-- Boot veil: covers the half-assembled UI (empty headers, unpopulated
@@ -779,6 +779,11 @@
         </nav>
 
         <div class="settings-panes" id="settings-panes">
+          <!-- The open section's name, and links to the parts of a long page (js/settings-head.js). -->
+          <div class="settings-pane-head">
+            <h3 class="settings-pane-title" id="settings-pane-title"></h3>
+            <nav class="settings-toc" id="settings-toc" aria-label="On this page" data-i18n-attr="aria-label=settings.toc_aria" hidden></nav>
+          </div>
 
       <!-- ===== You: Appearance (this device's look; household defaults under Advanced) ===== -->
       <section class="settings-pane hidden" id="spane-appearance" role="tabpanel" aria-labelledby="stab-appearance" tabindex="0">
@@ -786,7 +791,12 @@
         <section class="dev-group" data-anchor="theme" aria-labelledby="app-h-theme">
           <h3 class="dev-group-title" id="app-h-theme" data-i18n="settings.theme_title">Theme</h3>
           <div class="theme-grid" id="theme-grid" role="radiogroup" aria-label="Theme" data-i18n-attr="aria-label=settings.theme_title"></div>
-          <p class="muted theme-revision" id="theme-revision" data-i18n="settings.theme_revision" data-i18n-vars='{"date":""}'></p>
+          <!-- The opt-in themes: closed unless one of them is in use (js/theme.js). -->
+          <details class="set-more theme-more" id="theme-more" hidden>
+            <summary><span data-i18n="settings.theme_more">More themes</span><span class="theme-more-names" id="theme-more-names"></span></summary>
+            <div class="theme-grid" id="theme-grid-more" role="radiogroup" aria-label="More themes" data-i18n-attr="aria-label=settings.theme_more"></div>
+            <p class="muted theme-revision" id="theme-revision" data-i18n="settings.theme_revision" data-i18n-vars='{"date":""}'></p>
+          </details>
         </section>
         <section class="dev-group" data-anchor="display" aria-labelledby="dev-h-display">
           <h3 class="dev-group-title" id="dev-h-display" data-i18n="settings.dev_display">Language &amp; display</h3>
@@ -882,18 +892,23 @@
               </div>
             </div>
             <div class="sec-body acct-form" id="acct-password-host" hidden></div>
-            <!-- security.recovery_note carries markup we own (a <br> and the two <code id=…> path
+            <!-- The recovery steps wait behind their question: they are for one bad day.
+                 security.recovery_note carries markup we own (a <br> and the two <code id=…> path
                  elements the recovery instructions point at), so main.js renders it as HTML
                  with the server's paths escaped. Admins only: a User or Basic profile can
                  neither use nor should see those paths. -->
             <div class="dev-row acct-lock-row">
-              <span class="dev-row-text"><strong class="acct-lock-label" data-i18n="settings.lock_now">Sign out</strong><span class="dev-row-hint" id="sec-note" hidden>
-                Lost your PIN? Use the recovery code in
-                <code class="sec-path" id="sec-recovery-path">RECOVERY-CODE.txt</code>,
-                or edit <code class="sec-path" id="sec-config-path">security.yaml</code> in the data folder.
-              </span></span>
+              <span class="dev-row-text"><strong class="acct-lock-label" data-i18n="settings.lock_now">Sign out</strong></span>
               <button class="btn-secondary danger-text hidden" id="bm-lock"><span class="icn bm-lock-glyph" data-icon="lock" aria-hidden="true"></span><svg class="rail-icon bm-home-glyph" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10"/><path d="M11 12h9"/><path d="M16.5 8.5 20 12l-3.5 3.5"/></svg><span class="bm-lock-label">Sign out</span></button>
             </div>
+            <details class="set-more acct-lost-pin" id="sec-lost" hidden>
+              <summary><span data-i18n="security.lost_pin">Lost your PIN?</span></summary>
+              <p class="dev-row-hint" id="sec-note">
+                Use the recovery code in
+                <code class="sec-path" id="sec-recovery-path">RECOVERY-CODE.txt</code>
+                or edit <code class="sec-path" id="sec-config-path">security.yaml</code> in the data folder.
+              </p>
+            </details>
           </div>
         </section>
         <!-- Notifications (Web Push): js/push.js builds the row. -->
@@ -1425,6 +1440,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=228"></script>
+  <script type="module" src="/static/js/main.js?v=229"></script>
 </body>
 </html>

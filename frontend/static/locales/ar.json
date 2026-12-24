@@ -277,6 +277,7 @@
     "tabs_aria": "أقسام الإعدادات",
     "tab_reactions": "التفاعلات",
     "theme_more": "سمات أخرى",
+    "toc_aria": "في هذه الصفحة",
     "theme_revision": "مراجعة السمة {date}",
     "language": "اللغة",
     "minimal_avatars": "أسماء بدل الصور",
@@ -752,7 +753,8 @@
     "mismatch": "رمزا PIN غير متطابقين",
     "need_current": "أدخل رمز PIN الحالي لإزالته",
     "need_current_any": "أدخل رمز PIN الحالي أولًا",
-    "recovery_note": "نسيت رمز PIN؟ استخدم رمز الاسترداد في <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> على جهاز DisPatch، أو عدّل <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> هناك."
+    "lost_pin": "نسيت رمز PIN؟",
+    "recovery_note": "استخدم رمز الاسترداد في <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> على جهاز DisPatch، أو عدّل <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> هناك."
   },
   "search": {
     "aria": "البحث في الرسائل",
@@ -1174,6 +1176,7 @@
     "complete": "وضع علامة مكتمل"
   },
   "links": {
+    "add_title": "إضافة اختصار",
     "glyph": "رمز الزر التعبيري",
     "label": "الاسم",
     "add": "إضافة",

@@ -30,9 +30,9 @@ export function maxSize(vw, vh) {
   return { w: Math.max(0, vw - 2 * MARGIN), h: Math.max(0, vh - 2 * MARGIN) };
 }
 
-/** The size the dialog had before it could be resized: 980x760 capped at 96vw x 92vh. */
+/** The size the dialog opens at: 1120x860 capped at 96vw x 92vh (980x760 before 4.5). */
 export function defaultSize(vw, vh) {
-  return { w: Math.round(Math.min(980, vw * 0.96)), h: Math.round(Math.min(760, vh * 0.92)) };
+  return { w: Math.round(Math.min(1120, vw * 0.96)), h: Math.round(Math.min(860, vh * 0.92)) };
 }
 
 /** The size Restore goes back to. A remembered size that IS the maximum would make Restore

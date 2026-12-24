@@ -18,8 +18,11 @@ import {
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
 const read = (f) => readFileSync(join(STATIC, f), 'utf8');
 
-test('the default size is the old fixed one, capped to the viewport', () => {
-  assert.deepEqual(defaultSize(1600, 1000), { w: 980, h: 760 });
+test('the default size is the CSS one, capped to the viewport', () => {
+  assert.deepEqual(defaultSize(1600, 1000), { w: 1120, h: 860 });
+  const css = read('app.css');
+  assert.match(css, /\.settings-modal \{ width: min\(1120px, 96vw\)/);
+  assert.match(css, /\.settings-modal \{ height: min\(860px, 92vh\); \}/);
   // 96vw / 92vh as before on a small laptop
   assert.deepEqual(defaultSize(1000, 700), { w: 960, h: 644 });
 });

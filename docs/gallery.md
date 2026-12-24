@@ -58,6 +58,6 @@ A demo install with an invented household, a stand-in model and Atlas, the defau
   </tr>
   <tr>
     <td width="50%"><img src="screenshots/readme/people-profiles.png" alt="Settings, People and Access: five profiles with their roles"><br><sub><b>People &amp; Access.</b> Profiles and roles.</sub></td>
-    <td width="50%"><img src="screenshots/readme/phone.png" alt="Two phone screens: chat list in a light theme, a conversation in a dark theme"><br><sub><b>Phone.</b> Chat list and conversation.</sub></td>
+    <td width="50%"><img src="screenshots/readme/phone.png" alt="Two phone screens: chat list in a light theme, a conversation in a dark theme"><br><sub><b>Phone.</b> Chat list with the Bots, Chats and New chat tabs, and a conversation.</sub></td>
   </tr>
 </table>

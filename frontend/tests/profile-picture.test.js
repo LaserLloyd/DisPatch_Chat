@@ -156,7 +156,7 @@ test('the shared default profile: a non-Admin changes its own picture too (2026-
   host.innerHTML = '<section class="acct-who-group"></section>';
   pp.renderProfilePicture(host, { state: { auth: { role: 'user', profile: { id: 'abc', name: 'Lobby', avatar: '', shared: true } } } });
   const group = host.querySelector('[data-anchor="picture"]');
-  assert.ok(group && host.firstElementChild.nextElementSibling === group);        // right after the who card
+  assert.ok(group && host.firstElementChild.lastElementChild === group);        // the last row of the who card
   assert.doesNotMatch(group.textContent, /Only an Admin changes its picture/);
   assert.equal(group.querySelector('[data-pp="upload"]').disabled, false);
   assert.match(group.querySelector('input[type=file]').getAttribute('accept'), /video\/mp4/);

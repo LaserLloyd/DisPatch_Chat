@@ -54,7 +54,7 @@ import { api } from './api.js?v=40';
 import { SOURCE_URL } from './about.js?v=28';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
-import { card, row as setRow, toggle, check, actions, button } from './settings-ui.js?v=1';
+import { card, row as setRow, toggle, check, actions, button, more } from './settings-ui.js?v=1';
 import {
   setHost as winSetHost, openWindow as winOpen, minimizeWindow as winMinimize, closeWindow as winClose,
   closeAll as winCloseAll, setProfile as winSetProfile, syncKnown as winSyncKnown, setLive as winSetLive,
@@ -221,6 +221,7 @@ let prev = null;         // {botId, threadId} a BUILT-IN pane hands back on clos
 let draft = null;        // working copy while Settings → Tools is open
 let draftDirty = false;
 let addOpen = false;
+let awayOpen = false;        // the tools this install cannot run, shown or folded
 let addStep = 'choose';   // 'choose' | 'url' | 'static' | 'app'
 let settingsHost = null;
 let settingsOpts = null;     // { toolSettings(feature, host) }: a built-in tool's own settings
@@ -2137,6 +2138,8 @@ function addChoices() {
         const host = document.getElementById('plugins-shortcuts');
         if (host && host.scrollIntoView) { try { host.scrollIntoView({ block: 'start' }); } catch { /* ignore */ } }
         const f = host && host.querySelector('.bm-links-in-label');
+        const form = f && f.closest && f.closest('details');
+        if (form) form.open = true;
         if (f) f.focus();
       }),
       card('static', t('plugins.add_folder'),
@@ -2213,13 +2216,6 @@ function renderSettings() {
   const host = settingsHost;
   if (!host) return;
   host.textContent = '';
-  // The Plugins group already says what this table is for; this line is only
-  // the operator's pointer to tools.yaml, kept small and wrapping so a long
-  // server path does not take over a phone screen.
-  host.append(el('p', { class: 'dev-group-hint tools-path-note' }, [
-    `${t('tools.settings_path')} `,
-    el('code', { class: 'tools-path', dir: 'ltr', text: toolsPath || 'tools.yaml' }),
-  ]));
   host.append(el('div', { class: 'tools-settings-error hidden', id: 'tools-settings-error', role: 'alert' }));
   if (!draft) {
     host.append(el('p', { class: 'muted', text: t('common.loading') }));
@@ -2238,7 +2234,21 @@ function renderSettings() {
       el('th', { scope: 'col' }, [el('span', { class: 'sr-only', text: t('common.delete') })]),
     ])]));
     const body = el('tbody');
-    for (const [tool, idx] of rows) {
+    // What this install cannot run goes last, under one line that opens it: a switch there
+    // changes nothing you can see. Kept in the same table, so every tool stays reachable.
+    const missing = (tool) => tool.kind === 'builtin' && tool.available === false;
+    const here = rows.filter(([tool]) => !missing(tool));
+    const away = rows.filter(([tool]) => missing(tool));
+    const fold = here.length > 0 && away.length > 0;
+    for (const [tool, idx] of fold ? [...here, null, ...away].map((r) => r || [null, -1]) : rows) {
+      if (!tool) {
+        const b = el('button', { type: 'button', class: 'tools-away-toggle', 'aria-expanded': String(awayOpen),
+          onclick: () => { awayOpen = !awayOpen; renderSettings(); settingsHost.querySelector('.tools-away-toggle')?.focus(); } },
+        [spriteIcon(awayOpen ? 'chevron-down' : 'chevron-right', 14), el('span', { text: `${t('tools.not_installed')} (${away.length})` })]);
+        body.append(el('tr', { class: 'tools-away-row' }, [el('td', { colspan: '6' }, [b])]));
+        if (!awayOpen) break;
+        continue;
+      }
       body.append(toolRow(tool, idx));
       const bi = tool.kind === 'builtin' ? builtinOf(tool) : null;
       if (bi && openGears.has(bi.feature) && settingsOpts && settingsOpts.toolSettings) {
@@ -2253,7 +2263,6 @@ function renderSettings() {
     table.append(body);
     // A record table: one card per tool at narrow widths (UI-STANDARD 4).
     host.append(el('div', { class: 'ui-table-wrap', 'data-narrow': 'cards' }, [table]));
-    host.append(el('p', { class: 'set-matrix-legend tools-loc-hint', text: t('tools.location_hint') }));
   }
   const addArea = el('div', { class: 'tools-add-area', dataset: { anchor: 'add' } });
   if (addOpen) addArea.append(addForm());
@@ -2268,6 +2277,12 @@ function renderSettings() {
     }, [spriteIcon('plus', 14), ` ${t('tools.add')}`]));
   }
   host.append(addArea);
+  // The operator's pointer to tools.yaml: where the paths a row only shows are edited.
+  host.append(more({ title: t('settings.advanced') }, el('p', { class: 'dev-group-hint tools-path-note' }, [
+    `${t('tools.settings_path')} `,
+    el('code', { class: 'tools-path', dir: 'ltr', text: toolsPath || 'tools.yaml' }),
+    ` ${t('tools.location_hint')}`,
+  ])));
 }
 
 /** Settings → Tools was activated. Loads a fresh list into a draft. */

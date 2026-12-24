@@ -201,6 +201,19 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   text-align: center; color: var(--text-secondary); gap: 12px; padding: 40px 20px;
 }
 .empty-emoji { font-size: 2.375rem; }
+/* No chat open (main.js homeParts): the bots to talk to, or a button to begin with the chosen one. */
+.home-bots { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; width: min(100%, 640px); }
+.home-bot {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 16px 10px 12px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-secondary);
+  color: var(--text-primary); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+.home-bot:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.home-bot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.home-bot-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-state > .bot-avatar { flex: none; width: 72px; height: 72px; opacity: 1; }
+.empty-state:has(> .home-bots) { justify-content: safe center; overflow-y: auto; }
 /* Line-icon empty states (2026-09): the bot/thread/chat/file-server panels
    and the "connect an AI" card used to show a colour emoji here — an emoji
    can't take a theme, so it stayed the platform's own six colours across
@@ -637,11 +650,11 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
    one-line summary per section; picking one shows only that section and a back
    button in the header (data-view on the dialog). Logical properties throughout,
    so an RTL locale mirrors the nav and the chevrons. */
-.settings-modal { width: min(980px, 96vw); max-height: 90vh; }
+.settings-modal { width: min(1120px, 96vw); max-height: 92vh; }
 /* A FIXED height, not just a cap (2026-09-26): with only max-height the dialog
    resized on every section switch, moving the nav under the pointer. */
 @media (min-width: 600px) {
-  .settings-modal { height: min(760px, 92vh); }
+  .settings-modal { height: min(860px, 92vh); }
 }
 .settings-header { gap: 6px; }
 .settings-header h2 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -650,17 +663,18 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 [dir="rtl"] .settings-back svg { transform: scaleX(-1); }
 .settings-body { flex: 1 1 auto; min-height: 0; display: flex; }
 .settings-nav {
-  flex: 0 0 224px; min-height: 0; overflow-y: auto;
+  flex: 0 0 240px; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 2px;
-  padding: 12px 8px 16px;
-  border-inline-end: 1px solid var(--border-strong);
+  padding: 12px 10px 16px;
+  border-inline-end: 1px solid var(--divider);
   background: var(--bg-primary);
 }
-.settings-search { position: relative; padding: 0 2px 6px; }
+.settings-search { flex: none; position: relative; padding: 0 2px 6px; }
 .settings-search-input { width: 100%; box-sizing: border-box; }
 .settings-search-results {
   position: absolute; z-index: 5; inset-inline-start: 2px; top: calc(100% - 2px);
-  width: max(100%, 320px); max-width: calc(100vw - 32px); max-height: min(60vh, 420px); overflow-y: auto;
+  width: max(100%, 320px); max-width: calc(100vw - 32px); overflow-y: auto;
+  max-height: min(60vh, 420px, calc(var(--sm-h, 100vh) - 140px));   /* a window dragged short keeps the list inside */
   background: var(--bg-secondary); border: 1px solid var(--border-light);
   border-radius: var(--radius-md); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.4));
   padding: 4px;
@@ -672,21 +686,21 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .ssearch-empty { padding: 10px; color: var(--text-secondary); font-size: 0.8125rem; }
 .settings-tabs { display: flex; flex-direction: column; gap: 2px; }
 .snav-heading {
-  margin: 14px 10px 4px; font-size: 0.6875rem; font-weight: 700; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--text-secondary);
+  margin: 16px 10px 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
 }
 .snav-heading:first-child { margin-top: 4px; }
 .settings-tab {
   display: flex; align-items: center; gap: 10px; width: 100%;
   min-height: 40px; padding: 8px 10px;
   background: none; border: 1px solid transparent; border-radius: var(--radius-md);
-  color: var(--text-secondary); font-size: 0.8438rem; font-weight: 600;
+  color: var(--text-secondary); font-size: 0.875rem; font-weight: 500;
   text-align: start; cursor: pointer;
 }
 .settings-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
 /* --accent-text, not --accent: small text on the panel, and the raw accent does
    not clear AA at 13.5px on the light skins. */
-.settings-tab.active { color: var(--accent-text); background: var(--bg-tertiary); border-color: var(--border-strong); }
+.settings-tab.active { color: var(--text-primary); font-weight: 600; background: var(--bg-hover); }
+.settings-tab.active .stab-glyph { color: var(--accent-text); }
 .settings-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .stab-glyph { flex: none; width: 18px; height: 18px; display: grid; place-items: center; font-size: 0.9375rem; line-height: 1; }
 .stab-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -694,10 +708,46 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .stab-summary { display: none; font-size: 0.7812rem; font-weight: 400; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stab-chevron { display: none; }
 .settings-panes { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* The open section's name, and links to the parts of a long page (js/settings-head.js). It
+   stays put while the pane under it scrolls. A phone shows the name in the window's header. */
+.settings-pane-head { flex: none; padding: 16px 16px 10px; border-bottom: 1px solid var(--divider); }
+.settings-pane-title { margin: 0; color: var(--text-primary); font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.settings-toc {
+  display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 8px; margin-inline: -8px; overscroll-behavior-x: contain;
+  scrollbar-width: none; scroll-behavior: smooth;
+}
+.settings-toc[hidden] { display: none; }
+.settings-toc::-webkit-scrollbar { display: none; }
+.settings-toc-link {
+  flex: none; min-height: 28px; padding: 3px 9px; border: 0; border-radius: var(--radius-md);
+  background: none; color: var(--text-secondary); font: inherit; font-size: 0.8125rem; font-weight: 500;
+  white-space: nowrap; cursor: pointer;
+}
+.settings-toc-link:hover { color: var(--text-primary); background: var(--bg-hover); }
+.settings-toc-link[aria-current] { color: var(--text-primary); background: var(--bg-tertiary); box-shadow: inset 0 -2px 0 var(--accent); }
+.settings-toc-link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.settings-toc--row { flex-wrap: nowrap; overflow-x: auto; }
+@media (max-width: 899px) {
+  .settings-pane-title { display: none; }
+  .settings-pane-head { padding: 0 8px; }
+  .settings-pane-head:has(> .settings-toc[hidden]) { display: none; }
+  .settings-toc { margin: 0; flex-wrap: nowrap; overflow-x: auto; }
+  .settings-toc-link { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .settings-toc { scroll-behavior: auto; } }
 /* A flash on the row a search result (or a deep link) opened. */
 @keyframes settings-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
 .settings-flash { animation: settings-flash 1.6s ease-out; border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: reduce) { .settings-flash { animation: none; outline: 2px solid var(--accent); } }
+
+/* Desktop: the section list scrolls, not the column around it. The search results are wider
+   than the column, so a scrolling column clipped them and slid sideways as soon as a result
+   was marked, taking the search box off the window's edge. Out here they lie over the pane. */
+@media (min-width: 900px) {
+  .settings-nav { overflow: visible; }
+  .settings-nav:focus-within { position: relative; z-index: 6; }
+  .settings-tabs { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}
 
 /* Phone and narrow windows: the list, then one section at a time. */
 @media (max-width: 899px) {
@@ -711,10 +761,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   }
   .settings-panes { height: 100%; }
   .settings-tab {
-    min-height: 58px; padding: 10px 12px; gap: 12px;
-    background: var(--bg-tertiary); border-color: var(--border-strong); color: var(--text-primary);
+    min-height: 58px; padding: 10px 6px; gap: 14px;
+    background: none; border-radius: 0; border-bottom-color: var(--divider); color: var(--text-primary);
   }
-  .settings-tab.active { color: var(--text-primary); }
+  .settings-tab.active { background: none; font-weight: 500; }
   .stab-glyph { width: 22px; height: 22px; }
   .settings-nav .stab-glyph .rail-icon { width: 20px; height: 20px; }
   .stab-summary { display: block; }
@@ -777,8 +827,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
       background: var(--bg-secondary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / 18px no-repeat;
     }
     .settings-search-input::placeholder { color: transparent; }
-    /* The nav scrolls, which would clip the opened field and its results: let them overlay the pane while it has focus. */
-    .settings-nav:focus-within { overflow: visible; position: relative; z-index: 6; }
     .settings-search-input:focus {
       position: absolute; z-index: 6; inset-inline-start: 0; top: 0; width: 260px; padding: 0 10px; cursor: text;
       color: var(--text-primary); caret-color: auto; background-image: none;
@@ -814,11 +862,11 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
    text and selection ring come from the same block, so a card reads in the
    theme it is selling. */
 .theme-grid {
-  display: grid; gap: 12px; padding: 12px 18px 18px;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  display: grid; gap: 10px; padding: 12px 18px 18px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 .theme-card {
-  position: relative; display: block; width: 100%; padding: 8px;
+  position: relative; display: block; width: 100%; padding: 6px;
   text-align: start; cursor: pointer;
   background: var(--bg-secondary); color: var(--text-primary);
   border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
@@ -835,7 +883,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .theme-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .theme-snip {
   display: grid; grid-template-columns: 16px 44px 1fr;
-  height: 98px; overflow: hidden;
+  height: 76px; overflow: hidden;
   border: 1px solid var(--border-light); border-radius: var(--radius-md);
   background: var(--bg-primary);
 }
@@ -853,15 +901,15 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .snip-line-w { width: 86%; }
 .snip-line-m { width: 62%; }
 .snip-line-s { width: 40%; }
-.snip-chat { display: flex; flex-direction: column; gap: 6px; padding: 9px 8px; background: var(--bg-primary); }
-.snip-bubble { display: flex; flex-direction: column; gap: 4px; padding: 6px 7px; border-radius: 7px; }
+.snip-chat { display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; background: var(--bg-primary); }
+.snip-bubble { display: flex; flex-direction: column; gap: 3px; padding: 4px 7px; border-radius: 7px; }
 /* The bubbles lift the same line colour, so the bot/user lightness separation
    the real chat relies on is what the miniature actually shows. */
 .snip-bubble .snip-line { opacity: .75; }
 .snip-bot { align-self: flex-start; width: 78%; background: var(--bot-bubble); border: 1px solid var(--border-light); }
 .snip-user { align-self: flex-end; width: 64%; background: var(--user-bubble); }
-.snip-send { align-self: flex-end; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-grad); margin-top: auto; }
-.theme-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 3px 1px; }
+.snip-send { align-self: flex-end; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--accent-grad); margin-top: auto; }
+.theme-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; padding: 8px 3px 1px; }
 .theme-card-name { font-size: 0.8125rem; font-weight: 600; }
 .theme-card-mode {
   font-size: 0.6875rem; font-weight: 600; color: var(--text-secondary);
@@ -869,7 +917,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   border-radius: 999px; padding: 1px 7px;
 }
 .theme-check {
-  position: absolute; top: 14px; inset-inline-end: 14px; display: none;
+  position: absolute; top: 11px; inset-inline-end: 11px; display: none;
   place-items: center; width: 20px; height: 20px; border-radius: 50%;
   background: var(--accent); color: var(--on-accent); font-size: 0.75rem; font-weight: 700; line-height: 1;
 }
@@ -4521,7 +4569,6 @@ body.tools-sheet-open::after {
   font-size: 0.6875rem; background: var(--bg-tertiary); border: 1px solid var(--border-light);
   color: var(--text-secondary);
 }
-.tools-loc-hint { font-size: 0.75rem; margin: 0; }
 .tools-settings-error {
   padding: 8px 10px; border-radius: var(--radius-md); font-size: 0.8125rem;
   color: var(--error-text); border: 1px solid color-mix(in oklab, var(--error-text) 45%, transparent);
@@ -4974,7 +5021,7 @@ body.tools-sheet-open::after {
 
 /* ---- Account ---- */
 .acct-who-group { margin-top: 14px; }
-.acct-who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-tertiary); }
+.acct-who { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); }
 .acct-avatar { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; }
 .acct-avatar-text { display: grid; place-items: center; background: var(--bg-hover); font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
 .acct-who-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
@@ -5361,3 +5408,14 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .code-block-wrapper :is(pre, code):focus-visible, .bubble pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Access for programs: how long the replaced key lives (machine-access.js). */
 .cxn-keep { display: grid; gap: 4px; font-size: 0.8125rem; color: var(--text-secondary); }
+
+/* ===================== Chat column (desktop) =====================
+   From 900px the conversation and the message box share one centred column, so a reply and
+   the box you answer in line up, and your own messages stay near the reply they answer
+   instead of at the far edge of a wide window. Centred, not start-aligned: the column of
+   2026-09 left the prose at one side with the rest of the pane empty. Wide content (tables,
+   code) keeps its own sideways scroll. */
+@media (min-width: 900px) {
+  .messages, .composer { padding-inline: max(16px, (100% - 864px) / 2); }
+  .composer { border-top-color: transparent; box-shadow: none; background: var(--bg-primary); }
+}

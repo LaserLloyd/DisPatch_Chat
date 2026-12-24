@@ -289,6 +289,7 @@ domTest('editor: adding stores the chosen open mode; invalid input shows need_ur
   withDom((doc) => {
     const sec = linksSection(t, {});
     const label = sec.querySelector('.bm-links-in-label');
+    assert.equal(label.closest('details').open, false, 'the form waits behind "Add a shortcut"');
     const url = sec.querySelector('.bm-links-in-url');
     const box = sec.querySelector('.bm-links-in-viewer');
     const add = sec.querySelector('.bm-links-add');

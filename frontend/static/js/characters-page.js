@@ -38,7 +38,7 @@ import {
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
 import { packDialog, packSummary } from './pack-dialog.js?v=3';
 import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=1';
-import { pictureRow } from './profile-picture.js?v=10';
+import { pictureRow } from './profile-picture.js?v=11';
 
 // ------------------------------------------------------------------ pure
 

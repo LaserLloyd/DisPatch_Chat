@@ -267,6 +267,7 @@
     "tabs_aria": "设置分区",
     "tab_reactions": "反应图片",
     "theme_more": "更多主题",
+    "toc_aria": "本页内容",
     "theme_revision": "主题版本 {date}",
     "language": "语言",
     "minimal_avatars": "用名称代替图片",
@@ -712,7 +713,8 @@
     "mismatch": "两次输入的 PIN 不一致",
     "need_current": "输入当前 PIN 才能移除",
     "need_current_any": "请先输入当前 PIN",
-    "recovery_note": "忘记 PIN 了？请使用 DisPatch 电脑上 <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> 中的恢复码，或在那里编辑 <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>。"
+    "lost_pin": "忘记 PIN 了？",
+    "recovery_note": "请使用 DisPatch 电脑上 <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> 中的恢复码，或在那里编辑 <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code>。"
   },
   "search": {
     "aria": "搜索消息",
@@ -1054,6 +1056,7 @@
     "complete": "标记完成"
   },
   "links": {
+    "add_title": "添加快捷方式",
     "glyph": "按钮表情",
     "label": "名称",
     "add": "添加",

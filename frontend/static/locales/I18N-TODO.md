@@ -88,3 +88,8 @@ Reviewer notes: fr and pt still mix registers by namespace (see the 4.3 WP-LOC n
 tu (fr: hostcheck, signin, threads, reset, host_notice) or vous (fr: sched). ja uses プロファイル (the file's majority
 form) except プロフィール画像 for profile pictures. ar.json mixes بوت (majority) and روبوت (older keys); Image Studio's
 ar file mostly says روبوت. A native pass should settle one word each.
+
+## Settings refresh (machine draft, unreviewed)
+
+Three keys added in all eight files: `settings.toc_aria`, `security.lost_pin`, `links.add_title`. One English
+string got shorter and was drafted again in each language: `security.recovery_note`.

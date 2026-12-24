@@ -62,7 +62,7 @@ import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as o
 import { installExpiredImages } from './media-expired.js?v=1';
 import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=8';
 import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=26';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=34';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=35';
 import { addBotRow } from './bots-edit.js?v=11';
 // 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
@@ -72,8 +72,9 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=23';
-import { mountSettingsResize } from './settings-resize.js?v=2';
+} from './settings-nav.js?v=24';
+import { mountSettingsResize } from './settings-resize.js?v=3';
+import { mountSettingsHead } from './settings-head.js?v=1';
 import { mountConnections } from './connections.js?v=12';
 import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=15';
 // thread-sections.js owns the Today / System notices / Older bucketing + section-header DOM.
@@ -92,11 +93,11 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=39';
+} from './tools.js?v=40';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
-import { renderLinkRail, linksSection } from './links.js?v=13';
+import { renderLinkRail, linksSection } from './links.js?v=14';
 import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
@@ -116,11 +117,11 @@ import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=16';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=17';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
-import { initProfilePicture } from './profile-picture.js?v=10';
+import { initProfilePicture } from './profile-picture.js?v=11';
 import { initPeoplePerms } from './people-perms.js?v=13';
 import { mountAgentsSettings } from './agents.js?v=9';
 import { pushRow, rebindPushAfterResume } from './push.js?v=6';
@@ -995,6 +996,7 @@ function renderSidebar() {
   repaintPreserving(dom['bot-list'], '.bot-btn', () => renderSidebarInner());
   paintSwitchDot();
   syncAppBadge();
+  refreshHome();
 }
 
 // The installed app's icon shows how many chats wait for you: the threads that light a
@@ -1705,12 +1707,46 @@ function clearChatView() {
   delete dom['ch-avatar'].dataset.full;
   dom['ch-avatar']._zoomWired = null;
   dom['messages'].replaceChildren();
-  dom['messages'].append(el('div', { class: 'empty-state', id: 'chat-empty' },
-    offerFirstRun()
-      ? [firstRunCard(() => openLlm())]
-      : [el('div', { class: 'empty-emoji' }, [railIcon(RAIL_ICONS.messages)]),
-         el('p', { text: t('chat.empty') })]));
+  const first = offerFirstRun();
+  dom['messages'].append(el('div', { class: 'empty-state', id: 'chat-empty', 'data-home': first ? null : '' },
+    first ? [firstRunCard(() => openLlm())] : homeParts()));
   reflectComposerState();
+}
+
+/** The chat area with no chat open: a bot is chosen and has none yet = one button to begin;
+ *  no bot chosen = the bots themselves, so the first step is here and not only on the bar. */
+function homeParts() {
+  homeSeen = homeKey();
+  const icon = el('div', { class: 'empty-emoji' }, [railIcon(RAIL_ICONS.messages)]);
+  const say = el('p', { text: t('chat.empty') });
+  const bots = visibleBots();
+  if (!bots.length || isMobile()) return [icon, say];
+  const picked = botById(state.selectedBotId);
+  if (picked) {
+    const face = [avatarNode(picked, 'bot-avatar'), el('p', { dir: 'auto', text: picked.name })];
+    if (homeLoading === picked.id) return face;   // it may have chats: no "New chat" until that is known
+    return [...face,
+      el('button', { type: 'button', class: 'btn-secondary home-new', text: t('nav.tab_new_chat'), onclick: () => newChat() })];
+  }
+  return [say, el('div', { class: 'home-bots' }, bots.map((b) => el('button', {
+    type: 'button', class: 'home-bot', 'data-id': b.id, onclick: () => selectBot(b.id),
+  }, [avatarNode(b, 'bot-avatar'), el('span', { class: 'home-bot-name', dir: 'auto', text: b.name })])))];
+}
+
+/** Repaint that screen when a bot was added, renamed, hidden or given a picture, or pictures were
+ *  switched off. Only then: the bar repaints far more often than its bots change. */
+let homeSeen = '';
+let homeLoading = null;                 // the bot whose list of chats is on its way
+function homeKey() {
+  return JSON.stringify([state.selectedBotId, homeLoading, isMobile(), nimEnabled(), visibleBots().map((b) => [b.id, b.name, b.avatar_url])]);
+}
+function refreshHome() {
+  const box = document.getElementById('chat-empty');
+  if (!box || state.activeThread || !('home' in box.dataset) || offerFirstRun()) return;
+  const key = homeKey();
+  if (key === homeSeen) return;
+  homeSeen = key;
+  repaintPreserving(box, '.home-bot', () => box.replaceChildren(...homeParts()));
 }
 
 // Should the empty chat area offer the "Connect an AI" card instead of the
@@ -4035,7 +4071,10 @@ async function selectBot(id) {
   // WINDOW stays where it is beside the chat (float / dock) and goes to the
   // tray when it covers the chat (full) - never closed, never reloaded.
   closeToolPanes(toolCoversChat() ? undefined : 'tool');
+  // Chosen by keyboard on the home screen: that button is about to go, so its place is handed on below.
+  const byKeyboard = !!document.activeElement?.matches?.('.home-bot:focus-visible');
   state.selectedBotId = id;
+  homeLoading = id;
   state.threadsView = 'chats';
   paintArchivedButton();
   renderSidebar();
@@ -4050,12 +4089,17 @@ async function selectBot(id) {
   } catch (e) {
     if (state.selectedBotId !== id) return;   // stale failure — don't clobber
     state.threads = []; toast(e.message, true);
+  } finally {
+    if (homeLoading === id) homeLoading = null;
   }
   if (state.selectedBotId !== id) return;
   renderThreads();
   renderSidebar();
   if (!isMobile() && state.threads.length) openThread(state.threads[0].id);
   else { clearChatView(); if (isMobile()) navigate('threads'); }
+  if (byKeyboard && document.activeElement === document.body) {
+    (document.querySelector('.home-new') || dom['input'])?.focus({ preventScroll: true });
+  }
 }
 
 // `background: true` refreshes a thread in place (reconnect re-sync) without
@@ -5009,6 +5053,10 @@ function setAdvOpen(id, open) {
 
 /** Phone: show the list (pane = false) or the open section (pane = true). Desktop
  *  always shows both, so this only moves the data-view attribute and the header. */
+let settingsHeadUi = null;
+const settingsHead = () => (settingsHeadUi ||= mountSettingsHead({
+  title: document.getElementById('settings-pane-title'), toc: document.getElementById('settings-toc'),
+}));
 let settingsPaneHistoryPop = null;
 function showSettingsView(pane) {
   const modal = dom['botmanager'];
@@ -5026,6 +5074,8 @@ function showSettingsView(pane) {
     title.hidden = !(compact && pane);
     modal.querySelector('.settings-title-root')?.toggleAttribute('hidden', compact && pane);
   }
+  settingsHead().show(settingsListView ? null : settingsPane(settingsTab),
+    settingsTabBtn(settingsTab)?.querySelector('.stab-label'));
   // Hardware Back on a phone returns to the list instead of closing Settings.
   if (compact && pane && !settingsPaneHistoryPop) {
     settingsPaneHistoryPop = historyPush(null, 'settings-pane', () => {
@@ -5121,7 +5171,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       paintHelpPane();
       break;
     case 'people': {
-      const people = await lazy('people', () => import('./people.js?v=25'), pane);
+      const people = await lazy('people', () => import('./people.js?v=26'), pane);
       if (people) await people.mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
         extraGroups: () => peopleRuleGroups(),
@@ -10331,8 +10381,9 @@ function renderSecurityStrings() {
   // nobody else should be shown where they are (3.8).
   const note = dom['sec-note'];
   if (note) {
-    note.hidden = !(owner && pinSet);
-    if (!note.hidden) {
+    const lost = document.getElementById('sec-lost');
+    if (lost) lost.hidden = !(owner && pinSet);
+    if (owner && pinSet) {
       setI18nHtml(note, 'security.recovery_note', {
         recoveryPath: a.recoveryPath || 'RECOVERY-CODE.txt',
         configPath: a.configPath || 'security.yaml',

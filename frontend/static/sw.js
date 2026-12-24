@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v265';  // v265: a failed reply keeps its card with Retry after a reload, pages that are not needed to chat load when opened (people, backup, wizard), three offers on the last setup page, a letters keyboard for a PIN, a plain line when nothing answers at start, long code blocks scroll by keyboard
+const CACHE = 'local-chat-v266';  // v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
+// v265: a failed reply keeps its card with Retry after a reload, pages that are not needed to chat load when opened (people, backup, wizard), three offers on the last setup page, a letters keyboard for a PIN, a plain line when nothing answers at start, long code blocks scroll by keyboard
 // v264: confirm and rename dialogs centred from 600px up (app.css); the tablet rail opens without rail-drawer.js, and Tasks' waiting dot on the Switch bot button (main.js)
 // v263: a click that leaves the tablet drawer waits for its history entry (rail-drawer.js, main.js)
 // v262: small text back above 4.5:1 in Daylight, LaserLloyd Light and Night Red (app.css, dashboard.css)
@@ -451,7 +452,7 @@ const SHELL = [
   // The bar vs the Tools & more popup (which static rail buttons sit where), main.js.
   '/static/js/railmenu.js',
   // 3.2: the Settings sections, the old tab ids (aliases) and the settings search.
-  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/display-prefs.js', '/static/js/rail-drawer.js',
+  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/settings-head.js', '/static/js/display-prefs.js', '/static/js/rail-drawer.js',
   // 4.0 chat-first profiles (Foundation scaffolding): My bots, the bot editor, Reset to
   // default and People permissions, statically imported by main.js and settings-nav.js.
   '/static/js/my-bots.js', '/static/js/bot-editor.js', '/static/js/account-reset.js', '/static/js/profile-picture.js',
@@ -499,7 +500,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '153',
+  '/static/app.css': '154',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -518,7 +519,7 @@ const VERSIONS = {
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
-  '/static/js/characters-page.js': '16',
+  '/static/js/characters-page.js': '17',
   '/static/js/chatdrop.js': '5',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
@@ -536,11 +537,11 @@ const VERSIONS = {
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
   '/static/js/lightbox-nav.js': '7',
-  '/static/js/links.js': '13',
+  '/static/js/links.js': '14',
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '228',
+  '/static/js/main.js': '229',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menubots.js': '4',
@@ -552,20 +553,21 @@ const VERSIONS = {
   '/static/js/oidc-settings.js': '3',
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '13',
-  '/static/js/people.js': '25',
+  '/static/js/people.js': '26',
   '/static/js/pins.js': '35',
-  '/static/js/plugins.js': '34',
+  '/static/js/plugins.js': '35',
   '/static/js/pool-setup.js': '2',
   '/static/js/privacy.js': '26',
-  '/static/js/profile-picture.js': '10',
+  '/static/js/profile-picture.js': '11',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '8',
   '/static/js/rail-drawer.js': '2',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '38',
-  '/static/js/settings-nav.js': '23',
-  '/static/js/settings-resize.js': '2',
+  '/static/js/settings-head.js': '1',
+  '/static/js/settings-nav.js': '24',
+  '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '15',
   '/static/js/signin.js': '16',
@@ -573,10 +575,10 @@ const VERSIONS = {
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
   '/static/js/tasks.js': '9',
-  '/static/js/theme.js': '28',
+  '/static/js/theme.js': '29',
   '/static/js/thread-pager.js': '5',
   '/static/js/thread-sections.js': '5',
-  '/static/js/tools.js': '39',
+  '/static/js/tools.js': '40',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '18',
@@ -585,8 +587,8 @@ const VERSIONS = {
   '/static/js/w5-api.js': '7',
   '/static/js/wizard.js': '13',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '17',
-  '/static/settings.css': '2',
+  '/static/profiles.css': '18',
+  '/static/settings.css': '3',
   '/static/tasks.css': '5',
   '/static/theme.css': '11',
   '/static/w5.css': '8',

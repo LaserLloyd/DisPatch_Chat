@@ -27,6 +27,9 @@ browser on a scratch instance (``_scratch.Scratch``) seeded with invented conten
     settings    Settings controls are >= 44 px on a touch screen (the section search, Edit
                 buttons, filter chips, "N more", Other choices, actions) and keep their
                 desktop size with a mouse
+    settings-search  typing in the Settings search box moves nothing: the box stays put, the column does
+                not slide sideways, and every result is inside the window and on top, at the
+                default size, dragged small, and in Arabic
     profile-menu  the profile menu opens beside its chip: inside the viewport, over neither
                 the chip, Switch, Sign out nor the phone tab bar; Escape returns focus
     bot-names   every desktop rail bot shows its name on hover (native title), and the
@@ -438,6 +441,46 @@ def c_settings(browser, s, fails):
                 else:
                     check(h <= 40, f"settings/desktop: {sel} '{what}' grew to {h}px (desktop keeps its size)", fails)
         check(seen >= 8, f"settings/{kind}: only {seen} controls found to measure", fails)
+        p.close()
+
+
+def c_settings_search(browser, s, fails):
+    state = """() => { const R = (e) => { const r = e.getBoundingClientRect();
+                return {l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom)}; };
+            const list = document.getElementById('settings-search-results');
+            const top = (e) => { const r = e.getBoundingClientRect(); const y = r.top + r.height / 2;
+                return [r.left + 6, r.right - 6].every((x) => e.contains(document.elementFromPoint(x, y))); };
+            const lr = list.getBoundingClientRect();
+            const rows = [...list.children].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= lr.top && r.bottom <= lr.bottom; });
+            return {box: R(document.getElementById('settings-search')), nav: R(document.getElementById('settings-nav')),
+                slid: document.getElementById('settings-nav').scrollLeft, dialog: R(document.getElementById('botmanager')),
+                dialogScroll: [document.getElementById('botmanager').scrollLeft, document.getElementById('botmanager').scrollTop],
+                list: list.hidden ? null : R(list), rows: rows.length, covered: rows.filter((e) => !top(e)).length}; }"""
+    for size, lang in ((None, "en"), ((660, 430), "en"), (None, "ar")):
+        init = f"try{{localStorage.setItem('dispatch-settings-size', JSON.stringify({{w:{size[0]},h:{size[1]}}}))}}catch(e){{}}" if size else ""
+        p = Page(browser, s, "desktop", lang=lang, init=init)
+        p.pg.set_viewport_size({"width": 1440, "height": 900})
+        p.open_settings()
+        p.wait(800)
+        tag = f"settings-search/{'small' if size else 'default'}/{lang}"
+        p.pg.locator("#settings-search").focus()
+        p.wait(200)
+        before = p.pg.evaluate(state)
+        p.pg.keyboard.type("a", delay=40)
+        p.wait(600)
+        for step in range(14):
+            m = p.pg.evaluate(state)
+            if not m["list"]:
+                fails.append(f"{tag}: no results opened")
+                break
+            check(m["box"] == before["box"], f"{tag}: the box moved from {before['box']} to {m['box']} (step {step})", fails)
+            check(m["slid"] == 0 and m["dialogScroll"] == [0, 0], f"{tag}: the window slid {m['slid']} {m['dialogScroll']} (step {step})", fails)
+            d, li = m["dialog"], m["list"]
+            check(li["l"] >= d["l"] and li["r"] <= d["r"] and li["t"] >= d["t"] and li["b"] <= d["b"],
+                  f"{tag}: the results {li} leave the window {d}", fails)
+            check(m["rows"] >= 2 and m["covered"] == 0, f"{tag}: {m['covered']} of {m['rows']} results are covered", fails)
+            p.pg.keyboard.press("ArrowDown")
+            p.wait(60)
         p.close()
 
 
@@ -1431,7 +1474,7 @@ def c_rail_blocked(browser, s, fails):
 
 
 CHECKS = {"tablet": c_tablet, "dialogs": c_dialogs, "rail-blocked": c_rail_blocked, "textsize": c_textsize, "focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
-          "code": c_code, "tabs": c_tabs, "settings": c_settings, "profile-menu": c_profile_menu,
+          "code": c_code, "tabs": c_tabs, "settings": c_settings, "settings-search": c_settings_search, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,
           "health-bar": c_health_bar, "menus": c_menus, "cards": c_cards, "rtl": c_rtl}

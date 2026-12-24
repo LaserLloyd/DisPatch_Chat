@@ -197,10 +197,10 @@ export async function mountPluginsSettings(pane, deps) {
   if (pane && pane.dataset) pane.dataset.mountedAdmin = deps.canAdmin ? '1' : '0';
   const intro = el('p', { class: 'set-intro plugins-intro', text: t('plugins.intro') });
   const shortcuts = shortcutsGroup(deps);
-  const head = [intro, shortcuts].filter(Boolean);
+  const head = [intro];
   // Not an Admin (or not told): the intro and this device's shortcuts, no admin call.
   if (!deps.canAdmin) {
-    pane.replaceChildren(...head);
+    pane.replaceChildren(...head, ...[shortcuts].filter(Boolean));
     return;
   }
   const toolsHost = el('div', { class: 'plugins-tools-host', id: 'plugins-tools-host' });
@@ -214,6 +214,7 @@ export async function mountPluginsSettings(pane, deps) {
   }
   if (mine !== seq) return;                         // a newer mount took over
   const parts = [...head, group('plugins-tools', t('plugins.tools_title'), t('plugins.tools_hint'), toolsHost, 'tools')];
+  if (shortcuts) parts.push(shortcuts);             // this device's own, after the household's tools
   if (data) {
     parts.push(group('plugins-lookups', t('plugins.lookups_title'), null, lookupsBody(data, deps, a), 'lookups'),
       group('plugins-addons', t('plugins.addons_title'), t('plugins.addons_hint'), addonsBody(data, deps, a), 'addons'));

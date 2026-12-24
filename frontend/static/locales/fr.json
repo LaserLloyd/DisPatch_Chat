@@ -271,6 +271,7 @@
     "tabs_aria": "Sections des réglages",
     "tab_reactions": "Réactions",
     "theme_more": "Autres thèmes",
+    "toc_aria": "Sur cette page",
     "theme_revision": "Révision du thème {date}",
     "language": "Langue",
     "minimal_avatars": "Noms à la place des images",
@@ -727,7 +728,8 @@
     "mismatch": "Les PIN ne correspondent pas",
     "need_current": "Saisis ton PIN actuel pour le supprimer",
     "need_current_any": "Saisis d’abord ton PIN actuel",
-    "recovery_note": "PIN perdu ? Utilise le code de récupération dans <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> sur l’ordinateur DisPatch, ou modifie <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> sur place."
+    "lost_pin": "PIN perdu ?",
+    "recovery_note": "Utilise le code de récupération dans <code class=\"sec-path\" id=\"sec-recovery-path\">{recoveryPath}</code> sur l’ordinateur DisPatch, ou modifie <code class=\"sec-path\" id=\"sec-config-path\">{configPath}</code> sur place."
   },
   "search": {
     "aria": "Rechercher dans les messages",
@@ -1101,6 +1103,7 @@
     "complete": "Terminer"
   },
   "links": {
+    "add_title": "Ajouter un raccourci",
     "glyph": "Émoji du bouton",
     "label": "Nom",
     "add": "Ajouter",

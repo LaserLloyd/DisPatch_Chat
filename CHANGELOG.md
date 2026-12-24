@@ -143,6 +143,21 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     builder at 1. These are sent only to a StudioForge server (a connection of that type, or the server in `DISPATCH_GPU_LEASE_URL`) or where the
     bot's `extra_body` already states a `priority`. StudioForge calls also carry `X-SF-Client: dispatch-chat`.
   - Replies fetched whole (the bot builder, a speculative voice reply) now honour the entry's `extra_body`.
+- **Settings is calmer and quicker to find your way in.** Every setting is where it was; what changed is how a page
+  reads. The window opens larger (1120 by 860, still resizable). A fixed line above the page names the open section
+  and, on a long page, links to each of its parts, with the one you are reading marked (`js/settings-head.js`; the
+  links are read from the page, so an add-on's parts get one too). Section titles are sentence case at text size, card
+  outlines are quieter, and a phone's section list is a plain list instead of a stack of boxes. Appearance: the opt-in
+  themes wait behind **More themes**, which names them and starts open when one is in use. Account: your picture's
+  buttons sit in the card that shows it, and the recovery steps wait behind **Lost your PIN?**. Tools: the household's
+  tools come first; the shortcut form, the tools this install cannot run and the path to `tools.yaml` each wait behind
+  one line. Characters: a row's buttons lose their boxes until you point at them. People on a phone: one line per
+  person.
+- **Chat on a wide screen: one centred column.** From 900 px the conversation and the message box share a column of at
+  most 864 px, so your messages sit near the replies they answer. The column that was removed on 2026-09-04 sat at the
+  left edge; this one is centred. Phones are unchanged.
+- **The empty chat screen shows your bots** as buttons on a desktop, and a **New chat** button when the chosen bot has
+  no chat yet, instead of a line telling you to pick a bot.
 - **Less to load before the first chat.** Settings → People and Backups are fetched when they are opened, the setup wizard only where setup is not finished;
   one that cannot be fetched says so and offers to load again. All are still kept for offline use.
 

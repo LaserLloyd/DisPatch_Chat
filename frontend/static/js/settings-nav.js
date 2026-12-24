@@ -14,7 +14,7 @@
 
 import { el } from './util.js?v=24';
 import { renderAccountReset } from './account-reset.js?v=9';
-import { renderProfilePicture } from './profile-picture.js?v=10';
+import { renderProfilePicture } from './profile-picture.js?v=11';
 import { renderPeoplePerms } from './people-perms.js?v=13';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),
@@ -231,6 +231,16 @@ export function searchSettings(index, q, limit = 12) {
 
 // ------------------------------------------------------------------ DOM
 
+/** Scroll `list` just enough to show `row` (a child of it, and it is positioned). Not
+ *  scrollIntoView: that also scrolls every scrollable box AROUND the list, in both
+ *  directions, which slid the whole Settings column sideways while typing. */
+export function keepRowInView(list, row) {
+  const top = row.offsetTop;
+  const bottom = top + row.offsetHeight;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
 /**
  * Wire the search box. deps:
  *   input, results      the <input type=search> and its listbox host
@@ -255,7 +265,7 @@ export function mountSettingsSearch({ input, results, index, go, t = (k) => k })
     active = i;
     [...results.children].forEach((n, j) => n.setAttribute('aria-selected', String(j === i)));
     const cur = results.children[i];
-    if (cur) { input.setAttribute('aria-activedescendant', cur.id); try { cur.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ } }
+    if (cur) { input.setAttribute('aria-activedescendant', cur.id); keepRowInView(results, cur); }
   };
   const pick = (e) => { close(); input.value = ''; go(e); };
   const paint = async () => {
