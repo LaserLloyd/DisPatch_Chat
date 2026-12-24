@@ -537,10 +537,12 @@ def test_edit_rerun_hands_the_edit_to_the_regenerate_path(client, monkeypatch):
     test_review_20260924.py for both halves of that contract."""
     tid, mid = _seed_http(client)
     seen: list = []
+    callers: list = []
 
     async def _fake(thread_id, bot_id, user_msg, *, text=None,
                     expect_text=None, edit_to=None, **caller):
         seen.append((user_msg.content, text, expect_text, edit_to))
+        callers.append(caller)
 
     monkeypatch.setattr(main, "_regenerate_turn", _fake)
     with client.websocket_connect("/ws") as ws:
@@ -549,6 +551,7 @@ def test_edit_rerun_hands_the_edit_to_the_regenerate_path(client, monkeypatch):
                       "message_id": mid, "content": "hello, world"})
         _settle(ws, lambda: seen)
     assert seen == [("hello there", "hello, world", "hello there", "hello, world")]
+    assert callers == [{"dispatch": True, "origin": "person"}]
     msgs = client.get(f"/api/threads/{tid}/messages").json()["messages"]
     assert msgs[-1]["content"] == "hello there", (
         "the handler must not store the edit before the rewind has succeeded")

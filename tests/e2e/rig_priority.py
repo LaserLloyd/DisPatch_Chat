@@ -7,8 +7,9 @@ headless browser and a program posts with the API key:
 
     typed       a picture in the reply to a typed message is priority 1; the model call says who we are
     program     a program's post is 3, its /api/image-jobs without a priority is 2
-    refill      the room-making before a pool picture unloads the background model only, and the
-                Test button's picture is priority 1
+    refill      the room-making before a pool picture unloads the background model only (not the one
+                the page just chatted with, loaded as background too), and the Test button's picture
+                is priority 1
 
     cd backend && uv run --with playwright python ../tests/e2e/rig_priority.py
 
@@ -35,7 +36,7 @@ log, state = {log!r}, {state!r}
 a = sys.argv[1:]
 open(log, "a").write(json.dumps(a) + "\\n")
 gone = open(state).read().split() if __import__("os").path.exists(state) else []
-rows = [("companion", 1), ("agent-work", 2), ("shelf-filler", 3), ("no-tier", None)]
+rows = [("e2e-stub-model", 3), ("companion", 1), ("agent-work", 2), ("shelf-filler", 3), ("no-tier", None)]
 if a[0] == "status":
     print(json.dumps({{"gpus": [{{"index": 0, "free_bytes": 20e9 if gone else 2e9}}], "loaded": [
         {{"model_id": m, "active_requests": 0, **({{"priority": p}} if p else {{}})}} for m, p in rows if m not in gone]}}))

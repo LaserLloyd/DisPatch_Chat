@@ -1931,6 +1931,31 @@ async def _yes(*a, **k):
     return True
 
 
+@pytest.mark.parametrize("stream", [False, True])
+def test_a_long_reply_counts_as_use_until_it_ends(db_env, monkeypatch, stream):
+    """The refill keeps a model for half an hour after a person used it - from the reply's end."""
+    monkeypatch.setenv("LOCAL_CHAT_GPU_LEASE_URL", "http://127.0.0.1:9/api/leases")
+    monkeypatch.setattr(llm_api, "_person_models", {})
+    at_send = []
+
+    def handler(request):
+        at_send.append(dict(llm_api._person_models))
+        llm_api._person_models.clear()              # as if the half hour passed meanwhile
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    async def allowed(url, message):
+        return None
+
+    _mock_http(monkeypatch, handler)
+    monkeypatch.setattr(llm_api, "_refuse_blocked", allowed)
+    api = {"provider": "custom", "base_url": RIG, "model": "m"}
+    _call(api, band=llm_api.BAND_PERSON, stream=stream)
+    assert set(at_send[0]) == {"m"} and llm_api.models_people_use() == {"m"}
+    llm_api._person_models.clear()
+    _call(api, band=llm_api.BAND_BACKGROUND, stream=stream)
+    assert llm_api.models_people_use() == set()
+
+
 def test_a_whole_reply_call_drops_stream_options(db_env, monkeypatch):
     seen = _record(monkeypatch)
     _call({"provider": "custom", "base_url": RIG, "model": "m",

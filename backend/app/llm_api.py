@@ -832,16 +832,24 @@ def _call_headers(cfg: Resolved) -> dict[str, str]:
     return headers
 
 
-#: StudioForge model id -> when a person's turn last used it (monotonic). The server keeps the
-#: tier a model was LOADED with: one a background job loaded still reads as background while
-#: somebody chats with it, so the picture refill (pool_guard) asks here too.
+#: The model names people's turns asked a StudioForge for -> when last (monotonic). The server
+#: keeps the tier a model was LOADED with: one a background job loaded still reads as background
+#: while somebody chats with it, so the picture refill (pool_guard) asks here too.
 _person_models: dict[str, float] = {}
 PERSON_MODEL_KEEP_S = 30 * 60.0
 
 
-def in_use_by_a_person(model_id: str) -> bool:
-    at = _person_models.get(model_id)
-    return at is not None and time.monotonic() - at < PERSON_MODEL_KEEP_S
+def models_people_use() -> set[str]:
+    """The names used in the last PERSON_MODEL_KEEP_S, as the bots' settings spell them: an
+    alias or a preset's name is not the id the server lists its loaded model under."""
+    now = time.monotonic()
+    return {m for m, at in list(_person_models.items()) if now - at < PERSON_MODEL_KEEP_S}
+
+
+def _note_person_model(body: dict[str, Any], cfg: Resolved) -> None:
+    """Called when a call is sent and again when it ends (one reply can take long)."""
+    if cfg.studioforge and cfg.band is not None and cfg.band.value == 1:
+        _person_models[str(body.get("model") or cfg.model)] = time.monotonic()
 
 
 def _finish_body(body: dict[str, Any], cfg: Resolved, extra_body: dict | None) -> None:
@@ -855,8 +863,7 @@ def _finish_body(body: dict[str, Any], cfg: Resolved, extra_body: dict | None) -
         stated = "priority" in body
         if (stated and cfg.band.force) or (cfg.studioforge and not stated):
             body["priority"] = cfg.band.value
-        if cfg.studioforge and cfg.band.value == 1:
-            _person_models[cfg.model] = time.monotonic()
+    _note_person_model(body, cfg)
 
 
 def resolve(bot: config.Bot) -> Resolved:
@@ -1097,6 +1104,7 @@ async def _complete_openai(cfg: Resolved, history: list[dict]) -> Reply:
             raise
         except httpx.HTTPError as e:
             raise _transport_error(e, url, local=cfg.provider.local) from e
+    _note_person_model(body, cfg)
     if status >= 400:
         raise _status_error(status, _decode_json_lenient(raw), url=url,
                             model=cfg.model, key_used=bool(cfg.api_key))
@@ -1378,6 +1386,7 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                             broke_off=not (done or reason),
                                             tool_calls=merge_tool_call_deltas(tool_deltas))
                 finally:
+                    _note_person_model(body, cfg)
                     await resp.aclose()
         except StreamFailed:
             raise

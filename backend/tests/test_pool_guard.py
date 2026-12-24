@@ -175,7 +175,7 @@ def test_a_refill_moves_only_background_models(monkeypatch, dry_run):
     assert asked == ([] if dry_run else ["shelf-filler"])
     assert verdict["unloaded"] == ["shelf-filler"]
     assert verdict["skipped_tier"] == ["companion", "agent-work", "no-tier", "odd-tier", "null-tier"]
-    assert "5 kept (not background work)" in verdict["reason"]
+    assert "5 kept (not background work" in verdict["reason"]
     assert verdict["ok"] is False           # still short: this round is skipped, not forced
 
 
@@ -191,11 +191,41 @@ def test_a_background_model_somebody_chats_with_is_kept(monkeypatch):
     for model, band in (("chat-model", llm_api.BAND_PERSON), ("digest-model", llm_api.BAND_BACKGROUND)):
         cfg = llm_api.Resolved(llm_api.PROVIDER_BY_ID["custom"], "http://rig.example/v1", model, "", "", 1,
                                studioforge=True, band=band)
-        llm_api._finish_body({}, cfg, None)
+        llm_api._finish_body({"model": model}, cfg, None)
     verdict = pool_guard.free_vram_before_mint(dry_run=True)
     assert verdict["unloaded"] == ["digest-model"] and verdict["skipped_tier"] == ["chat-model"]
     llm_api._person_models["chat-model"] -= llm_api.PERSON_MODEL_KEEP_S + 1      # long gone
     assert pool_guard.free_vram_before_mint(dry_run=True)["unloaded"] == ["chat-model", "digest-model"]
+    # Somebody chats with an alias (or a preset) of a loaded model: no row carries that name, so
+    # nobody can say which model it is - none goes until the chat has been quiet for a while.
+    alias = llm_api.Resolved(llm_api.PROVIDER_BY_ID["custom"], "http://rig.example/v1", "x", "", "", 1,
+                             studioforge=True, band=llm_api.BAND_PERSON)
+    llm_api._finish_body({"model": "x"}, alias, {"model": "Chat-Model"})        # extra_body wins
+    verdict = pool_guard.free_vram_before_mint(dry_run=True)
+    assert verdict["unloaded"] == [] and verdict["skipped_tier"] == ["chat-model", "digest-model"]
+    assert llm_api.models_people_use() == {"Chat-Model"}
+
+
+def test_a_chat_that_starts_during_the_round_keeps_its_model(monkeypatch):
+    """Unloading the first model takes seconds. A message sent to the second one meanwhile counts,
+    although the status this round works from says it was idle."""
+    import time
+
+    from app import llm_api
+    loaded = [{"model_id": m, "active_requests": 0, "priority": 3} for m in ("first", "second")]
+    _patched_rig(monkeypatch, {0: 3.2, 1: 3.8}, selected=1, loaded=loaded)
+    monkeypatch.setattr(pool_guard, "_model_pinned", lambda mid: False)
+    asked: list[str] = []
+
+    def unload(mid):
+        asked.append(mid)
+        llm_api._person_models["second"] = time.monotonic()
+        return True
+
+    monkeypatch.setattr(pool_guard, "_unload_model", unload)
+    monkeypatch.setenv("LOCAL_CHAT_POOL_FREE_VRAM", "1")
+    verdict = pool_guard.free_vram_before_mint()
+    assert asked == ["first"] and verdict["skipped_tier"] == ["second"]
 
 
 def test_guard_still_short_after_unload_blocks(monkeypatch):

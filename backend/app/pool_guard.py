@@ -640,18 +640,36 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     skipped_pinned: list[str] = []
     skipped_active: list[str] = []
     skipped_tier: list[str] = []
-    for m in (status or {}).get("loaded") or []:
+    rows = (status or {}).get("loaded") or []
+    ids = {m.get("model_id") for m in rows}
+
+    def somebodys(mid: str) -> bool:
+        """May a person be using this model? A name people use that no loaded row carries is a
+        model that has gone, or an alias or preset of one that is here. Which cannot be told
+        from here, so then every background model stays."""
+        in_use = llm_api.models_people_use()
+        if in_use - ids:
+            log.info("pool_guard: %s kept: people used %s, which matches no loaded model",
+                     mid, ", ".join(sorted(in_use - ids))[:200])
+        return mid in in_use or bool(in_use - ids)
+
+    for m in rows:
         mid = m.get("model_id")
         if not mid or not _safe_model_id(mid):
             continue
         if (m.get("active_requests") or 0) > 0:
             skipped_active.append(mid)
             continue
-        if not _is_background(m) or llm_api.in_use_by_a_person(mid):
+        if not _is_background(m):
             skipped_tier.append(mid)
             continue
         if _model_pinned(mid):
             skipped_pinned.append(mid)
+            continue
+        # Asked last, right before the unload: the calls above and the unloads before this
+        # one take seconds each, and somebody may have started a chat meanwhile.
+        if somebodys(mid):
+            skipped_tier.append(mid)
             continue
         if not dry_run:
             if _unload_model(mid):
@@ -668,7 +686,7 @@ def free_vram_before_mint(min_free_gb: float | None = None, *,
     if skipped_active:
         reason += f"; {len(skipped_active)} in-use kept"
     if skipped_tier:
-        reason += f"; {len(skipped_tier)} kept (not background work)"
+        reason += f"; {len(skipped_tier)} kept (not background work, or a person may be using it)"
     if after is not None and not ok:
         reason += f"; STILL SHORT ({after:.1f} GB < {min_free_gb:.1f} GB)"
     if dry_run:

@@ -126,7 +126,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   somebody waits for, 3 background.
   - Refilling a picture set (`DISPATCH_POOL_FREE_VRAM=1`) unloads only idle models the server reports at priority 3. It
     used to unload every idle, unpinned model, the one a person was chatting with included. A model a person's direct
-    chat used in the last half hour is kept whatever priority it was loaded with.
+    chat used in the last half hour is kept whatever priority it was loaded with; when a name used in that
+    time matches no loaded model (it may be an alias or a preset of one), none is unloaded.
   - A picture in a bot's reply to a typed or spoken message is sent at 1 (it was 3); one in a program's post, or in a
     turn a program started, stays at 3. `POST /api/image-jobs` without a `priority` means 1 for a signed-in person and
     2 for the API key (it was 1 for both). The reaction **Generate** and picture-set **Test** buttons send 1. Who started

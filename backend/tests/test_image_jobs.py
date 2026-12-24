@@ -1544,6 +1544,36 @@ def test_background_pictures_are_not_stranded_behind_wanted_ones(env, monkeypatc
     assert [a["spec"].prompt for a in forge.enqueue_args] == ["patient", "w1", "w2", "w3"]
 
 
+def test_a_backlog_of_old_background_pictures_takes_one_place(env, monkeypatch):
+    """Six old background jobs, four wanted ones, one place coming free per pass: the backlog
+    holds one place at a time, and every wanted picture has started before its second."""
+    c = env()
+    n = iter(range(100))
+    forge = _use(monkeypatch, FakeForge(
+        enqueue=lambda spec: image_jobs.EnqueueResult(job_id=f"rig-{next(n)}")))
+
+    async def fill():
+        bot = config.get_bot("main")
+        for name, band, age in [*((f"bg{i}", 3, 0.6) for i in range(6)), *((f"w{i}", 1, 0) for i in range(4))]:
+            t = await main.db.create_thread(bot_id="main", owner_profile_id=None)
+            job, _ = await main._start_image_job(t.id, bot, image_jobs.ImageSpec(prompt=name, priority=band))
+            at = datetime.now(UTC) - timedelta(seconds=image_jobs.DEADLINE_S * age)
+            await main.db.db.execute("UPDATE image_jobs SET created_at = ? WHERE id = ?", (at.isoformat(), job))
+        await main.db.db.commit()
+        for _ in range(4):
+            await main._image_job_sweep()
+            # a wanted one finishes, the background one is still rendering
+            done = [j for j in await main.db.open_image_jobs() if j.get("rig_job_id")
+                    and image_jobs.ImageSpec.from_json(j["spec"]).priority == 1]
+            if done:
+                await main.db.update_image_job(done[0]["id"], state=image_jobs.DONE)
+
+    monkeypatch.setattr(main, "_wake_image_jobs", lambda: None)
+    c.portal.call(fill)
+    order = [a["spec"].prompt for a in forge.enqueue_args]
+    assert order[:5] == ["bg0", "w0", "w1", "w2", "w3"], order
+
+
 def test_a_marker_posted_by_a_program_submits_at_the_background_band(
         env, monkeypatch):
     """An injected post is no reply to a person: nobody is waiting on its picture."""

@@ -44,7 +44,7 @@ else:
     _IMPORT_DATA_DIR = None
 
 from app import config as config_module
-from app import openclaw
+from app import llm_api, openclaw
 
 if _IMPORT_DATA_DIR is not None:
     # config.DATA_DIR is bound now. Undo the export so no test or subprocess inherits it, and
@@ -826,3 +826,11 @@ def pytest_unconfigure(config):
             if f is not None:
                 print("".join(traceback.format_stack(f)[-6:]), file=sys.stderr)
     sys.stderr.flush()
+
+
+@pytest.fixture(autouse=True)
+def _nobody_is_using_a_model():
+    """llm_api remembers the models people's turns used for half an hour; one test's chat must
+    not decide what another test's picture refill may unload."""
+    llm_api._person_models.clear()
+    yield
