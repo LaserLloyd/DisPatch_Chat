@@ -26,13 +26,6 @@
 
 # Re-shot 2026-10-09 for 2.0.0 from a seeded scratch instance (Nova/Atlas/Scout,
 # letter-block avatars, invented chatter) and opened one by one before listing.
-bot-manager.png
-desktop-checklist.png
-desktop-glacier.png
-desktop-midnight-gold.png
-mobile-chats.png
-mobile-thread.png
-settings-theme.png
 
 # Safe Mode with an empty roster: no threads, no names, no message text.
 # 2.3.0 (2026-10-14), captured on a fresh scratch install (Atlas + the two
@@ -59,9 +52,7 @@ guide/voice-screen.png
 # demo-model, invented household chat, Ada/Mia/Sam letter-block profiles, empty
 # Tasks page; no address, path or real name in frame.
 readme/chat.png
-readme/settings.png
 readme/people-profiles.png
-readme/tasks.png
 
 # Re-shot 2026-10-23 for 4.0.0 (INT-3) from a fresh scratch install with synthetic data
 # (Alex/Sam/Mia, Nova/Scout letter avatars, the shipped Atlas avatar, invented chatter, a
@@ -99,3 +90,11 @@ guide/profile-picture.png
 # voice-screen and guide/voice-screen re-shot the same day with the voice add-on loaded and its
 # own test speech double (no models, no outside call): Atlas with its shipped avatar, the
 # invented Lisbon line, opened one by one.
+
+# Re-shot 2026-12-24 from a fresh scratch install with invented data (Sam/Kim/Robin/Kids,
+# Nova/Chef/Garden letter or emoji bots, the shipped Atlas avatar, demo-model, an invented
+# household board) and opened one by one at full size: no address, path or real name.
+readme/tools.png
+readme/phone.png
+readme/connections.png
+readme/characters.png

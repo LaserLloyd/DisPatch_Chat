@@ -4,9 +4,9 @@ A self-hosted chat app that puts your AI setup behind one sign-in: the model ser
 
 [![CI](https://github.com/LaserLloyd/DisPatch_Chat/actions/workflows/ci.yml/badge.svg)](https://github.com/LaserLloyd/DisPatch_Chat/actions/workflows/ci.yml)
 
-<img src="docs/screenshots/readme/chat.png" alt="DisPatch Chat on the Glacier theme: a conversation with Atlas, the default bot, planning dinners for the week" width="80%" />
+<img src="docs/screenshots/readme/chat.png" alt="DisPatch Chat in the Daylight theme on a desktop: bots in the left rail, four household chats with Atlas, and a meat-free dinner plan as a table with a shopping list" width="80%" />
 
-**Current release: 4.4.0** (December 2026) · [what changed](CHANGELOG.md#440---2026-12-03)
+**Current release: 4.4.0** (December 2026) · [what changed](CHANGELOG.md#440---2026-12-03). The `dev` branch and the pictures here include [changes not yet released](CHANGELOG.md#unreleased).
 
 ## Why DisPatch Chat
 
@@ -20,6 +20,8 @@ A self-hosted chat app that puts your AI setup behind one sign-in: the model ser
 
 **Your own dashboards, inside the chat app.** An app is a folder with a backend, a full-page screen and, if it needs one, a bot of its own. A website (a status board, an agent runtime's own console) or a folder of pages becomes a tool with one row of settings. Tools float, dock beside the chat or fill the screen. DisPatch is their sign-in: there is no anonymous route to a tool, and you grant an app to one profile at a time. The author runs a benchmark admin console and a website statistics dashboard this way (neither is in this repository); Image Studio ships as the working example. See [docs/apps.md](docs/apps.md) and [docs/custom-tools.md](docs/custom-tools.md).
 
+<img src="docs/screenshots/readme/tools.png" alt="The Glacier theme with a weekend chores checklist in the chat, two items ticked, and a household board of dinners, chores, savings and garden jobs docked beside it" width="80%" />
+
 **The AI services you use, and agents that do the work.** A connection holds one model server or API key, such as MiniMax, OpenAI, xAI Grok, OpenRouter, DeepSeek, Anthropic, any other OpenAI-compatible API, or a server on your own GPUs. Each bot picks its connection, its model and its personality. Agent bots hand a task to OpenClaw, the Claude Agent SDK or a command-line program the Owner chooses, and the task's timeline, approvals and result land in the chat. For the Owner, a coding pane embeds the DeepSeek Harness web UI. See [docs/connections.md](docs/connections.md) and [docs/agents.md](docs/agents.md).
 
 **File Server.** A drop box for files you want your bots to see. Basic profiles can only upload; Users also list and download their own files. See [docs/security.md](docs/security.md).
@@ -27,14 +29,19 @@ A self-hosted chat app that puts your AI setup behind one sign-in: the model ser
 **Additionally:**
 
 - Image Studio: pictures on demand from MiniMax, OpenAI, xAI Grok, Civitai or your own OpenAI-compatible image server, saved to a gallery: [docs/apps.md](docs/apps.md)
-- Scripts and cron jobs post into a thread over HTTP and can ping your phone: [docs/agents.md](docs/agents.md#pushing-messages-in-from-outside-the-machine-api)
+- Scripts and cron jobs post into a thread over HTTP and can ping your phone; their notices stay in their own section of the chat list: [docs/agents.md](docs/agents.md#pushing-messages-in-from-outside-the-machine-api)
 - Profiles and roles (Owner, Admin, User, Basic) with optional PINs or passwords, or sign-in through your own OpenID Connect provider: [docs/accounts.md](docs/accounts.md), [docs/oidc.md](docs/oidc.md)
-- A personality and avatar for every bot, reaction pictures, and a starter pack of assistants: [docs/characters.md](docs/characters.md)
-- Web search, weather, Wikipedia and more built in for the default bot: [docs/web-search.md](docs/web-search.md)
-- Voice chat through the DisPatch Voice add-on: [docs/voice.md](docs/voice.md)
-- Installs as a phone or desktop web app, with push notifications; thirteen themes, eight languages
-- Encrypted scheduled backups and a health dashboard for the install: [docs/backups.md](docs/backups.md), [docs/dashboard.md](docs/dashboard.md)
-- The full list: [docs/features.md](docs/features.md) and [docs/overview.md](docs/overview.md)
+- A personality and avatar for every bot, reaction pictures and a starter pack of assistants: [docs/characters.md](docs/characters.md)
+- Web search, weather, Wikipedia and more for the default bot; voice chat through the DisPatch Voice add-on: [docs/web-search.md](docs/web-search.md), [docs/voice.md](docs/voice.md)
+- Installs as a phone or desktop web app with push notifications; thirteen themes, three text sizes, reduced motion, eight languages
+- Encrypted scheduled backups and a health dashboard that says when a backup failed: [docs/backups.md](docs/backups.md), [docs/dashboard.md](docs/dashboard.md)
+- Every key in one place, in Settings or with `python -m app keys list` (run from `backend/`): [docs/keys.md](docs/keys.md)
+
+The full list: [docs/features.md](docs/features.md) and [docs/overview.md](docs/overview.md).
+
+On a phone, the chat list and an open conversation each get the whole screen. More pictures: [docs/gallery.md](docs/gallery.md).
+
+<img src="docs/screenshots/readme/phone.png" alt="Two phone screens: the chat list in the Daylight theme, and the chores checklist conversation in the dark Glacier theme" width="60%" />
 
 ## Quick start
 
@@ -101,6 +108,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-24:** New pictures of the app as it is now (desktop and phone, light and dark, a tool docked beside a chat), and the feature list brought up to date.
 - **2026-12-24:** On a shared GPU server, what you are using comes first. Refilling the picture sets makes room by unloading idle background models only, and keeps the one a direct chat is using. A picture you asked for in a chat starts before background ones.
 - **2026-12-23:** A failed reply says why and keeps its Retry button, also after a reload. Settings shows when a scheduled backup failed or the bot list is damaged, the setup wizard ends with three safety offers, and a PIN with letters can be typed on a phone.
 

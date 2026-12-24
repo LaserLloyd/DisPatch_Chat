@@ -1,10 +1,14 @@
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/readme/chat.png" alt="DisPatch Chat on the Glacier theme: a conversation with Atlas, the default bot with its shipped avatar, planning dinners for the week"><br><sub><b>Chat.</b> Atlas, the default bot, with its shipped avatar, in the Glacier theme.</sub></td>
-    <td width="50%"><img src="docs/screenshots/readme/settings.png" alt="DisPatch Settings search: typing &quot;lock&quot; lists matching settings across sections"><br><sub><b>Settings.</b> One search box finds a setting in any section.</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/chat.png" alt="A dinner plan chat with Atlas in the Daylight theme"><br><sub><b>Chat</b> (Daylight).</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/tools.png" alt="A chores checklist with a household board docked beside it, Glacier theme"><br><sub><b>A tool beside the chat</b> (Glacier). The board is a page folder of your own.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/readme/people-profiles.png" alt="DisPatch Settings, People &amp; Access: profiles with their roles"><br><sub><b>People &amp; Access.</b> Profiles, roles and permissions in one place.</sub></td>
-    <td width="50%"><img src="docs/screenshots/readme/tasks.png" alt="DisPatch Tasks page with state, agent, person and date filters and the Schedules and Assign task buttons"><br><sub><b>Tasks.</b> Hand work to an agent and follow it here (empty on a fresh install).</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/connections.png" alt="Settings, AI and Connections: each job, the service doing it now and the others that could"><br><sub><b>AI &amp; Connections.</b> Which service does which job.</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/characters.png" alt="Settings, Characters, Household tab: ready-made packs and four household bots"><br><sub><b>Characters.</b> Bots the household shares.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/readme/people-profiles.png" alt="Settings, People and Access: five profiles with their roles"><br><sub><b>People &amp; Access.</b> Profiles and roles.</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme/phone.png" alt="Two phone screens: chat list in a light theme, a conversation in a dark theme"><br><sub><b>Phone.</b> Chat list and conversation.</sub></td>
   </tr>
 </table>

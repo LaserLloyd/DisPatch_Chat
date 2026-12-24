@@ -45,58 +45,19 @@
 
 ### The rest of the app
 
-A demo install with Atlas and two invented bots, Nova and Scout: the same app on a
-desktop and on a phone, in a few of the thirteen themes.
+A demo install with an invented household, a stand-in model and Atlas, the default bot.
 
 <table>
   <tr>
-    <td width="50%">
-      <img src="screenshots/desktop-glacier.png"
-           alt="DisPatch Chat on a desktop browser in the default Glacier theme: a rail with Atlas (its shipped avatar) and two letter-block bot avatars on the left, the planner bot's thread list, and an open thread where it answers with a week of dinners as a bulleted list and a shopping list." />
-    </td>
-    <td width="50%">
-      <img src="screenshots/desktop-midnight-gold.png"
-           alt="The same dinner-plan chat in the Midnight Gold theme, warm gold on black." />
-    </td>
+    <td width="50%"><img src="screenshots/readme/chat.png" alt="A dinner plan chat with Atlas in the Daylight theme"><br><sub><b>Chat</b> (Daylight).</sub></td>
+    <td width="50%"><img src="screenshots/readme/tools.png" alt="A chores checklist with a household board docked beside it, Glacier theme"><br><sub><b>A tool beside the chat</b> (Glacier). The board is a page folder of your own.</sub></td>
   </tr>
   <tr>
-    <td align="center"><em>Glacier (default): markdown lists</em></td>
-    <td align="center"><em>Midnight Gold: the same chat in warm gold on black</em></td>
+    <td width="50%"><img src="screenshots/readme/connections.png" alt="Settings, AI and Connections: each job, the service doing it now and the others that could"><br><sub><b>AI &amp; Connections.</b> Which service does which job.</sub></td>
+    <td width="50%"><img src="screenshots/readme/characters.png" alt="Settings, Characters, Household tab: ready-made packs and four household bots"><br><sub><b>Characters.</b> Bots the household shares.</sub></td>
   </tr>
   <tr>
-    <td width="50%">
-      <img src="screenshots/desktop-checklist.png"
-           alt="A reply in the Glacier theme containing an interactive checklist table: four household chores with a checkbox per row and sortable Task, Who and When columns." />
-    </td>
-    <td width="50%">
-      <img src="screenshots/settings-theme.png"
-           alt="Settings → Appearance: live miniature previews of the nine core themes with a Dark or Light label, a check mark on the active Glacier theme, and the start of the More themes row." />
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><em>Checklist tables: ticks sync to every device</em></td>
-    <td align="center"><em>Settings → Appearance: thirteen themes, live previews</em></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="33%">
-      <img src="screenshots/mobile-chats.png"
-           alt="DisPatch Chat at phone width showing one bot's thread list under a Today heading, with previews and relative timestamps, and a bottom tab bar for Bots, Chats and New chat." />
-    </td>
-    <td width="33%">
-      <img src="screenshots/mobile-thread.png"
-           alt="DisPatch Chat at phone width showing an open conversation: a bulleted plan for the week and a shopping list rendered as markdown, a Copy button and a ⋯ menu under each message, and the composer pinned above the tab bar." />
-    </td>
-    <td width="33%">
-      <img src="screenshots/bot-manager.png"
-           alt="Settings → Characters, the Mine tab: Atlas, Nova and Scout with drag handles and Hide, Pictures, Lookups, Voice, Details and ☰ menu buttons, above New bot and Build with AI." />
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><em>Phone: thread list</em></td>
-    <td align="center"><em>Phone: conversation</em></td>
-    <td align="center"><em>Settings → Characters: your bots</em></td>
+    <td width="50%"><img src="screenshots/readme/people-profiles.png" alt="Settings, People and Access: five profiles with their roles"><br><sub><b>People &amp; Access.</b> Profiles and roles.</sub></td>
+    <td width="50%"><img src="screenshots/readme/phone.png" alt="Two phone screens: chat list in a light theme, a conversation in a dark theme"><br><sub><b>Phone.</b> Chat list and conversation.</sub></td>
   </tr>
 </table>
