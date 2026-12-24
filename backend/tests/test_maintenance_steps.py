@@ -321,10 +321,11 @@ def os_age(path, days):
 def test_orphan_sweep_honours_the_grace_period_and_the_trash(scratch):
     con, _t = _orphan_world(scratch)
     out = run(["sync_media_index", "orphan_sweep"])
-    assert out["orphan_sweep"]["rows"] == 2                       # unsent.png and 200-stray.txt only
+    assert out["orphan_sweep"]["rows"] == 1                       # unsent.png only
     root = scratch.root
     trash = root / "trash" / f"orphans-{NOW.strftime('%Y%m%d')}"
-    assert (trash / "media" / "unsent.png").exists() and (trash / "files" / "200-stray.txt").exists()
+    assert (trash / "media" / "unsent.png").exists()
+    assert (root / "files" / "200-stray.txt").exists()            # a dropped file is adopted
     assert (root / "media" / "shown.png").exists()                 # a message shows it
     assert (root / "media" / "fresh-unsent.png").exists()          # inside the 7-day grace
     assert (root / "files" / "100-a.txt").exists()                 # has a files row

@@ -938,7 +938,7 @@ def mirror_may_prune(src: Path, dst: Path) -> bool:
     gone = there - {rel for _p, rel in _walk(src, ".")}
     if len(gone) <= MIRROR_MIN_LOST:
         return True
-    from .database import media_names_in
+    from .media_address import read_database
     named: set[str] = set()
     con = sqlite3.connect((Path(config.DATA_DIR) / "chats.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
     try:
@@ -946,9 +946,11 @@ def mirror_may_prune(src: Path, dst: Path) -> bool:
             named = {r[0] for r in con.execute("SELECT stored_name FROM files")}
         else:
             expired = {r[0] for r in con.execute("SELECT name FROM media_expired")}
-            for row in con.execute("SELECT media_url, content, metadata FROM messages"):
-                named |= media_names_in(*row)
-            named -= expired
+            refs = read_database(con)
+            named = {n for n in gone - expired if refs.shows(n)}
+    except sqlite3.Error:
+        log.error("blob mirror: the database could not be read; nothing is deleted from %s", dst, exc_info=True)
+        return False
     finally:
         con.close()
     lost = len(gone & named)

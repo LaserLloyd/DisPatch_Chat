@@ -7,6 +7,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The clean-up could bin files that were still in use.** A picture whose name had a space, a bracket, a `+` or non-Latin letters looked unused, to the nightly clean-up and to the backup mirror's guard; so did a file dropped into a File Server sub-folder, or dropped since the last restart. Names are now read in full, a doubtful one keeps the file, and dropped files are added to the File Server list instead of being binned.
+
 ### Added
 
 - **Choose which character keeps the system notices.** The weekly System thread (`channel: "system"`) always sat in the

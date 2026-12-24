@@ -28,6 +28,7 @@ import aiosqlite
 
 from . import avatar_pool, avatar_snapshots, config, fsperm
 from .agents_store import SCHEMA as AGENTS_SCHEMA
+from .media_address import MediaRefs
 from .models import MessageOut, ThreadOut
 
 log = logging.getLogger("local-chat.database")
@@ -440,22 +441,9 @@ SCALE_INDEXES: tuple[tuple[str, str, str], ...] = (
     # agent_spend needs none: its primary key starts with ``day``.
 )
 
-#: ``/media/<name>`` inside a message (attachment, text, a ``[[media:...]]`` marker, metadata).
-#: Not preceded by a word or path character, so ``~/.openclaw/media/x`` is not a match.
-MEDIA_NAME_RE = re.compile(r"(?<![\w./-])/media/([A-Za-z0-9_][A-Za-z0-9._/-]{0,250})")
-
-
 def media_names_in(*texts: str | None) -> set[str]:
-    """Every ``/media/<name>`` name the given texts mention (no traversal, no trailing dot)."""
-    out: set[str] = set()
-    for text in texts:
-        if not text or "/media/" not in text:
-            continue
-        for m in MEDIA_NAME_RE.finditer(text):
-            name = m.group(1).rstrip("./")
-            if name and ".." not in name.split("/"):
-                out.add(name)
-    return out
+    """Every ``/media/<name>`` name the given texts mention, as ``media_address`` reads them."""
+    return MediaRefs(*texts).names
 
 
 def sqlite_tables(con: sqlite3.Connection) -> set[str]:

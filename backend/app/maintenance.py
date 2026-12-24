@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Any
 
 from . import media_inventory as mi
+from . import ownership
 
 log = logging.getLogger("local-chat.maintenance")
 
@@ -447,10 +448,13 @@ def step_prune_image_jobs(ctx: Ctx) -> tuple[int, int]:
 
 
 def step_orphan_sweep(ctx: Ctx) -> tuple[int, int]:
+    adopted = 0
+    if not ctx.dry and _table_exists(ctx.con, "files"):
+        adopted = mi.adopt_untracked(ctx.con, ctx.data, owner_id=ownership.owner_id(), now=ctx.now)
     found = mi.find_orphans(ctx.con, ctx.data, grace_days=int(cfg("system.retention.orphan_grace_days")), now=ctx.now)
     ctx.extra["orphans_refused"] = found["refused"]
     ctx.extra["files_without_blob"] = found["missing"][:50]
-    notes = []
+    notes = [f"{adopted} dropped file(s) adopted"] if adopted else []
     if found["refused"]:
         notes.append("refused: " + "; ".join(f"{k}: {v}" for k, v in found["refused"].items()))
     if found["missing"]:

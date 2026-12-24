@@ -101,6 +101,7 @@ from . import (
     llm_api,
     localview,
     mailforge_bridge,
+    media_inventory,
     migrate,
     model_catalog,
     oidc,
@@ -6997,7 +6998,8 @@ async def _sweep_orphan_blobs() -> None:
     """Reconcile the files table against FILES_DIR/MEDIA_DIR on boot.
 
     - Leftover *.part temp files from an interrupted upload → delete.
-    - FILES_DIR blobs with no DB row → ADOPT (insert a row), never delete.
+    - FILES_DIR blobs with no DB row, sub-folders included → ADOPT (insert a row),
+      never delete.
       On-box agents legitimately write straight into FILES_DIR and reference
       the path (a scheduled agent pipeline drops dated images there daily);
       those files never get a row. This sweep used to delete them, and because
@@ -7021,21 +7023,18 @@ async def _sweep_orphan_blobs() -> None:
                     p.unlink()
                     log.info("orphan sweep: removed stale partial upload %s", p.name)
     adopted = 0
-    untracked: list[Path] = []
+    untracked: list[tuple[str, Path]] = []
     with contextlib.suppress(OSError):
-        untracked = sorted(
-            p for p in FILES_DIR.iterdir()
-            if p.is_file() and not p.name.endswith(".part") and p.name not in known
-        )
-    for p in untracked:
+        untracked = media_inventory.untracked_blobs(FILES_DIR, known)
+    for stored, p in untracked:
         try:
             st = p.stat()
             created = datetime.fromtimestamp(st.st_mtime, UTC).isoformat()
             mime = (mimetypes.guess_type(p.name)[0] or "").lower()
-            # An agent drops the file under its real name, so name == stored_name;
+            # An agent drops the file under its real name: that is the listed name;
             # the size counts toward the server-wide storage cap from now on.
             # Nobody uploaded it through the app: a machine/agent drop -> the Owner.
-            await db.adopt_file(p.name[:255], p.name, st.st_size, mime or None,
+            await db.adopt_file(p.name[:255], stored, st.st_size, mime or None,
                                 created, source="fileserver",
                                 owner_profile_id=ownership.owner_id())
             adopted += 1

@@ -108,6 +108,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-24:** Pictures with spaces, brackets, plus signs or non-Latin letters in their names are no longer cleaned up while a chat shows them, and files dropped into the File Server folder (sub-folders too) are added to its list instead of being binned.
 - **2026-12-24:** New pictures of the app as it is now (desktop and phone, light and dark, a tool docked beside a chat), and the feature list brought up to date.
 - **2026-12-24:** On a shared GPU server, what you are using comes first. Refilling the picture sets makes room by unloading idle background models only, and keeps the one a direct chat is using. A picture you asked for in a chat starts before background ones.
 - **2026-12-23:** A failed reply says why and keeps its Retry button, also after a reload. Settings shows when a scheduled backup failed or the bot list is damaged, the setup wizard ends with three safety offers, and a PIN with letters can be typed on a phone.
