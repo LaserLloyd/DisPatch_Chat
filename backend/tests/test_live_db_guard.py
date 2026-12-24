@@ -36,6 +36,19 @@ def test_database_accounts_and_migrate_refuse_it(monkeypatch):
         migrate.apply_scale()
 
 
+def test_a_marked_data_directory_is_refused_even_when_exported(tmp_path, monkeypatch):
+    """An install that moved its data: DISPATCH_DATA_DIR names it, so it counts as exported."""
+    moved = tmp_path / "moved"
+    moved.mkdir()
+    monkeypatch.setattr(accounts, "IMPORT_DB_PATH", moved / "chats.db")
+    monkeypatch.setattr(accounts, "IMPORT_DB_EXPLICIT", True)
+    sqlite3.connect(moved / "chats.db").close()
+    (moved / accounts.LIVE_MARK).touch()
+    for name in ("chats.db", "ext/voice/cursor.sqlite"):
+        with pytest.raises(RuntimeError, match="real install"):
+            sqlite3.connect(moved / name)
+
+
 def test_scratch_paths_are_allowed(tmp_path):
     con = sqlite3.connect(tmp_path / "x.db")
     con.execute("CREATE TABLE t (a)")

@@ -52,7 +52,8 @@ fi
 AVATAR_ROTATE="${HOME}/.local/bin/dispatch-avatar-rotate"
 # Beside the app's other logs, NOT /tmp: /tmp is tmpfs here, so the only record
 # of a failed rotation used to vanish on reboot.
-ROTATE_LOG="${HOME}/.local/share/local-chat/logs/avatar-rotate.log"
+DATA_DIR="${DISPATCH_DATA_DIR:-${LOCAL_CHAT_DATA_DIR:-$HOME/.local/share/local-chat}}"
+ROTATE_LOG="$DATA_DIR/logs/avatar-rotate.log"
 mkdir -p "$(dirname "$ROTATE_LOG")"
 if [ -x "$AVATAR_ROTATE" ]; then
   # Still never fatal -- a missing avatar must not stop the daily threads --
@@ -75,7 +76,7 @@ done
 
 # Prune stale zero-message daily threads (keep today's + anything with activity).
 # SQLite direct-path bypasses the auth gate; same DB the server writes to.
-DB="${LOCAL_CHAT_DB:-$HOME/.local/share/local-chat/chats.db}"
+DB="${LOCAL_CHAT_DB:-$DATA_DIR/chats.db}"
 if [ -f "$DB" ]; then
   echo "pruning zero-message daily threads older than $DATE..."
   python3 - "$DB" "$DATE" "$BOTS" <<'PRUNE_PY'

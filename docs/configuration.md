@@ -653,7 +653,7 @@ actually reads are the same set.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `DISPATCH_DATA_DIR` | XDG path | Where all state lives (see the top of this page). |
+| `DISPATCH_DATA_DIR` | XDG path | Where all state lives (see the top of this page). If you develop on the same machine, put an empty file `.live-data` in it: the test suite then refuses to open a database there. Commands you run by hand (`python -m app.cli`, `scripts/dispatch-avatar-rotate`, `scripts/repair_swept_duplicates.py`) do not see the service's setting: pass their data or database option, or export the variable for that command. |
 | `DISPATCH_GREETING` | `0` | Show a canned greeting in a brand-new thread (no model call). |
 | `DISPATCH_LOG_FILE` | unset | Also write the log to this file, and tell the dashboard's log viewer where to tail. |
 | `DISPATCH_PUBLIC_URL` | unset | The address people type to reach this install, scheme included. Declares that something in front terminates TLS. Also printed by the first-run banner, and required (https) for [outside sign-in](oidc.md). |

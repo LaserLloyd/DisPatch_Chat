@@ -78,6 +78,13 @@ def env(name: str, default: str = "") -> str:
     return stored if stored else default
 
 
+def child_env() -> dict[str, str]:
+    """The environment for a program this app starts (an agent CLI, a coding job): its own, without the
+    names of the data directory. Such a program has no business there, and a test run it starts would
+    take an exported directory as its scratch one."""
+    return {k: v for k, v in os.environ.items() if k not in ("DISPATCH_DATA_DIR", "LOCAL_CHAT_DATA_DIR")}
+
+
 def env_raw(full_name: str, default: str = "") -> str:
     """Like :func:`env` for a variable that has no DISPATCH_ prefix (``OPENCLAW_BIN``)."""
     v = os.environ.get(full_name)

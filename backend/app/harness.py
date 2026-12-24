@@ -48,7 +48,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from . import _filelock
+from . import _filelock, config
 
 log = logging.getLogger("local-chat.harness")
 
@@ -678,7 +678,7 @@ def validate_cwd(cwd, home: Path | None = None) -> Path:
 
 
 def _job_env() -> dict[str, str]:
-    env = dict(os.environ)
+    env = config.child_env()
     env.pop("TMPDIR", None)              # keep tool byproducts out of the data dir
     # Extra PATH entries for the job, colon-separated — for an install whose
     # node/npm prefix is outside the service's PATH. Unset = inherit unchanged.

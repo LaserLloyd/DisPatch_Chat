@@ -379,6 +379,14 @@ def test_job_env_strips_tmpdir_and_appends_configured_path(monkeypatch):
     assert env["DSH_HOME"]
 
 
+def test_job_env_does_not_name_the_data_dir(monkeypatch):
+    """A coding job that runs this repo's tests would take the exported live folder as its scratch one."""
+    monkeypatch.setenv("DISPATCH_DATA_DIR", "/srv/dispatch")
+    monkeypatch.setenv("LOCAL_CHAT_DATA_DIR", "/srv/dispatch")
+    env = harness._job_env()
+    assert not {"DISPATCH_DATA_DIR", "LOCAL_CHAT_DATA_DIR"} & set(env)
+
+
 def test_job_env_leaves_path_alone_when_unconfigured(monkeypatch):
     """Unset DISPATCH_HARNESS_PATH must not invent an entry — the old code
     appended a hardcoded home directory here."""

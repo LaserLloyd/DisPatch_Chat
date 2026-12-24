@@ -219,6 +219,9 @@ def new_id() -> str:
 #: this module was imported (before any test moved it). Under pytest nothing may open either:
 #: see :func:`refuse_live_db_under_pytest`.
 LIVE_DATA_DIR = Path.home() / ".local" / "share" / "local-chat"
+#: An install that keeps its data somewhere else marks that directory with an empty file of this
+#: name: no test run opens a database in it, exported or not.
+LIVE_MARK = ".live-data"
 IMPORT_DB_PATH = Path(config.DATA_DIR) / "chats.db"
 #: The import-time path was chosen explicitly (``DISPATCH_DATA_DIR`` / ``LOCAL_CHAT_DATA_DIR``
 #: exported, e.g. a scratch directory as a backstop): then it is not the install's default and
@@ -240,6 +243,8 @@ def is_live_db_path(path: Path | str) -> bool:
         r = _resolved(root)
         if p == r or r in p.parents:
             return True
+    if any((d / LIVE_MARK).exists() for d in p.parents):
+        return True
     return not IMPORT_DB_EXPLICIT and p == _resolved(IMPORT_DB_PATH)
 
 

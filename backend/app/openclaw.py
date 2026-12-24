@@ -47,6 +47,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import config
 from .config import SETTINGS
 
 OPENCLAW_AGENTS_DIR = Path.home() / ".openclaw" / "agents"
@@ -754,7 +755,7 @@ async def send_to_agent(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
-                env=os.environ.copy(),
+                env=config.child_env(),
                 # Its own process group, so a runaway CLI can be swept whole
                 # (see _kill_tree) instead of leaving a pipe-holding orphan.
                 start_new_session=True,

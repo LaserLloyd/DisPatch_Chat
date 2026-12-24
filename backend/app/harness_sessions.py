@@ -376,7 +376,7 @@ class SessionRunner:
             s = DshSession(id=sid, task=task, cwd=str(cwd), home=home,
                            provider=provider, model=model_id)
             self._sessions[sid] = s
-            env = dict(os.environ)
+            env = config.child_env()
             env.pop("TMPDIR", None)          # keep byproducts out of the data dir
             env["DSH_HOME"] = str(home)
             extra = [e for e in os.environ.get("DISPATCH_HARNESS_PATH", "").split(":")
