@@ -294,7 +294,8 @@ def test_ws_send_without_action_is_unchanged(app_client):
         ws.receive_json()
         ws.send_json({"type": "send", "thread_id": tid, "text": "hi", "client_msg_id": "cm-qa-2"})
         _wait_for_turn(ws, app_client)
-    assert app_client.agent_turns[-1][3] is None
+    opts = app_client.agent_turns[-1][3]
+    assert opts == main.TurnOptions(user_msg_id=opts.user_msg_id, origin="person")
     msgs = app_client.get(f"/api/threads/{tid}/messages").json()["messages"]
     assert "action" not in (next(m for m in msgs if m["role"] == "user").get("metadata") or {})
 
@@ -379,7 +380,7 @@ def test_retry_keeps_the_action(app_client):
     assert text == "shrt pls" and opts.action == "shorter"
 
 
-def test_retry_of_a_plain_message_has_no_opts(app_client):
+def test_retry_of_a_plain_message_says_only_who_asks(app_client):
     tid = app_client.post("/api/threads", json={"bot_id": "main"}).json()["id"]
     with app_client.websocket_connect("/ws") as ws:
         ws.receive_json()
@@ -388,7 +389,7 @@ def test_retry_of_a_plain_message_has_no_opts(app_client):
         app_client.agent_turns.clear()
         ws.send_json({"type": "retry", "thread_id": tid})
         _wait_for_turn(ws, app_client)
-    assert app_client.agent_turns[-1][3] is None
+    assert app_client.agent_turns[-1][3] == main.TurnOptions(origin="person")
 
 
 async def test_regenerate_options_carry_the_action(app_client):

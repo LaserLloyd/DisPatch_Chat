@@ -507,7 +507,7 @@ def test_a_member_cannot_run_an_agent_until_the_owner_grants_it(world, owner, mo
             break
         time.sleep(0.05)
     assert [t[1] for t in turns] == [agent_bot]
-    assert turns[0][2] is None or turns[0][2].locked is False
+    assert turns[0][2].dispatch is True and turns[0][2].origin == "person"
 
 
 # --------------------------------------------------------------------------- #

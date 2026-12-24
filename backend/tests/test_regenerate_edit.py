@@ -494,8 +494,8 @@ def test_the_regenerate_frame_is_wired_and_reaches_the_rewind(client, monkeypatc
     seen: list = []
 
     async def _fake(thread_id, bot_id, user_msg, *, text=None,
-                    expect_text=None):
-        seen.append((thread_id, bot_id, user_msg.id, text))
+                    expect_text=None, **caller):
+        seen.append((thread_id, bot_id, user_msg.id, text, caller))
 
     monkeypatch.setattr(main, "_regenerate_turn", _fake)
     with client.websocket_connect("/ws") as ws:
@@ -503,6 +503,7 @@ def test_the_regenerate_frame_is_wired_and_reaches_the_rewind(client, monkeypatc
         ws.send_json({"type": "regenerate", "thread_id": tid})
         _settle(ws, lambda: seen)
     assert [s[0] for s in seen] == [tid]
+    assert seen[0][4] == {"dispatch": True, "origin": "person"}
 
 
 def test_edit_rerun_refuses_anything_but_the_newest_user_message(client, monkeypatch):
@@ -515,7 +516,7 @@ def test_edit_rerun_refuses_anything_but_the_newest_user_message(client, monkeyp
     called: list = []
 
     async def _fake(thread_id, bot_id, user_msg, *, text=None,
-                    expect_text=None):
+                    expect_text=None, **caller):
         called.append(thread_id)
 
     monkeypatch.setattr(main, "_regenerate_turn", _fake)
@@ -538,7 +539,7 @@ def test_edit_rerun_hands_the_edit_to_the_regenerate_path(client, monkeypatch):
     seen: list = []
 
     async def _fake(thread_id, bot_id, user_msg, *, text=None,
-                    expect_text=None, edit_to=None):
+                    expect_text=None, edit_to=None, **caller):
         seen.append((user_msg.content, text, expect_text, edit_to))
 
     monkeypatch.setattr(main, "_regenerate_turn", _fake)
