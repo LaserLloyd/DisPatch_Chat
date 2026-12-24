@@ -51,7 +51,7 @@ privacy     python3 scripts/scrub_check.py
 test-3.12   backend: uv sync --frozen --python 3.12; uv run pytest -q   (own venv + basetemp)
 test-3.13   backend: uv sync --frozen --python 3.13; uv run pytest -q   (own venv + basetemp)
 windows     skipped locally: needs a native Windows runner
-lint        ruff@0.17.0; forgeui vendor --check; node --check every module; npm ci; npm run test:ci
+lint        ruff@0.17.0; scripts/themeforge/check.py; node --check every module; npm ci; npm run test:ci
 locales     scripts/check-locales.py; scripts/check-locales.py --selftest
 audit       uv export --frozen --all-extras | pip-audit==2.10.1 --strict
 docker      skipped locally: builds container images
@@ -128,13 +128,10 @@ job_test-3.12() { run_backend_suite 3.12; }
 job_test-3.13() { run_backend_suite 3.13; }
 
 job_lint() {
-  local f venv="$CI_TMP/forgeui-venv"
+  local f
   (cd backend && step "Ruff" uvx ruff@0.17.0 check app tests) || return 1
-  echo "  - Vendored ForgeUI bundle matches forgeui.json"
-  rm -rf "$venv"
-  uv venv -q --python 3.12 "$venv" &&
-    uv pip install -q --python "$venv" "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@730fa730dfb3ec5b6926a3355b006cfc807b3e77" &&
-    "$venv/bin/python" -m forgeui vendor --check || return 1
+  echo "  - The copy of ThemeForge is whole and unedited"
+  python3 scripts/themeforge/check.py || return 1
   echo "  - Frontend syntax check"
   for f in frontend/static/js/*.js frontend/static/sw.js; do
     cp "$f" "$RUNNER_TEMP/check.mjs"

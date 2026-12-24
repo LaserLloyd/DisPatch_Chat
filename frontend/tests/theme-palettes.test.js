@@ -451,19 +451,17 @@ test('the theme revision line is wired into the Theme pane', () => {
 });
 
 test('the vendored bundle files carry the ForgeUI stamp; the overlay is app-owned', () => {
-  // The bundle files identify themselves by version; forgeui.json pins it and
-  // the pytest drift check (tests/unit/test_forgeui_vendor.py) verifies every hash.
-  const version = read('ui-theme/VERSION').trim();
-  assert.match(version, /^ThemeForge 2\.1\.\d+ [0-9a-f]{12}$/, 'VERSION is not a ThemeForge 2.1.x stamp');
+  // The files name the version they came from; scripts/themeforge/check.py verifies every hash.
+  const version = /^ThemeForge (\d+\.\d+\.\d+) /.exec(read('ui-theme/VERSION'))[1];
   for (const f of ['ui-theme/ui-theme.js', 'ui-theme/ui-theme.css', 'ui-theme/ui-components.css', 'ui-theme/ui-components.js']) {
-    assert.match(read(f), /^\/\* GENERATED [^\n]*: ThemeForge 2\.1\.\d+, drop-in bundle/, `${f} header`);
+    assert.ok(read(f).split('\n')[0].includes(`: ThemeForge ${version}, drop-in bundle`), `${f} header`);
   }
   // The overlay is NOT a bundle file: no generated header, and it matches its source.
   const overlay = read('ui-theme/adapters/dispatch-extra.css');
   assert.ok(!/GENERATED|Generated file/.test(overlay.split('\n').slice(0, 3).join('\n')), 'the overlay claims to be generated');
   assert.equal(overlay.replace(/\r\n/g, '\n'),
     readFileSync(join(HERE, '..', 'overlays', 'dispatch-extra.css'), 'utf8').replace(/\r\n/g, '\n'),
-    'adapters/dispatch-extra.css is stale: run `python -m forgeui vendor`');
+    'adapters/dispatch-extra.css is stale: python scripts/themeforge/check.py --overlays');
 });
 
 test('index.html wires the component layer and the service worker precaches it', () => {

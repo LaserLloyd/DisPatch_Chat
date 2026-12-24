@@ -39,49 +39,20 @@ file, bump its `?v=` everywhere it is referenced *and* bump `CACHE` in
 `frontend/static/sw.js`. Miss one and users get a half-updated app: new HTML
 against an old module, which usually shows up as a blank screen.
 
-**The themes are a vendored bundle, not code.** `frontend/static/ui-theme/` is
-the ThemeForge 2.0 bundle (the `ThemeForge` repository), copied in whole and
-verified by `files.json`: `ui-theme.js` (the theme runtime, the first and only
-blocking script in `<head>`), `ui-theme.css` (the tokens for every theme),
-`ui-components.css` / `ui-components.js` (the component layer and its
-`UIComponents` helpers) with the `locales/` string tables, and `VERSION`
-(`ThemeForge <version> <digest>`). Never edit a bundle file: a colour fix
-belongs upstream in the theme repository.
+**The themes and the shared interface parts are a copy, not code.**
+`frontend/static/ui-theme/` comes from the ThemeForge repository and is written
+by its refresh command. Never edit a file there. [UI.md](UI.md) says what is in
+it, how to update it and how to undo an update. What belongs to DisPatch:
 
-Three things live in this repository instead:
-
-- **`forgeui.json`** (repo root) names the folder (`dest`), the bundle versions
-  this app accepts (`"1.2"` is any 1.2.x), the adapters to ship (none: DisPatch
-  has its own element layer) and the theme choice (`settings.themes`, `default`,
-  `storage_key`, which must stay `dispatch-palette`).
-- **The overlay** `frontend/overlays/dispatch-extra.css` (listed in
-  `extra_files`) maps DisPatch's own token names (`--bg-*`, `--user-bubble`,
-  `--md-*`, ...) onto the contract. It is app-owned and copied to
-  `ui-theme/adapters/dispatch-extra.css`; edit the source in `overlays/`, never
-  the copy, and never append anything into a bundle file.
+- **`forgeui.json`** (repo root): the folder (`dest`), the version it accepts
+  (`"2.2"` is any 2.2.x), the parts it takes and the theme choice
+  (`settings.themes`, `default`, `storage_key`, which must stay `dispatch-palette`).
+- **The overlay** `frontend/overlays/dispatch-extra.css` maps DisPatch's own token
+  names (`--bg-*`, `--user-bubble`, `--md-*`, ...) onto the shared ones. Edit it
+  there, then `python scripts/themeforge/check.py --overlays`.
 - **The picker settings** are the `data-*` on the runtime's `<script>` tag in
   `index.html`. They repeat `settings` from `forgeui.json`; a test fails if the
   two disagree.
-
-To update the themes, install the `forgeui` package (not from PyPI: that name
-belongs to another project), then replace the folder and commit the result:
-
-```sh
-uv venv .forgeui-venv        # keep it out of git
-uv pip install --python .forgeui-venv "forgeui @ git+https://github.com/LaserLloyd/ThemeForge@v1.2.0"
-.forgeui-venv/bin/python -m forgeui vendor           # write the new copy (VERSION last)
-.forgeui-venv/bin/python -m forgeui vendor --check   # exit 1 when the copy drifted
-.forgeui-venv/bin/python -m forgeui vendor --source forgeui-1.2.0.zip   # offline: a zip, wheel or folder
-```
-
-(On Windows the interpreter is `.forgeui-venv\Scripts\python`.) `vendor` verifies
-every file against the bundle's `files.json` before writing, refuses to overwrite
-a bundle file edited by hand unless you pass `--force`, and removes files the new
-bundle dropped. `--check` is what CI runs (the Lint job) and what
-`backend/tests/test_forgeui_vendor.py` runs when `forgeui` is installed; the same
-test checks the hashes, the overlay and the picker settings with the standard
-library alone. The old `tools/sync_theme.py` registry command is gone; do not
-look for it.
 
 After an update: the folder's URLs carry no `?v=`, the server sends them
 `no-cache` (`main.py`) and `sw.js` is network-first, so a new copy is live on the

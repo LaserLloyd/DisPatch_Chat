@@ -1,6 +1,8 @@
 {
   "dest": "frontend/static/ui-theme",
-  "version": "2.1",
+  "version": "2.2",
+  "parts": ["windows", "viewer"],
+  "test": ["npm --prefix frontend run test:ci"],
   "adapters": [],
   "extra_files": {
     "adapters/dispatch-extra.css": "frontend/overlays/dispatch-extra.css"
