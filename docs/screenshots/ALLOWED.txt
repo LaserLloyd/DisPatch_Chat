@@ -98,3 +98,7 @@ readme/tools.png
 readme/phone.png
 readme/connections.png
 readme/characters.png
+
+# Re-shot 2026-12-24 for the Settings and chat column layout, same invented data, opened one
+# by one: readme/{chat,tools,connections,characters,people-profiles}, welcome, quick-actions,
+# ai-models, plugins-tab. No address, path or real name.
