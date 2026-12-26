@@ -22,7 +22,7 @@
 // textContent, never innerHTML, because the labels come from an operator file.
 
 import { el, railIcon, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
-import { openMenu, closeMenu } from './menu.js?v=2';
+import { openMenu, closeMenu } from './menu.js?v=3';
 import { t } from './i18n.js?v=5';
 
 const ICON_BOLT = RAIL_ICONS.bolt;
@@ -219,7 +219,7 @@ function menuList() {
   const items = actions.map((a) => ({
     label: a.label, title: a.hint || a.label, data: { action: a.id }, run: () => chooseAction(a),
     checked: !!current && current.id === a.id,
-    tail: a.tools ? el('span', { class: 'qm-tag', text: t('quick.web') }) : null,
+    badge: a.tools ? t('quick.web') : null,
   }));
   if (!items.length) return upload;
   return [...upload, ...(upload.length ? ['-'] : []), { heading: t('quick.title') }, ...items];

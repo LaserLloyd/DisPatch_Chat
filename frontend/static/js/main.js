@@ -35,7 +35,7 @@ import {
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=10';
+} from './quick-actions.js?v=11';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
 import { renderPinnedRail, pinToggle } from './pins.js?v=37';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
@@ -52,7 +52,7 @@ import {
   noticeStack,
 } from './host-notice.js?v=9';
 import { renderLockSplit } from './lock-split.js?v=3';
-import { createChatDrop, catchFiles, guardFileDrops } from './chatdrop.js?v=6';
+import { createChatDrop, catchFiles, guardFileDrops } from './chatdrop.js?v=7';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
@@ -93,7 +93,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=42';
+} from './tools.js?v=43';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
@@ -110,16 +110,16 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=18';
+} from './signin.js?v=19';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { createTurnLine } from './turn-wait.js?v=1';
-import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=2';
-import { initMyBots, copyMenuItem } from './my-bots.js?v=13';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=20';
+import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
+import { initMyBots, copyMenuItem } from './my-bots.js?v=14';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=21';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
@@ -2240,7 +2240,7 @@ function openMsgMenu(anchor, items, { sheet = false } = {}) {
       if (it.sep && i > 0) out.push('-');
       const row = {
         label: it.label, icon: it.icon && ICON_MAP[it.icon], title: it.title, danger: it.danger,
-        cls: [it.quick ? 'msg-quick' : '', it.muted ? 'msg-muted' : ''].filter(Boolean).join(' '),
+        data: { ...(it.quick && { quick: '' }), ...(it.muted && { muted: '' }) },
       };
       if (it.checkable) row.checked = !!it.active;
       const next = it.checkable ? it.fn.more : null;
@@ -4314,7 +4314,7 @@ function syncNewChatTab() {
 /** The chat header's ⋯ menu, for the profile and the chat on screen. */
 function threadMenuItems() {
   const act = (name, label, icon, extra = {}) => ({
-    label, icon, id: `thread-menu-${name}`, data: { act: name }, run: () => threadAction(name), ...extra,
+    label, icon, data: { act: name }, run: () => threadAction(name), ...extra,
   });
   // Phone: the header's tools launcher lives here (app.css hides it in the header).
   const toolsBtn = document.getElementById('ch-tools-btn');
@@ -11236,8 +11236,7 @@ const signInUp = () => !!(dom['lock-screen'] && !dom['lock-screen'].classList.co
 
 /** The palette's actions. `when` is read each time the palette opens or a key is pressed. */
 function paletteCommands() {
-  // No `group`: the kit matches what is typed against it, so "ion" would match every action.
-  const act = (id, icon, label, run, when) => ({ id: `app.${id}`, icon, label, run, when });
+  const act = (id, icon, label, run, when) => ({ id: `app.${id}`, icon, label, run, when, group: t('cmdk.group_actions') });
   return [
     act('new-chat', 'plus', t('cmdk.action_new_chat'), () => newChat()),
     act('theme', ICON_MAP.palette, t('cmdk.action_theme'), () => openSettingsTab('appearance#theme')),
@@ -11263,7 +11262,7 @@ function paletteSource(q) {
   const items = [];
   // The paths are not commands: they never enter the kit's "recently used" list in storage.
   for (const p of (canAdmin() ? viewerRecent() : [])) {
-    if (m(p)) items.push({ icon: ICON_MAP.eye, label: p, hint: t('cmdk.open_local'), run: () => openLocalPath(p) });
+    if (m(p)) items.push({ icon: ICON_MAP.eye, label: p, hint: t('cmdk.open_local'), group: t('cmdk.group_actions'), run: () => openLocalPath(p) });
   }
   for (const b of visibleBots()) if (m(b.name)) items.push({ icon: ICON_MAP.bots, picture: b.emoji ? () => el('span', { 'aria-hidden': 'true', text: b.emoji }) : undefined, label: b.name, hint: botModelLine(b), group: t('cmdk.group_bots'), run: () => selectBot(b.id) });
   // threadTitle() so untitled threads read 'New Chat' here too: the palette
@@ -11292,8 +11291,8 @@ function syncCommands() {
 function openPalette() {
   if (signInUp() || document.querySelector('.ui-pick[open]')) return;
   syncCommands();
-  // The kit's "Recent" heading is searched like a label too, and the former palette had no such
-  // list: forget it before each opening.
+  // The kit puts recently used actions under "Recent", and a heading is searched when nothing else
+  // matches: typing "recent" would list them. The palette has no such list, so forget it first.
   try { localStorage.removeItem('ui-commands:v1'); } catch { /* storage off */ }
   window.UIComponents.commands.open({ label: t('cmdk.aria'), placeholder: t('cmdk.placeholder'), source: paletteSource });
 }

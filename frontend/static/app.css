@@ -1637,8 +1637,8 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .msg-sheet:popover-open { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
 .msg-sheet > * { grid-column: 1 / -1; }
 .msg-sheet > .ui-menu__item { min-height: 44px; }
-.msg-sheet > .msg-quick { grid-column: auto; justify-content: center; }
-.msg-muted { color: var(--text-muted); }
+.msg-sheet > [data-quick] { grid-column: auto; justify-content: center; }
+.msg-menu [data-muted] { color: var(--text-muted); }
 
 /* "New messages": where the unread part of a thread begins (main.js placeUnreadDivider). */
 .unread-sep { display: flex; align-items: center; gap: 12px; margin: 14px 6px 8px; color: var(--accent-text); font-size: 0.75rem; font-weight: 600; }
@@ -1978,10 +1978,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .quick-btn[hidden] { display: none; }
 .quick-btn .rail-icon { width: 18px; height: 18px; }
 .quick-btn.active, .quick-btn[aria-expanded="true"] { color: var(--accent-text); background: var(--accent-wash); }
-.qm-tag {
-  font-size: 0.6562rem; padding: 1px 6px; border-radius: 999px; color: var(--text-muted);
-  border: 1px solid var(--border-strong);
-}
 
 .msg-action {
   display: inline-flex; align-items: center; gap: 4px; align-self: flex-end; margin: 0 0 4px;

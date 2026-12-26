@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v272';  // v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
+const CACHE = 'local-chat-v273';  // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions).
+// v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
 // v271: no menu opens over the sign-in screen or for a hidden button; the palette matches labels only; a picture opens in a tab if the viewer did not load.
 // v270: the reply's waiting line is ThemeForge's (parts/ui-waits.* join SHELL; new js/turn-wait.js). The kit copy is ThemeForge 2.4.0 since b0f32e4, which changed its files without a new cache name.
 // v269: the file choosers, paste and File Server drop are ThemeForge's (parts/ui-files.* join SHELL).
@@ -515,7 +516,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '158',
+  '/static/app.css': '159',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -527,15 +528,15 @@ const VERSIONS = {
   '/static/js/app-sdk.js': '13',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
-  '/static/js/appwin.js': '6',
+  '/static/js/appwin.js': '7',
   '/static/js/backup.js': '10',
   '/static/js/bot-character.js': '1',
   '/static/js/bot-editor.js': '7',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
-  '/static/js/characters-page.js': '20',
-  '/static/js/chatdrop.js': '6',
+  '/static/js/characters-page.js': '21',
+  '/static/js/chatdrop.js': '7',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
   '/static/js/connections.js': '12',
@@ -555,13 +556,13 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '235',
+  '/static/js/main.js': '236',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
-  '/static/js/menu.js': '2',
+  '/static/js/menu.js': '3',
   '/static/js/menubots.js': '4',
   '/static/js/modelchip.js': '2',
-  '/static/js/my-bots.js': '13',
+  '/static/js/my-bots.js': '14',
   '/static/js/newchat.js': '4',
   '/static/js/nim.js': '9',
   '/static/js/notice.js': '5',
@@ -576,7 +577,7 @@ const VERSIONS = {
   '/static/js/profile-picture.js': '11',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
-  '/static/js/quick-actions.js': '10',
+  '/static/js/quick-actions.js': '11',
   '/static/js/rail-drawer.js': '2',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '38',
@@ -585,7 +586,7 @@ const VERSIONS = {
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '15',
-  '/static/js/signin.js': '18',
+  '/static/js/signin.js': '19',
   '/static/js/storage-card.js': '3',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
@@ -593,7 +594,7 @@ const VERSIONS = {
   '/static/js/theme.js': '29',
   '/static/js/thread-pager.js': '5',
   '/static/js/thread-sections.js': '5',
-  '/static/js/tools.js': '42',
+  '/static/js/tools.js': '43',
   '/static/js/trusted-html.js': '1',
   '/static/js/turn-wait.js': '1',
   '/static/js/util.js': '24',

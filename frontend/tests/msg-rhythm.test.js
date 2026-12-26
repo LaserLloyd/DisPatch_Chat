@@ -105,7 +105,7 @@ test('press and hold is the system\'s; a tap toggles a row; ⋯ on touch opens t
   assert.match(fn('openMsgMenu'), /className: sheet \? 'msg-menu msg-sheet' : 'msg-menu'/);
   assert.match(fn('openMsgMenu'), /\[\.\.\.list\.filter\(\(it\) => it\.quick\), \.\.\.list\.filter\(\(it\) => !it\.quick\)\]/, 'the quick pair on top of the sheet');
   assert.match(CSS, /\.msg-sheet \{/);
-  assert.match(CSS, /\.msg-sheet > \.msg-quick \{ grid-column: auto;/);
+  assert.match(CSS, /\.msg-sheet > \[data-quick\] \{ grid-column: auto;/);
 });
 
 test('a reply keeps a readable measure on wide screens', () => {

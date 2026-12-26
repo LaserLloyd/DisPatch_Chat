@@ -155,8 +155,8 @@ test('the menu lists the actions, picks one, closes on Escape, marks the current
   assert.ok($('quick-menu').classList.contains('ui-menu'), 'UIComponents.menu built it');
   assert.deepEqual(items.map((b) => b.querySelector('.ui-menu__text').textContent),
     ['Proof this', 'News insight', 'Action items']);
-  assert.ok(items[1].querySelector('.qm-tag'), 'a tools action carries the web tag');
-  assert.equal(items[0].querySelector('.qm-tag'), null);
+  assert.ok(items[1].querySelector('.ui-menu__badge'), 'a tools action carries the web tag');
+  assert.equal(items[0].querySelector('.ui-menu__badge'), null);
   assert.equal(document.activeElement, items[0]);
   key(win, items[0], 'Escape');
   assert.equal(m.quickMenuOpen(), false);

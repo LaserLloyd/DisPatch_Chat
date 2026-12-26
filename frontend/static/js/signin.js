@@ -13,7 +13,7 @@
 // fetch: the provider's sign-in page takes over the tab and comes back to the app.)
 
 import { t } from './i18n.js?v=5';
-import { openMenu, closeMenu } from './menu.js?v=2';
+import { openMenu, closeMenu } from './menu.js?v=3';
 import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=9';
 import {
@@ -416,7 +416,12 @@ export function attachChipMenu(btn, { header, items }) {
       ...items().map((it) => ({ label: it.label, data: it.act ? { act: it.act } : {}, run: () => it.onSelect() })),
     ], {
       at: btn, id: 'profile-menu', className: 'profile-menu', label: t('chip.menu_aria'),
-      onOpen: (menu) => placeChipMenu(menu, btn),
+      onOpen: (menu) => {
+        placeChipMenu(menu, btn);
+        // The part puts a menu back under its button when the window changes size: beside it again.
+        const again = () => (menu.isConnected ? placeChipMenu(menu, btn) : window.removeEventListener('resize', again));
+        window.addEventListener('resize', again);
+      },
     });
   };
   const close = () => closeMenu(btn);

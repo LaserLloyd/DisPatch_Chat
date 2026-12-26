@@ -14,8 +14,10 @@
 //
 // The other ways a file comes in (the paperclip, a picture pasted into the box, the File
 // Server's Upload button and its drop) are ThemeForge's (UIComponents.dropZone,
-// ui-theme/parts/ui-files.js): catchFiles() below. This overlay stays the app's own, because
-// the part has one target per zone and no way to offer two.
+// ui-theme/parts/ui-files.js): catchFiles() below. This overlay stays the app's own: the part's
+// `targets` have a word each (no icon, second line, hint or Escape) and give a drop beside them
+// to the first one. guardFileDrops() stays too: UIComponents.dropGuard() lets a dragged link
+// fall on the File Server, which would leave the app.
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';

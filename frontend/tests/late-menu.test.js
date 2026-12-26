@@ -28,13 +28,7 @@ async function menus({ allow = true } = {}) {
   if (allow) m.setScreenTest(() => screen.up);
   const $ = (id) => win.document.getElementById(id);
   const open = () => m.openMenu([{ label: 'Delete', run: () => {} }], { at: $('b'), id: 'menu' });
-  const touchWhileTyping = () => {
-    $('t').focus();
-    const e = new win.MouseEvent('pointerdown', { bubbles: true });
-    Object.defineProperty(e, 'pointerType', { value: 'touch' });
-    $('b').dispatchEvent(e);
-  };
-  return { win, m, $, screen, open, touchWhileTyping, up: () => !!$('menu') };
+  return { win, m, $, screen, open, up: () => !!$('menu') };
 }
 
 test('no menu before the app has said whether the sign-in screen is up, and none while it is', { skip: dom.skip }, async () => {
@@ -71,24 +65,12 @@ test('no menu for a button nobody can see', { skip: dom.skip }, async () => {
   assert.ok(x.open());
 });
 
-test('a menu waiting for the keyboard is forgotten by closeMenu(), and a lock in the gap stops it', { skip: dom.skip }, async () => {
-  const a = await menus();
-  a.touchWhileTyping();
-  a.open();
-  a.m.closeMenu();                       // what closeAllOverlays() does
-  await wait(600);
-  assert.equal(a.up(), false, 'cancelled');
-  const b = await menus();
-  b.touchWhileTyping();
-  b.open();
-  b.screen.up = true;                    // the sign-in screen came while it waited
-  await wait(600);
-  assert.equal(b.up(), false);
-  const c = await menus();
-  c.touchWhileTyping();
-  c.open();
-  await wait(600);
-  assert.equal(c.up(), true, 'and left alone it opens');
+test('a lock closes the open menu: closeMenu() leaves none', { skip: dom.skip }, async () => {
+  const x = await menus();
+  assert.ok(x.open());
+  x.m.closeMenu();                       // what closeAllOverlays() does
+  assert.equal(x.up(), false);
+  assert.equal(x.m.menuOpen(), false);
 });
 
 test('"New household bot": a lock or a closed Settings while the list is fetched opens nothing', { skip: dom.skip }, async () => {
@@ -150,7 +132,8 @@ test('typing a bot\'s name in the palette puts the bot first and Enter opens it,
     await wait(20);
     return first;
   };
-  // An action used once must not come back under "Recent", whose heading is searched too.
+  // An action used once must not come back under "Recent", whose heading is searched too when nothing
+  // else matches.
   assert.equal(await type('New chat'), 'New chat');
   for (const [words, name, id] of [['ion', 'Ion', 'ion'], ['act', 'Act', 'act']]) {
     ran.length = 0;
@@ -160,10 +143,16 @@ test('typing a bot\'s name in the palette puts the bot first and Enter opens it,
   app.openPalette();
   await wait(20);
   const input = win.document.querySelector('.ui-pick__field');
-  input.value = 'cent';
-  input.dispatchEvent(new win.Event('input', { bubbles: true }));
-  await wait(20);
-  assert.equal(win.document.querySelectorAll('.ui-pick [role="option"]').length, 0, 'no action matches a heading\'s letters');
+  const search = async (words) => {
+    input.value = words;
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await wait(20);
+    return [...win.document.querySelectorAll('.ui-pick__list > *')].map((n) => (n.matches('.ui-menu__label') ? `[${n.textContent}]`
+      : n.matches('[role="option"]') ? n.querySelector('.ui-menu__text').firstChild.textContent : '')).filter(Boolean);
+  };
+  assert.deepEqual(await search('recent'), [], 'no recently used list');
+  assert.deepEqual(await search(EN.cmdk.action_theme), [`[${EN.cmdk.group_actions}]`, EN.cmdk.action_theme], 'a label brings its action, not the group');
+  assert.deepEqual((await search(EN.cmdk.group_actions)).slice(0, 2), [`[${EN.cmdk.group_actions}]`, EN.cmdk.action_new_chat], 'the heading\'s words, when nothing else matches');
   win.document.querySelector('dialog.ui-pick').close();
 });
 

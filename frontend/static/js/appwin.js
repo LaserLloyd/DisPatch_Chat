@@ -22,7 +22,7 @@
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
 import * as S from './appwin-state.js?v=2';
-import { openMenu, closeMenu } from './menu.js?v=2';
+import { openMenu, closeMenu } from './menu.js?v=3';
 
 /** Frames kept alive at once (the open one + the most recently used pills):
  *  a phone has less memory to spare than a desktop. */
@@ -898,7 +898,7 @@ function wirePillDrag(r, wrap, main) {
 function toggleLayoutMenu(r) {
   const cur = prefs(r).layout;
   const items = S.LAYOUTS.filter((lay) => !S.DOCKS.includes(lay) || r.opts.dockable).map((lay) => ({
-    label: t(LAYOUT_LABEL[lay]), checked: lay === cur, data: { layout: lay }, lead: lineIcon(ICONS[lay], 16),
+    label: t(LAYOUT_LABEL[lay]), checked: lay === cur, data: { layout: lay }, icon: lineIcon(ICONS[lay], 16),
     run: () => chooseLayout(r, lay),
   }));
   openMenu(items, { at: r.layoutBtn, className: 'appwin-menu', label: t('win.layout') });

@@ -734,6 +734,7 @@
   "cmdk": {
     "aria": "Befehlspalette",
     "placeholder": "Bots, Chats dieses Bots und Aktionen suchen…",
+    "group_actions": "Aktionen",
     "group_bots": "Bots",
     "group_chats": "Chats",
     "sub_chat": "Chat",

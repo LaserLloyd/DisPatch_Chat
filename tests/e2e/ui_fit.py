@@ -1065,8 +1065,8 @@ def c_focus(browser, s, fails):
     check(not p.visible("#ch-tools-btn"), "focus: the tools launcher still takes header width on a phone", fails)
     p.pg.locator("#thread-menu-btn").click()
     p.wait(300)
-    if p.visible("#thread-menu-tools"):
-        p.pg.locator("#thread-menu-tools").click()
+    if p.visible("#thread-menu [data-act='tools']"):
+        p.pg.locator("#thread-menu [data-act='tools']").click()
         p.wait(500)
         check(p.visible("#tools-menu"), "focus: ⋯ → Tools & more did not open the tools sheet", fails)
         p.pg.keyboard.press("Escape")
@@ -1223,9 +1223,9 @@ def c_rhythm(browser, s, fails):
     p.pg.locator("#messages .msg.assistant .msg-more-btn").first.click()
     p.wait(500)
     sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.msg-sheet'); if (!m) return null;
-        const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-quick').length,
-        oneRow: new Set([...m.querySelectorAll('.msg-quick')].map((q) => Math.round(q.getBoundingClientRect().top))).size === 1,
-        first: (m.querySelector(':scope > .ui-menu__item:not(.msg-quick)') || {}).textContent || ''}; }""")
+        const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('[data-quick]').length,
+        oneRow: new Set([...m.querySelectorAll('[data-quick]')].map((q) => Math.round(q.getBoundingClientRect().top))).size === 1,
+        first: (m.querySelector(':scope > .ui-menu__item:not([data-quick])') || {}).textContent || ''}; }""")
     check(sh is not None, "rhythm/touch: ⋯ on a phone does not open the actions sheet", fails)
     if sh:
         check(sh["w"] >= 360 and sh["bottom"] < 20, f"rhythm/touch: the sheet is not a bottom sheet ({sh})", fails)

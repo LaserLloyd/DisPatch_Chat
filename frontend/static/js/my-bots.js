@@ -68,6 +68,6 @@ export async function copyHouseholdBot(bot, deps = {}) {
  *  profile). `onDone(newBot)` runs after a successful copy. */
 export function copyMenuItem(bot, deps = {}, { mine = [], onDone = null } = {}) {
   if (!canCopyBot(bot, deps, mine)) return null;
-  return { label: t('mybots.copy'), id: 'thread-menu-copy',
+  return { label: t('mybots.copy'), data: { act: 'copy' },
     run: async () => { const nb = await copyHouseholdBot(bot, deps); if (nb && onDone) onDone(nb); } };
 }
