@@ -44,6 +44,10 @@
   anything, a redacted support bundle for bug reports, and export / erase of one
   profile's data.
 
+- **Talking characters.** A bot with a character (one you made from its picture, or a ready animal) is shown in
+  its chat, thinking while a reply is made and talking while it arrives. One press on the header picture hides it
+  ([characters.md](characters.md#talking-character)).
+
 ## Add-ons
 
 - **Voice chat**: talk to a thread hands-free, or type on the call screen while

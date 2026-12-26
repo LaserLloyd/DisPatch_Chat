@@ -6,6 +6,9 @@ Every release is in [CHANGELOG.md](../CHANGELOG.md). Older summaries from the RE
 
 Changes on phones you will notice, listed as they land:
 
+- **A bot can have a talking character,** and shows it in its chat: it waits, thinks while the reply is made and
+  talks while it arrives. Press the picture at the top of the chat to hide or show it (the picture itself is now
+  **Show picture** in the ⋯ menu), or turn it off under Settings -> Appearance.
 - **An open chat uses the whole phone screen.** The Bots / Chats / New chat bar hides while you are in a
   conversation; Back takes you to the list, where it is. Tools & more moved into the chat's ⋯ menu.
 - **On a phone or tablet, Enter starts a new line;** the Send button sends, and so does Ctrl+Enter (⌘+Enter on an

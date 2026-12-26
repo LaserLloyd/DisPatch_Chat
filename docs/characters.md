@@ -190,6 +190,28 @@ saved character of each of your own bots. The server checks everything it is giv
 (size, parts and shapes, pictures really PNG / JPEG / WebP, no web addresses or code) and checks a file again
 before serving it.
 
+### In the chat
+
+A bot with a character is shown in its open chat, in a circle over the top corner of the message column (smaller on
+a phone). It waits and looks around, listens while you type, thinks while the reply is made, talks while the words
+arrive (no sound; the mouth keeps a reading pace and skips code and web addresses) and shows a failed reply for a
+moment. The chat and the message box keep their width, and a short chat leaves room above its first message.
+
+When it would cover what you are reading, and on a phone once the chat is scrolled or the keyboard is up, it goes
+into the header picture. That picture is also its switch: one press hides or shows it on this device. The chat's
+⋯ menu has **Show picture** and **Show / Hide talking character**. With **Names only** there is no header picture:
+the character steps aside instead, and the menu is the switch.
+
+It is not there:
+
+* for a bot without a character;
+* when **Settings -> Appearance -> Talking character in chats** is off on this device;
+* in No-Image Mode, on a locked device, and while Settings, the picture viewer or a voice chat is over the chat;
+* if its drawing cannot be loaded: then nothing changes and the header picture stays a picture.
+
+An older chat shows the character the bot has **today**, although its header and messages keep the picture of then.
+The voice add-on is handed the same character.
+
 ### Drawing the parts with a picture service
 
 Making one by hand needs no service. The maker can also ask MiniMax to find the face and to draw the mouths and

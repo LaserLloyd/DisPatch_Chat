@@ -14,6 +14,13 @@ maker's description of what to draw to **MiniMax** (`api.minimax.io` or `api.min
 page says how many pictures and to whom before you press. DisPatch logs neither the picture, the description nor
 the key. The finished character stays on this computer (and in its backups).
 
+## The talking character in chats
+
+Showing a character in a chat sends nothing anywhere: it is drawn in the browser from data this install holds, and
+the words it moves to are read on the page. Two choices are kept on the device and wiped by Privacy mode:
+`dispatch-chat-character` (`off` = the Appearance setting is off) and `dispatch-chat-character-hidden` (`1` = the
+chat header's switch is off).
+
 ## Who can see a chat
 
 **Admins can't open your chats in the app.** A chat belongs to the profile it was had in. Other profiles
