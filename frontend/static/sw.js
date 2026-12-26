@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v274';  // v274: a newer ThemeForge takes more over: the drop guard and the character package check; maker words in every language.
+const CACHE = 'local-chat-v275';  // v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
+// v274: a newer ThemeForge takes more over: the drop guard and the character package check; maker words in every language.
 // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions). The talking character is in the chat (new js/chat-character-gate.js and chat-character.js, on demand).
 // v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
 // v271: no menu opens over the sign-in screen or for a hidden button; the palette matches labels only; a picture opens in a tab if the viewer did not load.
