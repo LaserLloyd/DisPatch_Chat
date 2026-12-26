@@ -1137,11 +1137,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .lightbox-close:hover { background: var(--accent); color: var(--on-accent); }
 
 /* The picture viewer's own rules (its controls, the slides, the options sheet) are in
-   image-viewer.css (js/image-viewer.js). What stays here is shared with the Local Viewer,
+   the kit's ui-viewer.css. What stays here is the Local Viewer's (js/viewer.js),
    which reuses .lightbox and .lightbox-close. */
 .lightbox { touch-action: none; }
 .lightbox:focus { outline: none; }
-.copy-buffer { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
 
 /* ===================== Thread list collapse (desktop) ===================== */
 @media (min-width: 600px) {

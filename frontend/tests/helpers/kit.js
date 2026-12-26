@@ -17,5 +17,28 @@ export function loadKit(win) {
   return win.UIComponents;
 }
 
+const VIEWER = ['parts/ui-layers.js', 'parts/ui-viewer.js'].map((f) => readFileSync(join(KIT, f), 'utf8'));
+
+/** The same, with the picture viewer. jsdom has no modal dialog, no frames and its window has no
+ *  fetch: stand-ins for the three (the browser run covers the real ones). */
+export function loadViewer(win) {
+  const UI = loadKit(win);
+  if (UI.viewer) return UI;
+  const dialog = win.HTMLDialogElement.prototype;
+  if (!dialog.showModal) {
+    dialog.showModal = function showModal() { this.setAttribute('open', ''); };
+    dialog.close = function close() {
+      if (!this.hasAttribute('open')) return;
+      this.removeAttribute('open');
+      win.setTimeout(() => this.dispatchEvent(new win.Event('close')), 0);
+    };
+  }
+  win.requestAnimationFrame ||= (fn) => win.setTimeout(fn, 0);
+  win.fetch ||= (...a) => globalThis.fetch(...a);
+  const names = ['window', 'document', 'globalThis', 'self'];
+  for (const src of VIEWER) new Function(...names, src)(win, win.document, win, win);
+  return win.UIComponents;
+}
+
 /** The rows of the open menu `selector` (its class or #id). */
 export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector} .ui-menu__item`)];

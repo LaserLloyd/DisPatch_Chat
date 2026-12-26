@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
-const SHEETS = ['theme.css', 'app.css', 'dashboard.css', 'tasks.css', 'w5.css', 'profiles.css', 'settings.css', 'image-viewer.css', 'portal.css', '../../apps/imagestudio/static/studio.css'];
+const SHEETS = ['theme.css', 'app.css', 'dashboard.css', 'tasks.css', 'w5.css', 'profiles.css', 'settings.css', 'portal.css', '../../apps/imagestudio/static/studio.css'];
 
 test('no app stylesheet sets a font-size or line-height in px', () => {
   for (const f of SHEETS) {

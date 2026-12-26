@@ -3,7 +3,7 @@
 // One form, one grid. The server (apps/imagestudio/backend.py) owns the
 // provider call and the key; this page only sends the request the form
 // describes and shows what comes back. Pictures open in the app's one picture
-// viewer (js/image-viewer.js: zoom, pan, swipe, arrows, the options sheet with
+// viewer (ThemeForge's, through js/gallery.js: zoom, pan, swipe, arrows, the options sheet with
 // this page's own actions, Esc, Back). In the shell the page asks the shell to
 // open it (app-sdk lightbox()); in its own tab or window (the shell's "Open in a
 // new tab") the page opens the same module itself.
@@ -15,8 +15,7 @@
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
 } from '/static/js/app-sdk.js?v=13';
-import { openImageViewer, loadViewerStrings, ensureViewerStyles } from '/static/js/image-viewer.js?v=3';
-import { normalizeGalleryRequest } from '/static/js/lightbox-nav.js?v=7';
+import { openGallery, loadViewerStrings, normalizeGalleryRequest } from '/static/js/gallery.js?v=1';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
 const refused = (e) => !!e && e.status === 403;
@@ -1665,7 +1664,7 @@ async function openOwnViewer(items, index) {
   const g = normalizeGalleryRequest({ items, index, actions: viewerActions() });
   if (!g) return;
   const vt = await loadViewerStrings(lang());
-  openImageViewer({
+  openGallery({
     items: g.items, index: g.index, actions: g.actions,
     onAction: (action, item) => runViewerAction(action, item.id),
   }, { t: vt });
@@ -2367,9 +2366,6 @@ function build(root) {
   onMessage((msg) => {
     if (msg && msg.type === 'dispatch:lightbox-action') runViewerAction(String(msg.action || ''), String(msg.id || ''));
   });
-  // In its own tab or window the viewer is this page's: its stylesheet comes early, so the
-  // first picture opens styled.
-  if (!isFramed()) ensureViewerStyles();
   R.browsePanel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && S.browse.open) { closeBrowse(); R.browseBtn.setAttribute('aria-expanded', 'false'); R.browseBtn.focus(); }
   });

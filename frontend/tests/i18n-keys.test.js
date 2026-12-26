@@ -66,6 +66,8 @@ function flatten(obj, prefix = '') {
 // EXPLICIT, not a wildcard sweep: each entry names the exact expression that
 // builds it, because an allowlist nobody can audit is how the dead keys got in.
 const DYNAMIC = [
+  // js/gallery.js  viewerItem(): the names of a picture's details, t(`lightbox.d_${k}`)
+  { re: /^lightbox\.d_(created|source|bot|model|workflow|seed|prompt_sent)$/, built: 'gallery.js  t(`lightbox.d_${k}`)' },
   // js/machine-access.js  how long the old key lives:  t(`people.machine_keep_${h}`)
   { re: /^people\.machine_keep_(0|1|24|168)$/, built: 'machine-access.js  t(`people.machine_keep_${h}`)' },
   // js/wizard.js  offers():  t(`wiz.offer_${key}`) and its _hint

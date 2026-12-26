@@ -70,7 +70,7 @@ export const APP_KEYS = [
   'dispatch-settings-adv',    // main.js (which Settings "Advanced" disclosures were left open)
   'dispatch-viewer-recent',   // main.js (recent local-viewer paths in the palette)
   'ui-commands:v1',           // ThemeForge ui-menus.js (the palette's recently used actions)
-  'dispatch-lightbox-details', // main.js (the picture viewer's Details panel was left open)
+  'ui-viewer-details',        // ThemeForge ui-viewer.js (the picture viewer's options were left open)
   'tl-collapsed',             // main.js (thread list collapsed, desktop)
   'lc-remember',              // main.js (sign-in keypad "keep this device signed in")
   'dp-firstrun-dismissed',    // main.js (the "create the first Admin account" card was put away here)

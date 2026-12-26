@@ -136,23 +136,6 @@ test('B7: deleting a chat asks with a "Delete" button, not "Confirm"', () => {
   assert.match(MAIN, /uiConfirm\(t\('chat\.delete_confirm'\), \{ danger: true, okText: t\('common\.delete'\) \}\)/);
 });
 
-test('B8: the lightbox controls show for about 2 s when it opens, then fade as before', async () => {
-  const { createChrome } = await import('../static/js/lightbox-nav.js');
-  const timers = [];
-  const seen = [];
-  const c = createChrome({ delay: 700, onChange: (v) => seen.push(v), setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: () => {} });
-  c.open();
-  assert.equal(c.visible, true);
-  assert.equal(timers.at(-1).ms, 2000);
-  timers.at(-1).fn();
-  assert.equal(c.visible, false);
-  assert.deepEqual(seen, [true, false]);
-  // The viewer (js/image-viewer.js, opened by main.js) opens with the controls up: for a
-  // moment with a mouse, until a tap on a touch screen (no hover there to bring them back).
-  const VIEWER = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'static', 'js', 'image-viewer.js'), 'utf8');
-  assert.match(VIEWER, /if \(media\('\(hover: none\)'\)\) chrome\.pin\(\); else chrome\.open\(\);/);
-});
-
 test('B9: the phone "More" button on a message is ⋯ (like the header), and Copy/More are at least 40 px on touch', () => {
   const fn = MAIN.slice(MAIN.indexOf('function moreMsgBtn('), MAIN.indexOf('function moreMsgBtn(') + 500);
   assert.match(fn, /spriteIcon\('ellipsis'/);

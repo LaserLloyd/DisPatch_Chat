@@ -1,5 +1,9 @@
 # The picture viewer (2026-12)
 
+> The viewer is now ThemeForge's (`UIComponents.viewer`, `static/ui-theme/parts/viewer.md`). The app keeps
+> `js/gallery.js`: the check of an app page's request, what is said about a picture, and the words outside the
+> shell. The file names below are those of the viewer as first built; the behaviour and its reasons stand.
+
 One viewer for the whole app: `frontend/static/js/image-viewer.js` with its stylesheet
 `frontend/static/image-viewer.css`, and the arithmetic in `js/lightbox-nav.js` (no DOM, unit-tested).
 The chat, the File Server, avatars and Image Studio all open it. Studio reaches it two ways:

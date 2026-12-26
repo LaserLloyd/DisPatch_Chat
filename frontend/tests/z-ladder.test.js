@@ -29,7 +29,7 @@ test('theme.css names the ladder, bottom to top', () => {
 });
 
 test('no app stylesheet stacks with a loose number above 9', () => {
-  for (const f of ['app.css', 'settings.css', 'profiles.css', 'w5.css', 'dashboard.css', 'tasks.css', 'image-viewer.css']) {
+  for (const f of ['app.css', 'settings.css', 'profiles.css', 'w5.css', 'dashboard.css', 'tasks.css']) {
     const loose = [...read(f).matchAll(/z-index:\s*(\d+)/g)].map((m) => Number(m[1])).filter((n) => n > 9);
     assert.deepEqual(loose, [], `${f}: ${loose.join(', ')}`);
   }

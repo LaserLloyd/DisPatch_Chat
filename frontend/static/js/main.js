@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=24';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=27';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=28';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=9';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { renderPinnedRail, pinToggle } from './pins.js?v=36';
+import { renderPinnedRail, pinToggle } from './pins.js?v=37';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -98,7 +98,7 @@ import {
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
 import { renderLinkRail, linksSection } from './links.js?v=14';
-import { normalizeGalleryRequest, generatedInfo } from './lightbox-nav.js?v=7';
+import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=1';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
@@ -3839,33 +3839,18 @@ async function handleFiles(files) {
 }
 
 // ===================== Lightbox =====================
-// The picture viewer is js/image-viewer.js (one viewer for the whole app: the chat, the File
-// Server, avatars and Image Studio, in the shell and in Studio's own window). main.js decides
-// what it shows: a chat picture brings every picture of the open thread (chatGalleryFor), an
-// app page (Image Studio) sends its own set through `dispatch:lightbox`, and No-Image Mode
-// never gets a gallery at all, so nothing is fetched for a neighbour.
-function viewerDeps() {
-  return {
-    t, toast, isVideoUrl, acquireInert, releaseInert,
-    // Back (the phone's, the browser's) closes the options sheet, then the viewer.
-    historyPush: (tag, onBack) => historyPush(null, tag, onBack),
-  };
-}
-
+// The picture viewer is ThemeForge's (UIComponents.viewer; gallery.js hands it DisPatch's
+// pictures), one for the chat, the File Server, avatars and Image Studio. main.js decides what
+// it shows: a chat picture brings every picture of the open thread (chatGalleryFor), an app
+// page (Image Studio) sends its own set through `dispatch:lightbox`, and No-Image Mode never
+// gets a gallery at all, so nothing is fetched for a neighbour.
 function openLightbox(src, { video = false, downloadUrl = null, downloadName = null,
                              gallery = null, index = 0, info = null, actions = null, onAction = null } = {}) {
   closeMenu();
   const useGallery = Array.isArray(gallery) && gallery.length > 0 && !nimEnabled();
   const items = useGallery ? gallery : [{ src, video, downloadUrl, downloadName, info: info || {} }];
-  const req = { items, index: useGallery ? index : 0, actions: actions || [], onAction };
-  // Loaded on the first picture, not at startup (the first screen does not need it); the
-  // service worker precaches it, so it opens offline too.
-  if (viewerModule) { viewerModule.openImageViewer(req, viewerDeps()); return; }
-  import('./image-viewer.js?v=3')
-    .then((m) => { viewerModule = m; m.openImageViewer(req, viewerDeps()); })
-    .catch((e) => { console.warn('[viewer]', e); toast(t('lightbox.load_failed')); });
+  openGallery({ items, index: useGallery ? index : 0, actions: actions || [], onAction }, { t, isVideoUrl });
 }
-let viewerModule = null;
 
 // Full-resolution avatar viewer (click any bot avatar).
 // ===================== Thumbnails and their full-resolution originals =====
@@ -3907,6 +3892,8 @@ function installThumbnailLightbox() {
     // whose own job is to navigate, the control wins. A picture that is a
     // button is a button.
     if (thumb.closest('.bot-btn')) return;
+    // A File Server thumbnail opens itself: it knows the file's real name for Download.
+    if (thumb.closest('.fs-thumb')) return;
     e.preventDefault();
     e.stopPropagation();
     const url = thumb.dataset.full;
@@ -3921,7 +3908,7 @@ function installThumbnailLightbox() {
  *  shelves, No-Image Mode). Only URLs are collected. The viewer loads the original
  *  of the picture on screen only; a neighbour shows `thumb`, the copy this list has
  *  already loaded (none when it has not), and its original is fetched when the
- *  person moves to it or starts a swipe toward it (lightbox-nav neighbourSource). */
+ *  person moves to it or starts a swipe toward it. */
 function chatGalleryFor(thumb) {
   if (nimEnabled() || thumb.tagName !== 'IMG') return null;
   const root = thumb.closest('#messages');
@@ -9859,6 +9846,9 @@ function hideSignInOverlay({ force = false } = {}) {
 // Settings avatars, File Server thumbnails, or a lightboxed image on screen.
 function closeAllOverlays() {
   setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
+  // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.
+  // A part that did not load must not stop the lock: the rest of this function still runs.
+  try { window.UIComponents?.layers?.closeAll?.(); } catch (e) { console.warn('[lock]', e); }
   // Settings carries Security, Reactions, Health and AI models as tabs now, so
   // hiding its one backdrop closes all five — the tab observer stops whatever
   // the active pane had running.
@@ -11380,6 +11370,7 @@ async function init() {
   // re-registers the worker or persists a preference.
   await initPrivacy();
   initNim();
+  adoptDetailsChoice();
   installThumbnailLightbox();
   wireEvents();
   syncCommands();

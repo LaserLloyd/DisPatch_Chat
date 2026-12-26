@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dom, setupDom, flush, appDir } from '../../../frontend/tests/helpers/app-test-env.js';
+import { loadViewer } from '../../../frontend/tests/helpers/kit.js';
 
 const APP = appDir('imagestudio');
 const EN = JSON.parse(readFileSync(join(APP, 'locales', 'en.json'), 'utf8'));
@@ -57,6 +58,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
     ...extra,
   });
   env.win.localStorage.setItem('dispatch-lang', 'en');
+  if (!framed) loadViewer(env.win);   // on its own, the page's index.html loads the kit's viewer
   if (sort !== null) env.win.localStorage.setItem('dispatch-imagestudio-sort', sort);
   if (pay !== null) env.win.localStorage.setItem('dispatch-imagestudio-pay', pay);
   if (nim) env.win.localStorage.setItem('dispatch-nim', '1');
@@ -330,38 +332,36 @@ test('a result opens in the shell lightbox with the whole set, oldest -> newest,
   assert.ok(env.posted.every(([, origin]) => origin === env.win.location.origin), 'posted to our own origin only');
 });
 
-test('a page on its own opens the SAME viewer as the shell (image-viewer.js), with the tile actions', { skip: dom.skip }, async () => {
+test('a page on its own opens the SAME viewer as the shell (the kit\'s, through gallery.js), with the tile actions', { skip: dom.skip }, async () => {
   const env = await page({ framed: false, extra: { 'GET /static/locales/en.json': () => [200, SHELL_EN] } });
   const { doc, win } = env;
   assert.equal(env.posted.filter(([m]) => m.type === 'dispatch:lightbox').length, 0, 'nobody is asked');
-  assert.ok(doc.querySelector('link[href^="/static/image-viewer.css"]'), 'the viewer stylesheet is linked up front');
   const tile = doc.querySelector('.st-open');
   tile.focus();
   tile.click();
   await flush();
-  const lb = doc.querySelector('.lightbox.image-viewer');
+  const lb = doc.querySelector('dialog.ui-viewer');
   assert.ok(lb, 'the viewer is open');
-  assert.equal(lb.getAttribute('role'), 'dialog');
-  assert.equal(lb.getAttribute('aria-modal'), 'true');
+  assert.ok(lb.open);
   assert.equal(lb.getAttribute('aria-label'), 'Picture viewer', 'the shell strings were loaded');
-  assert.equal(doc.querySelector('.iv-slide-cur img').getAttribute('src'), ROWS[0].url);
-  assert.equal(doc.querySelector('.iv-slide-cur img').alt, 'first', 'the prompt is the text alternative');
+  assert.equal(doc.querySelector('.ui-viewer-slide-cur img').getAttribute('src'), ROWS[0].url);
+  assert.equal(doc.querySelector('.ui-viewer-slide-cur img').alt, 'first', 'the prompt is the text alternative');
   // jsdom loads no tile, so no tile has a copy to show: the next picture is a placeholder and
   // its original is not downloaded ahead (it comes when the person moves to it).
-  assert.ok(doc.querySelector('.iv-slide-next .iv-ph'), 'the next picture is not downloaded ahead');
+  assert.ok(doc.querySelector('.ui-viewer-slide-next .ui-viewer-ph'), 'the next picture is not downloaded ahead');
   win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(doc.querySelector('.iv-slide-cur img').getAttribute('src'), ROWS[1].url);
+  assert.equal(doc.querySelector('.ui-viewer-slide-cur img').getAttribute('src'), ROWS[1].url);
   // The options carry the tile's own actions.
-  doc.querySelector('.iv-options-toggle').click();
-  const labels = [...doc.querySelectorAll('.iv-sheet .iv-act')].map((b) => b.textContent);
+  doc.querySelector('.ui-viewer-options-toggle').click();
+  const labels = [...doc.querySelectorAll('.ui-viewer-sheet .ui-viewer-act')].map((b) => b.textContent);
   assert.ok(labels.includes(EN['tile.send']) && labels.includes(EN['tile.avatar']) && labels.includes(EN['tile.reference']), labels.join('|'));
   // Esc: the sheet first, then the viewer; the page's own Esc never sees either.
   const esc = () => win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   esc();
-  assert.equal(doc.querySelector('.iv-sheet').hidden, true);
+  assert.equal(doc.querySelector('.ui-viewer-sheet').hidden, true);
   esc();
-  assert.equal(doc.querySelector('.image-viewer'), null, 'the viewer is gone');
+  assert.equal(doc.querySelector('.ui-viewer'), null, 'the viewer is gone');
   assert.equal(doc.activeElement, tile, 'the focus is back on the tile');
 });
 
@@ -373,10 +373,10 @@ test('on its own, an action chosen in the viewer runs the tile\'s own code (Send
   const { doc } = env;
   doc.querySelectorAll('.st-open')[1].click();
   await flush();
-  doc.querySelector('.iv-options-toggle').click();
-  [...doc.querySelectorAll('.iv-sheet .iv-act')].find((b) => b.textContent === EN['tile.send']).click();
+  doc.querySelector('.ui-viewer-options-toggle').click();
+  [...doc.querySelectorAll('.ui-viewer-sheet .ui-viewer-act')].find((b) => b.textContent === EN['tile.send']).click();
   await flush();
-  assert.equal(doc.querySelector('.image-viewer'), null, 'the viewer closed');
+  assert.equal(doc.querySelector('.ui-viewer'), null, 'the viewer closed');
   const dlg = doc.querySelector('.st-dlg[role="dialog"]');
   assert.ok(dlg, 'the Send dialog is open');
   assert.equal(dlg.getAttribute('aria-label'), EN['send.title']);
@@ -407,9 +407,9 @@ test('one picture on its own: the viewer has no arrows', { skip: dom.skip }, asy
   const { doc } = env;
   doc.querySelector('.st-open').click();
   await flush();
-  assert.ok(doc.querySelector('.image-viewer'), 'the viewer is open');
-  assert.equal(doc.querySelector('.iv-nav'), null, 'no previous or next with one picture');
-  doc.querySelector('.image-viewer')._close();
+  assert.ok(doc.querySelector('.ui-viewer'), 'the viewer is open');
+  assert.equal(doc.querySelector('.ui-viewer-nav'), null, 'no previous or next with one picture');
+  doc.querySelector('.ui-viewer-close').click();
 });
 
 test('No-Image Mode on its own opens nothing and creates no picture', { skip: dom.skip }, async () => {
@@ -417,7 +417,7 @@ test('No-Image Mode on its own opens nothing and creates no picture', { skip: do
   const { doc } = env;
   doc.querySelector('.st-open').click();
   await flush();
-  assert.equal(doc.querySelector('.image-viewer'), null, 'nothing opens');
+  assert.equal(doc.querySelector('.ui-viewer'), null, 'nothing opens');
   assert.equal(doc.querySelectorAll('img').length, 0, 'and no picture is fetched');
 });
 

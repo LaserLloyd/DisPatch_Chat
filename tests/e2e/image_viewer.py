@@ -1,4 +1,5 @@
-"""Headless-Chromium drive of the picture viewer (js/image-viewer.js), the way people open it.
+"""Headless-Chromium drive of the picture viewer (ThemeForge's UIComponents.viewer through
+js/gallery.js), the way people open it.
 
 Image Studio is used three ways, and each is driven here:
 
@@ -200,30 +201,30 @@ class Run:
     @staticmethod
     def state(pg, frame=None):
         return pg.evaluate("""() => {
-          const lb = document.querySelector('.image-viewer');
+          const lb = document.querySelector('.ui-viewer');
           if (!lb) return null;
-          const img = lb.querySelector('.iv-slide-cur .iv-media');
-          const sheet = lb.querySelector('.iv-sheet');
+          const img = lb.querySelector('.ui-viewer-slide-cur .ui-viewer-media');
+          const sheet = lb.querySelector('.ui-viewer-sheet');
           return {
             src: img && img.getAttribute('src'), alt: img && img.alt,
-            zoom: lb.querySelector('.iv-zoom-label').textContent,
-            counter: (lb.querySelector('.iv-counter') || {}).textContent || '',
-            spoken: lb.querySelector('.iv-sr').textContent,
-            sheet: !sheet.hidden, prevHidden: (lb.querySelector('.iv-prev') || {}).hidden,
-            nextHidden: (lb.querySelector('.iv-next') || {}).hidden,
-            focusIn: lb.contains(document.activeElement), chrome: lb.classList.contains('chrome-on'),
+            zoom: lb.querySelector('.ui-viewer-zoom-label').textContent,
+            counter: (lb.querySelector('.ui-viewer-counter') || {}).textContent || '',
+            spoken: (lb.querySelector('[data-ui-live]') || {}).textContent || '',
+            sheet: !sheet.hidden, prevHidden: (lb.querySelector('.ui-viewer-prev') || {}).hidden,
+            nextHidden: (lb.querySelector('.ui-viewer-next') || {}).hidden,
+            focusIn: lb.contains(document.activeElement), chrome: lb.classList.contains('ui-viewer-awake'),
             imgRect: img ? img.getBoundingClientRect().toJSON() : null,
-            track: getComputedStyle(lb.querySelector('.iv-track')).transform,
-            acts: [...lb.querySelectorAll('.iv-sheet .iv-act')].map((b) => b.textContent),
+            track: getComputedStyle(lb.querySelector('.ui-viewer-track')).transform,
+            acts: [...lb.querySelectorAll('.ui-viewer-sheet .ui-viewer-act')].map((b) => b.textContent),
           };
         }""")
 
     def unnamed(self, pg):
-        return pg.evaluate("""() => [...document.querySelectorAll('.image-viewer button, .image-viewer a')]
+        return pg.evaluate("""() => [...document.querySelectorAll('.ui-viewer button, .ui-viewer a')]
           .filter((b) => !(b.getAttribute('aria-label') || b.textContent.trim())).map((b) => b.className)""")
 
     def small_targets(self, pg):
-        return pg.evaluate("""() => [...document.querySelectorAll('.image-viewer button, .image-viewer a')]
+        return pg.evaluate("""() => [...document.querySelectorAll('.ui-viewer button, .ui-viewer a')]
           .filter((b) => b.offsetParent !== null).map((b) => [b.className, b.getBoundingClientRect()])
           .filter(([, r]) => r.width < 44 || r.height < 44).map(([c, r]) => `${c} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
 
@@ -250,7 +251,7 @@ class Run:
             tiles = pg.locator(".st-tile .st-open")
             tiles.nth(0).focus()
             pg.keyboard.press("Enter")
-            pg.wait_for_selector(".image-viewer", state="visible")
+            pg.wait_for_selector(".ui-viewer", state="visible")
             pg.wait_for_timeout(300)
             st = self.state(pg)
             self.check(st["src"] == rows[0]["url"], f"{tag}: opens on the clicked picture ({st['src']})")
@@ -263,8 +264,8 @@ class Run:
             st = self.state(pg)
             self.check(st["src"] == rows[1]["url"] and st["counter"] == "2 / 12", f"{tag}: → steps ({st['counter']})")
             pg.mouse.move(w / 2, h / 2)
-            pg.locator(".iv-next").click(); pg.wait_for_timeout(400)
-            pg.locator(".iv-prev").click(); pg.wait_for_timeout(400)
+            pg.locator(".ui-viewer-next").click(); pg.wait_for_timeout(400)
+            pg.locator(".ui-viewer-prev").click(); pg.wait_for_timeout(400)
             self.check(self.state(pg)["src"] == rows[1]["url"], f"{tag}: the side arrows step")
             # zoom by keys and wheel
             pg.keyboard.press("+"); pg.wait_for_timeout(100)
@@ -294,7 +295,7 @@ class Run:
             r3 = self.state(pg)["imgRect"]
             self.check(r3["x"] <= w / 2 <= r3["x"] + r3["width"] and r3["y"] <= h / 2 <= r3["y"] + r3["height"],
                        f"{tag}: a pan stops before the picture leaves ({r3})")
-            self.check(pg.locator(".image-viewer").count() == 1, f"{tag}: a pan ending on the backdrop does not close")
+            self.check(pg.locator(".ui-viewer").count() == 1, f"{tag}: a pan ending on the backdrop does not close")
             pg.mouse.move(w / 2, h / 2)
             for _ in range(16):
                 pg.mouse.wheel(0, 100); pg.wait_for_timeout(30)
@@ -314,7 +315,7 @@ class Run:
             self.check(self.state(pg) is None, f"{tag}: second Esc closes")
             self.check(pg.evaluate("() => document.activeElement.classList.contains('st-open')"), f"{tag}: the focus returns to the tile")
             # Back: sheet, then viewer, never off the page
-            tiles.nth(3).click(); pg.wait_for_selector(".image-viewer")
+            tiles.nth(3).click(); pg.wait_for_selector(".ui-viewer")
             pg.keyboard.press("i"); pg.wait_for_timeout(200)
             pg.go_back(); pg.wait_for_timeout(300)
             st = self.state(pg)
@@ -323,13 +324,13 @@ class Run:
             self.check(self.state(pg) is None, f"{tag}: Back again closes the viewer")
             self.check(pg.url.endswith("/apps/imagestudio/"), f"{tag}: Back never leaves the window's page ({pg.url})")
             # the last picture: no next arrow, the key stops
-            tiles.nth(11).click(); pg.wait_for_selector(".image-viewer")
+            tiles.nth(11).click(); pg.wait_for_selector(".ui-viewer")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(300)
             st = self.state(pg)
             self.check(st["src"] == rows[11]["url"] and st["nextHidden"] is True, f"{tag}: the end stops, no next arrow")
             # an action: Send opens the page's own dialog
-            pg.locator(".iv-options-toggle").click(); pg.wait_for_timeout(200)
-            pg.locator(".iv-sheet .iv-act", has_text="Send to chat").click(); pg.wait_for_timeout(600)
+            pg.locator(".ui-viewer-options-toggle").click(); pg.wait_for_timeout(200)
+            pg.locator(".ui-viewer-sheet .ui-viewer-act", has_text="Send to chat").click(); pg.wait_for_timeout(600)
             self.check(self.state(pg) is None and pg.locator(".st-dlg[role=dialog]").count() == 1, f"{tag}: Send closes the viewer and opens Studio's Send dialog")
             self.check(not pg.errors, f"{tag}: page errors {pg.errors}")
         finally:
@@ -341,14 +342,14 @@ class Run:
         try:
             cdp = ctx.new_cdp_session(pg)
             pg.locator(".st-tile .st-open").nth(1).tap()
-            pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(400)
+            pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(400)
             st = self.state(pg)
             self.check(st["chrome"], f"{tag}: the controls stay up on a touch screen")
             small = self.small_targets(pg)
             self.check(not small, f"{tag}: targets under 44 px {small}")
             self.shot(pg, f"{tag}-{w}x{h}-{theme}-{lang}-open")
             if rtl:
-                pr = pg.locator(".iv-prev").bounding_box()
+                pr = pg.locator(".ui-viewer-prev").bounding_box()
                 self.check(pr and pr["x"] > w / 2, f"{tag}: in Arabic previous sits on the right")
             cx, cy = w / 2, h * 0.45
             # sideways: the picture follows the finger, then the next settles
@@ -395,13 +396,13 @@ class Run:
             z = int(self.state(pg)["zoom"].rstrip("%"))
             self.check(z > 200, f"{tag}: a pinch zooms in ({z}%)")
             self.shot(pg, f"{tag}-{w}x{h}-{theme}-{lang}-pinched")
-            pg.locator(".iv-zoom-label").tap(); pg.wait_for_timeout(200)
+            pg.locator(".ui-viewer-zoom-label").tap(); pg.wait_for_timeout(200)
             # finger up: the options
             self.swipe(pg, cdp, cx, cy + 120, cx, cy - 120)
             st = self.state(pg)
             self.check(st["sheet"], f"{tag}: a finger moving up brings the options")
             self.shot(pg, f"{tag}-{w}x{h}-{theme}-{lang}-options")
-            head = pg.locator(".iv-sheet-head").bounding_box()
+            head = pg.locator(".ui-viewer-sheet-head").bounding_box()
             self.swipe(pg, cdp, w / 2, head["y"] + 10, w / 2, head["y"] + 220)
             self.check(not self.state(pg)["sheet"], f"{tag}: pulling the sheet down puts it away")
             # finger down on the picture: close
@@ -415,9 +416,9 @@ class Run:
         ctx, pg = self.page(w=820, h=1180, touch=True, reduce=True)
         try:
             pg.locator(".st-tile .st-open").nth(0).tap()
-            pg.wait_for_selector(".image-viewer")
-            pg.locator(".iv-next").tap()
-            st = pg.evaluate("() => getComputedStyle(document.querySelector('.iv-track')).transitionDuration")
+            pg.wait_for_selector(".ui-viewer")
+            pg.locator(".ui-viewer-next").tap()
+            st = pg.evaluate("() => getComputedStyle(document.querySelector('.ui-viewer-track')).transitionDuration")
             self.check(st in ("0s", ""), f"motion: nothing slides with reduced motion ({st})")
             self.check(self.state(pg)["src"] == rows[1]["url"], "motion: the step still happens")
         finally:
@@ -439,10 +440,10 @@ class Run:
             fr.locator(".st-tile .st-open img").first.wait_for(state="visible")
             pg.wait_for_timeout(600)
             (fr.locator(".st-tile .st-open").nth(2).tap if touch else fr.locator(".st-tile .st-open").nth(2).click)()
-            pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(400)
+            pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(400)
             st = self.state(pg)
             self.check(st and st["src"] == rows[2]["url"], f"{tag}: the shell opens its viewer on Studio's picture")
-            self.check(st and st["focusIn"] or pg.evaluate("() => document.activeElement.classList.contains('image-viewer')"), f"{tag}: the focus is in the viewer")
+            self.check(st and st["focusIn"] or pg.evaluate("() => document.activeElement.classList.contains('ui-viewer')"), f"{tag}: the focus is in the viewer")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(400)
             self.check(self.state(pg)["src"] == rows[3]["url"], f"{tag}: keys step in the shell")
             pg.keyboard.press("i"); pg.wait_for_timeout(250)
@@ -453,7 +454,7 @@ class Run:
             st = self.state(pg)
             self.check(st and not st["sheet"], f"{tag}: Back puts the options away first")
             pg.keyboard.press("i"); pg.wait_for_timeout(250)
-            pg.locator(".iv-sheet .iv-act", has_text="Send to chat").click(); pg.wait_for_timeout(800)
+            pg.locator(".ui-viewer-sheet .ui-viewer-act", has_text="Send to chat").click(); pg.wait_for_timeout(800)
             self.check(self.state(pg) is None, f"{tag}: an action closes the viewer")
             self.check(fr.locator(".st-dlg[role=dialog]").count() == 1, f"{tag}: and Studio opens its own Send dialog")
             # The service worker's registration is the one known report (docs/design/trusted-types.md).
@@ -480,7 +481,7 @@ class Run:
             pg.wait_for_timeout(600)
             imgs = pg.locator("#messages .msg img[data-full], #messages .bubble img")
             (imgs.nth(1).tap if touch else imgs.nth(1).click)()
-            pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(300)
+            pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(300)
             st = self.state(pg)
             self.check(st and st["counter"] == "2 / 3", f"{tag}: the thread's pictures, opened on the clicked one ({st and st['counter']})")
             self.check(st and st["alt"] != "", f"{tag}: the picture has a text alternative")
@@ -493,14 +494,14 @@ class Run:
             pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
             self.check(self.state(pg) is None, f"{tag}: Esc twice closes")
             # Closed and reopened in one task (review L1): the close's own Back must not close the new one.
-            imgs.nth(0).click(); pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(300)
-            pg.evaluate("""() => { document.querySelector('.image-viewer .iv-close').click();
+            imgs.nth(0).click(); pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(300)
+            pg.evaluate("""() => { document.querySelector('.ui-viewer .ui-viewer-close').click();
                 document.querySelectorAll('#messages .msg img[data-full], #messages .bubble img')[2].click(); }""")
             pg.wait_for_timeout(700)
             st = self.state(pg)
             self.check(st is not None and st["counter"] == "3 / 3", f"{tag}: a viewer reopened in the same task stays open ({st and st['counter']})")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-            self.check(self.state(pg) is None and pg.evaluate("() => !(history.state && history.state.extSeq)"),
+            self.check(self.state(pg) is None and pg.evaluate("() => !(history.state && history.state.uiLayers)"),
                        f"{tag}: and Esc then leaves no entry of ours")
             self.check(not pg.errors, f"{tag}: page errors {pg.errors}")
         finally:
@@ -526,33 +527,33 @@ class Run:
             seen: list[str] = []
             pg.on("request", lambda r: seen.append(urlparse(r.url).path) if "/media/" in r.url else None)
             pg.locator(".st-tile .st-open").nth(5).click()
-            pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(600)
+            pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(600)
             self.check(self.state(pg)["src"] == rows[5]["url"], f"{tag}: opens picture 6")
             self.check(rows[6]["url"] not in seen, f"{tag}: the next picture, which the list has not loaded, is not downloaded ({seen})")
-            prev = pg.evaluate("() => { const n = document.querySelector('.iv-slide-prev img'); return n && n.getAttribute('src'); }")
+            prev = pg.evaluate("() => { const n = document.querySelector('.ui-viewer-slide-prev img'); return n && n.getAttribute('src'); }")
             self.check(prev == rows[4]["url"], f"{tag}: the previous one shows the copy the list has ({prev})")
-            nxt = pg.evaluate("() => !!document.querySelector('.iv-slide-next .iv-ph')")
+            nxt = pg.evaluate("() => !!document.querySelector('.ui-viewer-slide-next .ui-viewer-ph')")
             self.check(nxt, f"{tag}: the next one is a placeholder")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(700)
             self.check(self.state(pg)["src"] == rows[6]["url"] and rows[6]["url"] in seen, f"{tag}: moving to it downloads it")
             self.check(rows[7]["url"] not in seen, f"{tag}: and still not the one after ({seen})")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(700)
-            err = pg.locator(".iv-slide-cur .iv-error")
+            err = pg.locator(".ui-viewer-slide-cur .ui-viewer-error")
             self.check(err.count() == 1 and "could not be loaded" in err.inner_text(), f"{tag}: a picture that does not load says so")
-            self.check(pg.locator(".iv-zoom").is_hidden(), f"{tag}: no zoom for it")
+            self.check(pg.locator(".ui-viewer-zoom").is_hidden(), f"{tag}: no zoom for it")
             self.shot(pg, f"{tag}-{w}x{h}-error")
-            pg.locator(".iv-retry").click(); pg.wait_for_timeout(700)
-            self.check(pg.locator(".iv-slide-cur .iv-error").count() == 1 and seen.count(broken) >= 2, f"{tag}: Retry asks again ({seen.count(broken)})")
+            pg.locator(".ui-viewer-retry").click(); pg.wait_for_timeout(700)
+            self.check(pg.locator(".ui-viewer-slide-cur .ui-viewer-error").count() == 1 and seen.count(broken) >= 2, f"{tag}: Retry asks again ({seen.count(broken)})")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(700)
             self.check(self.state(pg)["src"] == rows[8]["url"], f"{tag}: the arrows still move on")
             # Closed and reopened in one task (review L1), in Studio's own window.
-            pg.evaluate("""() => { document.querySelector('.image-viewer .iv-close').click();
+            pg.evaluate("""() => { document.querySelector('.ui-viewer .ui-viewer-close').click();
                 document.querySelectorAll('.st-tile .st-open')[1].click(); }""")
             pg.wait_for_timeout(700)
             st = self.state(pg)
             self.check(st is not None and st["src"] == rows[1]["url"], f"{tag}: a viewer reopened in the same task stays open")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-            self.check(pg.url.endswith("/apps/imagestudio/") and pg.evaluate("() => !(history.state && history.state.ivSeq)"),
+            self.check(pg.url.endswith("/apps/imagestudio/") and pg.evaluate("() => !(history.state && history.state.uiLayers)"),
                        f"{tag}: Esc then leaves the page as it was")
             self.check(not pg.errors, f"{tag}: page errors {pg.errors}")
         finally:
@@ -570,7 +571,7 @@ class Run:
             try:
                 tile = pg.locator(".st-tile .st-open").nth(4)
                 (tile.tap if touch else tile.click)()
-                pg.wait_for_selector(".image-viewer", state="visible"); pg.wait_for_timeout(500)
+                pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(500)
                 if not touch:
                     pg.mouse.move(w / 2, h / 2); pg.wait_for_timeout(200)
                 self.shot(pg, f"matrix-{w}x{h}-{theme}-{lang}-open")
@@ -579,7 +580,7 @@ class Run:
                 pg.keyboard.press("i"); pg.wait_for_timeout(400)
                 if not touch:
                     pg.mouse.move(w / 2, h / 2); pg.wait_for_timeout(200)
-                over = pg.evaluate("""() => { const s = document.querySelector('.iv-sheet').getBoundingClientRect();
+                over = pg.evaluate("""() => { const s = document.querySelector('.ui-viewer-sheet').getBoundingClientRect();
                   return s.right <= innerWidth + 1 && s.bottom <= innerHeight + 1 && s.left >= -1; }""")
                 self.check(over, f"matrix {w}x{h}: the options fit the window")
                 self.shot(pg, f"matrix-{w}x{h}-{theme}-{lang}-options")

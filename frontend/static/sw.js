@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v267';  // v267: the hand-written menus and command palette are ThemeForge's menus part (new js/menu.js; parts/ui-menus.* join SHELL).
+const CACHE = 'local-chat-v268';  // v268: the picture viewer is ThemeForge's (parts/ui-viewer.*, ui-layers.js; new js/gallery.js; image-viewer.js and lightbox-nav.js are gone).
+// v267: the hand-written menus and command palette are ThemeForge's menus part (new js/menu.js; parts/ui-menus.* join SHELL).
 // v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
 // v265: a failed reply keeps its card with Retry after a reload, pages that are not needed to chat load when opened (people, backup, wizard), three offers on the last setup page, a letters keyboard for a PIN, a plain line when nothing answers at start, long code blocks scroll by keyboard
 // v264: confirm and rename dialogs centred from 600px up (app.css); the tablet rail opens without rail-drawer.js, and Tasks' waiting dot on the Switch bot button (main.js)
@@ -386,7 +387,8 @@ const SHELL = [
   '/static/app.css',
   '/static/dashboard.css', '/static/w5.css', '/static/tasks.css',
   // 2026-12: the one picture viewer (main.js imports it; Image Studio loads it in its own window).
-  '/static/image-viewer.css', '/static/js/image-viewer.js',
+  '/static/ui-theme/parts/ui-viewer.css', '/static/ui-theme/parts/ui-viewer.js', '/static/ui-theme/parts/ui-layers.js',
+  '/static/js/gallery.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
   // 4.4 settings standard: the Settings looks (settings.css) and their builders (settings-ui.js).
@@ -440,7 +442,6 @@ const SHELL = [
   // main.js.
   '/static/js/push.js', '/static/js/quick-actions.js',
   // 2.3.5: the edge buttons + wheel of the Settings tab strip (main.js imports it).
-  '/static/js/lightbox-nav.js',
   // 3.0 profiles, roles and policy: pure helpers, the sign-in / setup DOM and
   // Settings -> People & Access, all statically imported by main.js.
   '/static/js/profiles.js', '/static/js/newchat.js', '/static/js/signin.js', '/static/js/lock-split.js', '/static/js/people.js',
@@ -503,11 +504,10 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '155',
+  '/static/app.css': '156',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
-  '/static/image-viewer.css': '2',
   '/static/js/about.js': '28',
   '/static/js/account-reset.js': '9',
   '/static/js/advisor.js': '6',
@@ -532,19 +532,18 @@ const VERSIONS = {
   '/static/js/display-prefs.js': '1',
   '/static/js/ext-sdk.js': '34',
   '/static/js/extensions.js': '5',
+  '/static/js/gallery.js': '1',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '9',
   '/static/js/i18n.js': '5',
-  '/static/js/image-viewer.js': '3',
   '/static/js/imagejobs.js': '9',
   '/static/js/integrations.js': '14',
-  '/static/js/lightbox-nav.js': '7',
   '/static/js/links.js': '14',
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '230',
+  '/static/js/main.js': '231',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '1',
@@ -558,10 +557,10 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '13',
   '/static/js/people.js': '26',
-  '/static/js/pins.js': '36',
+  '/static/js/pins.js': '37',
   '/static/js/plugins.js': '35',
   '/static/js/pool-setup.js': '2',
-  '/static/js/privacy.js': '27',
+  '/static/js/privacy.js': '28',
   '/static/js/profile-picture.js': '11',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
