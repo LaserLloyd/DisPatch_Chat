@@ -1,0 +1,449 @@
+/* GENERATED part ui-menus.js: ThemeForge 2.3.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: 4ff9656449252a4f */
+/* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
+   keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
+   Directions: docs/parts/menus.md
+
+     UIComponents.menu([{ label: 'Rename', icon: 'pencil', run: rename }, '-', { label: 'Delete', danger: true, run: remove }], { at: button });
+     UIComponents.commands.add({ id: 'new', label: 'New note', keys: 'mod+shift+n', run: newNote });
+*/
+(function (global) {
+  'use strict';
+  const UI = global.UIComponents;
+  if (!UI || !UI.node) { global.console.error('ui-menus.js needs ui-components.js of the same release before it'); return; }
+  if (UI.menu) return;
+  const doc = global.document;
+  const { node, t, keep } = UI;
+  const MAC = /Mac|iPhone|iPad/.test(global.navigator.platform || '');
+  const LONG_PRESS = 500;            // ms a finger rests before it means "more"
+  const RECENT = 5;
+
+  // A menu or box opened while a modal dialog is up has to live inside that dialog.
+  function hostOf(at) {
+    const near = at && at.closest && at.closest('dialog[open]');
+    if (near) return near;
+    const modal = [...doc.querySelectorAll('dialog[open]')].filter((d) => { try { return d.matches(':modal'); } catch (e) { return true; } });
+    return modal[modal.length - 1] || doc.body;
+  }
+
+  /* ---- Menus from a list ----------------------------------------------------
+     item: { label, icon, keys, hint, run, href, danger, disabled, checked, items } | '-' | { heading } */
+
+  let current = null;                // the one menu open now
+  let again = null;                  // the button of a menu that this very press is closing
+
+  function row(item, close, drill) {
+    if (item === '-') return node('hr', { class: 'ui-menu__separator' });
+    if (item.heading) return node('div', { class: 'ui-menu__label', text: item.heading });
+    const off = !!item.disabled;
+    const link = item.href && !off && UI.safeUrl(item.href);
+    const el = node(link ? 'a' : 'button', {
+      class: 'ui-menu__item' + (item.danger ? ' ui-menu__item--danger' : ''),
+      role: item.checked === undefined ? 'menuitem' : 'menuitemcheckbox',
+      'aria-checked': item.checked === undefined ? null : String(!!item.checked),
+      'aria-disabled': off ? 'true' : null, 'aria-haspopup': item.items ? 'menu' : null,
+      type: link ? null : 'button', href: link ? item.href : null, tabindex: -1, 'data-ui-keep-open': item.items || item.stay ? '' : null
+    },
+    item.icon && UI.icon(item.icon),
+    node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })),
+    item.keys && node('kbd', { class: 'ui-kbd ui-menu__keys', text: show(item.keys) }),
+    item.items && UI.icon('chevron-right', { className: 'ui-menu__more' }));
+    el.addEventListener('click', (e) => {
+      if (off) { e.preventDefault(); return; }
+      if (item.items) { drill(item); return; }
+      if (item.stay) {
+        // A tick that stays open shows its new state at once; run gets it.
+        if (item.checked !== undefined) { item.checked = !item.checked; el.setAttribute('aria-checked', String(item.checked)); }
+        if (item.run) item.run(item.checked === undefined ? e : item.checked);
+        return;
+      }
+      close();
+      if (item.run) item.run(e);
+    });
+    return el;
+  }
+
+  function place(pop, at) {
+    const st = pop.style, vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+    st.left = '0px'; st.top = '0px';
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    const box = at.getBoundingClientRect ? at.getBoundingClientRect() : { left: at.x, right: at.x, top: at.y, bottom: at.y };
+    const rtl = global.getComputedStyle(pop).direction === 'rtl', gap = at.getBoundingClientRect ? 6 : 0;
+    let x = rtl ? box.right - w : box.left;
+    if (x + w > vw - 8) x = at.getBoundingClientRect ? box.right - w : box.left - w;
+    let y = box.bottom + gap;
+    if (y + h > vh - 8 && box.top - gap - h >= 8) y = box.top - gap - h;
+    st.left = Math.max(8, Math.min(x, vw - w - 8)) + 'px';
+    st.top = Math.max(8, Math.min(y, vh - h - 8)) + 'px';
+  }
+
+  // menu(items, { at, label, onClose }): `at` is a button or { x, y }. Returns { close }.
+  function menu(items, options = {}) {
+    const at = options.at || { x: 8, y: 8 };
+    const anchor = at.getBoundingClientRect ? at : null;
+    const shut = anchor && again === anchor;
+    if (current) current.close();
+    if (shut) { again = null; return { node: null, close() {} }; }
+    const before = doc.activeElement;
+    const pop = node('div', { class: 'ui-menu ui-menu--made', popover: anchor ? 'auto' : 'manual', role: 'menu', 'aria-label': options.label || t('menu') });
+    const me = { node: pop, close };
+    let done = false, inside = false;
+    // The menu goes first, so that what an item opens can take the focus.
+    function close() {
+      if (done) return;
+      done = true;
+      if (current === me) current = null;
+      const held = pop.contains(doc.activeElement) || doc.activeElement === doc.body;
+      stopListening();
+      pop.remove();
+      if (anchor && anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'false');
+      if (held && before && before.isConnected) before.focus({ preventScroll: true });
+      if (options.onClose) options.onClose();
+    }
+    const fill = (list, trail) => {
+      inside = !!trail;
+      pop.replaceChildren(...(trail ? [row({ label: trail.label, icon: 'chevron-left', stay: true, run: () => { fill(trail.list, trail.up); focusOn(trail.at); } }, close), row('-')] : []),
+        ...list.filter(Boolean).map((item) => row(item, close, (sub) => {
+          fill(sub.items, { label: sub.label, list, up: trail, at: list.filter(Boolean).indexOf(item) + (trail ? 2 : 0) });
+          focusOn(2);
+          place(pop, at);
+        })));
+    };
+    const focusOn = (i) => { const el = pop.children[i]; if (el && el.focus) el.focus(); };
+    const outside = (e) => { if (!pop.contains(e.target)) close(); };
+    // A menu at the pointer opens while the button or the finger is still down, on some systems. The browser would
+    // take the release for a press outside and close it, so there only a new press outside closes it.
+    const press = (e) => {
+      if (anchor && anchor.contains(e.target)) {
+        // The press closes the menu, and the click that follows is not for opening it anew.
+        again = anchor;
+        const over = (ms) => () => global.setTimeout(() => { again = null; }, ms);
+        doc.addEventListener('click', over(0), { capture: true, once: true }); doc.addEventListener('pointerup', over(400), { capture: true, once: true });
+      }
+      else { again = null; if (!anchor) outside(e); }
+    };
+    const esc = (e) => { if (!anchor && e.key === 'Escape' && !pop.contains(e.target)) { e.preventDefault(); e.stopPropagation(); close(); } };
+    const stopListening = () => { global.removeEventListener('resize', close); doc.removeEventListener('scroll', outside, true); doc.removeEventListener('pointerdown', press, true); doc.removeEventListener('keydown', esc, true); };
+    fill(items);
+    pop.addEventListener('keydown', (e) => {
+      const rtl = global.getComputedStyle(pop).direction === 'rtl';
+      if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') && doc.activeElement.getAttribute('aria-haspopup')) { e.preventDefault(); doc.activeElement.click(); }
+      else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && inside) { e.preventDefault(); pop.firstElementChild.click(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    pop.addEventListener('toggle', (e) => { if (e.newState === 'closed') close(); });
+    pop.style.right = 'auto'; pop.style.bottom = 'auto'; pop.style.left = '0px'; pop.style.top = '0px';
+    hostOf(anchor || before).append(pop);
+    current = me;
+    if (pop.showPopover) pop.showPopover();
+    place(pop, at);
+    if (anchor && anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'true');
+    // Core focuses the first item when the browser says the menu is open; this is for the ones that never say.
+    const first = [...pop.children].find((n) => n.matches('.ui-menu__item'));
+    if (first) first.focus({ preventScroll: true });
+    global.addEventListener('resize', close);
+    doc.addEventListener('scroll', outside, true);
+    doc.addEventListener('pointerdown', press, true); doc.addEventListener('keydown', esc, true);
+    return me;
+  }
+
+  /* contextMenu(target, items, { native }): right click, the menu key, Shift+F10, and a long
+     press on touch. `items` is a list or (event, element) => list; nothing means the browser's
+     own menu. Shift with the right button always gives the browser's own. */
+  function contextMenu(target, items, options = {}) {
+    const native = options.native === undefined ? 'input, textarea, select, [contenteditable]' : options.native;
+    let press = 0, from = null, byKey = 0;
+    const open = (e, at) => {
+      if (native && e.target.closest && e.target.closest(native)) return false;
+      const list = typeof items === 'function' ? items(e, e.target) : items;
+      if (!list || !list.length) return false;
+      menu(list, { at, label: options.label });
+      return true;
+    };
+    const onMenu = (e) => {
+      if (e.defaultPrevented || (e.shiftKey && !byKey)) return;
+      global.clearTimeout(press);
+      const focus = doc.activeElement;
+      const at = byKey && target.contains(focus) ? focus : { x: e.clientX, y: e.clientY };
+      if (open(e, at)) { e.preventDefault(); e.stopPropagation(); }
+    };
+    const onKey = (e) => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { byKey = 1; global.setTimeout(() => { byKey = 0; }, 300); } };
+    // iPhones and iPads send no contextmenu event for a long press.
+    const down = (e) => {
+      global.clearTimeout(press);
+      if (e.pointerType !== 'touch' || !e.isPrimary) return;
+      from = { x: e.clientX, y: e.clientY };
+      press = global.setTimeout(() => {
+        if (current || !open(e, from)) return;
+        const eat = (c) => { c.preventDefault(); c.stopPropagation(); };
+        doc.addEventListener('click', eat, { capture: true, once: true });
+        doc.addEventListener('pointerdown', () => doc.removeEventListener('click', eat, true), { capture: true, once: true });
+      }, LONG_PRESS);
+    };
+    const move = (e) => { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) global.clearTimeout(press); };
+    const up = () => { global.clearTimeout(press); from = null; };
+    const on = [['contextmenu', onMenu], ['keydown', onKey], ['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]];
+    on.forEach(([type, fn]) => target.addEventListener(type, fn));
+    return () => { up(); on.forEach(([type, fn]) => target.removeEventListener(type, fn)); };
+  }
+
+  /* ---- Shortcuts -------------------------------------------------------------
+     'mod+k' is Command on a Mac and Ctrl elsewhere. 'g i' is one key after the other. */
+
+  const NAMES = { ' ': 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', escape: 'esc', '+': 'plus' };
+  const SYMBOL = { up: '↑', down: '↓', left: '←', right: '→', enter: '↵', plus: '+' };
+
+  const chord = (text) => {
+    const bits = text.toLowerCase().split('+').filter(Boolean);
+    const last = bits.pop() || '';
+    const mods = new Set(bits.map((b) => ({ cmd: 'meta', command: 'meta', control: 'ctrl', option: 'alt' }[b] || b)));
+    if (mods.delete('mod')) mods.add(MAC ? 'meta' : 'ctrl');
+    return ['ctrl', 'alt', 'shift', 'meta'].filter((m) => mods.has(m)).concat(NAMES[last] || last).join('+');
+  };
+  const normal = (keys) => keys.trim().split(/\s+/).map(chord).join(' ');
+
+  // The chord a key event stands for, '' for a modifier alone.
+  function pressed(e) {
+    let key = (e.key || '').toLowerCase();
+    if (!key || ['control', 'shift', 'alt', 'meta', 'altgraph', 'dead', 'process', 'unidentified'].includes(key)) return '';
+    // With another alphabet, or Option on a Mac, the letter printed on the key still counts.
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !/^[\x21-\x7e]$/.test(key) && /^(Key|Digit)/.test(e.code || '')) key = e.code.replace(/^(Key|Digit)/, '').toLowerCase();
+    key = NAMES[key] || key;
+    const letter = key.length > 1 || /[a-z0-9]/.test(key);
+    const graph = e.getModifierState && e.getModifierState('AltGraph');
+    return [e.ctrlKey && !graph && 'ctrl', e.altKey && !graph && 'alt', e.shiftKey && letter && 'shift', e.metaKey && 'meta', key].filter(Boolean).join('+');
+  }
+
+  function show(keys) {
+    const look = (c) => c.split('+').map((k) => (MAC && { ctrl: '⌃', alt: '⌥', shift: '⇧', meta: '⌘' }[k]) ||
+      SYMBOL[k] || (k.length === 1 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1))).join(MAC ? '' : '+');
+    return normal(keys).split(' ').map(look).join(' ');
+  }
+
+  const commands = new Map();
+  let waiting = '', waitTimer = 0;
+  const allowed = (c) => !c.when || c.when();
+  const typing = (el) => !!(el && el.closest && el.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]), textarea, select, [contenteditable]:not([contenteditable="false"])'));
+
+  function onKeydown(e) {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;  // 229: a word being composed (Japanese and others)
+    const now = pressed(e);
+    if (!now) return;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    const busy = typing(e.composedPath ? e.composedPath()[0] : e.target);
+    const tryKeys = waiting ? [waiting + ' ' + now, now] : [now];
+    const list = [...commands.values()].filter((c) => c.keys && allowed(c) && (!plain || !busy || c.typing) && (c.over || !UI.layers.isOpen()));
+    global.clearTimeout(waitTimer);
+    waiting = '';
+    for (const keys of tryKeys) {
+      const hit = list.find((c) => c.keys.includes(keys));
+      if (hit) {
+        if (e.repeat && !hit.repeat) { e.preventDefault(); return; }
+        e.preventDefault();
+        run(hit);
+        return;
+      }
+      if (list.some((c) => c.keys.some((k) => k.startsWith(keys + ' ')))) {
+        waiting = keys;
+        waitTimer = global.setTimeout(() => { waiting = ''; }, 1200);
+        return;
+      }
+    }
+  }
+  global.addEventListener('keydown', onKeydown);
+
+  function run(c) {
+    const list = recent.get();
+    recent.set([c.id, ...(Array.isArray(list) ? list : []).filter((id) => id !== c.id)].slice(0, RECENT));
+    return c.run && c.run();
+  }
+  const recent = keep('ui-commands:v1');
+
+  /* ---- A box to search and pick from ------------------------------------------
+     pick({ label, placeholder, items, source, value }): a promise with the chosen item, or
+     null. item: { id, label, hint, icon, group, keys, words, disabled }. source(query) may
+     return more items, or a promise of them (a search on the server). */
+
+  const fold = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function score(item, words) {
+    const label = fold(item.label), all = label + ' ' + fold(item.group) + ' ' + fold(item.hint) + ' ' + fold(item.words);
+    let sum = 0;
+    for (const w of words) {
+      if (label.startsWith(w)) sum += 4;
+      else if (label.split(/[\s/._-]+/).some((p) => p.startsWith(w))) sum += 3;
+      else if (label.includes(w)) sum += 2;
+      else if (all.includes(w)) sum += 1;
+      else return -1;
+    }
+    return sum;
+  }
+
+  let picking = null;
+  function pick(options = {}) {
+    if (picking) picking.close();
+    return new Promise((resolve) => {
+      const id = 'ui-pick-' + Math.random().toString(36).slice(2, 8);
+      const input = node('input', { class: 'ui-input ui-pick__field', type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': id, 'aria-autocomplete': 'list',
+        autocomplete: 'off', spellcheck: 'false', 'aria-label': options.label || t('pickSearch'), placeholder: options.placeholder || t('pickSearch') });
+      const list = node('div', { class: 'ui-pick__list', id, role: 'listbox', 'aria-label': options.label || t('pickSearch') });
+      const close = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon', type: 'button', 'aria-label': t('close') }, UI.icon('x'));
+      const box = node('dialog', { class: 'ui-dialog ui-dialog--center ui-pick', 'aria-label': options.label || t('pickSearch') },
+        node('div', { class: 'ui-pick__top' }, UI.icon('search'), input, close), list);
+      let shown = [], at = 0, asked = 0, more = [], answer = null;
+      const finish = (item) => { answer = item; box.close(); };
+
+      const draw = () => {
+        const words = fold(input.value).split(/\s+/).filter(Boolean);
+        const all = (options.items || []).map((item, i) => [score(item, words), i, item]).filter((x) => x[0] >= 0);
+        if (words.length) all.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+        shown = all.map((x) => x[2]).concat(more);
+        // Groups stay together, in the order their first item has.
+        const groups = new Map();
+        shown.forEach((item) => { const g = item.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(item); });
+        shown = [...groups.values()].flat();
+        at = Math.max(0, words.length ? shown.findIndex((x) => !x.disabled) : shown.findIndex((x) => options.value !== undefined && x.id === options.value));
+        let i = 0;
+        list.replaceChildren(...[...groups].flatMap(([g, items]) => [
+          g && node('div', { class: 'ui-menu__label', role: 'presentation', text: g }),
+          ...items.map((item) => {
+            const n = i++;
+            return node('div', { class: 'ui-menu__item ui-pick__item', role: 'option', id: id + '-' + n, 'aria-disabled': item.disabled ? 'true' : null,
+              'aria-current': options.value !== undefined && item.id === options.value ? 'true' : null,
+              on: { click: () => { if (!item.disabled) finish(item); }, pointermove: () => { if (at !== n) mark(n); } } },
+            item.picture ? item.picture() : item.icon && UI.icon(item.icon),
+            node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })),
+            item.keys && node('kbd', { class: 'ui-kbd ui-menu__keys', text: show(item.keys) }));
+          })]).filter(Boolean));
+        if (!shown.length) list.append(node('p', { class: 'ui-pick__none', text: t('pickNone', null, { query: input.value }) }));
+        mark(at, true);
+      };
+      const mark = (n, scroll) => {
+        at = n;
+        [...list.querySelectorAll('[role=option]')].forEach((el, i) => el.setAttribute('aria-selected', String(i === n)));
+        const el = list.querySelector('[aria-selected="true"]');
+        if (el) { input.setAttribute('aria-activedescendant', el.id); if (scroll && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+      };
+      const ask = () => {
+        more = [];
+        draw();
+        if (!options.source) return;
+        const mine = ++asked;
+        Promise.resolve(options.source(input.value.trim())).then((found) => {
+          if (mine !== asked || !box.open) return;
+          more = found || [];
+          const keepAt = at;
+          draw();
+          if (keepAt < shown.length) mark(keepAt, true);
+        }, (e) => global.console.error('UIComponents.pick: source failed', e));
+      };
+      input.addEventListener('input', ask);
+      box.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[e.key];
+        if (step && shown.length) {
+          e.preventDefault();
+          let n = Math.abs(step) === 1 ? (at + step + shown.length) % shown.length : Math.min(shown.length - 1, Math.max(0, at + step));
+          for (let k = 0; k < shown.length && shown[n].disabled; k++) n = (n + (step > 0 ? 1 : -1) + shown.length) % shown.length;
+          mark(n, true);
+        } else if (e.key === 'Enter' && e.target === input) {
+          e.preventDefault();
+          if (shown[at] && !shown[at].disabled) finish(shown[at]);
+        }
+      });
+      close.addEventListener('click', () => finish(null));
+      box.addEventListener('click', (e) => { if (e.target === box) finish(null); });
+      box.addEventListener('close', () => { if (picking === box) picking = null; box.remove(); resolve(answer); });
+      hostOf(doc.activeElement).append(box);
+      picking = box;
+      box.showModal();
+      input.focus();
+      ask();
+    });
+  }
+
+  /* ---- Commands ------------------------------------------------------------- */
+
+  const visible = () => [...commands.values()].filter((c) => !c.hidden && allowed(c));
+
+  const api = {
+    // add({ id, label, group, icon, hint, keys, run, when, hidden, typing, over }): returns remove().
+    add(command) {
+      if (Array.isArray(command)) { const off = command.map(api.add); return () => off.forEach((fn) => fn()); }
+      const c = Object.assign({}, command, { keys: command.keys ? [].concat(command.keys).map(normal) : null });
+      if (!c.id) throw new Error('UIComponents.commands.add: an id is needed');
+      const clash = c.keys && [...commands.values()].find((o) => o.id !== c.id && o.keys && !o.when && !c.when && o.keys.some((k) => c.keys.includes(k)));
+      if (clash) global.console.warn('UIComponents.commands: ' + c.id + ' and ' + clash.id + ' use the same keys');
+      commands.set(c.id, c);
+      return () => { if (commands.get(c.id) === c) commands.delete(c.id); };
+    },
+    run(id) { const c = commands.get(id); return c && allowed(c) ? (run(c), true) : false; },
+    list: () => visible().map((c) => ({ id: c.id, label: c.label, group: c.group, keys: c.keys ? c.keys.slice() : null })),
+    // Other keys for a command, from the person's own settings; null takes them away.
+    keys(id, keys) { const c = commands.get(id); if (!c) return false; c.keys = keys ? [].concat(keys).map(normal) : null; return true; },
+    show,
+    // The palette: every command, the last used first, and what `source` finds.
+    async open(options = {}) {
+      const last = recent.get() || [];
+      const list = visible().map((c) => ({ id: c.id, label: c.label, hint: c.hint, icon: c.icon, group: c.group, keys: c.keys && c.keys[0], words: c.words, command: c }));
+      const first = last.map((id) => list.find((x) => x.id === id)).filter(Boolean).map((x) => Object.assign({}, x, { group: t('recent') }));
+      const chosen = await pick(Object.assign({ label: t('commands'), placeholder: t('commandsHint') }, options,
+        { items: first.concat(list.filter((x) => !first.some((f) => f.id === x.id))) }));
+      if (!chosen) return null;
+      if (chosen.command) run(chosen.command); else if (chosen.run) chosen.run();
+      return chosen.id === undefined ? null : chosen.id;
+    },
+    // The sheet that lists every shortcut.
+    help() {
+      const groups = new Map();
+      [...commands.values()].filter((c) => c.keys && c.label && allowed(c)).forEach((c) => { const g = c.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); });
+      const box = node('dialog', { class: 'ui-dialog ui-dialog--wide ui-keys', 'aria-label': t('shortcuts') },
+        node('div', { class: 'ui-dialog__header' }, node('h2', { class: 'ui-dialog__title', text: t('shortcuts') }),
+          node('button', { class: 'ui-dialog__close', type: 'button', 'aria-label': t('close') })),
+        node('div', { class: 'ui-keys__groups' }, [...groups].map(([g, list]) => node('section', {}, g && node('h3', { class: 'ui-menu__label', text: g }),
+          node('dl', { class: 'ui-keys__list' }, list.map((c) => [node('dt', { text: c.label }), node('dd', {}, c.keys.map((k) => node('kbd', { class: 'ui-kbd', text: show(k) })))]))))));
+      box.addEventListener('close', () => box.remove());
+      box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+      hostOf(doc.activeElement).append(box);
+      box.showModal();
+      return box;
+    },
+    // The two everyone expects: Ctrl/Command+K for the palette, ? for the shortcuts.
+    standard(options = {}) {
+      return api.add([
+        { id: 'ui-palette', label: t('commands'), keys: options.palette || 'mod+k', hidden: true, typing: true, run: () => api.open(options) },
+        { id: 'ui-shortcuts', label: t('shortcuts'), keys: options.help || '?', icon: 'circle-question-mark', run: () => api.help() }]);
+    },
+    // field(button, { value, onChange }): press the button, then the keys to use. Escape keeps
+    // the old ones, Backspace takes them away.
+    field(button, options = {}) {
+      let value = options.value ? normal(options.value) : '';
+      let listening = false;
+      const draw = () => { button.textContent = listening ? t('keysPress') : value ? show(value) : t('keysNone'); button.setAttribute('aria-pressed', String(listening)); };
+      const stop = () => { listening = false; draw(); };
+      const set = (keys) => { value = keys; stop(); if (options.onChange) options.onChange(value); };
+      const onKey = (e) => {
+        if (!listening) return;
+        if (e.key === 'Tab') { stop(); return; }
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') stop();
+        else if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey && !e.metaKey) set('');
+        else { const k = pressed(e); if (k) set(k); }
+      };
+      const onClick = () => { listening = !listening; draw(); };
+      button.addEventListener('keydown', onKey);
+      button.addEventListener('click', onClick);
+      button.addEventListener('blur', stop);
+      draw();
+      return { get value() { return value; }, set(keys) { value = keys ? normal(keys) : ''; draw(); },
+        destroy() { button.removeEventListener('keydown', onKey); button.removeEventListener('click', onClick); button.removeEventListener('blur', stop); } };
+    }
+  };
+
+  UI.menu = menu;
+  UI.contextMenu = contextMenu;
+  UI.pick = pick;
+  UI.commands = api;
+  UI.part('menus', /*@version*/'2.3.0', true);
+})(window);

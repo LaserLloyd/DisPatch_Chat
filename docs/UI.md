@@ -2,3 +2,28 @@
 
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
+
+<!-- themeforge:start 2.3.0, generated: change ThemeForge, not this -->
+## Shared parts in this repository
+
+Copied from ThemeForge 2.3.0 into `frontend/static/ui-theme/`. **Never edit files there.**
+
+| Part | Use it for | Directions |
+|---|---|---|
+| core | themes, buttons, fields, lists, dialogs, menus, toasts, settings | `frontend/static/ui-theme/parts/core.md` |
+| menus | menus from a list, right-click menus, search and pick, a command palette, shortcuts | `frontend/static/ui-theme/parts/menus.md` |
+| layers | the phone's Back button, dragging and swiping for your own panels | `frontend/static/ui-theme/parts/layers.md` |
+| viewer | full-screen pictures and videos with swipe, zoom and details | `frontend/static/ui-theme/parts/viewer.md` |
+| lists | lists put in order by dragging, tables that sort and filter | `frontend/static/ui-theme/parts/lists.md` |
+| picker | a bar of characters, voices, models or accounts to choose from | `frontend/static/ui-theme/parts/picker.md` |
+| files | files dropped, pasted or chosen, with small pictures, progress and retry | `frontend/static/ui-theme/parts/files.md` |
+| lock | a PIN or password page, locking after a time of quiet | `frontend/static/ui-theme/parts/lock.md` |
+| waits | what to show while something takes time: thinking, drafting, loading, queued | `frontend/static/ui-theme/parts/waits.md` |
+
+- Read the one page above that you need, never the scripts and stylesheets themselves.
+- Something else needed? `frontend/static/ui-theme/parts/index.md` lists every part; add its name to `parts` in `forgeui.json`.
+- Colours, sizes and order on the page: only the `var(--...)` names in `core.md`.
+- Wrong in a shared part? Fix it in ThemeForge, then refresh. Needed only here? This app's own files.
+- `python scripts/themeforge/check.py`: finds a copied file that was edited, is missing or is out of date.
+- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout. Undo: revert that one commit. `forgeui.lock.json` says what is here.
+<!-- themeforge:end -->

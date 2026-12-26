@@ -102,6 +102,12 @@ Open WebUI and LibreChat are the better pick when you want document search over 
 
 ChatGPT Business is a shared ChatGPT workspace with admin controls for users, roles and access, plus GPTs, Projects and Apps ([its overview](https://help.openai.com/en/articles/8792828-what-is-chatgpt-team)). It is the better pick when your team wants ChatGPT itself.
 
+<!-- themeforge:start -->
+## Interface
+
+The look, the controls and some of the scripts come from [ThemeForge](https://github.com/LaserLloyd/ThemeForge) and are committed here, so nothing has to be downloaded. How the interface works and how to change it: [docs/UI.md](docs/UI.md).
+<!-- themeforge:end -->
+
 ## License and contact
 
 MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licences; see [docs/about.md](docs/about.md#license). Report problems through [GitHub issues](https://github.com/LaserLloyd/DisPatch_Chat/issues); security reports follow [SECURITY.md](SECURITY.md).

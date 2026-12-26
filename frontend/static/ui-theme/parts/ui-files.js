@@ -1,0 +1,175 @@
+/* GENERATED part ui-files.js: ThemeForge 2.3.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: 3bc4341229c92300 */
+/* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
+   (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
+
+     const tray = UIComponents.attachments(row, { send: (file, on) => upload(file, on) });
+     UIComponents.dropZone(area, { accept: 'image/*,.pdf', maxSize: 20e6, onFiles: tray.add });
+*/
+(function (global) {
+  'use strict';
+  const UI = global.UIComponents;
+  if (!UI || !UI.node) { global.console.error('ui-files.js needs ui-components.js of the same release before it'); return; }
+  if (UI.dropZone) return;
+  const doc = global.document;
+  const { node, t } = UI;
+  const zones = new WeakMap(), trays = new WeakMap();
+
+  // The same rule as <input accept>: ".pdf", "image/png", "image/*".
+  function accepts(accept, file) {
+    const rules = String(accept || '').split(',').map((r) => r.trim().toLowerCase()).filter(Boolean);
+    if (!rules.length) return true;
+    const name = String(file.name || '').toLowerCase(), type = String(file.type || '').toLowerCase();
+    return rules.some((r) => (r[0] === '.' ? name.endsWith(r) : r.endsWith('/*') ? type.startsWith(r.slice(0, -1)) : type === r));
+  }
+  function sizeText(bytes) {
+    const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+    let n = Math.max(0, +bytes || 0), i = 0;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    try { return new Intl.NumberFormat(UI.locale ? UI.locale() || undefined : undefined, { style: 'unit', unit: units[i], unitDisplay: i ? 'short' : 'long', maximumFractionDigits: n < 10 && i ? 1 : 0 }).format(n); } catch (e) { return Math.round(n * 10) / 10 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]; }
+  }
+  // Which files may come in: { files, refused: [{ file, why: 'type' | 'size' | 'count' | 'folder' }] }.
+  function sift(list, o) {
+    const files = [], refused = [];
+    list.forEach((file) => {
+      const why = !accepts(o.accept, file) ? 'type' : o.maxSize && file.size > o.maxSize ? 'size' : files.length >= (o.multiple === false ? 1 : o.maxFiles || Infinity) ? 'count' : '';
+      if (why) refused.push({ file, why }); else files.push(file);
+    });
+    return { files, refused };
+  }
+
+  /* dropZone(zone, { accept, multiple, maxSize, maxFiles, paste, page, button, onFiles, onRefused })
+     page: true takes files dropped anywhere on the page; paste: true (or an element) takes
+     pictures from the clipboard. Returns { choose, destroy }. */
+  function dropZone(zone, options = {}) {
+    if (zones.has(zone)) return zones.get(zone);
+    const o = Object.assign({ accept: zone.dataset.accept || '', maxSize: +zone.dataset.maxSize || 0, multiple: true }, options);
+    const input = node('input', { type: 'file', hidden: true, accept: o.accept || null, multiple: o.multiple !== false, tabindex: -1 });
+    zone.append(input);
+    zone.classList.add('ui-drop');
+    let depth = 0;
+    const target = o.page ? global : zone;
+    function take(list) {
+      const { files, refused } = sift([...list], o);
+      if (refused.length) {
+        if (o.onRefused) o.onRefused(refused);
+        else {
+          const r = refused[0], name = r.file.name;
+          UI.toast(r.why === 'size' ? t('filesBig', zone, { name, size: sizeText(o.maxSize) }) : r.why === 'count' ? t('filesMany', zone, { count: o.multiple === false ? 1 : o.maxFiles }) : t('filesType', zone, { name }), { kind: 'warning' });
+        }
+      }
+      if (!files.length) return;
+      if (o.onFiles) o.onFiles(files);
+      zone.dispatchEvent(new CustomEvent('ui-files', { bubbles: true, detail: { files, refused } }));
+    }
+    const has = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const clear = () => { depth = 0; zone.removeAttribute('data-ui-over'); };
+    const enter = (e) => { if (!has(e)) return; e.preventDefault(); depth++; zone.setAttribute('data-ui-over', ''); if (!zone.hasAttribute('data-ui-drop-label')) zone.setAttribute('data-ui-drop-label', t('filesDrop', zone)); };
+    const over = (e) => { if (!has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; };
+    const leave = (e) => { if (has(e) && --depth <= 0) clear(); };
+    const drop = (e) => {
+      if (!has(e)) return;
+      e.preventDefault(); clear();
+      // A folder comes along as a file that cannot be read.
+      const entries = [...(e.dataTransfer.items || [])].filter((i) => i.kind === 'file');
+      const folder = entries.map((i) => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return !!x && x.isDirectory; });
+      const files = [...e.dataTransfer.files];
+      if (folder.some(Boolean)) UI.toast(t('filesFolder', zone), { kind: 'warning' });
+      take(files.filter((_f, i) => !folder[i]));
+    };
+    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length) return; e.preventDefault(); take(files); };
+    const picked = () => { const files = [...input.files]; input.value = ''; take(files); };
+    const choose = () => input.click();
+    const button = o.button || zone.querySelector('[data-ui-choose]');
+    if (button) button.addEventListener('click', choose);
+    const pasteOn = o.paste === true ? doc : o.paste || null;
+    const on = [['dragenter', enter], ['dragover', over], ['dragleave', leave], ['drop', drop]];
+    on.forEach(([type, fn]) => target.addEventListener(type, fn));
+    global.addEventListener('dragend', clear);
+    if (pasteOn) pasteOn.addEventListener('paste', paste);
+    input.addEventListener('change', picked);
+    const me = { choose, take, destroy() {
+      on.forEach(([type, fn]) => target.removeEventListener(type, fn)); global.removeEventListener('dragend', clear);
+      if (pasteOn) pasteOn.removeEventListener('paste', paste);
+      if (button) button.removeEventListener('click', choose);
+      input.remove(); clear(); zone.classList.remove('ui-drop'); zones.delete(zone);
+    } };
+    zones.set(zone, me);
+    return me;
+  }
+
+  /* attachments(tray, { send, maxFiles, onChange }): send(file, { progress(0..1), signal }) uploads
+     one file and returns what the app needs of it; without send the files just wait. */
+  function attachments(tray, options = {}) {
+    if (trays.has(tray)) return trays.get(tray);
+    options = Object.assign({}, options);
+    let list = [], count = 0;
+    tray.classList.add('ui-tray');
+    tray.setAttribute('role', 'list');
+    const tell = () => { tray.hidden = !list.length; if (options.onChange) options.onChange(me.items); };
+    function start(item) {
+      if (!options.send) { item.state = 'waiting'; return; }
+      item.stop = new AbortController(); item.state = 'sending'; look(item);
+      const progress = (n) => { if (item.state !== 'sending') return; item.bar.hidden = false; item.bar.value = Math.max(0, Math.min(1, n)); };
+      Promise.resolve().then(() => options.send(item.file, { progress, signal: item.stop.signal })).then((result) => { item.result = result; item.state = 'done'; }, (e) => {
+        if (item.stop.signal.aborted) return;
+        global.console.error('UIComponents.attachments: ' + item.file.name, e);
+        item.state = 'failed'; UI.announce(t('filesFailed', tray, { name: item.file.name }), tray);
+      }).then(() => { if (list.includes(item)) { look(item); tell(); } });
+    }
+    function look(item) {
+      item.el.setAttribute('data-state', item.state);
+      item.bar.hidden = item.state !== 'sending';
+      item.again.hidden = item.state !== 'failed';
+      item.note.textContent = item.state === 'failed' ? t('filesNotSent', tray) : sizeText(item.file.size);
+    }
+    function remove(id) {
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+      const next = item.el.nextElementSibling || item.el.previousElementSibling, held = item.el.contains(doc.activeElement);
+      if (item.stop) item.stop.abort();
+      if (item.url) URL.revokeObjectURL(item.url);
+      list = list.filter((x) => x !== item);
+      item.el.remove();
+      if (held && next) next.querySelector('.ui-attachment__remove').focus();
+      tell();
+    }
+    function add(files) {
+      const room = (options.maxFiles || Infinity) - list.length, wanted = [...files];
+      if (wanted.length > room) UI.toast(t('filesMany', tray, { count: options.maxFiles }), { kind: 'warning' });
+      wanted.slice(0, Math.max(0, room)).forEach((file) => {
+        const item = { id: ++count, file, state: 'waiting' }, picture = /^image\/(?!svg)/.test(file.type);
+        if (picture) item.url = URL.createObjectURL(file);
+        const thumb = picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : 'file-text'));
+        if (picture) thumb.src = item.url;
+        item.note = node('span', { class: 'ui-tray__note' });
+        item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
+        item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm', type: 'button', hidden: true, 'aria-label': t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, UI.icon('refresh-cw'));
+        item.el = node('div', { class: 'ui-attachment', role: 'listitem' }, thumb,
+          node('span', { class: 'ui-tray__text' }, node('span', { class: 'ui-attachment__name', text: file.name, title: file.name }), item.note, item.bar), item.again,
+          node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: () => remove(item.id) } }));
+        list.push(item); tray.append(item.el);
+        look(item); start(item); look(item);
+      });
+      tell();
+    }
+    const me = {
+      add, remove,
+      get items() { return list.map((x) => ({ id: x.id, file: x.file, state: x.state, result: x.result })); },
+      get busy() { return list.some((x) => x.state === 'sending'); },
+      clear() { list.slice().forEach((x) => remove(x.id)); },
+      destroy() { options.onChange = null; me.clear(); trays.delete(tray); }
+    };
+    trays.set(tray, me);
+    tell();
+    return me;
+  }
+
+  UI.dropZone = dropZone;
+  UI.attachments = attachments;
+  UI.fileSize = sizeText;
+  UI.dropZone.sums = { accepts, sift };
+  UI.part('files', /*@version*/'2.3.0', true);
+})(window);
