@@ -227,7 +227,7 @@ test('a replaced stream: only what is new; one nobody saw start is taken as alre
 
 // ------------------------------------------------------------------ the drawing
 
-function chat({ older = false, kitFails = false, find, ready = true } = {}) {
+function chat({ older = false, kitFails = false, find, ready = true, wait } = {}) {
   const w = new jsdom.JSDOM(`<!doctype html><body><div id="app"><section class="chatview">
     <header><img id="face"><div></div></header><div class="messages">
     <div class="msg" data-id="run:1"></div><div class="msg" data-id="m2"></div></div><textarea></textarea></section></div></body>`).window;
@@ -241,7 +241,8 @@ function chat({ older = false, kitFails = false, find, ready = true } = {}) {
       const bot = {
         o, ready: Promise.resolve(ready),
         state: (s) => log.push(`state ${s}`), stop: () => log.push('stop'), hear: () => log.push('hear'), destroy: () => log.push('destroy'),
-        ...(older ? {} : { read: voice, follow: (wait, map) => log.push(`follow ${map.working}`) }),
+        on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {},
+        ...(older ? {} : { read: voice, follow: (wait, map) => log.push(wait ? `follow ${map.working}` : 'let go') }),
       };
       stages.push(bot);
       return bot;
@@ -250,7 +251,7 @@ function chat({ older = false, kitFails = false, find, ready = true } = {}) {
   const calls = { fail: 0, toggle: 0 };
   const inst = C.createChatCharacter({
     app: d.getElementById('app'), messages: d.querySelector('.messages'), header: d.querySelector('header'),
-    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => false,
+    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => false, wait,
     onFail: () => { calls.fail += 1; }, onToggle: () => { calls.toggle += 1; },
     deps: {
       characterFor: find || (async () => ({ rig: { n: 'got' }, source: 'pack' })),
@@ -388,7 +389,7 @@ test('Stop cuts it off and what still arrives is not said, until the next turn',
   c.inst.stopped();
   c.inst.delta('run:1', 'two ');
   c.inst.reply({ id: 'm2', content: 'three' });
-  assert.deepEqual(c.log, ['cut', 'stop']);
+  assert.deepEqual(c.log, ['cut', 'let go', 'stop'], 'the waiting line is let go of too');
   c.log.length = 0;
   c.inst.turn();
   c.inst.reply({ id: 'm2', content: 'three' });
@@ -470,6 +471,146 @@ test('the waiting line hands each new wait over, and the one there now', { ...do
   } finally { globalThis.window = before; }
 });
 
+// ------------------------------------------------------------------ after the review
+
+const wipe = (c) => c.d.querySelectorAll('.msg').forEach((n) => n.remove());
+
+test('a reconnect drew the list again mid-reply: the stream is finished, nothing stays stuck', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.inst.delta('run:1', 'half a ');
+  wipe(c);
+  c.d.querySelector('.messages').insertAdjacentHTML('beforeend', '<div class="msg" data-id="m9"></div>');
+  c.log.length = 0;
+  c.inst.reply({ id: 'm9', content: 'half a reply' }, 'run:1');
+  assert.deepEqual(c.log, ['end']);
+  c.log.length = 0;
+  c.d.querySelector('textarea').dispatchEvent(new c.w.Event('input'));
+  assert.deepEqual(c.log, ['state listening', 'hear'], 'not deaf');
+  c.inst.close();
+});
+
+test('a streamed bubble that is gone does not silence a later reply, or the typing', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.inst.delta('run:1', 'half a ');
+  wipe(c);
+  c.log.length = 0;
+  c.d.querySelector('textarea').dispatchEvent(new c.w.Event('input'));
+  assert.deepEqual(c.log, ['cut', 'state listening', 'hear']);
+  c.inst.delta('run:2', 'x ');
+  c.d.querySelector('.messages').insertAdjacentHTML('beforeend', '<div class="msg" data-id="run:3"></div><div class="msg" data-id="m9"></div>');
+  c.inst.delta('run:3', 'three ');
+  wipe(c);
+  c.d.querySelector('.messages').insertAdjacentHTML('beforeend', '<div class="msg" data-id="m9"></div>');
+  c.log.length = 0;
+  c.inst.reply({ id: 'm9', content: 'Later.' });
+  assert.deepEqual(c.log, ['cut', 'say Later.', 'end']);
+  c.inst.close();
+});
+
+test('back in sight it says nothing old; a reply still arriving goes on', { ...dom }, async () => {
+  const c = chat();
+  Object.defineProperty(c.d.querySelector('.messages'), 'clientHeight', { value: 500 });
+  Object.defineProperty(c.d, 'hidden', { value: false, configurable: true });
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.stages[0].step = () => {};
+  const app = c.d.getElementById('app');
+  const look = async () => { c.inst.refresh(); await new Promise((r) => setTimeout(r, 80)); };
+  await look();
+  app.inert = true; await look();
+  c.inst.delta('run:1', 'said while covered ');
+  c.log.length = 0;
+  app.inert = false; await look();
+  assert.deepEqual(c.log, ['cut', 'stop', 'state auto']);
+  c.log.length = 0;
+  c.inst.delta('run:1', 'fresh ');
+  assert.deepEqual(c.log, ['say fresh']);
+  c.inst.close();
+});
+
+test('a drawing that gives up later goes; its ears failing does not take it', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.stages[0].handlers.error({ where: 'audio' });
+  assert.ok(c.d.querySelector('.chat-character'));
+  c.stages[0].handlers.error({ where: 'drawing' });
+  assert.equal(c.d.querySelector('.chat-character, .ch-character-switch'), null);
+  assert.equal(c.calls.fail, 1);
+});
+
+test('a closed chat forgets which streams it saw start', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.inst.start('run:1');
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.log.length = 0;
+  c.inst.delta('run:1', 'all of it again ', true);
+  assert.deepEqual(c.log, []);
+  c.inst.close();
+});
+
+test('a failed load is final for the chat until one is opened or the link comes back; no menu entry', async () => {
+  const warn = console.warn; console.warn = () => {};
+  try {
+    let tries = 0;
+    const { g, log, world } = gate({ make: async () => { tries += 1; throw new Error('offline'); } });
+    g.sync(); await settle();
+    log.length = 0;
+    g.sync(); g.sync(); await settle();
+    assert.equal(tries, 1, 'no loop');
+    assert.deepEqual(log, []);
+    assert.equal(g.menu(), false);
+    g.lift(); g.sync(); await settle();
+    assert.equal(tries, 2, 'opening a chat tries again');
+    g.retry(); await settle();
+    assert.equal(tries, 3, 'so does a reconnect');
+    // a drawing that reports it could not: the same
+    const made = gate();
+    made.g.sync(); await settle();
+    assert.equal(made.g.menu(), true);
+    made.g.fail(); made.log.length = 0;
+    made.g.sync(); await settle();
+    assert.deepEqual(made.log, []);
+    assert.equal(made.g.menu(), false);
+    made.world.thread = { id: 't2' };
+    assert.equal(made.g.menu(), true, 'another chat is another matter');
+    world.thread = { id: 't1' };
+  } finally { console.warn = warn; }
+  assert.match(MAIN, /onFail: \(\) => chatCharacter\.fail\(\)/);
+  assert.match(MAIN, /onReconnect: \(\) => \{[^}]*chatCharacter\.retry\(\);/);
+  assert.match(MAIN, /chatCharacter\.call\('reply', fullMsg, streamId\);/);
+});
+
+test('the last exchange stays clear: the question counts as much as the answer', { ...dom }, async () => {
+  const slot = box(0, 148, 700, 848);
+  const base = { slot, atEnd: true, phone: false, tucked: false, newest: box(300, 900, 0, 800) };
+  assert.equal(C.shouldTuck({ ...base, asked: box(40, 100, 500, 800) }), true);
+  assert.equal(C.shouldTuck({ ...base, asked: box(200, 260, 500, 800) }), false);
+  // and the chat hands the question's box over
+  const c = chat();
+  const list = c.d.querySelector('.messages');
+  list.innerHTML = '<div class="msg user" data-id="q"></div><div class="msg assistant" data-id="a"></div>';
+  Object.defineProperty(list, 'clientHeight', { value: 500 });
+  const at = { 'chat-character__slot': box(0, 148, 700, 848), q: box(40, 100, 500, 800), a: box(300, 900, 0, 800) };
+  c.w.Element.prototype.getBoundingClientRect = function rect() {
+    const r = at[this.dataset.id] || at[this.className] || box(0, 0, 0, 0);
+    return { ...r, width: r.right - r.left, height: r.bottom - r.top };
+  };
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.inst.refresh();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(c.d.querySelector('.chat-character').classList.contains('is-tucked'));
+  c.inst.close();
+});
+
 // ------------------------------------------------------------------ the shell around it
 
 test('both device keys are wiped with the rest', async () => {
@@ -489,7 +630,7 @@ test('setting: absent is on, "off" is off', () => {
 
 test('menu entries, the Appearance row, the voice hand-over and the words', () => {
   const menu = fnSource('threadMenuItems');
-  assert.match(menu, /chatCharacter\.offered\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
+  assert.match(menu, /chatCharacter\.menu\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
   assert.match(fnSource('threadAction'), /act === 'picture'[\s\S]*openLightbox[\s\S]*act === 'character'[\s\S]*chatCharacter\.toggle\(\)/);
   assert.match(MAIN, /label: t\('settings\.chat_character'\), hint: t\('settings\.chat_character_desc'\)/);
   assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=1'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);

@@ -23,12 +23,13 @@ export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b
 
 /**
  * Does the character go into the header picture? Judged against the fixed large slot, never the
- * drawn element (which moves). `newest` and `rows` are the boxes of what is said, not of the row.
+ * drawn element (which moves). `newest`, `asked` (the person's latest message: with the newest it
+ * is the last exchange) and `rows` are the boxes of what is said, not of the row.
  */
-export function shouldTuck({ slot, newest = null, rows = [], atEnd, phone, scrolled, keyboard, tucked }) {
+export function shouldTuck({ slot, newest = null, asked = null, rows = [], atEnd, phone, scrolled, keyboard, tucked }) {
   if (phone && (scrolled || keyboard)) return true;
   const pad = tucked ? HYSTERESIS : 0;
-  if (newest && overlaps(slot, newest, pad)) return true;
+  if ([newest, asked].some((r) => r && overlaps(slot, r, pad))) return true;
   return !atEnd && rows.some((r) => overlaps(slot, r, pad));
 }
 
@@ -127,6 +128,7 @@ export function createChatCharacter({
   let frame = 0;
   let tick = 0;            // the drawing timer
   let drawnAt = 0;
+  let slept = false;       // out of sight since the last drawing: what was waiting to be said is old
   let mood = 'idle';
   let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
@@ -201,7 +203,7 @@ export function createChatCharacter({
 
   function beat() {
     tick = 0;
-    if (resting()) return;
+    if (resting()) { slept = true; return; }
     const now = win.performance.now();
     try { bot.step(Math.min(now - drawnAt, 500)); } catch (e) { console.warn('[character]', e); return; }
     drawnAt = now;
@@ -209,12 +211,24 @@ export function createChatCharacter({
   }
   function wake() {
     if (tick || resting() || typeof bot.step !== 'function') return;
+    if (slept) { catchUp(); if (tick || !bot) return; }
     drawnAt = win.performance.now();
     tick = win.setTimeout(beat, pace(mood, tucked));
   }
   function rest() {
     win.clearTimeout(tick);
     tick = 0;
+  }
+  function sleep() { rest(); slept = true; }
+  // Back in sight: its clock stood still, so drop the old words and show what is true now.
+  // A reply that is still arriving goes on with its next words.
+  function catchUp() {
+    slept = false;
+    hush();
+    bot.stop();
+    const w = wait();
+    if (w && !quiet) follow(w);
+    else if (!errorTimer) bot.state(awaiting ? 'thinking' : 'auto');
   }
 
   // ---- where it stands
@@ -256,7 +270,7 @@ export function createChatCharacter({
     try { modal = doc.querySelector('dialog[open]:modal'); } catch { /* an engine without :modal */ }
     const covered = !!app?.inert || !!modal || doc.body.classList.contains('tool-full');
     host.classList.toggle('is-covered', covered);
-    if (covered) rest();
+    if (covered) sleep();
     if (covered || !bot || !messages.clientHeight) return;       // nothing to measure against
     wake();
     const box = slot.getBoundingClientRect();
@@ -281,8 +295,9 @@ export function createChatCharacter({
       rows.push(inner);
     }
 
+    const own = Array.from(nodes).findLast((n) => n.classList.contains('user'));
     const want = shouldTuck({
-      slot: box, newest, rows, atEnd, phone, tucked,
+      slot: box, newest, asked: own ? said(own) : null, rows, atEnd, phone, tucked,
       scrolled: messages.scrollTop > (tucked ? 4 : 24),
       keyboard: keyboardUp({ height, full, typing: doc.activeElement === input }),
     });
@@ -291,7 +306,7 @@ export function createChatCharacter({
     // "Names only" has no header picture to go into: then it steps aside altogether.
     host.classList.toggle('is-away', want && !seen);
     setTucked(want, seen ? pic : null);
-    if (host.classList.contains('is-away')) rest(); else wake();
+    if (host.classList.contains('is-away')) sleep(); else wake();
   }
 
   function schedule() {
@@ -309,7 +324,7 @@ export function createChatCharacter({
     on(messages, 'scroll', schedule, { passive: true });
     on(messages, 'load', schedule, true);                       // a picture decoded and moved rows
     on(win, 'resize', schedule);
-    on(doc, 'visibilitychange', () => { rest(); schedule(); });
+    on(doc, 'visibilitychange', () => { if (doc.hidden) sleep(); else schedule(); });
     on(win.visualViewport, 'resize', schedule);
     on(input, 'focus', schedule);
     on(input, 'blur', schedule);
@@ -345,6 +360,8 @@ export function createChatCharacter({
     errorTimer = typingTimer = 0;
     if (watch) { watch.stop(); watch = null; }
     rest();
+    slept = false;
+    started.clear();
     mood = 'idle';
     if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
     if (host) host.remove();
@@ -380,6 +397,8 @@ export function createChatCharacter({
         mood = state;
         if (faster) { rest(); wake(); }
       });
+      // A drawing that gives up later (not its ears): the header picture and the room go back.
+      made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(); });
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
       if (ready === false) { fail(); return; }
@@ -427,6 +446,7 @@ export function createChatCharacter({
   }
 
   function typing() {
+    if (live && !bubble(live.id)) { hush(); live = null; }     // the list was drawn again under it
     if (!bot || live || errorTimer || wait()) return;
     if (!typingTimer) bot.state('listening');
     win.clearTimeout(typingTimer);
@@ -461,7 +481,10 @@ export function createChatCharacter({
       if (live) keep(done, live.id);
       hush();
       live = null;
-      if (bot) bot.stop();
+      if (!bot) return;
+      // Let go of the waiting line too, or its talking pose stays while the line is still up.
+      if (typeof bot.follow === 'function') bot.follow(null); else bot.state('auto');
+      bot.stop();
     },
     failed() {
       if (live) keep(done, live.id);
@@ -474,10 +497,13 @@ export function createChatCharacter({
       bot.state('error');
       errorTimer = win.setTimeout(() => { errorTimer = 0; if (bot) bot.state('auto'); }, 4000);
     },
-    /** A final reply that was not streamed. Once per id; a notice is not the bot speaking. */
-    reply(msg) {
-      if (!msg || !msg.id || done.has(msg.id) || quiet || msg.metadata?.notice) return;
-      if (voice && live) return;                       // the streamed one is being said
+    /** A final reply that was not streamed. Once per id; a notice is not the bot speaking.
+     *  `streamId`: it was streamed, but its bubble is gone (a reconnect drew the list again). */
+    reply(msg, streamId) {
+      if (!msg || !msg.id) return;
+      if (streamId && live && live.id === streamId) { this.streamDone(streamId, msg.id); return; }
+      if (done.has(msg.id) || quiet || msg.metadata?.notice) return;
+      if (voice && live && bubble(live.id)) return;    // the streamed one is being said
       if (!bubble(msg.id)) return;
       keep(done, msg.id);
       hush();

@@ -2915,7 +2915,7 @@ const chatCharacter = createCharacterGate({
   make: () => import('./chat-character.js?v=1').then((m) => m.createChatCharacter({
     app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
-    wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => setCharacterRoom(false),
+    wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
   })),
 });
 turnLine.onWait((wait) => chatCharacter.call('follow', wait));
@@ -4367,7 +4367,7 @@ function threadMenuItems() {
     act('pin', t(pinned ? 'chat.unpin' : 'chat.pin'), ICON_MAP.pin),
     act('rename', t('chat.rename'), ICON_MAP.rename),
     // With a talking character the header picture is its switch, so the picture opens from here.
-    ...(chatCharacter.offered() ? [
+    ...(chatCharacter.menu() ? [
       dom['ch-avatar'].dataset.full && act('picture', t('chat.show_picture'), 'image'),
       act('character', t(switchHidden() ? 'chat.character_show' : 'chat.character_hide'), switchHidden() ? 'eye' : 'eye-off'),
     ] : []),
@@ -7901,7 +7901,7 @@ function handleWs(data) {
           appendMessageToView(fullMsg);
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(fullMsg.id)}"]`);
           maybeFlashMoodFace(fullMsg, rowEl);
-          chatCharacter.call('reply', fullMsg);
+          chatCharacter.call('reply', fullMsg, streamId);
         }
         paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
@@ -8462,6 +8462,7 @@ function getSocket() {
       onSignInRequired: () => onSocketPolicyClose(),
       onReconnect: () => {
         toast(t('toast.reconnected')); resync(); refreshUnread();
+        chatCharacter.retry();
       },
     });
   }

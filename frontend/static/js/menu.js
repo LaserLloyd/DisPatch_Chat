@@ -43,7 +43,7 @@ export function closeStaleMenu() {
  *  ({ node, close }), or null when this press closed the menu or when it may not open (mayOpen).
  *  `onOpen(node)` runs when it is up. */
 export function openMenu(items, options = {}) {
-  const { at, label, id, className, onOpen } = options;
+  const { at, label, id, className, onOpen, onClose } = options;
   if (!mayOpen(at)) return null;
   const UI = window.UIComponents;
   if (!UI || !UI.menu) return null;
@@ -53,6 +53,7 @@ export function openMenu(items, options = {}) {
   if (at && at.focus && document.activeElement !== at) at.focus({ preventScroll: true });
   let mine = null;
   const closed = () => {
+    if (onClose) onClose();
     if (live !== mine) return;
     live = null;
     const fn = later; later = null;

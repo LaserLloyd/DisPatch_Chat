@@ -1160,6 +1160,25 @@ test('phone sheet: a tap in the profile chip\'s menu (opened from the sheet) rea
   assert.equal(sheet.hidden, true);
 });
 
+test('the profile menu takes its resize listener with it when it closes', { skip: dom.skip }, async () => {
+  const win = setup();
+  const chip = win.document.getElementById('profile-chip');
+  chip.classList.remove('hidden');
+  const live = new Set();
+  const add = win.addEventListener.bind(win);
+  const remove = win.removeEventListener.bind(win);
+  win.addEventListener = (type, fn, o) => { if (type === 'resize') live.add(fn); add(type, fn, o); };
+  win.removeEventListener = (type, fn, o) => { if (type === 'resize') live.delete(fn); remove(type, fn, o); };
+  const { attachChipMenu } = await import('../static/js/signin.js?t=chip3');
+  const menu = attachChipMenu(chip, { header: () => 'Sam', items: () => [{ label: 'Lock', onSelect: () => {} }] });
+  const before = live.size;
+  menu.open();
+  assert.ok(live.size > before, 'listening while open');
+  menu.close();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(live.size, before, 'and not after');
+});
+
 test('phone sheet: a scrim tap with the profile chip\'s menu open closes that menu too', { skip: dom.skip }, async () => {
   const win = setup();
   const mod = await freshTools();

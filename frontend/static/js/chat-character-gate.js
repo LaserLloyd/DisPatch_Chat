@@ -29,6 +29,7 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
   let inst = null;
   let loading = null;
   let key = '';
+  let failed = '';        // the state nothing could be drawn for: not tried again on its own
   let turn = 0;
 
   const safe = (fn) => { try { return fn(); } catch (e) { console.warn('[character]', e); return undefined; } };
@@ -43,16 +44,27 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
     safe(() => room(false));
   }
 
+  /** What the drawing depends on; a different one is worth another try. */
+  function stateKey() {
+    const root = doc.documentElement;
+    return JSON.stringify([thread().id, bot().id, bot().rig, root.getAttribute('data-avatar-style'), root.getAttribute('lang'), switchHidden()]);
+  }
+
+  /** Nothing could be loaded or drawn: no room, and no retry until a chat is opened or a reconnect. */
+  function fail() {
+    failed = key || failed;
+    key = '';
+    safe(() => room(false));
+  }
+
   /** Make the chat agree with what is true now. Cheap, and the same state twice does nothing. */
   function sync() {
     if (!offered()) { close(); return; }
     safe(() => {
-      const th = thread();
-      const b = bot();
-      const hidden = switchHidden();
-      const root = doc.documentElement;
-      const next = JSON.stringify([th.id, b.id, b.rig, root.getAttribute('data-avatar-style'), root.getAttribute('lang'), hidden]);
+      const next = stateKey();
+      if (next === failed) { if (key) close(); return; }
       if (next === key) return;
+      const hidden = switchHidden();
       key = next;
       const mine = turn += 1;
       room(!hidden);
@@ -63,7 +75,7 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
         made.open(thread(), bot(), { hidden });
       }).catch((e) => {
         console.warn('[character]', e);
-        if (mine === turn) safe(() => room(false));
+        if (mine === turn) fail();
       });
     });
   }
@@ -71,9 +83,14 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
   return {
     sync,
     offered,
+    /** Are there menu entries? Not for a character that could not be drawn. */
+    menu: () => offered() && !!safe(() => stateKey() !== failed),
+    fail,
+    /** A reconnect: what could not be loaded may load now. */
+    retry() { failed = ''; sync(); },
     /** A lock or a profile switch. */
     drop() { barred = true; close(); },
-    lift() { barred = false; },
+    lift() { barred = false; failed = ''; },
     /** The header switch and its twin in the chat's menu. */
     toggle() { setSwitchHidden(!switchHidden()); sync(); },
     /** Tell the drawing something, if there is one. */
