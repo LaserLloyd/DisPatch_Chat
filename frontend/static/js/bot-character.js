@@ -112,13 +112,12 @@ export async function characterFor(bot, deps = {}) {
  * `confirm(o)` answers true / false. `onMake()` opens the maker; `onChanged()` follows a removal.
  * The page calls `update(row)` with each newer row and `destroy()` when the row goes.
  */
-export function characterRow({ row, base, call, say, confirm, onMake, onChanged, stale = false, deps = {} }) {
+export function characterRow({ row, base, call, say, confirm, onMake, onChanged, deps = {} }) {
   let current = row;
   let shown;              // the `rig` the circle was last drawn for
   let bot = null;         // the live stage
   let turn = 0;
   let gone = false;
-  let outdated = stale;
 
   const id = `cpr-${String(row.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true', hidden: 'hidden' });
@@ -166,7 +165,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
     const own = !!current.rig && current.rig.source === 'own';
     make.textContent = t(own ? 'rig.again' : 'rig.make');
     remove.hidden = !own;
-    note.hidden = !(own && outdated);
+    note.hidden = !(current.rig && current.rig_stale);   // the server knows, also after a reload
     const key = JSON.stringify(current.rig || null);
     if (key !== shown) { shown = key; show(); }
   }
@@ -175,8 +174,9 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
     if (!(await confirm({ title: t('rig.remove_title'), body: t('rig.remove_body', { name: current.name }), okText: t('rig.remove'), danger: true }))) return;
     remove.disabled = true;
     try {
-      await call('DELETE', base);
-      say(t('rig.removed'));
+      const out = await call('DELETE', base);
+      // said only when it happened: a removal, or nothing of its own left to remove
+      if (out && (out.removed === true || !(out.rig && out.rig.source === 'own'))) say(t('rig.removed'));
       if (onChanged) await onChanged();
     } catch (e) {
       say(words(e), true);
@@ -188,7 +188,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
   paint();
   return {
     node,
-    update(next, { stale: nowStale = outdated } = {}) { if (!gone && next) { current = next; outdated = nowStale; paint(); } },
+    update(next) { if (!gone && next) { current = next; paint(); } },
     focus() { try { make.focus(); } catch { /* ignore */ } },
     destroy() { gone = true; stop(); },
   };
@@ -204,12 +204,16 @@ const pause = (ms, signal) => new Promise((ok, no) => {
   signal.addEventListener('abort', off, { once: true });
 });
 
+// how long the server keeps a finished drawing; asking again after a dropped line is free
+const KEPT_MS = 20 * 60 * 1000;
+
 /**
  * The maker's `edit`: start a job, ask every 2 s, hand back the picture. The POST is sent ONCE and
- * never again (it may have been paid for); only the asking is repeated after a dropped connection.
+ * never again (it may have been paid for); only the asking is repeated after a dropped connection
+ * or a 5xx, for as long as the server keeps a result. A 4xx ends it.
  * Stop (the signal) deletes the job, also one whose number arrives after the press.
  */
-export async function editPicture({ call, url, pictures, prompt, aspect, signal, wait = pause, misses: most = 5 }) {
+export async function editPicture({ call, url, pictures, prompt, aspect, signal, wait = pause, now = Date.now }) {
   const stopped = () => new DOMException('stopped', 'AbortError');
   if (signal.aborted) throw stopped();
   const { job } = await call('POST', `${url}/edit`, { json: { pictures, prompt, aspect }, timeoutMs: 120000 });
@@ -223,18 +227,20 @@ export async function editPicture({ call, url, pictures, prompt, aspect, signal,
   if (signal.aborted) { drop(); throw stopped(); }
   signal.addEventListener('abort', drop, { once: true });
   try {
-    let misses = 0;
+    let since = null;                          // when the asking began to fail
     for (;;) {
       await wait(2000, signal);
       let out;
       try {
         out = await call('GET', at);
       } catch (e) {
-        if (signal.aborted || (e && e.status >= 400 && e.status < 500) || (misses += 1) > most) throw e;
+        if (signal.aborted || (e && e.status >= 400 && e.status < 500)) throw e;
+        since ??= now();
+        if (now() - since > KEPT_MS) throw e;
         continue;
       }
       if (signal.aborted) throw stopped();
-      misses = 0;
+      since = null;
       if (out.state === 'running') continue;
       drop();                                  // answered: the server need not keep it
       if (out.state === 'done' && out.picture) return out.picture;
@@ -357,9 +363,9 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
           if (!dead) { fail(words(e)); yes.disabled = false; }
         }
       });
-      service.append(el('p', { class: 'muted', text: t('rig.plan_question') }), yes);
+      service.append(el('p', { class: 'ui-setting__desc', text: t('rig.plan_question') }), yes);
     } else if (svc.message) {
-      service.append(el('p', { class: 'muted', text: svc.message }));
+      service.append(el('p', { class: 'ui-setting__desc', text: svc.message }));
     }
   }
 

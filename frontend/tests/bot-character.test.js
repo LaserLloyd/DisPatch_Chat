@@ -179,6 +179,20 @@ test('edit: Stop deletes the job, also when pressed before its number arrived', 
   assert.deepEqual(deletes(e.log), ['DELETE /api/bots/robin/rig/edit/j2']);
 });
 
+test('edit: a paid drawing outlasts a long dropped line and 5xx, for as long as the server keeps it', async () => {
+  const down = () => Object.assign(new Error('bad gateway'), { status: 502 });
+  let time = 0;
+  const clock = { now: () => time, wait: async () => { time += 60000; } };
+  const back = jobServer([...Array.from({ length: 15 }, down), ...Array.from({ length: 4 }, () => new Error('network')), { state: 'done', picture: PNG }]);
+  assert.equal(await C.editPicture({ ...back.args, ...clock, signal: new AbortController().signal }), PNG);
+  assert.equal(posts(back.log), 1);
+
+  const never = jobServer(Array.from({ length: 100 }, down));
+  await assert.rejects(C.editPicture({ ...never.args, ...clock, signal: new AbortController().signal }), /bad gateway/);
+  assert.equal(never.log.filter((l) => l.startsWith('GET')).length, 22, 'gives up once 20 minutes of failures have passed');
+  assert.equal(posts(never.log), 1);
+});
+
 // ------------------------------------------------------------------ words
 
 test('every word of the kit\'s maker is translated in all eight languages, placeholders kept', { ...dom }, () => {
@@ -289,11 +303,26 @@ test('row: Remove asks first; a new picture is said in one line, for an own char
   assert.deepEqual(yes.calls, ['DELETE /api/me/characters/robin/rig']);
   assert.equal(changed, 1);
 
-  const stale = rowFor(ownRig, { args: { stale: true } });
-  assert.equal(stale.q('.cp-rig-stale').hidden, false);
-  stale.h.update(bot({ ...ownRig, source: 'template' }));
+  const stale = rowFor(ownRig, { args: { row: { ...bot(ownRig), rig_stale: true } } });
+  assert.equal(stale.q('.cp-rig-stale').hidden, false, 'the server says so, also after leaving Settings');
+  stale.h.update({ ...bot(ownRig), rig_stale: false });
   assert.equal(stale.q('.cp-rig-stale').hidden, true);
   assert.equal(rowFor(ownRig).q('.cp-rig-stale').hidden, true);
+});
+
+test('row: "removed" is said only when something was removed or no own character is left', { ...dom }, async () => {
+  await english();
+  const after = async (answer) => {
+    let changed = 0;
+    const r = rowFor(ownRig, { args: { call: async () => { if (answer instanceof Error) throw answer; return answer; }, onChanged: async () => { changed += 1; } } });
+    r.q('.cp-rig-remove').click();
+    await settle();
+    return { said: r.said, changed };
+  };
+  assert.deepEqual((await after({ ok: true, removed: true, rig: null })).said, ['Talking character removed.']);
+  assert.deepEqual((await after({ ok: true, removed: false, rig: null })).said, ['Talking character removed.']);
+  assert.deepEqual(await after({ ok: true, removed: false, rig: ownRig }), { said: [], changed: 1 });
+  assert.deepEqual(await after(new Error('403: Not yours to change.')), { said: ['Not yours to change.'], changed: 0 });
 });
 
 /** openMaker with a stand-in maker: what it is given, and what it sends. */
@@ -336,6 +365,7 @@ test('maker: by hand without the permission or the service, and the service\'s o
 
   const off = await makerPage({ service: { available: false, reason: 'no_service', message: 'No picture service is set up.' } });
   assert.match(off.host.textContent, /No picture service is set up\./);
+  assert.equal(off.host.querySelector('.cp-rig-service p').className, 'ui-setting__desc', 'as quiet as the rows');
   assert.equal(off.built[0].options.edit, undefined);
   assert.equal(off.host.querySelector('.cp-rig-plan'), null);
 
@@ -352,6 +382,7 @@ test('maker: with the service, and the subscription question for who may answer 
 
   const ask = await makerPage({ service: [{ available: false, reason: 'confirm_plan', may_confirm: true, message: 'm' }, AVAILABLE] });
   assert.equal(ask.built[0].options.edit, undefined);
+  assert.equal(ask.host.querySelector('.cp-rig-service p').className, 'ui-setting__desc');
   ask.host.querySelector('.cp-rig-plan').click();
   await settle();
   assert.ok(ask.calls.some((c) => c.key === 'PUT /api/llm/image/plan-key'));
@@ -448,6 +479,34 @@ test('Details: the row sits under the Picture row, for actions.rig only; templat
   assert.equal(p.handles[1].o.base, '/api/bots/tpl/rig');
   assert.equal(p.host.querySelector('.cp-row[data-bot="tpl"] .cp-picture'), null);
   assert.ok(p.host.querySelector('.cp-row[data-bot="tpl"] .cp-rig'));
+  p.mod.unmountCharactersPage();
+});
+
+test('Details: the address goes by the list the row is in, not by its kind', { ...dom }, async () => {
+  const p = await settingsPage([row({ id: 'mine-tpl', kind: 'template' })], [row({ id: 'old', kind: 'agent' }), row({ id: 'older', kind: 'own' })]);
+  await p.open('mine-tpl');
+  p.host.querySelector('[data-tab="household"]').click();
+  await p.open('old');
+  await p.open('older');
+  assert.deepEqual(p.handles.map((h) => h.o.base), ['/api/me/characters/mine-tpl/rig', '/api/bots/old/rig', '/api/bots/older/rig']);
+  p.mod.unmountCharactersPage();
+});
+
+test('Details: rig_stale updates the row in place, and unsaved fields stay', { ...dom }, async () => {
+  const rows = [row({ rig_stale: false })];
+  const p = await settingsPage(rows);
+  const seen = [];
+  await p.open('robin');
+  p.handles[0].update = (r) => seen.push(r.rig_stale);
+  const name = p.host.querySelector('.cp-detail-body input[type="text"]');
+  name.value = 'not saved yet';
+  rows[0].rig_stale = true;
+  p.mod.refreshCharactersPage();
+  await new Promise((r) => setTimeout(r, 200));
+  await settle();
+  assert.deepEqual(seen, [true]);
+  assert.equal(p.handles.length, 1);
+  assert.equal(p.host.querySelector('.cp-detail-body input[type="text"]').value, 'not saved yet');
   p.mod.unmountCharactersPage();
 });
 

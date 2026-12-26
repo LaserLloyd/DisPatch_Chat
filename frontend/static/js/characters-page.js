@@ -360,9 +360,8 @@ export function mountCharactersPage(host, opts = {}) {
   let query = '';
   let hhView = HH_VIEWS.includes(lastHhView) ? lastHhView : 'bots';
   // The talking character (js/bot-character.js, loaded when first needed): the live rows in open
-  // Details, the maker page, and the bots whose picture changed after theirs was made.
+  // Details and the maker page.
   const rigRows = new Map();           // `${tab}:${id}` -> { handle, panel }
-  const staleRigs = new Set();
   let rigMaker = null;
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
@@ -418,7 +417,7 @@ export function mountCharactersPage(host, opts = {}) {
   const rowsOf = (which) => (which === 'household' ? data.household : data.mine) || [];
   // Panels survive a refresh unless their row changed. The voice fields are the add-on's own
   // control's (it shows its saved value itself): a voice save must not throw away the form.
-  const sigOf = (r) => JSON.stringify({ ...r, rig: undefined, voice: undefined, voice_rp: undefined, badges: { ...(r.badges || {}), voice: undefined } });
+  const sigOf = (r) => JSON.stringify({ ...r, rig: undefined, rig_stale: undefined, voice: undefined, voice_rp: undefined, badges: { ...(r.badges || {}), voice: undefined } });
   const profiles = () => data.profiles || [];
 
   async function load() {
@@ -445,7 +444,7 @@ export function mountCharactersPage(host, opts = {}) {
     for (const [key, { handle, panel }] of [...rigRows]) {
       if (panels.get(key) !== panel) { handle.destroy(); rigRows.delete(key); continue; }
       const i = key.indexOf(':');
-      handle.update(rowsOf(key.slice(0, i)).find((r) => r.id === key.slice(i + 1)), { stale: staleRigs.has(key) });
+      handle.update(rowsOf(key.slice(0, i)).find((r) => r.id === key.slice(i + 1)));
     }
     if (!visibleTabs(data).includes(tab)) tab = 'mine';
     packsStale = true;                 // a bot added or removed changes what each pack has added
@@ -662,7 +661,6 @@ export function mountCharactersPage(host, opts = {}) {
         rigMaker = m.openMaker({ host: box, row, base, call, say, mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
-        if (saved) staleRigs.delete(key);
         return saved;
       });
     } catch (e) { say(errorText(e), true); }
@@ -675,11 +673,13 @@ export function mountCharactersPage(host, opts = {}) {
     if (!(row.actions || {}).rig || nimOn()) return null;
     const m = await rigModule().catch(() => null);
     if (!m || dead || nimOn() || panels.get(key) !== panel) return null;
-    const base = row.kind === 'template' ? `/api/bots/${enc(row.id)}/rig` : `/api/me/characters/${enc(row.id)}/rig`;
-    const handle = m.characterRow({ row, base, call, say, stale: staleRigs.has(key),
+    // by the list it is in, not its kind: an unclaimed or old install has household rows of kind
+    // `agent` / `own`, which the personal address does not know
+    const base = key.startsWith('household:') ? `/api/bots/${enc(row.id)}/rig` : `/api/me/characters/${enc(row.id)}/rig`;
+    const handle = m.characterRow({ row, base, call, say,
       confirm: (o) => confirmBox(o),
       onMake: (cur) => makeCharacter(cur, key, base),
-      onChanged: async () => { staleRigs.delete(key); await load(); const e = rigRows.get(key); if (e) e.handle.focus(); } });
+      onChanged: async () => { await load(); const e = rigRows.get(key); if (e) e.handle.focus(); } });
     if (rigRows.has(key)) rigRows.get(key).handle.destroy();
     rigRows.set(key, { handle, panel });
     return handle.node;
@@ -920,12 +920,7 @@ export function mountCharactersPage(host, opts = {}) {
           base: `/api/me/characters/${enc(row.id)}/avatar`, toast: say, chooseFace: d.chooseFace,
           confirmRemove: () => confirmBox({ title: t('editor.picture_remove'), body: t('editor.picture_remove_confirm'),
             okText: t('editor.picture_remove'), danger: true }),
-          onChanged: async () => {
-            // a character the person made keeps showing the picture it was made from
-            const cur = rowsOf(tab).find((r) => r.id === row.id);
-            if (cur && cur.rig && cur.rig.source === 'own') staleRigs.add(key);
-            await load(); if (d.renderSidebar) d.renderSidebar();
-          },
+          onChanged: async () => { await load(); if (d.renderSidebar) d.renderSidebar(); },
         })]));
     }
     const character = await characterNode(row, key, box);
