@@ -343,6 +343,22 @@ def test_ext_static_serves_allowlisted_types_with_headers(ext_env):
     assert c.head("/ext/voice/index.js").status_code == 200
 
 
+def test_ext_static_serves_a_module_and_its_model_file(ext_env):
+    """An add-on's vendored library: the `.mjs` it imports and the `.bin` model that script fetches."""
+    c, _ = ext_env
+    install()
+    (KNOBS.static_dir / "lib").mkdir(exist_ok=True)
+    (KNOBS.static_dir / "lib" / "reader.mjs").write_text("export const x = 1;\n")
+    (KNOBS.static_dir / "lib" / "model.bin").write_bytes(b"\x00\x01<script>")
+    r = c.get("/ext/voice/lib/reader.mjs")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/javascript")
+    r = c.get("/ext/voice/lib/model.bin")
+    assert r.status_code == 200 and r.content == b"\x00\x01<script>"
+    assert r.headers["content-type"] == "application/octet-stream"
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'self'"
+
+
 def test_ext_static_caching_keys_on_the_assets_hash(ext_env):
     c, _ = ext_env
     install()

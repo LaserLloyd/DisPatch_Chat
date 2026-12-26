@@ -113,6 +113,7 @@ STATIC_TYPES: dict[str, str] = {
     "map": "application/json",
     "wasm": "application/wasm",
     "onnx": "application/octet-stream",
+    "bin": "application/octet-stream",   # a model file an add-on's own script fetches (mouth shapes for a talking character)
     "wav": "audio/wav",
     "mp3": "audio/mpeg",
     "ogg": "audio/ogg",

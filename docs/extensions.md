@@ -381,7 +381,7 @@ them. Static files go through `serve_static`.
 
 **Static files** — `serve_static(directory, entry, css, locales)` serves
 `/ext/<id>/<path>`: GET/HEAD for any profile, including the lock-target default
-profile an unsigned device lands on (it mounts the frontend too); never a machine caller; only `js mjs css json map wasm onnx wav mp3 ogg png
+profile an unsigned device lands on (it mounts the frontend too); never a machine caller; only `js mjs css json map wasm onnx bin wav mp3 ogg png
 jpg webp woff2` (anything else — HTML, SVG and XML documents in particular —
 is a 404: an extension renders into the shell's DOM and never ships a page),
 `X-Content-Type-Options: nosniff`, a deny-all CSP, a strong ETag, `no-cache`
