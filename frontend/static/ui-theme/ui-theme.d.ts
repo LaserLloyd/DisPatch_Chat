@@ -104,7 +104,7 @@ declare global {
     | 'framesTips' | 'framesTipInside' | 'framesTipSide' | 'framesTipCorner' | 'framesTipGap';
 
   /** An icon in ui-theme/icons.svg (docs/ICONS.md). */
-  type UIIconName = /*@icon-names*/'plus' | 'x' | 'check' | 'pencil' | 'trash' | 'copy' | 'save' | 'download' | 'upload' | 'refresh-cw' | 'shuffle' | 'undo-2' | 'minus' | 'redo-2' | 'scissors' | 'crop' | 'combine' | 'lasso' | 'polygon' | 'columns' | 'reply' | 'search' | 'link' | 'unlink' | 'external-link' | 'pin' | 'archive' | 'tag' | 'flag' | 'eraser' | 'eye' | 'eye-off' | 'sliders-horizontal' | 'user-plus' | 'list-checks' | 'menu' | 'ellipsis' | 'ellipsis-vertical' | 'chevron-down' | 'chevron-up' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'arrow-down' | 'arrow-up-down' | 'grip-vertical' | 'list' | 'maximize-2' | 'info' | 'triangle-alert' | 'circle-check' | 'circle-x' | 'ban' | 'circle-question-mark' | 'bell' | 'clock' | 'history' | 'activity' | 'cloud-off' | 'settings' | 'wrench' | 'palette' | 'sun' | 'moon' | 'folder' | 'file-text' | 'book-open' | 'clipboard-list' | 'paperclip' | 'image' | 'image-off' | 'camera' | 'message-circle' | 'messages-square' | 'mail' | 'mail-open' | 'inbox' | 'send' | 'chart-column' | 'puzzle' | 'code' | 'music' | 'target' | 'user' | 'users' | 'bot' | 'brain' | 'sparkles' | 'life-buoy' | 'lock' | 'lock-open' | 'log-out' | 'key' | 'shield' | 'shield-check' | 'shield-alert' | 'monitor' | 'smartphone' | 'terminal' | 'cpu' | 'database' | 'gauge' | 'power' | 'plug' | 'globe' | 'flask-conical' | 'zap' | 'play' | 'pause' | 'square' | 'mic' | 'thumbs-up' | 'thumbs-down'/*@end-icon-names*/;
+  type UIIconName = /*@icon-names*/'plus' | 'x' | 'check' | 'pencil' | 'trash' | 'copy' | 'save' | 'download' | 'upload' | 'refresh-cw' | 'shuffle' | 'undo-2' | 'minus' | 'redo-2' | 'scissors' | 'crop' | 'combine' | 'lasso' | 'polygon' | 'columns' | 'reply' | 'search' | 'link' | 'unlink' | 'external-link' | 'pin' | 'archive' | 'tag' | 'flag' | 'eraser' | 'eye' | 'eye-off' | 'sliders-horizontal' | 'user-plus' | 'list-checks' | 'menu' | 'ellipsis' | 'ellipsis-vertical' | 'chevron-down' | 'chevron-up' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'arrow-down' | 'arrow-up-down' | 'grip-vertical' | 'list' | 'maximize-2' | 'info' | 'triangle-alert' | 'circle-check' | 'circle-x' | 'ban' | 'circle-question-mark' | 'bell' | 'clock' | 'history' | 'activity' | 'cloud-off' | 'settings' | 'wrench' | 'palette' | 'sun' | 'moon' | 'folder' | 'file-text' | 'book-open' | 'bookmark' | 'git-branch' | 'clipboard-list' | 'paperclip' | 'image' | 'image-off' | 'camera' | 'message-circle' | 'messages-square' | 'mail' | 'mail-open' | 'inbox' | 'send' | 'chart-column' | 'puzzle' | 'code' | 'music' | 'target' | 'user' | 'users' | 'bot' | 'brain' | 'sparkles' | 'life-buoy' | 'lock' | 'lock-open' | 'log-out' | 'key' | 'shield' | 'shield-check' | 'shield-alert' | 'monitor' | 'smartphone' | 'terminal' | 'cpu' | 'database' | 'gauge' | 'power' | 'plug' | 'globe' | 'flask-conical' | 'zap' | 'play' | 'pause' | 'square' | 'mic' | 'thumbs-up' | 'thumbs-down'/*@end-icon-names*/;
 
   /** How emojify() draws emoji: as icons, in the text colour, or in their own colours. */
   type UIEmojiStyle = 'icon' | 'text' | 'color';
@@ -231,7 +231,7 @@ declare global {
       refresh(): void;
     };
     /** Part viewer. */
-    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: { id: string; label: string; icon?: string; danger?: boolean }[]; onAction?: (id: string, data: unknown, item: UIViewerItem) => void }): HTMLDialogElement | null;
+    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => void }): HTMLDialogElement | null;
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -277,7 +277,7 @@ declare global {
     /** Part files: files dropped, pasted or chosen. */
     dropZone?(zone: HTMLElement, options?: { accept?: string; multiple?: boolean; maxSize?: number; maxFiles?: number; page?: boolean; paste?: boolean | Element; button?: Element; onFiles?: (files: File[]) => void; onRefused?: (list: { file: File; why: 'type' | 'size' | 'many' }[]) => void }): { choose(): void; take(files: Iterable<File>): void; destroy(): void };
     /** Part files: what waits to be sent. */
-    attachments?(tray: HTMLElement, options?: { maxFiles?: number; send?: (file: File, on: { progress(part: number): void; signal: AbortSignal }) => unknown; onChange?: (items: UIAttachment[]) => void }): { add(files: Iterable<File>): void; remove(id: number): void; clear(): void; destroy(): void; readonly items: UIAttachment[]; readonly busy: boolean };
+    attachments?(tray: HTMLElement, options?: { maxFiles?: number; send?: (file: File, on: { progress(part: number): void; signal: AbortSignal }) => unknown; onChange?: (items: UIAttachment[]) => void }): { add(files: Iterable<File>): void; have(files: Iterable<{ name: string; size?: number; type?: string; url?: string; result?: unknown }>): void; remove(id: number): void; clear(): void; destroy(): void; readonly items: UIAttachment[]; readonly busy: boolean };
     fileSize?(bytes: number): string;
     /** Part live: a log that follows its end until the person scrolls up. */
     logView?(host: HTMLElement, options?: { max?: number; label?: string; wrap?: boolean; levels?: boolean }): { add(text: string | { text: string; level?: string }[], level?: 'debug' | 'info' | 'warning' | 'error'): void; clear(): void; text(): string; readonly following: boolean; flush(): void; destroy(): void };
@@ -305,13 +305,87 @@ declare global {
     steps?(form: HTMLFormElement, options?: { check?: (step: string, form: HTMLFormElement) => boolean | Promise<boolean>; skip?: (step: string) => boolean; onStep?: (n: number) => void; finish?: string; onFinish?: (data: FormData, form: HTMLFormElement) => void | Promise<void> }): { go(n: number): void; next(): void; back(): void; readonly step: number; readonly total: number; update(): void; destroy(): void };
     /** Part board: things to arrange by hand. */
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
+    /** Part motion: a movement for any character, made with sliders and a time line. */
+    motion?: UIMotionPart;
+    /** Part stage: a character in a circle that listens, thinks and talks. */
+    stage?: UIStageMaker;
+    /** Part lips: mouth shapes read from the voice itself. */
+    lips?: { (options: { from: string }): UILips; create(options: { from: string }): UILips; readonly files: string[]; readonly feel: Record<string, unknown>; load(url: string): Promise<unknown> };
+    maker?: UIMakerPart;
     /** Part frames: mark the panels of a page or the parts of a picture. */
     frames?(host: HTMLElement, options: UIFramesOptions): UIFrames;
   }
 
+  type UIStageState = 'idle' | 'listening' | 'thinking' | 'talking' | 'working' | 'error';
+  /** A character package; see docs/RIGS.md. */
+  interface UIRig { format: 'forge-rig'; version: number; size: [number, number]; parts: Array<Record<string, unknown>>; name?: string; images?: Record<string, string>; clips?: Record<string, unknown>; [more: string]: unknown }
+  type UIStageSound = HTMLMediaElement | AudioNode | MediaStream | (() => number);
+  type UISceneLoop = { kind?: 'drift' | 'sway' | 'pulse'; seconds?: number; from?: number };
+  interface UIScene { format: 'forge-scene'; version: 1; size: [number, number]; parts: unknown[]; name?: string; layer?: 'back' | 'front'; states?: string[]; palette?: Record<string, string>; loops?: Record<string, UISceneLoop>; images?: Record<string, string>; [more: string]: any }
+  type UISceneSource = UIScene | HTMLElement | string | null;
+  interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; seed?: number; clock?: 'page' | 'manual'; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean } }
+  interface UILipsReader { open(node: AudioNode): void; read(seconds: number): string | number | Record<string, number> | null; close(): void }
+  interface UILips extends UILipsReader { readonly on: boolean; readonly why: string; ready?: Promise<boolean> }
+  interface UISpeech { words?: Array<{ text: string; start: number; end: number }>; visemes?: Array<[number, string | number]>; from?: number }
+  interface UIStage {
+    readonly el: HTMLElement; readonly canvas: HTMLCanvasElement; readonly ready: Promise<boolean>;
+    state(state: UIStageState | 'auto' | (string & {})): string; mood(mood: string, amount?: number): string;
+    level(v: number): UIStage; hear(v: number): UIStage; viseme(v: string | number | Record<string, number>): UIStage; say(speech: UISpeech, time?: () => number): boolean; stop(): UIStage;
+    look(x: number | null, y?: number): UIStage; play(clip: string | object, options?: { mirror?: boolean }): boolean; poke(): UIStage; idle(name: string): UIStage;
+    avatar(next: UIRig | string | null): Promise<boolean>; audio(source: UIStageSound | null): boolean; mic(source: UIStageSound | null): boolean; lips(reader: UILipsReader | null): UIStage;
+    /** A ready scene by its name, a scene package, a picture address, or an element of your own such as a video. Null takes it away. */
+    scene(where: 'back' | 'front', what: UISceneSource): Promise<boolean>;
+    /** Draws one moment of a clip on a character at rest: for an editor or an export. */
+    pose(clip: string | object, ms: number, seconds?: number): boolean;
+    on(type: 'state' | 'clip' | 'mark' | 'tap' | 'ready' | 'error', fn: (detail: any) => void): () => void;
+    supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; states: string[]; canvas: boolean; motion: boolean };
+    step(ms: number): unknown; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean }; destroy(): void;
+  }
+  interface UIStageMaker {
+    (host: HTMLElement, options?: UIStageOptions): UIStage;
+    create(host: HTMLElement, options?: UIStageOptions): UIStage;
+    readonly contract: 1;
+    check(rig: unknown): { rig: UIRig; notes: string[] };
+    open(file: Blob): Promise<UIRig>;
+    rigs: Record<string, UIRig>;
+    scenes: Record<string, UIScene>;
+    checkScene(scene: unknown, base?: string): object;
+    readonly states: string[]; readonly moods: string[]; readonly visemes: string[]; readonly feel: Record<string, unknown>;
+  }
+
+  type UIMotionKind = 'tracks' | 'swap' | 'hide' | 'order' | 'mask' | 'marks';
+  type UIMotionKey = [ms: number, value: number | string | boolean | null, ease?: 'linear' | 'snap' | 'hold'];
+  interface UIMotionFile { format: 'forge-clip'; version: 1; name: string; needs: { channels: string[]; tags: string[] }; clip: Record<string, any> }
+  interface UIMotionEdit {
+    name: string; readonly clip: Record<string, any>; readonly rig: UIRig; readonly clips: string[]; readonly offer: { channels: string[]; tags: string[]; drawings(tag: string): string[] }; readonly can: { undo: boolean; redo: boolean };
+    rows(): { kind: UIMotionKind; key: string; keys: UIMotionKey[] }[]; value(kind: UIMotionKind, key: string, ms: number): any;
+    set(kind: UIMotionKind, key: string, ms: number, value: any, ease?: '' | 'linear' | 'snap' | 'hold'): number; move(kind: UIMotionKind, key: string, index: number, ms: number, value?: any): number; remove(kind: UIMotionKind, key: string, index?: number): UIMotionEdit;
+    record(channel: string, points: [number, number][]): UIMotionEdit; about(more: { length?: number; layer?: string; priority?: number; interrupt?: boolean; trigger?: { state: string[] } }): UIMotionEdit; from(what: string | object): boolean;
+    hold(on: boolean): UIMotionEdit; undo(): boolean; redo(): boolean; check(): { kind: UIMotionKind; key: string; text: string }[]; file(): UIMotionFile; save(): UIRig; on(fn: (edit: UIMotionEdit) => void): () => void;
+  }
+  interface UIMotion { el: HTMLElement; stage: UIStage; readonly edit: UIMotionEdit; open(file: Blob): Promise<boolean>; save(): UIRig | null; play(): void; pause(): void; show(ms: number): void; destroy(): void }
+  interface UIMotionPart {
+    (host: HTMLElement, options: { rig: UIRig; clip?: string; loop?: boolean; words?: Record<string, any>; onSave?: (made: { rig: UIRig; file: UIMotionFile; problems: { kind: string; key: string; text: string }[] }) => void }): UIMotion;
+    edit(rig: UIRig, name?: string): UIMotionEdit; apply(rig: UIRig, file: UIMotionFile): { rig: UIRig; notes: string[] }; thin(points: [number, number][], most?: number): [number, number][]; offer(rig: UIRig): UIMotionEdit['offer']; starters: Record<string, object>; words: Record<string, any>;
+  }
+
+  type UIMakerBox = [number, number, number, number];
+  interface UIMakerMarks { template: string; confidence: number; boxes: Record<'head' | 'eyeL' | 'eyeR' | 'browL' | 'browR' | 'mouth', UIMakerBox>; neck: number; eyes: UIMakerSeen; brows: UIMakerSeen; mouth: UIMakerSeen; open: boolean }
+  type UIMakerSeen = 'present' | 'covered' | 'none';
+  type UIMakerSheet = 'base' | 'body' | 'mouths' | 'eyes';
+  type UIMakerSlots = Record<'base' | 'body' | 'eyes' | 'brows' | 'mouth', { from: 'drawn' | 'own' | 'none'; why?: string }>;
+  interface UIMakerOptions {
+    picture?: string | Blob; name?: string; price?: number; plan?: boolean; provider?: string; template?: string; templates?: Record<string, unknown>; size?: number; words?: Record<string, string>;
+    look?: ((request: { picture: string; prompt: string; signal: AbortSignal }) => Promise<string | object>) | null;
+    edit?: ((request: { slot: UIMakerSheet; pictures: string[]; prompt: string; aspect: string; area: string; signal: AbortSignal }) => Promise<string | Blob | { b64_json: string }>) | null;
+    onAccept?: (made: { rig: UIRig; slots: UIMakerSlots; marks: UIMakerMarks }) => void; onChange?: (made: { rig: UIRig; slots: UIMakerSlots }) => void;
+  }
+  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; draw(sheets?: UIMakerSheet[]): Promise<boolean>; marks: UIMakerMarks; readonly made: { rig: UIRig; slots: UIMakerSlots } | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+  interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; templates: Record<string, unknown>; readonly sheets: UIMakerSheet[]; words: Record<string, string> }
+
   type UIWaitState = 'working' | 'thinking' | 'drafting' | 'searching' | 'reading' | 'loading' | 'model' | 'queued' | 'picture' | 'tool' | 'connecting' | 'saving' | 'listening' | 'speaking';
   interface UIWaitOptions {
-    state?: UIWaitState; label?: string; detail?: string; value?: number | null; position?: number; usual?: number; after?: number; long?: number; stall?: number;
+    state?: UIWaitState; label?: string; detail?: string; value?: number | null; position?: number; since?: number | string | Date; usual?: number; after?: number; long?: number; stall?: number;
     size?: 'row' | 'inline' | 'block'; ratio?: string | number; cancel?: boolean; onCancel?: () => void; onRetry?: () => void;
   }
   interface UIWait {
@@ -342,7 +416,7 @@ declare global {
     cut(message: UIChatMessage): void; clear(): void; destroy(): void;
   }
   interface UIMenuItem {
-    label: string; icon?: UIIconName; hint?: string; keys?: string; href?: string; danger?: boolean; disabled?: boolean;
+    label: string; icon?: UIIconName; hint?: string; badge?: string | number; keys?: string; href?: string; danger?: boolean; disabled?: boolean;
     /** With stay the menu stays open, and run gets the new state of checked. */
     checked?: boolean; stay?: boolean; items?: UIMenuList; run?: (value: any) => void;
   }
@@ -357,7 +431,7 @@ declare global {
     id: string | number; name: string; image?: string; emoji?: string; badge?: string | number; group?: string; note?: string; disabled?: boolean;
     status?: 'live' | 'idle' | 'success' | 'warning' | 'danger' | 'info'; statusText?: string; [more: string]: any;
   }
-  interface UIAttachment { id: number; file: File; state: 'waiting' | 'sending' | 'done' | 'failed'; result?: any }
+  interface UIAttachment { id: number; there?: boolean; file: File; state: 'waiting' | 'sending' | 'done' | 'failed'; result?: any }
   interface UIJob { label?: string; value?: number | null; detail?: string; state?: 'running' | 'done' | 'failed' | 'cancelled' }
 
   interface UIBoardItem { id: string; type: string; x: number; y: number; w: number; h: number; title?: string; data?: any; locked?: boolean }
@@ -376,6 +450,8 @@ declare global {
   interface UIFrame { key?: string | null; polygon: UIPoint[]; over?: UIPoint[][]; bbox?: [number, number, number, number]; reading_idx?: number; check?: string | null; [more: string]: any }
   type UIFrameFeature = 'snapFrames' | 'snapEdges' | 'snapGaps' | 'gaps' | 'sketch' | 'glass' | 'sizes' | 'tips';
   interface UIFramesOptions {
+    /** Which way the panels are read; a cut frame keeps its id on the piece that is read first. */
+    reading?: 'ltr' | 'rtl';
     image?: string; size?: UIPoint; alt?: string; frames?: Partial<UIFrame>[]; min?: number; corners?: number; snap?: number; gap?: number; gutter?: number; tools?: string[] | null;
     features?: Partial<Record<UIFrameFeature, boolean>>; hide?: UIFrameFeature[]; remember?: string; suggestions?: ([number, number, number, number] | UIPoint[])[];
     find?: (point: UIPoint) => UIPoint[] | null | Promise<UIPoint[] | null>;
@@ -394,8 +470,9 @@ declare global {
 
   interface UIDrag { x: number; y: number; dx: number; dy: number; vx: number; vy: number; event: PointerEvent }
 
+  interface UIViewerAction { id: string; label: string; icon?: string; danger?: boolean }
   interface UIViewerItem {
-    src: string; thumb?: string; href?: string; name?: string; alt?: string; video?: boolean;
+    src: string; thumb?: string; href?: string; name?: string; alt?: string; video?: boolean; loop?: boolean;
     text?: string; textLabel?: string; copyLabel?: string; details?: { label: string; value: string }[]; data?: unknown;
   }
 

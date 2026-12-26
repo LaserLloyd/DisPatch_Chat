@@ -1,7 +1,7 @@
-/* GENERATED part ui-files.js: ThemeForge 2.3.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-files.js: ThemeForge 2.4.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3bc4341229c92300 */
+   body sha256: 85c1766656cd57ba */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -79,7 +79,12 @@
       if (folder.some(Boolean)) UI.toast(t('filesFolder', zone), { kind: 'warning' });
       take(files.filter((_f, i) => !folder[i]));
     };
-    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length) return; e.preventDefault(); take(files); };
+    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length) return;
+      // A document or a table puts a picture of itself beside its text: then the text is what was meant.
+      const words = e.clipboardData.getData && e.clipboardData.getData('text/plain'); // (a copied file can bring its own name as text)
+      const names = words ? words.trim().split(/\s*[\r\n]+\s*/).every((x) => files.some((f) => f.name === x)) : true;
+      if (words && words.trim() && !names && files.every((f) => /^image\//.test(f.type))) return;
+      e.preventDefault(); take(files); };
     const picked = () => { const files = [...input.files]; input.value = ''; take(files); };
     const choose = () => input.click();
     const button = o.button || zone.querySelector('[data-ui-choose]');
@@ -123,7 +128,7 @@
       item.el.setAttribute('data-state', item.state);
       item.bar.hidden = item.state !== 'sending';
       item.again.hidden = item.state !== 'failed';
-      item.note.textContent = item.state === 'failed' ? t('filesNotSent', tray) : sizeText(item.file.size);
+      item.note.textContent = item.state === 'failed' ? t('filesNotSent', tray) : item.file.size >= 0 ? sizeText(item.file.size) : '';
     }
     function remove(id) {
       const item = list.find((x) => x.id === id);
@@ -136,14 +141,17 @@
       if (held && next) next.querySelector('.ui-attachment__remove').focus();
       tell();
     }
-    function add(files) {
+    /* What the server has already, for a form that is opened again: [{ name, size, type, url, result }]. It is not sent once more. */
+    function have(files) { put([...files].map((f) => ({ name: String(f.name || ''), size: f.size === undefined ? -1 : f.size, type: String(f.type || ''), url: f.url && UI.safeUrl(f.url) ? f.url : '', result: f.result })), true); }
+    function add(files) { put(files, false); }
+    function put(files, there) {
       const room = (options.maxFiles || Infinity) - list.length, wanted = [...files];
       if (wanted.length > room) UI.toast(t('filesMany', tray, { count: options.maxFiles }), { kind: 'warning' });
       wanted.slice(0, Math.max(0, room)).forEach((file) => {
-        const item = { id: ++count, file, state: 'waiting' }, picture = /^image\/(?!svg)/.test(file.type);
-        if (picture) item.url = URL.createObjectURL(file);
+        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, picture = /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
+        if (there) item.result = file.result; else if (picture) item.url = URL.createObjectURL(file);
         const thumb = picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : 'file-text'));
-        if (picture) thumb.src = item.url;
+        if (picture) thumb.src = there ? file.url : item.url;
         item.note = node('span', { class: 'ui-tray__note' });
         item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
         item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm', type: 'button', hidden: true, 'aria-label': t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, UI.icon('refresh-cw'));
@@ -151,13 +159,13 @@
           node('span', { class: 'ui-tray__text' }, node('span', { class: 'ui-attachment__name', text: file.name, title: file.name }), item.note, item.bar), item.again,
           node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: () => remove(item.id) } }));
         list.push(item); tray.append(item.el);
-        look(item); start(item); look(item);
+        look(item); if (!there) start(item); look(item);
       });
       tell();
     }
     const me = {
-      add, remove,
-      get items() { return list.map((x) => ({ id: x.id, file: x.file, state: x.state, result: x.result })); },
+      add, have, remove,
+      get items() { return list.map((x) => ({ id: x.id, file: x.file, state: x.state, result: x.result, there: x.there })); },
       get busy() { return list.some((x) => x.state === 'sending'); },
       clear() { list.slice().forEach((x) => remove(x.id)); },
       destroy() { options.onChange = null; me.clear(); trays.delete(tray); }
@@ -171,5 +179,5 @@
   UI.attachments = attachments;
   UI.fileSize = sizeText;
   UI.dropZone.sums = { accepts, sift };
-  UI.part('files', /*@version*/'2.3.0', true);
+  UI.part('files', /*@version*/'2.4.0', true);
 })(window);

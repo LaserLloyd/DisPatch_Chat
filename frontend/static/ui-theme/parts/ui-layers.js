@@ -1,7 +1,7 @@
-/* GENERATED part ui-layers.js: ThemeForge 2.3.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-layers.js: ThemeForge 2.4.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 290ce2ba48aaffc9 */
+   body sha256: 31ff7b619c9b2b8b */
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
    page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
 
@@ -176,5 +176,5 @@
       }
     });
   }).observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  UI.part('layers', /*@version*/'2.3.0', false);
+  UI.part('layers', /*@version*/'2.4.0', false);
 })(window);

@@ -30,3 +30,5 @@ States: `working` `thinking` `drafting` `searching` `reading` `loading` `model` 
 **Built in, do not write again:** colours of the theme, a still picture when the person asked for less motion, words spoken once and not every second, one timer that sleeps between changes.
 
 **Do not** make up a percentage: leave `value` out and the time counts instead. Do not show a wait for something under a second.
+
+`since` (a date, or ms) is when the work really began: after a reload the clock goes on from there. Send the server's own start time.

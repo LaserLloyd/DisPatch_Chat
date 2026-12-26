@@ -1,6 +1,6 @@
 {
   "name": "ThemeForge",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "sprite": "icons.svg",
   "source": {
     "name": "ThemeForge",
@@ -943,6 +943,27 @@
         "menu_book",
         "library_books",
         "auto_stories"
+      ]
+    },
+    "bookmark": {
+      "group": "areas",
+      "label": "Bookmark",
+      "use": "save the place, keep for later",
+      "emoji": [],
+      "material": [
+        "bookmark",
+        "bookmark_border",
+        "bookmark_add"
+      ]
+    },
+    "git-branch": {
+      "group": "areas",
+      "label": "Branch",
+      "use": "another version, a side path, fork",
+      "emoji": [],
+      "material": [
+        "call_split",
+        "fork_right"
       ]
     },
     "clipboard-list": {

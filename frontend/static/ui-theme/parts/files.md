@@ -32,3 +32,5 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 **Built in, do not write again:** the overlay while dragging, small pictures, progress, retry, stopping a send that is removed, folders refused with words, memory given back, focus after a removal.
 
 **Do not** trust `accept` or `maxSize`: the server checks type and size again, and never uses the file's name as a path.
+
+**Files that are there already:** `tray.have([{ name, size, type, url, result }])` shows what the server has when a form is opened again; it is not sent, and its item has `there: true`. Pasting from a document puts its text in, not the picture of it that comes along.

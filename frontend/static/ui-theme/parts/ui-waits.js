@@ -1,7 +1,7 @@
-/* GENERATED part ui-waits.js: ThemeForge 2.3.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-waits.js: ThemeForge 2.4.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d4e3f40486cb539e */
+   body sha256: 5443b6ceae558456 */
 /* ui-waits.js: what to show while something takes time: one call that is told the state and draws it,
    says how long it has been, and offers a way out when it stalls (optional part of ThemeForge; needs
    ui-components.js).
@@ -47,7 +47,9 @@
   /* wait(host, options): see docs/parts/waits.md. */
   function wait(host, options = {}) {
     const o = Object.assign({ state: 'working', after: 1000, long: 10000, stall: 60000, size: 'row' }, options);
-    let began = Date.now(), beat = began, timer = 0, told = '', shown = '', over = false;
+    // since: when the server began, so that a reload goes on counting instead of starting again.
+    const from = Math.min(Date.now(), Number(new Date(o.since === undefined || o.since === null ? Date.now() : o.since)) || Date.now());
+    let began = from, beat = Date.now(), timer = 0, told = '', shown = '', over = false;
     const mark = waitMark(o.state);
     const text = node('span', { class: 'ui-wait__text', role: 'status' }), detail = node('span', { class: 'ui-wait__detail' }), time = node('span', { class: 'ui-wait__time', 'aria-hidden': 'true' });
     const bar = node('progress', { class: 'ui-progress ui-wait__bar', max: '1' });
@@ -129,5 +131,5 @@
   UI.waitMark = waitMark;
   UI.wait.states = Object.keys(STATES);
   UI.wait.sums = { phase, clock };
-  UI.part('waits', /*@version*/'2.3.0', true);
+  UI.part('waits', /*@version*/'2.4.0', true);
 })(window);

@@ -44,3 +44,5 @@ UIComponents.commands.add({ id: 'new', label: 'New note', group: 'Notes', icon: 
 **Built in, do not write again:** arrow keys, Home, End and typing a letter, focus back to where it was, Escape, room at the screen edge, long press on touch, the Menu key, menus inside dialogs, input-method typing, keyboards that are not English, last used first, right-to-left.
 
 **Do not** put a form in a menu, or give a command keys the browser needs (`mod+w`, `mod+t`, `mod+n`).
+
+A `badge` is a small count or word at the end of a line. A menu stays open while the page scrolls under it, as long as its button does not move.

@@ -34,3 +34,5 @@ An item may also be just an address. Addresses other than http, https, blob and 
 **Style:** the ground is black in every theme, because pictures are judged on black; the options panel follows the theme.
 
 **Do not** build a second full-screen picture, ask "are you sure" inside it (do that in `onAction`, after it closed), or put private text in `alt`.
+
+`actions` can also be a function, `(data, item) => [...]`: then each picture has its own buttons. `loop: false` on an item plays a video once.
