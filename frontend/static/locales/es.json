@@ -123,7 +123,11 @@
     "thinking_medium": "Medio",
     "thinking_high": "Alto",
     "thinking_max": "Máximo",
-    "thinking_adaptive": "Adaptativo"
+    "thinking_adaptive": "Adaptativo",
+    "character": "Personaje que habla",
+    "character_show": "Mostrar el personaje que habla",
+    "character_hide": "Ocultar el personaje que habla",
+    "show_picture": "Ver la imagen"
   },
   "welcome": {
     "with_bot": "Chatea con {name}",
@@ -349,7 +353,9 @@
     "motion_device": "Como esté el dispositivo",
     "motion_reduce": "Reducir",
     "part_failed": "No se pudo cargar esta página. Comprueba la conexión y vuelve a cargar DisPatch; lo que escribiste en un chat se conserva.",
-    "part_reload": "Volver a cargar"
+    "part_reload": "Volver a cargar",
+    "chat_character": "Personaje que habla en los chats",
+    "chat_character_desc": "Si un bot tiene uno, aparece en su chat: espera, piensa y habla."
   },
   "files": {
     "title": "Servidor de archivos",

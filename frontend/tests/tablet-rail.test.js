@@ -174,7 +174,8 @@ test('what closes the drawer: a bot, Settings, a tool row, leaving the tablet wi
 });
 
 test('a profile change shuts the drawer, from every way out', () => {
-  assert.match(MAIN, /function closeAllOverlays\(\) \{\s*setRailOpen\(false, \{ focus: false \}\);/);
+  // after the talking character, which a lock takes down before anything else
+  assert.match(MAIN, /function closeAllOverlays\(\) \{\s*(?:\/\/[^\n]*\n\s*)?try \{ chatCharacter\.drop\(\); \}[^\n]*\n\s*setRailOpen\(false, \{ focus: false \}\);/);
   assert.match(MAIN, /act: 'switch',[^\n]*leaveRail\(\(\) => openSwitcher\(\)\)/);
   assert.match(MAIN, /act: 'lock',[^\n]*leaveRail\(\(\) => lockNow\(\)\)/);
 });

@@ -20,6 +20,7 @@ export function turnWaitState(phase) {
 /** One per page: a chat has one reply, so one line. */
 export function createTurnLine() {
   let live = null;   // { wait, line, since }
+  let watcher = null;
 
   /** Stop the kit's clock and take its nodes out: the reply ended, the chat changed, a lock. */
   function drop() {
@@ -45,7 +46,9 @@ export function createTurnLine() {
       stall: 0,                              // a local model may take minutes: no "too long" words
       long: since ? 10000 : Infinity,
     }) };
+    try { watcher?.(live.wait); } catch (e) { console.warn('[turn]', e); }
   }
 
-  return { show, drop };
+  /** `fn(wait)` is told of each new line; `current()` is the one there now (a character follows it). */
+  return { show, drop, onWait: (fn) => { watcher = fn; }, current: () => (live ? live.wait : null) };
 }

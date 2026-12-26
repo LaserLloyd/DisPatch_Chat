@@ -122,7 +122,11 @@
     "thinking_medium": "Mittel",
     "thinking_high": "Hoch",
     "thinking_max": "Maximal",
-    "thinking_adaptive": "Adaptiv"
+    "thinking_adaptive": "Adaptiv",
+    "character": "Sprechende Figur",
+    "character_show": "Sprechende Figur anzeigen",
+    "character_hide": "Sprechende Figur ausblenden",
+    "show_picture": "Bild anzeigen"
   },
   "welcome": {
     "with_bot": "Chat mit {name}",
@@ -347,7 +351,9 @@
     "motion_device": "Wie am Gerät eingestellt",
     "motion_reduce": "Reduzieren",
     "part_failed": "Diese Seite konnte nicht geladen werden. Prüfe die Verbindung und lade DisPatch neu; was du in einem Chat getippt hast, bleibt erhalten.",
-    "part_reload": "Neu laden"
+    "part_reload": "Neu laden",
+    "chat_character": "Sprechende Figur in Chats",
+    "chat_character_desc": "Hat ein Bot eine, ist sie in seinem Chat zu sehen: Sie wartet, denkt nach und spricht."
   },
   "files": {
     "title": "Dateiserver",

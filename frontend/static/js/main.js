@@ -8,7 +8,7 @@ import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideo
 import { installChecklists, applyChecklistState } from './checklist.js?v=23';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
-import { row as setRow, band as setBand } from './settings-ui.js?v=1';
+import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=1';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
 // helpers could never provide. `fmtSize` was renamed `fileSize` on the way over.
@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=24';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=28';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=29';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=11';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { renderPinnedRail, pinToggle } from './pins.js?v=37';
+import { renderPinnedRail, pinToggle } from './pins.js?v=38';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=37';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=34';
+} from './ext-sdk.js?v=35';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -72,7 +72,7 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=24';
+} from './settings-nav.js?v=25';
 import { mountSettingsResize } from './settings-resize.js?v=3';
 import { mountSettingsHead } from './settings-head.js?v=1';
 import { mountConnections } from './connections.js?v=12';
@@ -96,7 +96,7 @@ import {
 } from './tools.js?v=43';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=13';
+import { forApp, api as appApi } from './app-sdk.js?v=14';
 import { renderLinkRail, linksSection } from './links.js?v=14';
 import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=2';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -116,7 +116,8 @@ import {
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
-import { createTurnLine } from './turn-wait.js?v=1';
+import { createTurnLine } from './turn-wait.js?v=2';
+import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=14';
 import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=21';
@@ -1690,6 +1691,7 @@ function clearChatView() {
   state.activeThreadId = null;
   state.activeThread = null;
   syncAppHook();
+  chatCharacter.sync();
   emitThreadChange(null);
   state.messages = [];
   state.hasMoreOlder = false;
@@ -1798,6 +1800,7 @@ function renderChatHeader() {
   dom['thread-menu-btn'].hidden = false;
   renderModelChip();
   syncAppHook();
+  chatCharacter.sync();
   emitThreadChange(th);
   // A popout window titles itself after its conversation, so several of them
   // are tellable apart in the task bar / window switcher.
@@ -2901,6 +2904,38 @@ function turnPhaseText(phase) {
 
 const turnLine = createTurnLine();   // js/turn-wait.js: the kit's waiting line inside .turn-phase
 
+// The bot's talking character in the open chat (js/chat-character*.js). Every call into it is
+// harmless when it is absent or broken.
+const chatCharacter = createCharacterGate({
+  thread: () => (state.activeThreadId && state.activeThread?.id === state.activeThreadId ? state.activeThread : null),
+  bot: () => botById(state.activeThread?.bot_id) || null,
+  noImages: () => nimEnabled(),
+  signedIn: () => !gateActive(),
+  room: (on) => setCharacterRoom(on),
+  make: () => import('./chat-character.js?v=1').then((m) => m.createChatCharacter({
+    app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
+    input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
+    wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => setCharacterRoom(false),
+  })),
+});
+turnLine.onWait((wait) => chatCharacter.call('follow', wait));
+
+/** The space above the first message that keeps a short chat clear of the character. Adding or
+ *  taking it away moves nobody: a reader at the end stays there, one further up keeps their place. */
+function setCharacterRoom(on) {
+  const box = dom['messages'];
+  if (!box || box.classList.contains('has-character') === on) return;
+  const atEnd = isNearBottom(40);
+  const flip = () => box.classList.toggle('has-character', on);
+  if (atEnd || !box.scrollTop) flip(); else messageWindow()._keepAnchor(flip);
+  if (atEnd && box.scrollHeight > box.clientHeight) {
+    const prev = box.style.scrollBehavior;
+    box.style.scrollBehavior = 'auto';
+    box.scrollTop = box.scrollHeight;
+    box.style.scrollBehavior = prev;
+  }
+}
+
 /** Paint (or clear) the active thread's phase line.
  *
  *  It rides the typing indicator until the first token arrives, then the
@@ -3207,6 +3242,7 @@ function stopReply() {
   if (!ok) { toast(t('toast.offline'), true); return; }
   stopRequestedThread = tid;
   stopRequestedLastId = state.messages[state.messages.length - 1]?.id ?? null;
+  chatCharacter.call('stopped');
   reflectStopButton();
 }
 
@@ -4045,6 +4081,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
   // Whatever is half-typed belongs to the thread being LEFT. Flush it before
   // the active id moves, or the debounce timer files it under the new one.
   if (switching && !background) flushDraft();
+  if (!background) chatCharacter.lift();   // a chat the person opened: the lock is behind them
   suppressScrollSave = true;
   // The jump-to-new counter is per-view: a real switch starts it fresh so it
   // never carries thread A's count into thread B (which restores above-bottom).
@@ -4329,6 +4366,11 @@ function threadMenuItems() {
     tasksUi.access.dispatch && act('assign', t('tasks.menu_assign'), ICON_MAP.forward),
     act('pin', t(pinned ? 'chat.unpin' : 'chat.pin'), ICON_MAP.pin),
     act('rename', t('chat.rename'), ICON_MAP.rename),
+    // With a talking character the header picture is its switch, so the picture opens from here.
+    ...(chatCharacter.offered() ? [
+      dom['ch-avatar'].dataset.full && act('picture', t('chat.show_picture'), 'image'),
+      act('character', t(switchHidden() ? 'chat.character_show' : 'chat.character_hide'), switchHidden() ? 'eye' : 'eye-off'),
+    ] : []),
     // Host maintenance (re-pull a transcript from the agent runtime) is an Admin surface.
     canAdmin() && act('sync', t('chat.sync'), 'download'),
     canAdmin() && act('transcript', t('chat.transcript'), ICON_MAP.history),
@@ -4356,6 +4398,10 @@ async function threadAction(act) {
       setTimeout(() => document.getElementById('ch-tools-btn')?.click(), 0);
     } else if (act === 'model') {
       openModelPicker();
+    } else if (act === 'picture') {
+      openLightbox(dom['ch-avatar'].dataset.full, { video: false });
+    } else if (act === 'character') {
+      chatCharacter.toggle();
     } else if (act === 'assign') {
       await tasksUi.openAssign({ threadId: id });
     } else if (act === 'pin') {
@@ -4576,6 +4622,15 @@ function mountLanguagePicker(section = null) {
     // construction time. It goes AFTER the text: every row reads name-then-control.
     row.querySelector('.lang-select')?.remove();
     row.append(languageSelect({ id: 'bm-lang' }));
+  }
+
+  if (want('appearance')) {
+    document.getElementById('chat-character-row')?.remove();
+    const cRow = setRow({ id: 'bm-chat-character', label: t('settings.chat_character'), hint: t('settings.chat_character_desc'),
+      control: setToggle({ label: t('settings.chat_character'), checked: settingOn(), onChange: (on) => { setSetting(on); chatCharacter.sync(); } }) });
+    cRow.id = 'chat-character-row';
+    cRow.dataset.anchor = 'chat-character';
+    document.getElementById('bm-motion-row')?.after(cRow);
   }
 
   if (want('account')) {
@@ -7541,6 +7596,7 @@ function handleWs(data) {
             }
           }
         }
+        chatCharacter.sync();   // a bot's character may have been made, changed or removed
       }
       break;
     case 'thread_created':
@@ -7605,6 +7661,7 @@ function handleWs(data) {
           reflectComposerState();
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(data.message.id)}"]`);
           maybeFlashMoodFace(data.message, rowEl);
+          chatCharacter.call('reply', data.message);
         }
         // Reading it live — keep the server's read marker current.
         if (data.message.role !== 'user' && document.visibilityState === 'visible') {
@@ -7628,6 +7685,7 @@ function handleWs(data) {
       state.thinking[data.thread_id] = on;
       if (on) { delete state.failed[data.thread_id]; if (data.thread_id === state.activeThreadId) dom['messages'].querySelector('.msg.error')?.remove(); }
       if (on) state.progress[data.thread_id] = [];   // fresh turn, fresh log
+      if (on && data.thread_id === state.activeThreadId) chatCharacter.call('turn');
       // A fresh turn is a fresh attempt — drop any standing warning from a
       // PREVIOUS refusal on this thread now rather than let the chip keep
       // showing a sentence about a choice that may no longer even be active.
@@ -7739,6 +7797,7 @@ function handleWs(data) {
         paintFailure({ live: true });
         // Something was written before it failed: the card stands under it all the same.
         if (turnFailed && !dom['messages'].querySelector('.msg.error')) appendErrorBubble({ text: data.message, detail: data.detail || '' }, data.thread_id, true);
+        if (turnFailed) chatCharacter.call('failed');   // after the waiting line is gone
       }
       break;
     }
@@ -7747,6 +7806,7 @@ function handleWs(data) {
       if (data.thread_id !== state.activeThreadId) break;
       if (streamIsSettled(data.message_id)) break;
       beginStream(data.message_id);
+      chatCharacter.call('start', data.message_id);
       break;
     }
     case 'stream_chunk': {
@@ -7766,6 +7826,7 @@ function handleWs(data) {
       if (data.replace) streamBuffers[data.message_id] = data.text || '';
       else streamBuffers[data.message_id] += data.text || '';
       scheduleStreamRender(data.message_id);
+      chatCharacter.call('delta', data.message_id, data.text || '', !!data.replace);
       break;
     }
     case 'stream_done': {
@@ -7805,6 +7866,7 @@ function handleWs(data) {
           // failed-reply row it arrives on its own as an ordinary 'message'.
           if (existingEl) existingEl.remove();
           if (stoppedByUser) noteReplyStopped(data.thread_id);
+          chatCharacter.call('stopped');
           refreshTyping();
           break;
         }
@@ -7823,6 +7885,7 @@ function handleWs(data) {
           // NIM: a picture-only final message has no row. Drop the streaming
           // placeholder rather than replacing it with nothing.
           const finalEl = messageEl(fullMsg);
+          chatCharacter.call('streamDone', streamId, fullMsg.id);
           if (finalEl) {
             existingEl.replaceWith(finalEl);
             maybeFlashMoodFace(fullMsg, finalEl);
@@ -7838,6 +7901,7 @@ function handleWs(data) {
           appendMessageToView(fullMsg);
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(fullMsg.id)}"]`);
           maybeFlashMoodFace(fullMsg, rowEl);
+          chatCharacter.call('reply', fullMsg);
         }
         paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
@@ -8988,10 +9052,16 @@ installShell({
   isLocked: () => false,
   can: (perm) => sessionCan(String(perm || '')),
   features: () => ({ ...(state.auth.features || {}) }),
-  threadFace: (thread, bot) => ({
-    src: (bot && !nimEnabled()) ? (threadFaceUrl(thread) || bot.avatar_url || '') : '',
-    letter: botLetter(bot),
-  }),
+  threadFace: (thread, bot) => {
+    const own = bot ? botById(bot.id) : null;   // the shell's roster: an add-on may hold an older record
+    return {
+      src: (bot && !nimEnabled()) ? (threadFaceUrl(thread) || bot.avatar_url || '') : '',
+      letter: botLetter(bot),
+      // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
+      rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
+      loadStage: () => import('./bot-character.js?v=1').then((m) => m.loadKit('stage')),
+    };
+  },
   toast: (text, isError) => toast(text, isError),
   confirm: (text) => uiConfirm(text),
   prompt: (text, def) => uiPrompt(text, def),
@@ -9850,6 +9920,8 @@ function hideSignInOverlay({ force = false } = {}) {
 // Close every overlay that can float above the app — locking must never leave
 // Settings avatars, File Server thumbnails, or a lightboxed image on screen.
 function closeAllOverlays() {
+  // The talking character goes first, and stays away until the person opens a chat.
+  try { chatCharacter.drop(); } catch (e) { console.warn('[lock]', e); }
   setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
   overlayGen += 1;   // a menu still being fetched is not opened after this
   // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.

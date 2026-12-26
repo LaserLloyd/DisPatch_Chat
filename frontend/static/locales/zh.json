@@ -121,7 +121,11 @@
     "thinking_medium": "中",
     "thinking_high": "高",
     "thinking_max": "最大",
-    "thinking_adaptive": "自适应"
+    "thinking_adaptive": "自适应",
+    "character": "会说话的角色",
+    "character_show": "显示会说话的角色",
+    "character_hide": "隐藏会说话的角色",
+    "show_picture": "查看图片"
   },
   "welcome": {
     "with_bot": "和 {name} 聊天",
@@ -344,7 +348,9 @@
     "motion_device": "跟随设备设置",
     "motion_reduce": "减少",
     "part_failed": "无法加载此页面。请检查连接并重新加载 DisPatch；你在聊天中输入的内容会保留。",
-    "part_reload": "重新加载"
+    "part_reload": "重新加载",
+    "chat_character": "在聊天中显示会说话的角色",
+    "chat_character_desc": "有角色的机器人会出现在它的聊天里，等待、思考、说话。"
   },
   "files": {
     "title": "文件服务器",

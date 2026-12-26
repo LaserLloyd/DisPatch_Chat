@@ -53,6 +53,8 @@ export const APP_KEYS = [
   'dispatch-lang',            // i18n.js
   'dispatch-text-size',       // display-prefs.js (Settings → Appearance → Text size)
   'dispatch-motion',          // display-prefs.js (Settings → Appearance → Motion)
+  'dispatch-chat-character',        // chat-character-gate.js (Appearance → Talking character in chats)
+  'dispatch-chat-character-hidden', // chat-character-gate.js (the chat header's switch)
   'dispatch-keep-unlocked-offered', // main.js (4.4: the one-time "Keep this device unlocked" offer was shown)
   'dispatch-pinned-settings', // pins.js (which settings are on the rail)
   // pins.js (default-on pins the user turned OFF — e.g. the 🎨 theme button).

@@ -103,11 +103,11 @@ test('a bots frame refreshes the Characters page (spy through the handler)', () 
   const noop = () => {};
   const names = ['state', 'visibleBots', 'isToolId', 'selectBot', 'renderSidebar', 'renderThreads', 'clearChatView',
     'reconcileIdentity', 'applyAuthChrome', 'settingsRoute', 'changedBotLooks', 'updateThreadListHeader',
-    'renderChatHeader', 'renderMessages', 'refreshCharactersPage'];
+    'renderChatHeader', 'renderMessages', 'refreshCharactersPage', 'chatCharacter'];
   const run = new Function(...names, 'data', `switch (data.type) {\n    case 'hello':\n${body}\n}`);
   const state = { bots: [], selectedBotId: null, started: true, auth: { profile: null }, role: 'admin', activeThread: null };
   const args = [state, () => state.bots, () => false, noop, noop, noop, noop, noop, noop, { apply: noop },
-    () => null, noop, noop, noop, (o) => calls.push(o)];
+    () => null, noop, noop, noop, (o) => calls.push(o), { sync: noop }];
   run(...args, { type: 'bots', bots: [{ id: 'a' }] });
   assert.equal(calls.length, 1, 'one refresh per bots frame');
   assert.deepEqual(state.bots, [{ id: 'a' }]);

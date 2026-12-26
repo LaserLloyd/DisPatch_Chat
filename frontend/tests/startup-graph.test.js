@@ -22,7 +22,9 @@ const skip = GEN ? false : 'frontend/scripts/ is not in this tree';
 // Measured 2026-11-19 at 71 modules, 1.89 MB raw, 0.62 MB gzip (main.js included).
 // Raise only with a reason in docs/design/first-load.md.
 // Raised 2026-12 (the conversation round; reason in docs/design/first-load.md, Guards).
-const BUDGET = { modules: 73, rawBytes: 1_980_000, gzipBytes: 648_000 };
+// 74 since the talking character: chat-character-gate.js must be there before a chat's first draw and at
+// a lock; the drawing itself is loaded on demand.
+const BUDGET = { modules: 74, rawBytes: 1_980_000, gzipBytes: 648_000 };
 
 test('the generated version table is up to date', { skip }, () => {
   assert.deepEqual(GEN.stale(), [], 'run: node frontend/scripts/startup-graph.mjs');

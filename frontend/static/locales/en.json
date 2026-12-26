@@ -122,7 +122,11 @@
     "thinking_medium": "Medium",
     "thinking_high": "High",
     "thinking_max": "Max",
-    "thinking_adaptive": "Adaptive"
+    "thinking_adaptive": "Adaptive",
+    "character": "Talking character",
+    "character_show": "Show talking character",
+    "character_hide": "Hide talking character",
+    "show_picture": "Show picture"
   },
   "welcome": {
     "with_bot": "Chat with {name}",
@@ -347,7 +351,9 @@
     "motion_device": "As the device is set",
     "motion_reduce": "Reduce",
     "part_failed": "This page could not be loaded. Check the connection and load DisPatch again; what you typed in a chat is kept.",
-    "part_reload": "Load again"
+    "part_reload": "Load again",
+    "chat_character": "Talking character in chats",
+    "chat_character_desc": "A bot that has one is shown in its chat, waiting, thinking and talking."
   },
   "files": {
     "title": "File Server",

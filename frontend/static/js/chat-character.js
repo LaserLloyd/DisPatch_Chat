@@ -1,0 +1,417 @@
+// The bot's talking character in the open chat: a round drawing over the top corner of the message
+// column that waits, listens, thinks, talks with the reply and shows a failure. Loaded on demand by
+// js/chat-character-gate.js, which decides whether there is one; this draws it and keeps it out of
+// the way of reading. The drawing itself is ThemeForge's stage (ui-theme/parts/stage.chat.md).
+
+import { t } from './i18n.js?v=5';
+import { el } from './util.js?v=24';
+import { characterFor, loadKit } from './bot-character.js?v=1';
+
+// ------------------------------------------------------------------ pure decisions
+
+const HYSTERESIS = 8;   // px a tucked character wants to be clear before it comes back
+
+export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad
+  && a.top < b.bottom + pad && a.bottom > b.top - pad;
+
+/**
+ * Does the character go into the header picture? Judged against the fixed large slot, never the
+ * drawn element (which moves). `newest` and `rows` are the boxes of what is said, not of the row.
+ */
+export function shouldTuck({ slot, newest = null, rows = [], atEnd, phone, scrolled, keyboard, tucked }) {
+  if (phone && (scrolled || keyboard)) return true;
+  const pad = tucked ? HYSTERESIS : 0;
+  if (newest && overlaps(slot, newest, pad)) return true;
+  return !atEnd && rows.some((r) => overlaps(slot, r, pad));
+}
+
+/** The on-screen keyboard: the field is typed in and the view lost a good part of its height. */
+export const keyboardUp = ({ height, full, typing }) => !!typing && full - height > 120;
+
+/**
+ * What a frame of a streamed reply adds. `add` = text to say; `baseline` = the whole text so far,
+ * to be taken as already said (a resumed stream nobody here saw start, or a repaired one).
+ */
+export function nextPiece({ raw, text, replace, fromStart }) {
+  if (!replace) return { raw: raw + text, add: text };
+  if (!fromStart && !raw) return { raw: text, baseline: text };
+  if (text.startsWith(raw)) return { raw: text, add: text.slice(raw.length) };
+  return { raw: text, baseline: text };
+}
+
+// A word ends at white space, and after any character of a script written without spaces.
+const WORD_END = /[\s\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g;
+
+/**
+ * Markdown to what a mouth should move to, in pieces as they come: no fenced code, no addresses,
+ * no markup signs. The last unfinished word waits for the next piece.
+ */
+export function createSpeechFilter() {
+  let pending = '';
+  let fence = '';
+  let lineStart = true;
+  let skipLine = false;
+
+  function take(part) {
+    let out = '';
+    for (const word of part.match(/\s+|\S+/g) || []) {
+      if (/^\s/.test(word)) {
+        if (word.includes('\n')) { skipLine = false; lineStart = true; if (!fence) out += '\n'; }
+        else if (!fence && !skipLine) out += ' ';
+        continue;
+      }
+      if (skipLine) continue;
+      const mark = lineStart && /^>*(`{3,}|~{3,})/.exec(word);
+      if (!/^>+$/.test(word)) lineStart = false;
+      if (mark) {
+        if (!fence) fence = mark[1][0]; else if (mark[1][0] === fence) fence = '';
+        skipLine = true;
+        continue;
+      }
+      if (fence) continue;
+      out += word
+        .replace(/\]\([^)\s]*\)?/g, ' ')                                   // a link's address
+        .replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|mailto:|data:)[^\s<>]*/gi, '')
+        .replace(/<\/?[a-zA-Z][^>]*>?|!(?=\[)/g, '')
+        .replace(/^[-=:|+]+$/, '')                                          // rules and list marks
+        .replace(/[*_`~#>|[\]]+/g, '');
+    }
+    return out;
+  }
+
+  return {
+    add(chunk) {
+      pending += String(chunk ?? '');
+      let cut = 0;
+      WORD_END.lastIndex = 0;
+      while (WORD_END.exec(pending)) cut = WORD_END.lastIndex;
+      if (!cut) return '';
+      const head = pending.slice(0, cut);
+      pending = pending.slice(cut);
+      return take(head);
+    },
+    end() { const rest = pending; pending = ''; return take(rest); },
+  };
+}
+
+// ------------------------------------------------------------------ the drawing in the chat
+
+/**
+ * `messages`, `header`, `input`, `app` = the chat's elements; `picture()` = the header picture
+ * (main.js replaces it at times). `wait()` = the reply's live waiting line or null. `onToggle()` =
+ * the header switch was pressed; `onFail()` = nothing could be drawn.
+ */
+export function createChatCharacter({
+  app, messages, header, input, picture, isMobile, wait = () => null,
+  onToggle = () => {}, onFail = () => {}, deps = {},
+}) {
+  const doc = messages.ownerDocument;
+  const win = doc.defaultView;
+  const find = deps.characterFor || characterFor;
+  const kit = deps.loadKit || loadKit;
+
+  let turn = 0;            // a late load for another chat draws nothing
+  let host = null;
+  let slot = null;
+  let face = null;
+  let button = null;
+  let bot = null;          // the live stage
+  let watch = null;        // { stop() }
+  let frame = 0;
+  let tucked = false;
+  let full = 0;            // the view's height without a keyboard, at this width
+  let width = 0;
+
+  // the reply being said
+  let live = null;         // { id, raw, filter }
+  let voice = null;
+  let quiet = false;       // Stop was pressed: what still arrives is not said
+  let errorTimer = 0;
+  let typingTimer = 0;
+  const started = new Set();
+  const done = new Set();
+  const keep = (set, id) => { set.add(id); if (set.size > 50) set.delete(set.values().next().value); };
+
+  const bubble = (id) => [...messages.querySelectorAll('.msg')].find((n) => n.dataset.id === String(id));
+
+  function hush() {
+    if (voice) { try { voice.stop(); } catch { /* gone */ } voice = null; }
+  }
+  function say(text) {
+    if (!bot || !text.trim()) return;
+    if (typeof bot.read !== 'function') { bot.state('talking'); return; }   // an older stage
+    voice ||= bot.read();
+    voice.add(text);
+  }
+  function finish() {
+    if (live) say(live.filter.end());
+    if (voice) voice.end();
+    else if (bot && typeof bot.read !== 'function') bot.state('auto');
+    voice = null;
+    live = null;
+  }
+
+  function clearError() {
+    if (!errorTimer) return;
+    win.clearTimeout(errorTimer);
+    errorTimer = 0;
+    if (bot) bot.state('auto');
+  }
+  function clearTyping() {
+    if (!typingTimer) return;
+    win.clearTimeout(typingTimer);
+    typingTimer = 0;
+    if (bot) bot.state('auto');
+  }
+
+  function follow(w) {
+    clearError();
+    clearTyping();
+    if (!bot || !w) return;
+    if (typeof bot.follow === 'function') { bot.follow(w, { working: 'thinking' }); return; }
+    bot.state('thinking');
+    if (typeof w.on === 'function') w.on('end', () => { if (bot) bot.state('auto'); });
+  }
+
+  // ---- where it stands
+
+  function placeSwitch() {
+    if (!button) return;
+    const pic = picture();
+    if (!pic) return;
+    if (button.previousElementSibling !== pic) pic.after(button);
+    Object.assign(button.style, {
+      left: `${pic.offsetLeft}px`, top: `${pic.offsetTop}px`, width: `${pic.offsetWidth}px`, height: `${pic.offsetHeight}px`,
+    });
+  }
+
+  function setTucked(on, pic) {
+    tucked = on;
+    host.classList.toggle('is-tucked', on);
+    header.classList.toggle('has-tucked-character', on && !!pic);
+    if (on && pic) {
+      const at = host.getBoundingClientRect();
+      const to = pic.getBoundingClientRect();
+      Object.assign(face.style, { left: `${to.left - at.left}px`, top: `${to.top - at.top}px`, width: `${to.width}px`, height: `${to.height}px` });
+      face.style.setProperty('--ui-stage-size', `${to.width}px`);
+    } else {
+      for (const p of ['left', 'top', 'width', 'height', '--ui-stage-size']) face.style.removeProperty(p);
+    }
+  }
+
+  const said = (row) => (row.querySelector('.msg-col, .typing-col') || row).getBoundingClientRect();
+
+  function layout() {
+    frame = 0;
+    placeSwitch();
+    if (button) button.title = t('chat.character');
+    if (button) button.setAttribute('aria-label', t('chat.character'));
+    if (!host) return;
+    const covered = !!app?.inert || doc.body.classList.contains('tool-full');
+    host.classList.toggle('is-covered', covered);
+    if (covered || !bot || !messages.clientHeight) return;       // nothing to measure against
+    const box = slot.getBoundingClientRect();
+    if (!box.width) return;
+
+    const phone = !!isMobile();
+    const vv = win.visualViewport;
+    const height = vv ? vv.height * (vv.scale || 1) : win.innerHeight;
+    if (win.innerWidth !== width) { width = win.innerWidth; full = 0; }
+    full = Math.max(full, height, win.innerHeight);
+    const atEnd = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
+
+    const nodes = messages.querySelectorAll(':scope > .msg, :scope > .typing');
+    const rows = [];
+    let newest = null;
+    for (let i = nodes.length - 1; i >= 0; i -= 1) {
+      const r = nodes[i].getBoundingClientRect();
+      if (r.bottom < box.top - HYSTERESIS) { if (!newest) newest = r; break; }
+      const inner = r.top < box.bottom + HYSTERESIS ? said(nodes[i]) : r;
+      if (!newest) newest = inner;
+      if (atEnd) break;
+      rows.push(inner);
+    }
+
+    const want = shouldTuck({
+      slot: box, newest, rows, atEnd, phone, tucked,
+      scrolled: messages.scrollTop > (tucked ? 4 : 24),
+      keyboard: keyboardUp({ height, full, typing: doc.activeElement === input }),
+    });
+    const pic = picture();
+    const seen = !!pic && pic.getBoundingClientRect().width > 0;
+    // "Names only" has no header picture to go into: then it steps aside altogether.
+    host.classList.toggle('is-away', want && !seen);
+    setTucked(want, seen ? pic : null);
+  }
+
+  function schedule() {
+    if (frame) return;
+    frame = (win.requestAnimationFrame || ((fn) => win.setTimeout(fn, 16)))(layout);
+  }
+
+  function observe() {
+    const stops = [];
+    const on = (target, type, fn, options) => {
+      if (!target) return;
+      target.addEventListener(type, fn, options);
+      stops.push(() => target.removeEventListener(type, fn, options));
+    };
+    on(messages, 'scroll', schedule, { passive: true });
+    on(messages, 'load', schedule, true);                       // a picture decoded and moved rows
+    on(win, 'resize', schedule);
+    on(win.visualViewport, 'resize', schedule);
+    on(input, 'focus', schedule);
+    on(input, 'blur', schedule);
+    on(input, 'input', () => typing());
+    if (win.ResizeObserver) {
+      const sizes = new win.ResizeObserver(schedule);
+      sizes.observe(messages);
+      sizes.observe(header);
+      stops.push(() => sizes.disconnect());
+    }
+    const changes = new win.MutationObserver(schedule);
+    changes.observe(messages, { childList: true, subtree: true, characterData: true });
+    changes.observe(header, { childList: true });
+    if (app) changes.observe(app, { attributes: true, attributeFilter: ['inert'] });
+    changes.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+    changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-nim', 'data-avatar-style', 'data-text-size'] });
+    stops.push(() => changes.disconnect());
+    return { stop: () => stops.forEach((s) => s()) };
+  }
+
+  // ---- open and close
+
+  function close() {
+    turn += 1;
+    hush();
+    live = null;
+    quiet = false;
+    win.clearTimeout(errorTimer);
+    win.clearTimeout(typingTimer);
+    errorTimer = typingTimer = 0;
+    if (watch) { watch.stop(); watch = null; }
+    if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
+    if (host) host.remove();
+    if (button) button.remove();
+    host = slot = face = button = null;
+    tucked = false;
+    header.classList.remove('has-tucked-character');
+  }
+
+  function fail() {
+    close();
+    onFail();
+  }
+
+  async function draw(botRecord, mine) {
+    try {
+      const got = await find(botRecord, deps);
+      if (mine !== turn) return;
+      if (!got) { fail(); return; }
+      const ui = await kit('stage');
+      if (mine !== turn) return;
+      // Another copy of the part may have taken the first one's place: ask the stage that is there now.
+      const spec = botRecord.rig;
+      const rig = spec.kind === 'animal' && ui.stage.rigs && Object.hasOwn(ui.stage.rigs, spec.name) ? ui.stage.rigs[spec.name] : got.rig;
+      slot = el('div', { class: 'chat-character__slot' });
+      face = el('div', { class: 'chat-character__face' });
+      host = el('div', { class: 'chat-character is-loading', 'aria-hidden': 'true' }, [slot, face]);
+      messages.before(host);
+      const made = ui.stage(face, { avatar: rig, name: botRecord.name });
+      bot = made;
+      const ready = made.ready ? await made.ready : true;
+      if (mine !== turn) return;
+      if (ready === false) { fail(); return; }
+      host.classList.remove('is-loading');
+      follow(wait());
+      schedule();
+    } catch (e) {
+      console.warn('[character]', e);
+      if (mine === turn) fail();
+    }
+  }
+
+  function open(thread, botRecord, { hidden = false } = {}) {
+    close();
+    const mine = turn;
+    if (!thread || !botRecord || !botRecord.rig) return;
+    button = el('button', {
+      type: 'button', class: 'ch-character-switch', 'aria-pressed': String(!hidden),
+      'aria-label': t('chat.character'), title: t('chat.character'), onclick: () => onToggle(),
+    });
+    picture()?.after(button);
+    watch = observe();
+    schedule();
+    if (!hidden) draw(botRecord, mine);
+  }
+
+  // ---- what the chat tells it
+
+  function delta(id, text, replace = false) {
+    if (done.has(id) || quiet) return;
+    if (!live || live.id !== id) { hush(); live = { id, raw: '', filter: createSpeechFilter() }; }
+    const next = nextPiece({ raw: live.raw, text: text || '', replace, fromStart: started.has(id) });
+    live.raw = next.raw;
+    if (next.baseline !== undefined) {
+      hush();
+      live.filter = createSpeechFilter();
+      live.filter.add(next.baseline);
+      return;
+    }
+    const words = live.filter.add(next.add);
+    if (bubble(id)) say(words);
+  }
+
+  function typing() {
+    if (!bot || live || errorTimer || wait()) return;
+    if (!typingTimer) bot.state('listening');
+    win.clearTimeout(typingTimer);
+    typingTimer = win.setTimeout(() => { typingTimer = 0; if (bot) bot.state('auto'); }, 1200);
+    bot.hear(0.6);
+  }
+
+  return {
+    open,
+    close,
+    refresh: schedule,
+    follow,
+    typing,
+    delta,
+    /** A new turn has begun: an earlier Stop no longer holds. */
+    turn() { quiet = false; clearError(); },
+    start(id) { keep(started, id); },
+    streamDone(id, messageId) {
+      if (live && live.id === id) finish();
+      keep(done, id);
+      if (messageId) keep(done, messageId);
+    },
+    stopped() {
+      quiet = true;
+      if (live) keep(done, live.id);
+      hush();
+      live = null;
+      if (bot) bot.stop();
+    },
+    failed() {
+      if (live) keep(done, live.id);
+      hush();
+      live = null;
+      if (!bot) return;
+      clearTyping();
+      win.clearTimeout(errorTimer);
+      bot.state('error');
+      errorTimer = win.setTimeout(() => { errorTimer = 0; if (bot) bot.state('auto'); }, 4000);
+    },
+    /** A final reply that was not streamed. Once per id; a notice is not the bot speaking. */
+    reply(msg) {
+      if (!msg || !msg.id || done.has(msg.id) || quiet || msg.metadata?.notice) return;
+      if (voice && live) return;                       // the streamed one is being said
+      if (!bubble(msg.id)) return;
+      keep(done, msg.id);
+      hush();
+      live = { id: msg.id, raw: '', filter: createSpeechFilter() };
+      say(live.filter.add(msg.content || ''));
+      finish();
+    },
+  };
+}

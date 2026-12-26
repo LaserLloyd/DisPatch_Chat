@@ -101,7 +101,7 @@ test('every static search row names a section, an anchor that exists in the mark
   // Anchors set by modules at mount time.
   for (const a of ['people', 'device', 'machine', 'activity', 'signin-rules', 'lock-target', 'addons', 'tools', 'lookups',
     'discover', 'reset', 'mydata', 'mine', 'household', 'keys', 'shortcuts', 'add',
-    'archive-after', 'storage', 'retention']) anchors.add(a);
+    'archive-after', 'storage', 'retention', 'chat-character']) anchors.add(a);
   for (const r of STATIC_ROWS) if (r.anchor) assert.ok(anchors.has(r.anchor), `anchor ${r.anchor}`);
 });
 

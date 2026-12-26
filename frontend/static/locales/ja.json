@@ -121,7 +121,11 @@
     "thinking_medium": "中",
     "thinking_high": "高",
     "thinking_max": "最大",
-    "thinking_adaptive": "アダプティブ"
+    "thinking_adaptive": "アダプティブ",
+    "character": "しゃべるキャラクター",
+    "character_show": "しゃべるキャラクターを表示",
+    "character_hide": "しゃべるキャラクターを隠す",
+    "show_picture": "画像を表示"
   },
   "welcome": {
     "with_bot": "{name} とチャット",
@@ -344,7 +348,9 @@
     "motion_device": "端末の設定どおり",
     "motion_reduce": "減らす",
     "part_failed": "このページを読み込めませんでした。接続を確認して DisPatch を再読み込みしてください。チャットに入力した内容は残ります。",
-    "part_reload": "再読み込み"
+    "part_reload": "再読み込み",
+    "chat_character": "チャットでしゃべるキャラクター",
+    "chat_character_desc": "キャラクターのあるボットは、チャットに表示され、待ったり、考えたり、話したりします。"
   },
   "files": {
     "title": "ファイルサーバー",

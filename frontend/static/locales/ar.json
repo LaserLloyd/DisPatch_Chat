@@ -126,7 +126,11 @@
     "thinking_medium": "متوسط",
     "thinking_high": "مرتفع",
     "thinking_max": "أقصى",
-    "thinking_adaptive": "تكيفي"
+    "thinking_adaptive": "تكيفي",
+    "character": "الشخصية الناطقة",
+    "character_show": "إظهار الشخصية الناطقة",
+    "character_hide": "إخفاء الشخصية الناطقة",
+    "show_picture": "عرض الصورة"
   },
   "welcome": {
     "with_bot": "محادثة مع {name}",
@@ -359,7 +363,9 @@
     "motion_device": "حسب إعداد الجهاز",
     "motion_reduce": "تقليل",
     "part_failed": "تعذّر تحميل هذه الصفحة. تحقق من الاتصال وأعد تحميل DisPatch؛ ما كتبته في المحادثة محفوظ.",
-    "part_reload": "إعادة التحميل"
+    "part_reload": "إعادة التحميل",
+    "chat_character": "الشخصية الناطقة في المحادثات",
+    "chat_character_desc": "إذا كانت للبوت شخصية فإنها تظهر في محادثته: تنتظر وتفكّر وتتكلّم."
   },
   "files": {
     "title": "خادم الملفات",

@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v273';  // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions).
+const CACHE = 'local-chat-v273';  // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions). The talking character is in the chat (new js/chat-character-gate.js and chat-character.js, on demand).
 // v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
 // v271: no menu opens over the sign-in screen or for a hidden button; the palette matches labels only; a picture opens in a tab if the viewer did not load.
 // v270: the reply's waiting line is ThemeForge's (parts/ui-waits.* join SHELL; new js/turn-wait.js). The kit copy is ThemeForge 2.4.0 since b0f32e4, which changed its files without a new cache name.
@@ -397,7 +397,7 @@ const SHELL = [
   '/static/ui-theme/parts/ui-waits.css', '/static/ui-theme/parts/ui-waits.js',
   '/static/js/turn-wait.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
-  '/static/js/bot-character.js',
+  '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/js/gallery.js',
@@ -525,7 +525,7 @@ const VERSIONS = {
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '9',
   '/static/js/api.js': '40',
-  '/static/js/app-sdk.js': '13',
+  '/static/js/app-sdk.js': '14',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '7',
@@ -536,6 +536,8 @@ const VERSIONS = {
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
   '/static/js/characters-page.js': '21',
+  '/static/js/chat-character-gate.js': '1',
+  '/static/js/chat-character.js': '1',
   '/static/js/chatdrop.js': '7',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
@@ -543,7 +545,7 @@ const VERSIONS = {
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '15',
   '/static/js/display-prefs.js': '1',
-  '/static/js/ext-sdk.js': '34',
+  '/static/js/ext-sdk.js': '35',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '2',
   '/static/js/give-to.js': '3',
@@ -570,10 +572,10 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '13',
   '/static/js/people.js': '26',
-  '/static/js/pins.js': '37',
+  '/static/js/pins.js': '38',
   '/static/js/plugins.js': '35',
   '/static/js/pool-setup.js': '2',
-  '/static/js/privacy.js': '28',
+  '/static/js/privacy.js': '29',
   '/static/js/profile-picture.js': '11',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
@@ -582,7 +584,7 @@ const VERSIONS = {
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '38',
   '/static/js/settings-head.js': '1',
-  '/static/js/settings-nav.js': '24',
+  '/static/js/settings-nav.js': '25',
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '15',
@@ -596,7 +598,7 @@ const VERSIONS = {
   '/static/js/thread-sections.js': '5',
   '/static/js/tools.js': '43',
   '/static/js/trusted-html.js': '1',
-  '/static/js/turn-wait.js': '1',
+  '/static/js/turn-wait.js': '2',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '18',
   '/static/js/voice-absent.js': '26',
@@ -607,7 +609,7 @@ const VERSIONS = {
   '/static/profiles.css': '20',
   '/static/settings.css': '3',
   '/static/tasks.css': '5',
-  '/static/theme.css': '11',
+  '/static/theme.css': '12',
   '/static/w5.css': '8',
 };
 // startup-versions:end

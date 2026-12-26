@@ -45,6 +45,7 @@
      inside a component stays a plain 0-9; anything that floats over other parts reads a step
      here, or a step + n for a part of the same thing. The ThemeForge components keep their own
      --z-* scale. */
+  --dp-z-character: 4;    /* the chat's talking character: under the tool panes (5) */
   --dp-z-raised:   20;   /* scroll-to-bottom, a row menu */
   --dp-z-window:   55;   /* tool windows: layer, divider (+1), tray (+2), peeking list (+3) */
   --dp-z-menu:     60;   /* menus */

@@ -1640,6 +1640,33 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .msg-sheet > [data-quick] { grid-column: auto; justify-content: center; }
 .msg-menu [data-muted] { color: var(--text-muted); }
 
+/* ---- The bot's talking character in the chat (js/chat-character.js) ----
+   A zero-height line above the message list holds it over the column's top corner; the list
+   keeps that much room above its first message. It never takes a tap or a column's width.
+   "Tucked", it sits in the header picture's place (left / top set by script). */
+.chatview { --dp-char-size: 148px; }
+@media (max-width: 599px) { .chatview { --dp-char-size: 96px; } }
+.messages.has-character::before { content: ""; display: block; height: var(--dp-char-size); }
+.chat-character { flex: none; height: 0; position: relative; z-index: var(--dp-z-character); pointer-events: none; }
+.chat-character__slot, .chat-character__face {
+  position: absolute; top: 8px; inset-inline-end: 16px; width: var(--dp-char-size); height: var(--dp-char-size);
+}
+@media (min-width: 900px) { .chat-character__slot, .chat-character__face { inset-inline-end: max(16px, (100% - 864px) / 2); } }
+.chat-character__slot { visibility: hidden; }
+.chat-character__face { --ui-stage-size: var(--dp-char-size); }
+.chat-character.is-loading .chat-character__face { visibility: hidden; }
+.chat-character.is-tucked .chat-character__face { inset-inline-end: auto; }
+.chat-character.is-tucked .ui-stage__ring { inset: -2px; border-width: 2px; }
+.chat-character.is-tucked .ui-stage__ring::after { display: none; }
+.chat-character.is-covered, .chat-character.is-away,
+:root[data-nim="on"] .chat-character, :root[data-nim="on"] .ch-character-switch { display: none; }
+.chat-header.has-tucked-character .ch-avatar { visibility: hidden; }
+/* The header picture as the switch: a button laid over it. */
+.ch-character-switch { position: absolute; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+.ch-character-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse) { .ch-character-switch::after { content: ""; position: absolute; inset: -5px; } }
+:root[data-avatar-style="minimal"] .ch-character-switch { display: none; }
+
 /* "New messages": where the unread part of a thread begins (main.js placeUnreadDivider). */
 .unread-sep { display: flex; align-items: center; gap: 12px; margin: 14px 6px 8px; color: var(--accent-text); font-size: 0.75rem; font-weight: 600; }
 .unread-sep::before, .unread-sep::after { content: ""; flex: 1; height: 1px; background: var(--accent); opacity: .6; }

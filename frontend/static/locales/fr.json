@@ -123,7 +123,11 @@
     "thinking_medium": "Moyen",
     "thinking_high": "Élevé",
     "thinking_max": "Maximum",
-    "thinking_adaptive": "Adaptatif"
+    "thinking_adaptive": "Adaptatif",
+    "character": "Personnage parlant",
+    "character_show": "Afficher le personnage parlant",
+    "character_hide": "Masquer le personnage parlant",
+    "show_picture": "Voir l’image"
   },
   "welcome": {
     "with_bot": "Discuter avec {name}",
@@ -349,7 +353,9 @@
     "motion_device": "Comme l’appareil",
     "motion_reduce": "Réduire",
     "part_failed": "Cette page n’a pas pu être chargée. Vérifie la connexion et recharge DisPatch ; ce que tu as tapé dans une discussion est gardé.",
-    "part_reload": "Recharger"
+    "part_reload": "Recharger",
+    "chat_character": "Personnage parlant dans les discussions",
+    "chat_character_desc": "Un bot qui en a un le montre dans sa discussion : il attend, réfléchit et parle."
   },
   "files": {
     "title": "Serveur de fichiers",

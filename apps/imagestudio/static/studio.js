@@ -14,7 +14,7 @@
 
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
-} from '/static/js/app-sdk.js?v=13';
+} from '/static/js/app-sdk.js?v=14';
 import { openGallery, loadViewerStrings, normalizeGalleryRequest } from '/static/js/gallery.js?v=2';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
