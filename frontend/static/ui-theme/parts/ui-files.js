@@ -1,7 +1,7 @@
-/* GENERATED part ui-files.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-files.js: ThemeForge 2.4.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9c3ae2fd4bce7d53 */
+   body sha256: 4dd2863bfde9f224 */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -238,5 +238,5 @@
   UI.attachments = attachments;
   UI.fileSize = sizeText;
   UI.dropZone.sums = { accepts, sift };
-  UI.part('files', /*@version*/'2.4.2', true);
+  UI.part('files', /*@version*/'2.4.3', true);
 })(window);

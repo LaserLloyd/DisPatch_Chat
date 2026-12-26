@@ -1,7 +1,7 @@
-/* GENERATED part ui-viewer.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-viewer.js: ThemeForge 2.4.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ac5bcd72f8eb589e */
+   body sha256: 207d3703a2600000 */
 /* ui-viewer.js: the picture viewer (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -638,8 +638,15 @@
       b.addEventListener('click', onclick);
       return b;
     };
+    let later = false;
     function renderSheet() {
       if (!sheetOpen) return;
+      // A dialog of the app lies over this one: the button that gets the focus back when it closes has to be there still.
+      const over = doc.activeElement && doc.activeElement.closest('dialog[open]');
+      if (lb.open && over && over !== lb) {
+        if (!later) { later = true; lb.addEventListener('focusin', () => { later = false; if (!closed) renderSheet(); }, { once: true }); }
+        return;
+      }
       const it = nav.current();
       fetchProbe(it);
       const had = doc.activeElement;
@@ -666,7 +673,7 @@
           try { out = typeof onAction === 'function' ? onAction(a.id, item.data, item) : null; } catch (e) { failed(e); return; }
           if (!out || typeof out.then !== 'function') { after(); return; }
           // Marked where it is: a redraw now would take the focus from under a dialog the app has opened.
-          sheetBody.querySelectorAll('[data-action]').forEach((n) => { if (n.getAttribute('data-action') === a.id && nav.current() === item) working(n, true); });
+          sheetBody.querySelectorAll('[data-action]').forEach((n) => { if (n.getAttribute('data-action') === String(a.id) && nav.current() === item) working(n, true); });
           out.then(after, failed);
         }, a.danger ? 'ui-viewer-act-danger' : '');
         b.setAttribute('data-action', a.id);
@@ -1007,5 +1014,5 @@
 
   viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, formatBytes, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
-  UI.part('viewer', /*@version*/'2.4.2', true);
+  UI.part('viewer', /*@version*/'2.4.3', true);
 })(window);

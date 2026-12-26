@@ -1,7 +1,7 @@
-/* GENERATED part ui-menus.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-menus.js: ThemeForge 2.4.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: fb9e72f9ec666102 */
+   body sha256: 53b1d148f3ec95c7 */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -148,7 +148,8 @@
     let home = anchor && anchor.getBoundingClientRect(), look = 0;
     const follow = () => {
       look = global.requestAnimationFrame(follow);
-      if (!anchor.isConnected || !anchor.getClientRects().length) return;
+      if (!anchor.isConnected) { close(); return; }
+      if (!anchor.getClientRects().length) return;
       const b = anchor.getBoundingClientRect(); if (Math.abs(b.top - home.top) < .5 && Math.abs(b.left - home.left) < .5 && Math.abs(b.right - home.right) < .5 && Math.abs(b.bottom - home.bottom) < .5) return;
       home = b; if (onScreen(anchor)) place(pop, at); else close();
     };
@@ -494,5 +495,5 @@
   UI.contextMenu = contextMenu;
   UI.pick = pick;
   UI.commands = api;
-  UI.part('menus', /*@version*/'2.4.2', true);
+  UI.part('menus', /*@version*/'2.4.3', true);
 })(window);

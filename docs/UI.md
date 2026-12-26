@@ -3,10 +3,10 @@
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
 
-<!-- themeforge:start 2.4.2, generated: change ThemeForge, not this -->
+<!-- themeforge:start 2.4.3, generated: change ThemeForge, not this -->
 ## Shared parts in this repository
 
-Copied from ThemeForge 2.4.2 into `frontend/static/ui-theme/`. **Never edit files there.**
+Copied from ThemeForge 2.4.3 into `frontend/static/ui-theme/`. **Never edit files there.**
 
 | Part | Use it for | Directions |
 |---|---|---|
@@ -15,7 +15,6 @@ Copied from ThemeForge 2.4.2 into `frontend/static/ui-theme/`. **Never edit file
 | layers | the phone's Back button, dragging and swiping for your own panels | `frontend/static/ui-theme/parts/layers.md` |
 | viewer | full-screen pictures and videos with swipe, zoom and details | `frontend/static/ui-theme/parts/viewer.md` |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | `frontend/static/ui-theme/parts/files.md` |
-| lock | a PIN or password page, locking after a time of quiet | `frontend/static/ui-theme/parts/lock.md` |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | `frontend/static/ui-theme/parts/waits.md` |
 | stage | a character in a circle that listens, thinks and talks, from a picture or a rig | `frontend/static/ui-theme/parts/stage.md` |
 | rigs | two ready characters for the stage: a person and a pixel frog | `frontend/static/ui-theme/parts/rigs.md` |
