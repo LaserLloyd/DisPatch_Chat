@@ -12,7 +12,11 @@
     "viewer",
     "files",
     "lock",
-    "waits"
+    "waits",
+    "stage",
+    "rigs",
+    "animals",
+    "maker"
   ],
   "project": [
     "check"
@@ -20,8 +24,8 @@
   "files": {
     "frontend/static/ui-theme/README.md": "f9df2750c75b61ae535e401e31c3496049b9bdd29b5ced55d6a75f9bd1848328",
     "frontend/static/ui-theme/VERSION": "fd082a37bc63d683fd225c25ac9d783b51088febf3db534dd0bf3ceeb49301f2",
-    "frontend/static/ui-theme/app.json": "0ef5868448e139adefafaa1a3697da7234ed62acaf5b4930b15f27a1a5e4dc2c",
-    "frontend/static/ui-theme/files.json": "129bbb2ec254d908394a46c941a8fb9215a880c3255e84c1546b926e1a208b50",
+    "frontend/static/ui-theme/app.json": "dc2d6b534d23140344ceb0b0e8dfa54ae84ed3b053ab0a3a9abf3f93bbd9221e",
+    "frontend/static/ui-theme/files.json": "5dd549e303d371c043bbfcc65b183fc8e0d4a93014abd469f90986d3a5b8e212",
     "frontend/static/ui-theme/icons-LICENSE.txt": "0978fe25be7223b058e8183a442a1f82010c452c1ef96698197e8a988df19065",
     "frontend/static/ui-theme/icons.json": "8e8c0dda49db6a01a0e5d39647aff83d19d97566ba747e797a5945ef27adb010",
     "frontend/static/ui-theme/icons.svg": "1cdf730549896feb7197553310e514288253e57138edd7d38c48ae31e2c8f3b4",
@@ -33,19 +37,29 @@
     "frontend/static/ui-theme/locales/ja.json": "627af08034fc7a3cfe1bb4e72b18ce3c2866ec16eedad7c8d9bbba45aafcc566",
     "frontend/static/ui-theme/locales/pt.json": "dbda9d082ddedf6931ec4226ddbebbc409af3bda3aeecf65af033bba4bae34eb",
     "frontend/static/ui-theme/locales/zh.json": "4132b80af0b17f6d25e7e1fa4d86bdf11e235073a95a91a2343d0784bb632cbd",
+    "frontend/static/ui-theme/parts/animals.md": "2b3bd34011668f84dd76fdc4f2fd9da10cfae4d83e35da9adf44bbc908526c64",
     "frontend/static/ui-theme/parts/core.md": "349fa70466533d6a4ed670b7c17fbc3f44b1d5c404b2500a08b2e513f90ce6b6",
     "frontend/static/ui-theme/parts/files.md": "daad610921ed4a2a8b16a7dcc686f0df8e28494f4b69d290b04b0b79cc7fd08d",
     "frontend/static/ui-theme/parts/index.md": "bdc1d63ee5915f184bd90102636bc92462b25264272a081dbf09c955bec75495",
     "frontend/static/ui-theme/parts/layers.md": "ea8d04eb54c13029985c06cf09b9ae5b902cbd28a4a342a58b591041da8429bb",
     "frontend/static/ui-theme/parts/lock.md": "f040e969101f8b0b20e087e4ad281496e955c1ab3e13f6e7a51033b5f2cd1999",
+    "frontend/static/ui-theme/parts/maker.md": "75da6311d5e13dfb43276d8adfdec74e2857f1773908666a7b0191a51c7af183",
     "frontend/static/ui-theme/parts/menus.md": "cb8f54899681484b507486bd99ad14447db2340f20449a8ef03dfbe7949aae55",
+    "frontend/static/ui-theme/parts/rigs.md": "fc84af58252c08c779f3c49735c08980fd4851bea1f90cd3723787bf3a940cf6",
+    "frontend/static/ui-theme/parts/stage.md": "959a502be24bbdb897fd82143cc1148deb46df5094816dc920ad75332d6a1521",
+    "frontend/static/ui-theme/parts/ui-animals.js": "99d928a0fdd8886c46676a8977217f23f89433e4677a195913f9146909ed6cfc",
     "frontend/static/ui-theme/parts/ui-files.css": "7fb55374298f95828bd0833e4aa181fffa4ab5eb86840d35a54eb1e2b4c65b50",
     "frontend/static/ui-theme/parts/ui-files.js": "849f190c16fa5241e48c02809b051dbe3f4d42a966904eb5231105222db0cbaf",
     "frontend/static/ui-theme/parts/ui-layers.js": "701ee7cc7351a7be9d27716816161689a280763cd25c9b89eaddcd6860f9f5c1",
     "frontend/static/ui-theme/parts/ui-lock.css": "b547b54203078ab5ad7b848de782760c4c1a616890dde8131b894e550782af02",
     "frontend/static/ui-theme/parts/ui-lock.js": "d559546432d821fd42773e235a933674f7073594f364a2a146df8a7f453349fe",
+    "frontend/static/ui-theme/parts/ui-maker.css": "1c15b029501ff00bb757a7cfa10fe01868a6511846790e07e8158061ea7dfb00",
+    "frontend/static/ui-theme/parts/ui-maker.js": "23bfe62255e932784aa0bf6d2a681cf8f178ef7be4644796ad01d27f8afa3a70",
     "frontend/static/ui-theme/parts/ui-menus.css": "f9b5e4288a917b10eccfb254afe9705323b96bc3ec8165f573aa49e26514cc81",
     "frontend/static/ui-theme/parts/ui-menus.js": "91c6dd334c2e663eba58c1fd1f0f1ed8c80c802f5f5d03f1c68ca9bae02f1b26",
+    "frontend/static/ui-theme/parts/ui-rigs.js": "ae180dc188dfafa7346ca8b7c0383f5e638d062c8f7fe7a78d67fb7ed75522b3",
+    "frontend/static/ui-theme/parts/ui-stage.css": "73972b5c6c5234f7dfb4eb99e332f75ccc9180355a01c065e0016f30aa400ff9",
+    "frontend/static/ui-theme/parts/ui-stage.js": "08ae26373f356d825c4569da4029f40cee26d85e54f8f84efa8f7df04a5291ba",
     "frontend/static/ui-theme/parts/ui-viewer.css": "d49980df8fa2847357f34784406a338cb351a22adbaee80fbd76280bc5419bca",
     "frontend/static/ui-theme/parts/ui-viewer.js": "f004ea2712338050b3ea7380ac0e99e97068437ca4fd12053cef2fadc86725c9",
     "frontend/static/ui-theme/parts/ui-waits.css": "4f0741480146a697245158a643d4c55886811eeadca781eaa1b1ac7d1f3da67a",
@@ -67,6 +81,6 @@
   },
   "sections": {
     "README.md": "89dcb878cfcf9b2f03077020209052548a342b0194c244f6b80d14c0e539e15c",
-    "docs/UI.md": "e939d47eec67c6834d449fdb74b3c2cea54d4be105321d6a1541c9c5d1b450fc"
+    "docs/UI.md": "9d1b7be3e17654adb6dac7927fe1d17542e91bb834107c8291846c6159af27ce"
   }
 }
