@@ -1356,11 +1356,12 @@ def _forget_old_rigs(entries: list[dict]) -> None:
     bot is added goes through :func:`_write_bots`, so this is the one place."""
     from . import bot_rigs
     try:
-        before = {str(e.get("id")) for e in _read_roster()[0] if isinstance(e, dict)}
-    except FileNotFoundError:
-        before = set()                   # first run
+        had, problem = _read_roster()    # no file yet (a first run): no entries and no problem
     except OSError:
+        return
+    if problem:
         return                           # cannot tell what is new, so nothing is touched
+    before = {str(e.get("id")) for e in had if isinstance(e, dict)}
     for entry in entries:
         if str(entry["id"]) not in before:
             bot_rigs.delete(str(entry["id"]))

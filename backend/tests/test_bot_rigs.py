@@ -149,11 +149,11 @@ def test_the_kits_own_rigs_pass(tmp_path):
 
 
 def test_every_shipped_pack_face_names_an_animal_the_kit_has(scratch, tmp_path):
-    faces = sorted(bot_rigs.PICTURES.glob("kids_*-face.png"))
+    faces = sorted(bot_rigs.PICTURES.glob("*_*-face.png"))
     assert len(faces) == 8
     (tmp_path / "avatars").mkdir(exist_ok=True)
     for face in faces:
-        name = face.name.removeprefix("kids_").removesuffix("-face.png")
+        name = face.name.partition("_")[2].removesuffix("-face.png")
         shutil.copy(face, tmp_path / "avatars" / "x-face.png")
         bot_rigs._FACE_HASHES.clear()
         assert bot_rigs.character_for(config.Bot(id="x", name="X", avatar="x-face.png")) == {
@@ -187,7 +187,7 @@ def test_the_order_own_then_template_then_pack_animal(scratch, tmp_path):
     mine = _copy_of(u.id)
     assert bot_rigs.character_for(mine) is None
     (tmp_path / "avatars").mkdir(exist_ok=True)
-    shutil.copy(bot_rigs.PICTURES / "kids_owl-face.png", tmp_path / "avatars" / "pcopy-face.png")
+    shutil.copy(next(bot_rigs.PICTURES.glob("*_owl-face.png")), tmp_path / "avatars" / "pcopy-face.png")
     mine = replace(mine, avatar="pcopy-face.png")
     assert bot_rigs.character_for(mine) == {"kind": "animal", "source": "pack", "name": "owl"}
     _save("tmpl")
@@ -356,6 +356,14 @@ def test_a_new_bot_takes_nothing_over_from_an_earlier_one_of_its_id(scratch):
     _template()                                             # an update of a bot that is there
     config.update_bot("tmpl", lambda b: replace(b, description="changed"))
     assert left.is_file()
+
+
+def test_a_roster_damaged_at_the_moment_of_a_write_costs_no_bot_its_character(scratch, monkeypatch):
+    _template()
+    _save("tmpl")
+    monkeypatch.setattr(config, "_read_roster", lambda: ([], "it is not valid YAML"))
+    config._forget_old_rigs([{"id": "tmpl"}])               # nothing can be told apart: nothing is new
+    assert bot_rigs.path_of("tmpl").is_file()
 
 
 def test_first_run_forgets_what_was_left_behind(scratch):

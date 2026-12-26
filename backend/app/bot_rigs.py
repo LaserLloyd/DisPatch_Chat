@@ -406,8 +406,8 @@ def _animal_of(bot: config.Bot) -> str | None:
     face = Path(config.AVATAR_DIR) / bot.avatar
     try:
         st = face.stat()
-        for shipped in PICTURES.glob("kids_*-face.png"):
-            name = shipped.name.removeprefix("kids_").removesuffix("-face.png")
+        for shipped in PICTURES.glob("*_*-face.png"):
+            name = shipped.name.partition("_")[2].removesuffix("-face.png")   # <pack>_<animal>-face.png
             theirs = shipped.stat()
             # Sizes first: nearly every face is not a pack one and is never read.
             if name in KIT_RIGS and theirs.st_size == st.st_size and _digest(face, st) == _digest(shipped, theirs):
