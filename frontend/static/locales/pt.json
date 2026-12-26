@@ -124,9 +124,9 @@
     "thinking_high": "Alto",
     "thinking_max": "Máximo",
     "thinking_adaptive": "Adaptativo",
-    "character": "Personagem falante",
-    "character_show": "Mostrar o personagem falante",
-    "character_hide": "Ocultar o personagem falante",
+    "character": "Personagem que fala",
+    "character_show": "Mostrar o personagem que fala",
+    "character_hide": "Ocultar o personagem que fala",
     "show_picture": "Ver a imagem"
   },
   "welcome": {
@@ -354,7 +354,7 @@
     "motion_reduce": "Reduzir",
     "part_failed": "Não foi possível carregar esta página. Verifica a ligação e recarrega o DisPatch; o que escreveste numa conversa fica guardado.",
     "part_reload": "Recarregar",
-    "chat_character": "Personagem falante nas conversas",
+    "chat_character": "Personagem que fala nas conversas",
     "chat_character_desc": "Um bot que tenha um aparece na conversa dele: espera, pensa e fala."
   },
   "files": {

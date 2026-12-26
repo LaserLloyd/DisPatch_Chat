@@ -80,13 +80,13 @@ test('the File Server takes a drop and its Upload button; the composer hosts are
   assert.equal(got.length, 1);
 });
 
-test('a drop nothing took never navigates; text and links elsewhere are left alone', { skip: dom.skip }, () => {
+test('a drop nothing took never navigates, a link neither; dragged text is left alone', { skip: dom.skip }, () => {
   const { win, $, got, file, drag } = setup();
-  win.UIComponents.dropGuard({ links: '.fs-modal' });   // as main.js does
+  win.UIComponents.dropGuard({ links: true });   // as main.js does
   const f = [file('a.txt', 'text/plain')];
   assert.equal(drag($('stray'), 'dragover', f).defaultPrevented, true);
   assert.equal(drag($('stray'), 'drop', f).defaultPrevented, true);
-  assert.equal(drag($('stray'), 'drop', [], ['text/uri-list', 'text/plain']).defaultPrevented, false);
+  assert.equal(drag($('stray'), 'drop', [], ['text/uri-list', 'text/plain']).defaultPrevented, true, 'a link over the chat');
   assert.equal(drag($('in-fs'), 'drop', [], ['text/uri-list']).defaultPrevented, true, 'a link over the File Server, as before');
   assert.equal(drag($('input'), 'drop', [], ['text/plain']).defaultPrevented, false, 'dragged text still drops into the box');
   assert.equal(drag($('visible'), 'drop', f).defaultPrevented, false, 'a file field keeps its own drop');
@@ -104,7 +104,7 @@ test('a page without the part does not throw', { skip: dom.skip }, () => {
 test('main.js: one place sends, the guard is up before the sign-in screen, the part is loaded and precached', () => {
   const read = (p) => readFileSync(join(STATIC, p), 'utf8');
   const main = read('js/main.js');
-  assert.match(main, /async function init\(\) \{\n(  \/\/[^\n]*\n)*  window\.UIComponents\?\.dropGuard\?\.\(\{ links: '\.fs-modal' \}\);/);
+  assert.match(main, /async function init\(\) \{\n(  \/\/[^\n]*\n)*  window\.UIComponents\?\.dropGuard\?\.\(\{ links: true \}\);/);
   assert.match(main, /onAttach: \(list\) => handleFiles\(list\),\s+onShare: \(list\) => \{ uploadToFileServer\(list\); \},/);
   assert.doesNotMatch(main, /dom\['input'\]\.addEventListener\('paste'|drop-hot|fs-file-input|dom\['file-input'\]/);
   for (const f of ['parts/ui-files.js', 'parts/ui-files.css']) {

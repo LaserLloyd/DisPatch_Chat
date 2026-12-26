@@ -421,6 +421,7 @@ export function attachChipMenu(btn, { header, items }) {
       onClose: () => {
         window.removeEventListener('resize', again);
         vv?.removeEventListener('resize', again);
+        vv?.removeEventListener('scroll', again);
       },
       onOpen: (menu) => {
         placeChipMenu(menu, btn);
@@ -429,6 +430,7 @@ export function attachChipMenu(btn, { header, items }) {
         again = () => { if (menu.isConnected) placeChipMenu(menu, btn); };
         window.addEventListener('resize', again);
         vv?.addEventListener('resize', again);
+        vv?.addEventListener('scroll', again);
       },
     });
   };

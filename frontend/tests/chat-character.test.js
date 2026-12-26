@@ -128,7 +128,7 @@ test('nothing on the lock path throws when the module or the drawing is missing 
 
 test('main.js: the lock takes it down first; only a foreground open lifts the bar', () => {
   assert.match(fnSource('closeAllOverlays'), /^\nfunction closeAllOverlays\(\) \{\n(?:\s*\/\/[^\n]*\n)?\s*try \{ chatCharacter\.drop\(\); \}/);
-  assert.match(fnSource('openThread'), /if \(!background\) chatCharacter\.lift\(\);[\s\S]*renderChatHeader\(\);/);
+  assert.match(fnSource('openThread'), /if \(!background && !lockBusy\) chatCharacter\.lift\(\);[\s\S]*renderChatHeader\(\);/);
   assert.equal(MAIN.match(/chatCharacter\.lift\(\)/g).length, 1);
   assert.match(fnSource('renderChatHeader'), /chatCharacter\.sync\(\);/);
   assert.match(fnSource('clearChatView'), /chatCharacter\.sync\(\);/);
@@ -139,21 +139,19 @@ test('main.js: the lock takes it down first; only a foreground open lifts the ba
 
 const box = (top, bottom, left = 0, right = 100) => ({ top, bottom, left, right });
 
-test('tuck rule: the newest message touching; older rows only off the end; a phone when scrolled or typing', () => {
+test('tuck rule: what must stay clear touching the slot; a phone when scrolled or typing', () => {
   const slot = box(0, 148, 700, 848);
-  const clear = { slot, atEnd: true, phone: false, scrolled: false, keyboard: false, tucked: false };
+  const clear = { slot, phone: false, scrolled: false, keyboard: false, tucked: false };
   const under = box(100, 200, 0, 800);
   const beside = box(100, 200, 0, 600);
-  assert.equal(C.shouldTuck({ ...clear, newest: under }), true);
-  assert.equal(C.shouldTuck({ ...clear, newest: beside }), false, 'free gutter: it stays large');
-  assert.equal(C.shouldTuck({ ...clear, newest: beside, rows: [under] }), false, 'at the end it stands over older rows');
-  assert.equal(C.shouldTuck({ ...clear, atEnd: false, newest: beside, rows: [under] }), true);
+  assert.equal(C.shouldTuck({ ...clear, rows: [beside, under] }), true);
+  assert.equal(C.shouldTuck({ ...clear, rows: [beside] }), false, 'free gutter: it stays large');
   assert.equal(C.shouldTuck({ ...clear, scrolled: true, keyboard: true }), false, 'a desktop does not care');
   assert.equal(C.shouldTuck({ ...clear, phone: true, scrolled: true }), true);
   assert.equal(C.shouldTuck({ ...clear, phone: true, keyboard: true }), true);
   const near = box(152, 200, 0, 800);
-  assert.equal(C.shouldTuck({ ...clear, newest: near }), false);
-  assert.equal(C.shouldTuck({ ...clear, newest: near, tucked: true }), true, 'a few pixels of hysteresis');
+  assert.equal(C.shouldTuck({ ...clear, rows: [near] }), false);
+  assert.equal(C.shouldTuck({ ...clear, rows: [near], tucked: true }), true, 'a few pixels of hysteresis');
 });
 
 test('drawn often while it talks or thinks, seldom while it waits, least in the header', () => {
@@ -600,26 +598,55 @@ test('a failed load is final for the chat until one is opened or the link comes 
   assert.match(MAIN, /chatCharacter\.call\('reply', fullMsg, streamId\);/);
 });
 
-test('the last exchange stays clear: the question counts as much as the answer', { ...dom }, async () => {
-  const slot = box(0, 148, 700, 848);
-  const base = { slot, atEnd: true, phone: false, tucked: false, newest: box(300, 900, 0, 800) };
-  assert.equal(C.shouldTuck({ ...base, asked: box(40, 100, 500, 800) }), true);
-  assert.equal(C.shouldTuck({ ...base, asked: box(200, 260, 500, 800) }), false);
-  // and the chat hands the question's box over
+test('the last exchange stays clear, every part of it; at the end older rows may be stood over', { ...dom }, async () => {
+  const across = (top, bottom) => box(top, bottom, 0, 800);
+  // id -> [class, box]; the slot is 0 to 148 at the right
+  const tucked = async (rows, scroll = {}) => {
+    const c = chat();
+    const list = c.d.querySelector('.messages');
+    list.innerHTML = Object.entries(rows).map(([id, [cls]]) => `<div class="msg ${cls}" data-id="${id}"></div>`).join('');
+    for (const [k, v] of Object.entries({ clientHeight: 500, scrollHeight: 500, ...scroll })) Object.defineProperty(list, k, { value: v });
+    c.w.Element.prototype.getBoundingClientRect = function rect() {
+      const r = this.className === 'chat-character__slot' ? box(0, 148, 700, 848) : rows[this.dataset.id]?.[1] || box(0, 0, 0, 0);
+      return { ...r, width: r.right - r.left, height: r.bottom - r.top };
+    };
+    c.inst.open(c.thread, c.bot);
+    await settle();
+    c.inst.refresh();
+    await new Promise((r) => setTimeout(r, 80));
+    const on = c.d.querySelector('.chat-character').classList.contains('is-tucked');
+    c.inst.close();
+    return on;
+  };
+  assert.equal(await tucked({ q: ['user', across(40, 100)], a: ['assistant', across(300, 900)] }), true, 'the question');
+  assert.equal(await tucked({ q: ['user', across(-90, -20)], a: ['assistant', across(0, 200)], e: ['error', across(210, 300)] }), true, 'an answer with an error card under it');
+  const old = { q0: ['user', across(20, 60)], a0: ['assistant', across(70, 140)], q: ['user', across(200, 260)], a: ['assistant', across(300, 480)] };
+  assert.equal(await tucked(old), false, 'only older rows under it, at the end');
+  assert.equal(await tucked(old, { scrollHeight: 2000 }), true, 'the same rows while reading back');
+});
+
+test('a reply begun before a reconnect is not said again from the start', { ...dom }, async () => {
   const c = chat();
   const list = c.d.querySelector('.messages');
-  list.innerHTML = '<div class="msg user" data-id="q"></div><div class="msg assistant" data-id="a"></div>';
-  Object.defineProperty(list, 'clientHeight', { value: 500 });
-  const at = { 'chat-character__slot': box(0, 148, 700, 848), q: box(40, 100, 500, 800), a: box(300, 900, 0, 800) };
-  c.w.Element.prototype.getBoundingClientRect = function rect() {
-    const r = at[this.dataset.id] || at[this.className] || box(0, 0, 0, 0);
-    return { ...r, width: r.right - r.left, height: r.bottom - r.top };
-  };
+  const again = (html) => { wipe(c); list.insertAdjacentHTML('beforeend', html); c.log.length = 0; };
   c.inst.open(c.thread, c.bot);
   await settle();
-  c.inst.refresh();
-  await new Promise((r) => setTimeout(r, 80));
-  assert.ok(c.d.querySelector('.chat-character').classList.contains('is-tucked'));
+  c.inst.delta('run:1', 'one two ');
+  again('<div class="msg" data-id="m9"></div>');
+  c.d.querySelector('textarea').dispatchEvent(new c.w.Event('input'));   // a letter typed meanwhile
+  c.inst.delta('run:1', 'one two three ', true);
+  c.inst.reply({ id: 'm9', content: 'one two three four' }, 'run:1');
+  assert.deepEqual(c.log.filter((l) => l.startsWith('say')), []);
+  // the same when the chat was left and opened again in between
+  list.insertAdjacentHTML('beforeend', '<div class="msg" data-id="run:2"></div>');
+  c.inst.start('run:2');
+  c.inst.delta('run:2', 'five six ');
+  c.inst.close();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  again('<div class="msg" data-id="m10"></div>');
+  c.inst.reply({ id: 'm10', content: 'five six seven' }, 'run:2');
+  assert.deepEqual(c.log.filter((l) => l.startsWith('say')), []);
   c.inst.close();
 });
 

@@ -23,14 +23,12 @@ export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b
 
 /**
  * Does the character go into the header picture? Judged against the fixed large slot, never the
- * drawn element (which moves). `newest`, `asked` (the person's latest message: with the newest it
- * is the last exchange) and `rows` are the boxes of what is said, not of the row.
+ * drawn element (which moves). `rows` are the boxes of what is said and must stay clear: the last
+ * exchange at the end of the chat, everything in view above it.
  */
-export function shouldTuck({ slot, newest = null, asked = null, rows = [], atEnd, phone, scrolled, keyboard, tucked }) {
+export function shouldTuck({ slot, rows = [], phone, scrolled, keyboard, tucked }) {
   if (phone && (scrolled || keyboard)) return true;
-  const pad = tucked ? HYSTERESIS : 0;
-  if ([newest, asked].some((r) => r && overlaps(slot, r, pad))) return true;
-  return !atEnd && rows.some((r) => overlaps(slot, r, pad));
+  return rows.some((r) => overlaps(slot, r, tucked ? HYSTERESIS : 0));
 }
 
 /** The on-screen keyboard: the field is typed in and the view lost a good part of its height. */
@@ -143,6 +141,7 @@ export function createChatCharacter({
   let typingTimer = 0;
   const started = new Set();
   const done = new Set();
+  const spoken = new Set();   // streams some of whose words were said; kept over close()
   const keep = (set, id) => { set.add(id); if (set.size > 50) set.delete(set.values().next().value); };
 
   const bubble = (id) => [...messages.querySelectorAll('.msg')].find((n) => n.dataset.id === String(id));
@@ -158,6 +157,7 @@ export function createChatCharacter({
   }
   function say(text) {
     if (!bot || !text.trim()) return;
+    if (live) keep(spoken, live.id);
     awaited();
     if (typeof bot.read !== 'function') { bot.state('talking'); return; }   // an older stage
     voice ||= bot.read();
@@ -283,21 +283,19 @@ export function createChatCharacter({
     full = Math.max(full, height, win.innerHeight);
     const atEnd = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
 
-    const nodes = messages.querySelectorAll(':scope > .msg, :scope > .typing');
+    const nodes = [...messages.querySelectorAll(':scope > .msg, :scope > .typing')];
+    // At the end: from the person's latest message on, with every part and card of the answer.
+    const asked = nodes.findLastIndex((n) => n.classList.contains('user'));
+    const from = !atEnd ? 0 : asked < 0 ? nodes.length - 1 : asked;
     const rows = [];
-    let newest = null;
-    for (let i = nodes.length - 1; i >= 0; i -= 1) {
+    for (let i = nodes.length - 1; i >= Math.max(from, 0); i -= 1) {
       const r = nodes[i].getBoundingClientRect();
-      if (r.bottom < box.top - HYSTERESIS) { if (!newest) newest = r; break; }
-      const inner = r.top < box.bottom + HYSTERESIS ? said(nodes[i]) : r;
-      if (!newest) newest = inner;
-      if (atEnd) break;
-      rows.push(inner);
+      if (r.bottom < box.top - HYSTERESIS) break;
+      if (r.top < box.bottom + HYSTERESIS) rows.push(said(nodes[i]));
     }
 
-    const own = Array.from(nodes).findLast((n) => n.classList.contains('user'));
     const want = shouldTuck({
-      slot: box, newest, asked: own ? said(own) : null, rows, atEnd, phone, tucked,
+      slot: box, rows, phone, tucked,
       scrolled: messages.scrollTop > (tucked ? 4 : 24),
       keyboard: keyboardUp({ height, full, typing: doc.activeElement === input }),
     });
@@ -447,7 +445,7 @@ export function createChatCharacter({
   }
 
   function typing() {
-    if (live && !bubble(live.id)) { hush(); live = null; }     // the list was drawn again under it
+    if (live && !bubble(live.id)) { keep(done, live.id); hush(); live = null; }     // the list was drawn again under it
     if (!bot || live || errorTimer || wait()) return;
     if (!typingTimer) bot.state('listening');
     win.clearTimeout(typingTimer);
@@ -503,6 +501,8 @@ export function createChatCharacter({
     reply(msg, streamId) {
       if (!msg || !msg.id) return;
       if (streamId && live && live.id === streamId) { this.streamDone(streamId, msg.id); return; }
+      // Begun before a reconnect or in an earlier look at this chat: not from the start again.
+      if (streamId && spoken.has(streamId)) { keep(done, msg.id); return; }
       if (done.has(msg.id) || quiet || msg.metadata?.notice) return;
       if (voice && live && bubble(live.id)) return;    // the streamed one is being said
       if (!bubble(msg.id)) return;

@@ -127,9 +127,9 @@
     "thinking_high": "مرتفع",
     "thinking_max": "أقصى",
     "thinking_adaptive": "تكيفي",
-    "character": "الشخصية الناطقة",
-    "character_show": "إظهار الشخصية الناطقة",
-    "character_hide": "إخفاء الشخصية الناطقة",
+    "character": "الشخصية المتكلّمة",
+    "character_show": "إظهار الشخصية المتكلّمة",
+    "character_hide": "إخفاء الشخصية المتكلّمة",
     "show_picture": "عرض الصورة"
   },
   "welcome": {
@@ -364,7 +364,7 @@
     "motion_reduce": "تقليل",
     "part_failed": "تعذّر تحميل هذه الصفحة. تحقق من الاتصال وأعد تحميل DisPatch؛ ما كتبته في المحادثة محفوظ.",
     "part_reload": "إعادة التحميل",
-    "chat_character": "الشخصية الناطقة في المحادثات",
+    "chat_character": "الشخصية المتكلّمة في المحادثات",
     "chat_character_desc": "إذا كانت للبوت شخصية فإنها تظهر في محادثته: تنتظر وتفكّر وتتكلّم."
   },
   "files": {

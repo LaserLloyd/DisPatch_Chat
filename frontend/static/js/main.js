@@ -2912,7 +2912,8 @@ const chatCharacter = createCharacterGate({
   noImages: () => nimEnabled(),
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
-  make: () => import('./chat-character.js?v=2').then((m) => m.createChatCharacter({
+  // A browser remembers a failed import() by its address: another try gets another one.
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=2')).then((m) => m.createChatCharacter({
     app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
@@ -4081,7 +4082,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
   // Whatever is half-typed belongs to the thread being LEFT. Flush it before
   // the active id moves, or the debounce timer files it under the new one.
   if (switching && !background) flushDraft();
-  if (!background) chatCharacter.lift();   // a chat the person opened: the lock is behind them
+  if (!background && !lockBusy) chatCharacter.lift();   // a chat the person opened: the lock is behind them
   suppressScrollSave = true;
   // The jump-to-new counter is per-view: a real switch starts it fresh so it
   // never carries thread A's count into thread B (which restores above-bottom).
@@ -11441,9 +11442,8 @@ function reRenderForLocale() {
 
 async function init() {
   // Before anything else, the sign-in screen included: a dropped file never replaces the app.
-  // A drop that nothing takes must not open in place of the app, and over the File Server a
-  // dropped link must not either.
-  window.UIComponents?.dropGuard?.({ links: '.fs-modal' });
+  // A file or a link that nothing takes must not open in place of the app.
+  window.UIComponents?.dropGuard?.({ links: true });
   // No menu opens over the sign-in or setup screen, or over the cover of a wake check.
   setMenuScreenTest(() => signInUp()
     || !!(dom['setup-screen'] && !dom['setup-screen'].classList.contains('hidden'))

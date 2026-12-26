@@ -122,9 +122,9 @@
     "thinking_high": "高",
     "thinking_max": "最大",
     "thinking_adaptive": "アダプティブ",
-    "character": "しゃべるキャラクター",
-    "character_show": "しゃべるキャラクターを表示",
-    "character_hide": "しゃべるキャラクターを隠す",
+    "character": "おしゃべりキャラクター",
+    "character_show": "おしゃべりキャラクターを表示",
+    "character_hide": "おしゃべりキャラクターを隠す",
     "show_picture": "画像を表示"
   },
   "welcome": {
@@ -349,7 +349,7 @@
     "motion_reduce": "減らす",
     "part_failed": "このページを読み込めませんでした。接続を確認して DisPatch を再読み込みしてください。チャットに入力した内容は残ります。",
     "part_reload": "再読み込み",
-    "chat_character": "チャットでしゃべるキャラクター",
+    "chat_character": "チャットのおしゃべりキャラクター",
     "chat_character_desc": "キャラクターのあるボットは、チャットに表示され、待ったり、考えたり、話したりします。"
   },
   "files": {

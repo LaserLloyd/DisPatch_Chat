@@ -28,6 +28,7 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
   let barred = false;     // a lock: only the person opening a chat lifts it
   let inst = null;
   let loading = null;
+  let tries = 0;          // how often the module did not load
   let key = '';
   let failed = '';        // the state nothing could be drawn for: not tried again on its own
   let turn = 0;
@@ -68,7 +69,7 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
       key = next;
       const mine = turn += 1;
       room(!hidden);
-      loading ||= Promise.resolve().then(make).catch((e) => { loading = null; throw e; });
+      loading ||= Promise.resolve().then(() => make(tries)).catch((e) => { loading = null; tries += 1; throw e; });
       loading.then((made) => {
         inst = made;
         if (mine !== turn || !offered()) return;
