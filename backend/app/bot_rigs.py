@@ -205,6 +205,9 @@ def check(doc: object) -> dict:
     if len(pictures) > MAX_PICTURES or not isinstance(clips, dict) or len(clips) > MAX_CLIPS:
         raise _bad("That talking character has too many pictures or movements.")
     dots = 0
+    # `still`, the picture a stage falls back on, is a picture too: never an address.
+    if doc.get("still") and doc["still"] not in pictures.values():
+        raise _bad("A talking character may only carry its own PNG, JPEG or WebP pictures.", "rig_picture")
     for address in pictures.values():
         dots += picture_dots(address)
         if dots > MAX_DOTS:

@@ -366,6 +366,13 @@ def test_a_roster_damaged_at_the_moment_of_a_write_costs_no_bot_its_character(sc
     assert bot_rigs.path_of("tmpl").is_file()
 
 
+@pytest.mark.parametrize("still", ["/api/me", "elsewhere.png", ["x"], {"a": 1}, 7])
+def test_the_still_picture_is_no_address_either(still):
+    with pytest.raises(bot_rigs.RigError) as e:
+        bot_rigs.check(rig(still=still))
+    assert e.value.code == "rig_picture"
+
+
 def test_first_run_forgets_what_was_left_behind(scratch):
     bot_rigs.rig_dir().mkdir(parents=True)
     left = bot_rigs.path_of(config.DEFAULT_BOTS[0].id)
