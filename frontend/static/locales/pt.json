@@ -138,7 +138,6 @@
     "title": "Ações rápidas",
     "intro": "Escolha uma ação rápida e depois digite ou cole o seu texto.",
     "web": "web",
-    "none": "Nenhuma ação rápida disponível.",
     "pill": "Ação rápida: {name}",
     "remove": "Remover a ação rápida {name}",
     "remove_title": "Remover (ou Backspace numa caixa vazia)",
@@ -743,10 +742,6 @@
   "cmdk": {
     "aria": "Paleta de comandos",
     "placeholder": "Procurar bots, conversas deste bot e ações…",
-    "navigate": "navegar",
-    "open": "abrir",
-    "close": "fechar",
-    "empty": "Sem correspondências",
     "group_actions": "Ações",
     "group_bots": "Bots",
     "group_chats": "Conversas",

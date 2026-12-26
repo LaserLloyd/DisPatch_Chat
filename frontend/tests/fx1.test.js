@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
 import { SECTIONS, charactersSectionAllowed } from '../static/js/settings-nav.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -73,6 +74,7 @@ let routes = {};
 
 async function mount(data, extra = {}, deps = {}) {
   const win = new jsdom.JSDOM(HTML, { url: 'http://127.0.0.1:18871/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   put('window', win); put('document', win.document); put('location', win.location);
   put('navigator', win.navigator); put('localStorage', win.localStorage);
@@ -98,7 +100,7 @@ async function mount(data, extra = {}, deps = {}) {
 const rowEl = (host, id) => host.querySelector(`.cp-row[data-bot="${id}"]`);
 const menuIds = (host, id) => {
   rowEl(host, id).querySelector('.cp-menu-btn').click();
-  const m = rowEl(host, id).querySelector('.cp-menu');
+  const m = document.querySelector('.cp-menu');
   const out = m ? [...m.querySelectorAll('[data-item]')].map((b) => b.dataset.item) : [];
   rowEl(host, id).querySelector('.cp-menu-btn').click();
   return out;
@@ -126,11 +128,11 @@ test('Basic: Move down PUTs its own order; the park item toggles the injected to
   const { host } = await mount(data, { 'PUT /api/me/characters/order': (b) => [200, { ok: true, order: b.ids }] },
     { isMenuBot: (id) => parked.has(id), toggleMenuBot: (id) => { parked.add(id); return true; } });
   rowEl(host, 'b-atlas').querySelector('.cp-menu-btn').click();
-  rowEl(host, 'b-atlas').querySelector('[data-item="move_down"]').click();
+  document.querySelector('.cp-menu [data-item="move_down"]').click();
   await settle();
   assert.deepEqual(calls.filter((c) => c.key === 'PUT /api/me/characters/order')[0].body, { ids: ['b-almanac', 'b-atlas'] });
   rowEl(host, 'b-almanac').querySelector('.cp-menu-btn').click();
-  rowEl(host, 'b-almanac').querySelector('[data-item="park"]').click();
+  document.querySelector('.cp-menu [data-item="park"]').click();
   await settle();
   assert.ok(parked.has('b-almanac'));
   assert.ok(!calls.some((c) => c.key.startsWith('PATCH ')), 'nothing else is written');

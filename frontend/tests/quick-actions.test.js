@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit, menuRows } from './helpers/kit.js';
 
 const require = createRequire(import.meta.url);
 let jsdom = null;
@@ -34,7 +35,6 @@ const PAGE = `<!doctype html><body>
   <div id="qa-bar" hidden></div>
   <span class="quick-wrap">
     <button id="quick-btn" hidden aria-expanded="false"></button>
-    <div id="quick-menu" class="menu" hidden></div>
   </span>
   <textarea id="input"></textarea></body>`;
 
@@ -45,6 +45,7 @@ function setup() {
   put('document', win.document);
   put('localStorage', win.localStorage);
   put('navigator', win.navigator);
+  loadKit(win);
   return win;
 }
 
@@ -148,23 +149,24 @@ test('the menu lists the actions, picks one, closes on Escape, marks the current
   $('quick-btn').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   assert.equal(m.quickMenuOpen(), true);
   assert.equal($('quick-btn').getAttribute('aria-expanded'), 'true');
-  const items = [...$('quick-menu').querySelectorAll('[role="menuitem"]')];
-  assert.deepEqual(items.map((b) => b.querySelector('.qm-label').textContent),
+  const items = menuRows(document, '#quick-menu');
+  assert.ok($('quick-menu').classList.contains('ui-menu'), 'UIComponents.menu built it');
+  assert.deepEqual(items.map((b) => b.querySelector('.ui-menu__text').textContent),
     ['Proof this', 'News insight', 'Action items']);
   assert.ok(items[1].querySelector('.qm-tag'), 'a tools action carries the web tag');
   assert.equal(items[0].querySelector('.qm-tag'), null);
-  key(win, items[0], 'ArrowDown');
-  assert.equal(document.activeElement, items[1]);
-  key(win, items[1], 'Escape');
+  assert.equal(document.activeElement, items[0]);
+  key(win, items[0], 'Escape');
   assert.equal(m.quickMenuOpen(), false);
   $('quick-btn').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
-  [...$('quick-menu').querySelectorAll('[role="menuitem"]')][2].dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  menuRows(document, '#quick-menu')[2].dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   assert.equal(m.currentAction().id, 'todo');
   assert.equal(m.quickMenuOpen(), false);
   $('quick-btn').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
-  assert.ok($('quick-menu').querySelector('.is-current'));
-  // A click elsewhere closes it.
-  document.body.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  assert.equal($('quick-menu').querySelector('[aria-checked="true"] .ui-menu__text').textContent, 'Action items');
+  assert.equal(document.activeElement, menuRows(document, '#quick-menu')[2], 'the picked one is where the keyboard starts');
+  // The bolt again closes it.
+  $('quick-btn').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   assert.equal(m.quickMenuOpen(), false);
 });
 
@@ -238,8 +240,8 @@ test('main.js renders the tag, switches chips by viewport, and handles bad_actio
   assert.match(MAIN, /clearReplyTarget\(\);\n\s+clearQuickAction\(\);/);
 });
 
-test('index.html has the pill bar, the bolt button and the menu', () => {
-  for (const id of ['qa-bar', 'quick-btn', 'quick-menu']) {
+test('index.html has the pill bar and the bolt button', () => {
+  for (const id of ['qa-bar', 'quick-btn']) {
     assert.match(HTML, new RegExp(`id="${id}"`), id);
   }
   assert.match(HTML, /id="quick-btn"[^>]*hidden/);
@@ -308,6 +310,7 @@ function setupUp() {
   const win = new jsdom.JSDOM(PAGE_UP, { url: 'http://localhost/' }).window;
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   put('window', win); put('document', win.document); put('localStorage', win.localStorage); put('navigator', win.navigator);
+  loadKit(win);
   return win;
 }
 
@@ -321,13 +324,13 @@ test('"Upload a file" heads the ⚡ menu and opens the attach flow; the papercli
   assert.equal($('quick-btn').hidden, false);
   assert.equal($('attach-btn').classList.contains('qa-folded'), false, 'the paperclip stays visible (4.3 Fable)');
   m.openQuickMenu();
-  const items = [...$('quick-menu').querySelectorAll('[role="menuitem"]')];
+  const items = menuRows(document, '#quick-menu');
   assert.equal(items[0].dataset.upload, '1', 'upload is the first item');
   assert.equal(items.length, ACTIONS.length + 1);
   assert.equal(document.activeElement, items[0], 'keyboard lands on it');
   items[0].click();
   assert.equal(opened, 1);
-  assert.equal($('quick-menu').hidden, true, 'the menu closes');
+  assert.equal($('quick-menu'), null, 'the menu closes');
 });
 
 test('a bot with quick actions off keeps the paperclip; switching back keeps it too', dom, async () => {
@@ -351,9 +354,9 @@ test('with no served actions the ⚡ menu still offers upload alone', dom, async
   m.setUpload(() => {});
   assert.equal($('quick-btn').hidden, false);
   m.openQuickMenu();
-  const items = [...$('quick-menu').querySelectorAll('[role="menuitem"]')];
+  const items = menuRows(document, '#quick-menu');
   assert.deepEqual(items.map((b) => b.dataset.upload), ['1']);
-  assert.equal($('quick-menu').querySelector('.qm-empty'), null);
+  assert.equal($('quick-menu').querySelector('.ui-menu__label'), null, 'no heading without actions');
 });
 
 test('the empty chat leads with an "Upload to chat" chip that opens the attach flow', dom, async () => {

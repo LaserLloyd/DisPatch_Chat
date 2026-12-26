@@ -164,13 +164,15 @@
        which resolve whenever they load. ui-components.js adds window.UIComponents
        and fetches ui-theme/locales/<lang>.json only if asked to. -->
   <link rel="stylesheet" href="/static/ui-theme/ui-components.css" />
+  <!-- ThemeForge parts: stylesheets before ui-theme.css, scripts after ui-components.js. -->
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-menus.css" />
   <link rel="stylesheet" href="/static/theme.css?v=11" />
-  <link rel="stylesheet" href="/static/app.css?v=154" />
+  <link rel="stylesheet" href="/static/app.css?v=155" />
   <link rel="stylesheet" href="/static/image-viewer.css?v=2" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=8" />
-  <link rel="stylesheet" href="/static/profiles.css?v=18" />
+  <link rel="stylesheet" href="/static/profiles.css?v=19" />
   <link rel="stylesheet" href="/static/settings.css?v=3" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
@@ -179,6 +181,7 @@
   <link rel="stylesheet" href="/static/ui-theme/ui-theme.css" />
   <link rel="stylesheet" href="/static/ui-theme/adapters/dispatch-extra.css" />
   <script src="/static/ui-theme/ui-components.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-menus.js" defer></script>
   <script type="module" src="/static/js/theme.js?v=29"></script>
 </head>
 <body>
@@ -263,7 +266,7 @@
       <button class="gear-btn theme-toggle-btn" id="theme-toggle" title="Theme" aria-label="Choose a theme" data-i18n-attr="title=nav.theme;aria-label=nav.theme_aria"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#palette"/></svg></button>
       <!-- 3.0: who is using this device. Visible for a signed-in or bound profile;
            opens the Switch profile / Lock menu. main.js paints it. -->
-      <button class="gear-btn profile-chip hidden" id="profile-chip" type="button" aria-controls="profile-menu" title="Profile" aria-label="Profile" data-i18n-attr="title=chip.title;aria-label=chip.title"></button>
+      <button class="gear-btn profile-chip hidden" id="profile-chip" type="button" title="Profile" aria-label="Profile" data-i18n-attr="title=chip.title;aria-label=chip.title"></button>
       <!-- Lock, or "Sign out to <default profile>" (a sign-out arrow, not a house: a house read as
            "this profile's home") when a lock lands on the shared default profile
            (Settings -> People). main.js swaps the glyph and label, and hides it while that
@@ -382,19 +385,6 @@
             <button class="btn-primary" id="mp-apply" data-i18n="chat.model_picker_apply">Apply</button>
           </div>
         </div>
-        <div class="menu" id="thread-menu" hidden>
-          <!-- Phone only (main.js shows it when the chat header's tools launcher exists):
-               the launcher left the header so the bot's name keeps its width. -->
-          <button data-act="tools" id="thread-menu-tools" hidden><span class="icn" aria-hidden="true"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="16" height="16"><use href="/static/ui-theme/icons.svg#wrench"/></svg></span><span data-i18n="nav.tools_more">Tools &amp; more</span></button>
-          <button data-act="model" id="thread-menu-model"><span class="icn" data-icon="chip" aria-hidden="true"></span><span data-i18n="chat.model_chip">Model &amp; thinking</span></button>
-          <button data-act="assign" id="thread-menu-assign" hidden><span class="icn" data-icon="forward" aria-hidden="true"></span><span data-i18n="tasks.menu_assign">Assign task…</span></button>
-          <button data-act="pin" id="thread-menu-pin"><span class="icn" data-icon="pin" aria-hidden="true"></span><span data-i18n="chat.pin">Pin</span></button>
-          <button data-act="rename"><span class="icn" data-icon="rename" aria-hidden="true"></span><span data-i18n="chat.rename">Rename</span></button>
-          <button data-act="sync"><span class="icn" aria-hidden="true"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="16" height="16"><use href="/static/ui-theme/icons.svg#download"/></svg></span><span data-i18n="chat.sync">Recover missing messages</span></button>
-          <button data-act="transcript"><span class="icn" data-icon="history" aria-hidden="true"></span><span data-i18n="chat.transcript">Show the agent's full record</span></button>
-          <button data-act="archive"><span class="icn" data-icon="archive" aria-hidden="true"></span><span data-i18n="chat.archive">Archive</span></button>
-          <button data-act="delete" class="danger"><span class="icn" data-icon="trash" aria-hidden="true"></span><span data-i18n="chat.delete_thread">Delete</span></button>
-        </div>
       </header>
 
       <!-- An app's thread hook (docs/design/2026-09-25-apps.md): when the open
@@ -436,8 +426,7 @@
           <!-- Quick actions menu: the bolt opens the list (hidden until the
                server has served at least one action). -->
           <span class="quick-wrap">
-            <button class="icon-btn ghost quick-btn" id="quick-btn" type="button" hidden title="Quick actions" aria-label="Quick actions" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" data-i18n-attr="title=quick.title;aria-label=quick.title"><span class="icn" data-icon="bolt" aria-hidden="true"></span></button>
-            <div class="menu quick-menu" id="quick-menu" role="menu" aria-label="Quick actions" data-i18n-attr="aria-label=quick.title" hidden></div>
+            <button class="icon-btn ghost quick-btn" id="quick-btn" type="button" hidden title="Quick actions" aria-label="Quick actions" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="title=quick.title;aria-label=quick.title"><span class="icn" data-icon="bolt" aria-hidden="true"></span></button>
           </span>
           <!-- No reaction button here on purpose: firing reactions is a bot
                trait (agents only). Curation lives in the gear rail (⚡). -->
@@ -955,9 +944,8 @@
              menu (blank or starter pack, main.js) is the Household tab's and is shown only there. -->
         <div class="chars-head chars-add-toolbar" id="chars-add-toolbar" data-anchor="add" hidden>
           <div class="chars-toolbar">
-            <button type="button" class="btn-primary chars-add-btn" id="chars-add" aria-haspopup="menu" aria-expanded="false" aria-controls="chars-add-menu"><span data-i18n="chars.add">New household bot</span><span class="chars-caret" aria-hidden="true"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="12" height="12"><use href="/static/ui-theme/icons.svg#chevron-down"/></svg></span></button>
+            <button type="button" class="btn-primary chars-add-btn" id="chars-add" aria-haspopup="menu" aria-expanded="false"><span data-i18n="chars.add">New household bot</span><span class="chars-caret" aria-hidden="true"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="12" height="12"><use href="/static/ui-theme/icons.svg#chevron-down"/></svg></span></button>
           </div>
-          <div class="menu chars-add-menu" id="chars-add-menu" role="menu" aria-label="Add a character" data-i18n-attr="aria-label=chars.add_menu_aria" hidden></div>
           <div class="chars-add-host" id="chars-add-host"></div>
         </div>
         <div class="cp-host" id="chars-page-host" data-anchor="roster"></div>
@@ -1251,9 +1239,6 @@
   </div>
 
 
-  <!-- Rail chip menu: Switch profile / Lock. -->
-  <div class="menu profile-menu" id="profile-menu" role="menu" aria-label="Profile" data-i18n-attr="aria-label=chip.menu_aria" hidden></div>
-
   <!-- First-run card: dismissible, loopback installs that have no Admin yet. -->
   <div class="firstrun-card" id="firstrun-card" role="region" aria-labelledby="firstrun-title" hidden>
     <strong id="firstrun-title" data-i18n="setup.card_title">Set up your account</strong>
@@ -1263,17 +1248,6 @@
       <button class="btn-secondary" id="firstrun-dismiss" data-i18n="setup.not_now">Not now</button>
     </div>
   </div>
-
-  <!-- Command palette (Cmd/Ctrl+K) -->
-  <dialog id="cmdk" class="cmdk" aria-label="Command palette" data-i18n-attr="aria-label=cmdk.aria">
-    <input id="cmdk-input" class="cmdk-input" type="text" placeholder="Search bots, this bot’s chats, and actions…" data-i18n-attr="placeholder=cmdk.placeholder" autocomplete="off" spellcheck="false" />
-    <div id="cmdk-list" class="cmdk-list"></div>
-    <div class="cmdk-foot">
-      <span><kbd><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="11" height="11"><use href="/static/ui-theme/icons.svg#arrow-up"/></svg></kbd><kbd><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="11" height="11"><use href="/static/ui-theme/icons.svg#arrow-down"/></svg></kbd> <span data-i18n="cmdk.navigate">navigate</span></span>
-      <span><kbd>↵</kbd> <span data-i18n="cmdk.open">open</span></span>
-      <span><kbd>esc</kbd> <span data-i18n="cmdk.close">close</span></span>
-    </div>
-  </dialog>
 
   <!-- Search messages -->
   <div class="modal-backdrop hidden" id="search-backdrop">
@@ -1440,6 +1414,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=229"></script>
+  <script type="module" src="/static/js/main.js?v=230"></script>
 </body>
 </html>

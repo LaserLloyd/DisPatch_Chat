@@ -137,7 +137,6 @@
     "title": "Schnellaktionen",
     "intro": "Wähle eine Schnellaktion, dann tippe oder füge deinen Text ein.",
     "web": "Web",
-    "none": "Keine Schnellaktionen verfügbar.",
     "pill": "Schnellaktion: {name}",
     "remove": "Schnellaktion „{name}“ entfernen",
     "remove_title": "Entfernen (oder Rücktaste in einem leeren Feld)",
@@ -736,10 +735,6 @@
   "cmdk": {
     "aria": "Befehlspalette",
     "placeholder": "Bots, Chats dieses Bots und Aktionen suchen…",
-    "navigate": "navigieren",
-    "open": "öffnen",
-    "close": "schließen",
-    "empty": "Keine Treffer",
     "group_actions": "Aktionen",
     "group_bots": "Bots",
     "group_chats": "Chats",

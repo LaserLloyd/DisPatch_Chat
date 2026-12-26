@@ -7,7 +7,7 @@ import { ChatSocket } from './ws.js?v=11';
 import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=43';
 import { installChecklists, applyChecklistState } from './checklist.js?v=23';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
-import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS } from './util.js?v=24';
+import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
 import { row as setRow, band as setBand } from './settings-ui.js?v=1';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
@@ -29,15 +29,15 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=24';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=26';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=27';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=8';
+} from './quick-actions.js?v=9';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
-import { renderPinnedRail, pinToggle } from './pins.js?v=35';
+import { renderPinnedRail, pinToggle } from './pins.js?v=36';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -93,7 +93,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=40';
+} from './tools.js?v=41';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
@@ -110,14 +110,15 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=16';
+} from './signin.js?v=17';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
-import { initMyBots, copyMenuItem } from './my-bots.js?v=12';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=17';
+import { openMenu, closeMenu, menuOpen, afterMenu } from './menu.js?v=1';
+import { initMyBots, copyMenuItem } from './my-bots.js?v=13';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=18';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
@@ -322,7 +323,7 @@ const dom = {};
 ['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle', 'tl-bot-switch', 'tl-switch-dot', 'rail-scrim',
  'tl-avatar', 'tl-botname', 'tl-model', 'new-chat',
  'threads', 'back-btn', 'ch-avatar', 'ch-title', 'ch-sub', 'ch-model', 'popout-btn', 'thread-menu-btn',
- 'thread-menu', 'messages', 'chat-empty', 'scroll-bottom', 'composer', 'input', 'send', 'stop',
+ 'messages', 'chat-empty', 'scroll-bottom', 'composer', 'input', 'send', 'stop',
  // Per-thread model/thinking override chip + its picker (Feature 7).
  'ch-modelchip', 'ch-modelchip-label', 'model-picker', 'mp-model', 'mp-thinking-row',
  'mp-thinking', 'mp-context', 'mp-warning', 'mp-reset', 'mp-apply',
@@ -354,7 +355,7 @@ const dom = {};
  'lock-remember-row', 'lock-remember',
  'lock-nim-row', 'lock-nim',
  // 3.0 profiles: tiles host, rail chip + menu, setup/notice overlays, first-run card, account block
- 'lock-tiles', 'lock-split', 'dev-body-device', 'profile-chip', 'profile-menu', 'switch-profile', 'setup-screen', 'setup-card',
+ 'lock-tiles', 'lock-split', 'dev-body-device', 'profile-chip', 'switch-profile', 'setup-screen', 'setup-card',
  'firstrun-card', 'firstrun-open', 'firstrun-dismiss', 'sec-account',
  'acct-change', 'acct-change-row', 'acct-password-host', 'acct-who', 'sec-pin-form', 'sec-cancel',
  'bm-avatar-select', 'bm-avatar-style-row', 'bm-lang-row', 'bm-text-size', 'bm-motion',
@@ -2164,7 +2165,7 @@ async function sendFeedback(msg, vote, reason) {
   }
 }
 
-// The ⋯ menu's feedback entries. 👍 sends at once; 👎 swaps the menu to the
+// The ⋯ menu's feedback entries. 👍 sends at once; 👎 opens the
 // fixed reason list (Skip sends a bare down-vote), so no reason row is ever
 // left sitting under the message.
 function feedbackMenuItems(msg) {
@@ -2180,7 +2181,7 @@ function feedbackMenuItems(msg) {
     { icon: 'thumbsup', label: t('msg.feedback_good'), title: t('msg.feedback_up_title'), quick: true,
       checkable: true, active: current === 'up', fn: () => sendFeedback(msg, 'up') },
     { icon: 'thumbsdown', label: t('msg.feedback_bad'), title: t('msg.feedback_down_title'), quick: true,
-      checkable: true, active: current === 'down', fn: () => reasons() },
+      checkable: true, active: current === 'down', fn: Object.assign(() => {}, { more: reasons }) },
   ];
 }
 
@@ -2218,7 +2219,6 @@ function moreMsgBtn(items) {
   }, [spriteIcon('ellipsis', 16)]);  // ⋯, the same glyph as the chat header's menu (≡ read as "list")
   b.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (msgMenu.anchor === b) { closeMsgMenu(); return; }
     // Touch: every action of the message (Copy and 👍 👎 included) as a sheet at the bottom edge.
     const row = b.closest('.msg');
     if (row && row._sheetItems && window.matchMedia('(hover: none)').matches) openMsgMenu(b, row._sheetItems(), { sheet: true });
@@ -2227,106 +2227,33 @@ function moreMsgBtn(items) {
   return b;
 }
 
-// ONE shared popover for every message's ⋯. Fixed-positioned on <body> so
-// no bubble's overflow clips it, and so a thread of 500 messages carries 500
-// buttons, not 500 hidden menus. An item's fn may return another item list,
-// which replaces the menu in place (👎 → reasons).
-const msgMenu = { el: null, anchor: null, sheet: false };
-function closeMsgMenu() {
-  if (msgMenu.anchor) msgMenu.anchor.setAttribute('aria-expanded', 'false');
-  msgMenu.anchor = null;
-  if (msgMenu.el) msgMenu.el.hidden = true;
-  document.removeEventListener('click', _msgMenuOutside, true);
-  window.removeEventListener('resize', closeMsgMenu);
-  if (dom['messages']) dom['messages'].removeEventListener('scroll', closeMsgMenu);
-}
-function _msgMenuOutside(e) {
-  if (msgMenu.el && msgMenu.el.contains(e.target)) return;
-  if (msgMenu.anchor && msgMenu.anchor.contains(e.target)) return;
-  closeMsgMenu();
-}
-function fillMsgMenu(items) {
-  const m = msgMenu.el;
-  m.replaceChildren();
-  // As a sheet (⋯ on touch) the quick pair (👍 👎) is one row at the top.
-  const quick = msgMenu.sheet ? el('div', { class: 'msg-menu-quick', role: 'group' }) : null;
-  if (quick && items.some((it) => it.quick)) m.append(quick);
-  items.forEach((it, i) => {
-    if (it.sep && i > 0) m.append(el('div', { class: 'msg-menu-sep', role: 'separator' }));
-    const btn = el('button', {
-      type: 'button', role: it.checkable ? 'menuitemradio' : 'menuitem',
-      class: [it.danger ? 'danger' : '', it.active ? 'active' : '', it.muted ? 'muted' : ''].filter(Boolean).join(' '),
-      title: it.title || '',
-      ...(it.checkable ? { 'aria-checked': String(!!it.active) } : {}),
-    }, [
-      it.icon && RAIL_ICONS[it.icon] ? railIcon(RAIL_ICONS[it.icon]) : el('span', { class: 'msg-menu-noicon' }),
-      el('span', { text: it.label }),
-    ]);
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const next = it.fn();
-      if (Array.isArray(next)) { fillMsgMenu(next); placeMsgMenu(); return; }
-      const a = msgMenu.anchor;
-      closeMsgMenu();
-      // Focus goes back to the ⋯ that opened the menu, so a keyboard user is
-      // not dropped on <body> after every pick.
-      if (a && a.isConnected) a.focus({ preventScroll: true });
-    });
-    (quick && it.quick ? quick : m).append(btn);
-  });
-  const first = m.querySelector('button');
-  if (first) first.focus({ preventScroll: true });
-}
-function placeMsgMenu() {
-  const m = msgMenu.el; const a = msgMenu.anchor;
-  if (!m || !a || msgMenu.sheet) return;     // a sheet sits at the bottom edge (CSS)
-  const r = a.getBoundingClientRect();
-  const mw = m.offsetWidth || 200; const mh = m.offsetHeight || 200;
-  const vw = window.innerWidth; const vh = window.innerHeight;
-  // Align to the button's end edge for a user bubble (right side), start
-  // edge otherwise; flip above when there is no room below.
-  const alignEnd = !!a.closest('.msg.user') !== (document.documentElement.dir === 'rtl');
-  let left = alignEnd ? r.right - mw : r.left;
-  left = Math.max(8, Math.min(left, vw - mw - 8));
-  let top = r.bottom + 4;
-  if (top + mh > vh - 8) top = Math.max(8, r.top - mh - 4);
-  m.style.left = left + 'px';
-  m.style.top = top + 'px';
-}
+// Every message's ⋯ is one kit menu. An item's fn may return another item list, which opens in
+// place as a second level (👎 → reasons). On touch it is a sheet (app.css .msg-sheet), where the
+// quick pair (👍 👎) is one row at the top.
 function openMsgMenu(anchor, items, { sheet = false } = {}) {
-  closeMsgMenu();
-  if (!msgMenu.el) {
-    msgMenu.el = el('div', { class: 'menu msg-menu', role: 'menu' });
-    // Tab out of the menu (or a click that focuses something else) closes it,
-    // as a real popover does; the mouse-outside listener below does not see
-    // keyboard focus moves.
-    msgMenu.el.addEventListener('focusout', (e) => {
-      const to = e.relatedTarget;
-      if (!to || msgMenu.el.contains(to) || (msgMenu.anchor && msgMenu.anchor.contains(to))) return;
-      closeMsgMenu();
+  const made = (list) => {
+    const out = [];
+    const rows = sheet ? [...list.filter((it) => it.quick), ...list.filter((it) => !it.quick)] : list;
+    rows.forEach((it, i) => {
+      if (it.sep && i > 0) out.push('-');
+      const row = {
+        label: it.label, icon: it.icon && ICON_MAP[it.icon], title: it.title, danger: it.danger,
+        cls: [it.quick ? 'msg-quick' : '', it.muted ? 'msg-muted' : ''].filter(Boolean).join(' '),
+      };
+      if (it.checkable) row.checked = !!it.active;
+      const next = it.checkable ? it.fn.more : null;
+      if (next) row.items = made(next());
+      else row.run = () => it.fn();
+      out.push(row);
     });
-    msgMenu.el.addEventListener('keydown', (e) => {
-      const btns = [...msgMenu.el.querySelectorAll('button')];
-      const i = btns.indexOf(document.activeElement);
-      if (e.key === 'Escape') { const a = msgMenu.anchor; closeMsgMenu(); if (a) a.focus(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length]?.focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length]?.focus(); }
-    });
-    document.body.append(msgMenu.el);
-  }
-  msgMenu.anchor = anchor;
-  msgMenu.sheet = sheet;
-  msgMenu.el.classList.toggle('as-sheet', sheet);
-  anchor.setAttribute('aria-expanded', 'true');
-  msgMenu.el.hidden = false;
-  fillMsgMenu(items);
-  placeMsgMenu();
-  setTimeout(() => {
-    document.addEventListener('click', _msgMenuOutside, true);
-    if (sheet) return;   // a bottom sheet stays put through a URL-bar resize or a coasting list
-    window.addEventListener('resize', closeMsgMenu);
-    if (dom['messages']) dom['messages'].addEventListener('scroll', closeMsgMenu, { passive: true });
-  }, 0);
+    return out;
+  };
+  openMenu(made(items), { at: anchor, label: t('msg.more'), className: sheet ? 'msg-menu msg-sheet' : 'msg-menu' });
+}
+/** The ⋯ menu goes when its row does. */
+function closeMsgMenu() {
+  const btn = document.querySelector('.msg-more-btn[aria-expanded="true"]');
+  if (btn) closeMenu(btn);
 }
 
 // Touch: a tap on a message shows its Copy and ⋯ (quiet otherwise, so a thread is not a
@@ -2336,7 +2263,7 @@ function openMsgMenu(anchor, items, { sheet = false } = {}) {
 function wireMessageTouch(box) {
   let hadSelection = false;
   const skip = (t) => t.closest('a, button, input, textarea, select, label, summary, video, img, pre, '
-    + '[role="button"], [contenteditable], .msg-actions, .msg-menu');
+    + '[role="button"], [contenteditable], .msg-actions');
   const selectionIn = () => {
     const sel = window.getSelection();
     return !!(sel && !sel.isCollapsed && sel.anchorNode && box.contains(sel.anchorNode));
@@ -2566,7 +2493,7 @@ function messageEl(msg) {
   }
 
   // Action row: Copy + a ⋯ menu, nothing else on screen. Every other action
-  // lives in the menu (msgMenu below) so a long thread is not a wall of
+  // lives in the menu (openMsgMenu below) so a long thread is not a wall of
   // buttons — on a phone the row is always visible, so each button costs a
   // line under EVERY message. Revealed on hover (desktop), always
   // tap-reachable (touch).
@@ -3115,6 +3042,8 @@ function isNearBottom(px = 140) {
   return b.scrollHeight - b.scrollTop - b.clientHeight < px;
 }
 function scrollToBottom(instant = false) {
+  // A reply arriving while a menu is up: scrolling would close it, so the list follows afterwards.
+  if (menuOpen()) { afterMenu(() => scrollToBottom(instant)); return; }
   const b = dom['messages'];
   // A long thread read far back: paint the newest rows first, and jump (a smooth scroll over that
   // distance would run through the spacer while the window moves under it).
@@ -3925,7 +3854,7 @@ function viewerDeps() {
 
 function openLightbox(src, { video = false, downloadUrl = null, downloadName = null,
                              gallery = null, index = 0, info = null, actions = null, onAction = null } = {}) {
-  toggleThreadMenu(false);   // a thumbnail click skips the document closer (capture stopPropagation)
+  closeMenu();
   const useGallery = Array.isArray(gallery) && gallery.length > 0 && !nimEnabled();
   const items = useGallery ? gallery : [{ src, video, downloadUrl, downloadName, info: info || {} }];
   const req = { items, index: useGallery ? index : 0, actions: actions || [], onAction };
@@ -4388,32 +4317,43 @@ function syncNewChatTab() {
 }
 
 // ===================== Thread menu (rename / archive / delete) =====================
-function toggleThreadMenu(show) {
-  // The row in focus is about to vanish: its button takes the focus (and gets it back after a dialog).
-  const closing = show === undefined ? !dom['thread-menu'].hidden : !show;
-  if (closing && !dom['thread-menu'].hidden && dom['thread-menu'].contains(document.activeElement)) dom['thread-menu-btn']?.focus({ preventScroll: true });
-  dom['thread-menu'].hidden = show === undefined ? !dom['thread-menu'].hidden : !show;
-  if (!dom['thread-menu'].hidden) paintCopyMenuItem();
-  const btn = dom['thread-menu-btn'];
-  if (btn) btn.setAttribute('aria-expanded', String(!dom['thread-menu'].hidden));
+/** The chat header's ⋯ menu, for the profile and the chat on screen. */
+function threadMenuItems() {
+  const act = (name, label, icon, extra = {}) => ({
+    label, icon, id: `thread-menu-${name}`, data: { act: name }, run: () => threadAction(name), ...extra,
+  });
+  // Phone: the header's tools launcher lives here (app.css hides it in the header).
+  const toolsBtn = document.getElementById('ch-tools-btn');
+  const pinned = !!(state.activeThread && state.activeThread.is_pinned);
+  return [
+    isMobile() && toolsBtn && !toolsBtn.hidden && act('tools', t('nav.tools_more'), 'wrench'),
+    // "Model & thinking" reads the bot's model list, which only a character manager may.
+    sessionCan('manage_characters') && act('model', t('chat.model_chip'), ICON_MAP.chip, {
+      // The picker this opens closes on any document click, this one included, unless it stops here.
+      run: (e) => { e.stopPropagation(); threadAction('model'); },
+    }),
+    tasksUi.access.dispatch && act('assign', t('tasks.menu_assign'), ICON_MAP.forward),
+    act('pin', t(pinned ? 'chat.unpin' : 'chat.pin'), ICON_MAP.pin),
+    act('rename', t('chat.rename'), ICON_MAP.rename),
+    // Host maintenance (re-pull a transcript from the agent runtime) is an Admin surface.
+    canAdmin() && act('sync', t('chat.sync'), 'download'),
+    canAdmin() && act('transcript', t('chat.transcript'), ICON_MAP.history),
+    threadCopyItem(),
+    act('archive', t('chat.archive'), ICON_MAP.archive),
+    act('delete', t('chat.delete_thread'), ICON_MAP.trash, { danger: true }),
+  ].filter(Boolean);
 }
 /** "Make my own copy" (my-bots.js): offered for a household bot this profile may copy, never for an
  *  agent bot, a personal bot or a profile without create_characters (copyMenuItem returns null). */
-function paintCopyMenuItem() {
-  document.getElementById('thread-menu-copy')?.remove();
+function threadCopyItem() {
   const bot = state.activeThread && botById(state.activeThread.bot_id);
-  if (!bot) return;
-  const item = copyMenuItem(bot, { state, toast }, {
+  if (!bot) return null;
+  return copyMenuItem(bot, { state, toast }, {
     mine: state.bots.filter(isMineBot),
     onDone: async () => { try { const r = await api.bots(); state.bots = r.bots || []; renderSidebar(); } catch { /* the roster frame follows */ } },
   });
-  if (!item) return;
-  item.addEventListener('click', () => toggleThreadMenu(false));
-  const before = dom['thread-menu'].querySelector('[data-act="archive"]');
-  if (before) before.before(item); else dom['thread-menu'].append(item);
 }
 async function threadAction(act) {
-  toggleThreadMenu(false);
   const id = state.activeThreadId;
   if (!id) return;
   try {
@@ -4517,8 +4457,7 @@ async function openModelPicker() {
   const th = state.activeThread;
   const bot = th && (botById(th.bot_id) || botById(state.selectedBotId));
   if (!th || !bot) return;
-  if (!sessionCan('manage_characters')) { toggleThreadMenu(false); return; }   // an Admin's setting
-  toggleThreadMenu(false);
+  if (!sessionCan('manage_characters')) return;   // an Admin's setting
   toggleModelPicker(true);
 
   const prefs = th.prefs || {};
@@ -5391,46 +5330,6 @@ const settingsRoute = settingsHashRoute({
   allowed: (id) => { const b = settingsTabBtn(id); return !!b && !b.classList.contains('hidden'); },
   notify: () => toast(t('settings.link_unknown'), true),
 });
-/** A small ⋯ menu anchored to `btn`: [{label, run, danger}]. Escape, a tap
- *  outside or picking an item closes it; arrows move between the items. */
-let rowMenu = null;
-function closeRowMenu({ focus = false } = {}) {
-  if (!rowMenu) return;
-  const { menu, btn, off } = rowMenu;
-  rowMenu = null;
-  off();
-  menu.remove();
-  btn.setAttribute('aria-expanded', 'false');
-  if (focus) { try { btn.focus(); } catch { /* ignore */ } }
-}
-function openRowMenu(btn, items) {
-  const again = rowMenu && rowMenu.btn === btn;
-  closeRowMenu();
-  if (again) return;
-  const menu = el('div', { class: 'menu bm-row-menu', role: 'menu' });
-  for (const it of items) {
-    const b = el('button', { type: 'button', role: 'menuitem', class: 'menu-item' + (it.danger ? ' danger-text' : ''), text: it.label });
-    b.addEventListener('click', (e) => { e.stopPropagation(); closeRowMenu(); it.run(); });
-    menu.append(b);
-  }
-  btn.after(menu);
-  btn.setAttribute('aria-expanded', 'true');
-  const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeRowMenu(); };
-  const onKey = (e) => {
-    const els = [...menu.querySelectorAll('button')];
-    const i = els.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRowMenu({ focus: true }); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); (els[(i + 1) % els.length] || els[0]).focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); (els[(i - 1 + els.length) % els.length] || els[0]).focus(); }
-    else if (e.key === 'Tab') closeRowMenu();
-  };
-  document.addEventListener('click', onDoc, true);
-  menu.addEventListener('keydown', onKey);
-  rowMenu = { menu, btn, off: () => document.removeEventListener('click', onDoc, true) };
-  const first = menu.querySelector('button');
-  if (first) first.focus();
-}
-
 /** Characters became the open section: the page, the Add menu, the reactions and
  *  avatar-pool subsections. */
 /** Admins: the server cannot read the bot list file, so every change to a bot would be refused. Said
@@ -5537,8 +5436,13 @@ function wireCharactersToolbar() {
   const add = document.getElementById('chars-add');
   if (!add) return;
   charsToolbarWired = true;
+  // The list is fetched before the menu opens, so the press that closes the menu must not fetch
+  // and open it again: the state is read when the press begins.
+  let wasOpen = false;
+  add.addEventListener('pointerdown', () => { wasOpen = add.getAttribute('aria-expanded') === 'true'; });
   add.addEventListener('click', async (e) => {
     e.stopPropagation();
+    if (wasOpen) { wasOpen = false; closeMenu(add); return; }
     // Starter packs are part of the Add menu: one item per pack, then a confirm
     // sheet that asks which connection the new characters use.
     let packs = [];
@@ -5554,7 +5458,7 @@ function wireCharactersToolbar() {
         run: () => showPackSheet(pk, conns),
       });
     }
-    openRowMenu(add, items);
+    openMenu(items, { at: add, label: t('chars.add_menu_aria'), className: 'chars-add-menu' });
   });
 }
 
@@ -8344,7 +8248,7 @@ function wireEvents() {
   // newest message was in view it stays in view (the list kept its top, which hid
   // the end of the conversation behind the keyboard).
   dom['messages'].addEventListener('scroll', () => { msgAtEnd = isNearBottom(); }, { passive: true });
-  new ResizeObserver(() => { if (msgAtEnd) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
+  new ResizeObserver(() => { if (msgAtEnd && !menuOpen()) dom['messages'].scrollTop = dom['messages'].scrollHeight; }).observe(dom['messages']);
   wireMessageTouch(dom['messages']);
   dom['messages'].addEventListener('scroll', () => {
     showScrollButton(!isNearBottom());
@@ -8374,28 +8278,9 @@ function wireEvents() {
 
   dom['thread-menu-btn'].addEventListener('click', (e) => {
     e.stopPropagation();
-    // The label is a child <span> now (the icon span next to it is not
-    // i18n-controlled and must survive a language switch untouched).
-    const pinLabel = document.querySelector('#thread-menu-pin [data-i18n]');
-    // Re-point the key rather than writing bare text: the next language switch
-    // re-runs the DOM pass, which would otherwise reset this to "Pin".
-    if (pinLabel) setI18nText(pinLabel, (state.activeThread && state.activeThread.is_pinned) ? 'chat.unpin' : 'chat.pin');
-    const assignItem = document.getElementById('thread-menu-assign');
-    if (assignItem) assignItem.hidden = !tasksUi.access.dispatch;
-    // Phone: the header's tools launcher lives here (app.css hides it in the header).
-    const toolsItem = document.getElementById('thread-menu-tools');
-    const toolsBtn = document.getElementById('ch-tools-btn');
-    if (toolsItem) toolsItem.hidden = !isMobile() || !toolsBtn || toolsBtn.hidden;
-    toggleThreadMenu();
+    toggleModelPicker(false);
+    openMenu(threadMenuItems(), { at: dom['thread-menu-btn'], id: 'thread-menu', label: t('chat.menu') });
   });
-  dom['thread-menu'].querySelectorAll('button').forEach((b) =>
-    b.addEventListener('click', (e) => {
-      // The picker this opens closes on any document click — including the
-      // very click that asked for it, unless it stops here.
-      if (b.dataset.act === 'model') e.stopPropagation();
-      threadAction(b.dataset.act);
-    }));
-  document.addEventListener('click', () => toggleThreadMenu(false));
   wireModelChip();
   wireQuickActions({ announce });
   // The password fields' wrapper <form>s exist only so the browser treats them
@@ -8447,7 +8332,6 @@ function wireEvents() {
       dom['search-backdrop'].classList.add('hidden');
       dom['recover-backdrop'].classList.add('hidden');
       dom['tx-backdrop'].classList.add('hidden');
-      toggleThreadMenu(false);
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); }
   });
@@ -8548,12 +8432,6 @@ function applyAuthChrome() {
   // The File Server button follows the File Server permissions: upload for everyone, listing and
   // download of your own files for a User or Admin (the server decides what it answers).
   dom['fs-chip'].classList.toggle('hidden', !sessionCan('files_upload'));
-  // Host maintenance in a chat's menu (re-pull a transcript from the agent runtime) is an Admin surface.
-  document.querySelectorAll('#thread-menu [data-act="sync"], #thread-menu [data-act="transcript"]')
-    .forEach((b) => { b.hidden = !canAdmin(); });
-  // "Model & thinking" reads the bot's model list, which only a character manager may.
-  const modelItem = document.getElementById('thread-menu-model');
-  if (modelItem) modelItem.hidden = !sessionCan('manage_characters');
   // 🎨 is never hidden: its pin (pins.js `kind: 'rail'`) moves it between the bar and Tools & more.
   // The admin Settings tabs — characters, connections, people, plugins, system — are for
   // Admins only (the server 403s them for anyone else). A profile change can land while
@@ -9537,8 +9415,8 @@ function switchHintWhere() {
 // ---- Rail chip ----
 let chipMenuCtl = null;
 function wireProfileChip() {
-  if (chipMenuCtl || !dom['profile-chip'] || !dom['profile-menu']) return;
-  chipMenuCtl = attachChipMenu(dom['profile-chip'], dom['profile-menu'], {
+  if (chipMenuCtl || !dom['profile-chip']) return;
+  chipMenuCtl = attachChipMenu(dom['profile-chip'], {
     header: () => chipLabel(state.auth.profile, state.role),
     items: () => {
       const items = [{ act: 'settings', label: t('nav.settings'), onSelect: () => dom['manage-bots']?.click() }];
@@ -10020,8 +9898,7 @@ function closeAllOverlays() {
   // Native <dialog>s (rename/confirm prompts, Cmd+K palette) live in the
   // browser top layer, above everything — they too must never survive a lock.
   document.querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch { /* ignore */ } });
-  toggleThreadMenu(false);
-  closeRowMenu();
+  closeMenu();
 
   // Hiding a backdrop is not emptying it. Every panel above keeps its content
   // in the DOM and its data in a module-level cache, so a lock left full-access
@@ -11317,17 +11194,11 @@ function wireRecoveryUi() {
   dom['tx-close'].addEventListener('click', closeTx);
   dom['tx-backdrop'].addEventListener('click', (e) => { if (e.target === dom['tx-backdrop']) closeTx(); });
   dom['tx-import'].addEventListener('click', txImportMissing);
-  // ⌘/ (or Ctrl+/) opens message search.
-  window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); openSearch(); }
-  });
 }
 
 // ===================== Command palette (Cmd/Ctrl+K) =====================
-// Client-only launcher: fuzzy-jump bots/chats and run app actions. Never sends
-// model commands (DisPatch has no slash-command bot triggers by design).
-let cmdkItems = [];
-let cmdkSel = 0;
+// The kit's palette (UIComponents.commands): jump to bots and chats and run app actions. Never
+// sends model commands (DisPatch has no slash-command bot triggers by design).
 
 // Paths the operator has opened in the local viewer, newest first, so the
 // second visit to a report is a keystroke instead of a retyped path. Per
@@ -11362,89 +11233,67 @@ async function openLocalPath(path) {
   rememberViewerPath(target);
   openViewer({ path: target });
 }
-function cmdkActions() {
-  const a = [
-    { icon: RAIL_ICONS.plus, label: t('cmdk.action_new_chat'), run: () => newChat() },
-    { icon: RAIL_ICONS.palette, label: t('cmdk.action_theme'), run: () => openSettingsTab('appearance#theme') },
+const PALETTE_MAX = 40;
+const signInUp = () => !!(dom['lock-screen'] && !dom['lock-screen'].classList.contains('hidden'));
+
+/** The palette's actions. `when` is read each time the palette opens or a key is pressed. */
+function paletteCommands() {
+  const act = (id, icon, label, run, when) => ({ id: `app.${id}`, icon, label, run, when, group: t('cmdk.group_actions') });
+  return [
+    act('new-chat', 'plus', t('cmdk.action_new_chat'), () => newChat()),
+    act('theme', ICON_MAP.palette, t('cmdk.action_theme'), () => openSettingsTab('appearance#theme')),
+    // ⌘/ (or Ctrl+/) opens message search, from a text field and over a dialog too.
+    { ...act('search', ICON_MAP.search, t('cmdk.action_search'), () => { if (!signInUp()) openSearch(); }), keys: ['mod+/'], typing: true, over: true },
+    act('recovery', ICON_MAP.lifering, t('cmdk.action_recovery'), () => openRecovery(), () => canAdmin()),
+    act('settings', ICON_MAP.gear, t('cmdk.action_settings'), () => openSettingsTab(null)),
+    act('health', ICON_MAP.pulse, t('cmdk.action_health'), () => openSettingsTab('system#health'), () => canAdmin()),
+    act('archived', ICON_MAP.archive, t('archive.view'), () => showThreadsView('archived'), () => !!state.selectedBotId && !isToolId(state.selectedBotId)),
+    act('files', ICON_MAP.folder, t('cmdk.action_files'), () => openFileServer(), () => sessionCan('files_upload')),
+    // Open a path on the DisPatch host in the viewer: Admins only.
+    act('open-local', ICON_MAP.eye, t('cmdk.open_local'), () => openLocalPath(), () => canAdmin()),
+    // canStopReply() already carries the "is anything running" rule, so the palette cannot offer a
+    // Stop the composer would not.
+    act('stop', ICON_MAP.stop, t('cmdk.action_stop'), () => stopReply(), () => canStopReply()),
+    act('lock', ICON_MAP.lock, lockLabel('cmdk.action_lock'), () => lockNow(), () => lockOffered()),
   ];
-  a.push({ icon: RAIL_ICONS.search, label: t('cmdk.action_search'), run: () => openSearch() });
-  if (canAdmin()) a.push({ icon: RAIL_ICONS.lifering, label: t('cmdk.action_recovery'), run: () => openRecovery() });
-  a.push({ icon: RAIL_ICONS.gear, label: t('cmdk.action_settings'), run: () => openSettingsTab(null) });
-  if (canAdmin()) a.push({ icon: RAIL_ICONS.pulse, label: t('cmdk.action_health'), run: () => openSettingsTab('system#health') });
-  if (state.selectedBotId && !isToolId(state.selectedBotId)) a.push({ icon: RAIL_ICONS.archive, label: t('archive.view'), run: () => showThreadsView('archived') });
-  if (sessionCan('files_upload')) a.push({ icon: RAIL_ICONS.folder, label: t('cmdk.action_files'), run: () => openFileServer() });
-  // Open a path on the DisPatch host in the viewer: Admins only.
-  if (canAdmin()) a.push({ icon: RAIL_ICONS.eye, label: t('cmdk.open_local'), run: () => openLocalPath() });
-  for (const p of (canAdmin() ? viewerRecent() : [])) {
-    a.push({ icon: RAIL_ICONS.eye, label: p, sub: t('cmdk.open_local'), run: () => openLocalPath(p) });
-  }
-  // canStopReply() already carries the "is anything
-  // running" rule, so the palette cannot offer a Stop the composer would not.
-  if (canStopReply()) a.push({ icon: RAIL_ICONS.stop, label: t('cmdk.action_stop'), run: () => stopReply() });
-  if (lockOffered()) a.push({ icon: RAIL_ICONS.lock, label: lockLabel('cmdk.action_lock'), run: () => lockNow() });
-  return a;
 }
-function cmdkBuild(q) {
+/** What the palette finds beyond its actions: recent viewer paths, bots, this bot's chats. */
+function paletteSource(q) {
   const ql = (q || '').toLowerCase();
   const m = (s) => !ql || (s || '').toLowerCase().includes(ql);
   const items = [];
-  for (const a of cmdkActions()) if (m(a.label)) items.push({ ...a, group: t('cmdk.group_actions') });
-  for (const b of visibleBots()) if (m(b.name)) items.push({ icon: b.emoji || RAIL_ICONS.bots, label: b.name, sub: botModelLine(b), group: t('cmdk.group_bots'), run: () => selectBot(b.id) });
-  // threadTitle() so untitled threads read 'New Chat' here too — the palette
+  // The paths are not commands: they never enter the kit's "recently used" list in storage.
+  for (const p of (canAdmin() ? viewerRecent() : [])) {
+    if (m(p)) items.push({ icon: ICON_MAP.eye, label: p, hint: t('cmdk.open_local'), group: t('cmdk.group_actions'), run: () => openLocalPath(p) });
+  }
+  for (const b of visibleBots()) if (m(b.name)) items.push({ icon: ICON_MAP.bots, picture: b.emoji ? () => el('span', { 'aria-hidden': 'true', text: b.emoji }) : undefined, label: b.name, hint: botModelLine(b), group: t('cmdk.group_bots'), run: () => selectBot(b.id) });
+  // threadTitle() so untitled threads read 'New Chat' here too: the palette
   // must name a thread exactly like the thread list does.
-  for (const th of state.threads) { const title = threadTitle(th); if (m(title)) items.push({ icon: RAIL_ICONS.messages, label: title, sub: t('cmdk.sub_chat'), group: t('cmdk.group_chats'), run: () => openThread(th.id) }); }
-  return items.slice(0, 40);
+  for (const th of state.threads) { const title = threadTitle(th); if (m(title)) items.push({ icon: ICON_MAP.messages, label: title, hint: t('cmdk.sub_chat'), group: t('cmdk.group_chats'), run: () => openThread(th.id) }); }
+  return items.slice(0, PALETTE_MAX);
 }
-function cmdkRender() {
-  const list = $('cmdk-list'); if (!list) return;
-  list.replaceChildren();
-  if (!cmdkItems.length) { list.append(el('div', { class: 'cmdk-empty', text: t('cmdk.empty') })); return; }
-  let group = null;
-  cmdkItems.forEach((it, i) => {
-    if (it.group !== group) { group = it.group; list.append(el('div', { class: 'cmdk-group', text: group })); }
-    const row = el('div', { class: 'cmdk-item' + (i === cmdkSel ? ' sel' : '') }, [
-      el('span', { class: 'ic' }, [Array.isArray(it.icon) ? railIcon(it.icon) : document.createTextNode(it.icon || '')]),
-      el('span', { class: 'lbl', text: it.label }),
-      it.sub ? el('span', { class: 'sub', text: it.sub }) : null,
-    ].filter(Boolean));
-    row.addEventListener('click', () => cmdkRun(i));
-    list.append(row);
-  });
-  const sel = list.querySelector('.cmdk-item.sel');
-  if (sel) sel.scrollIntoView({ block: 'nearest' });
-}
-function cmdkRun(i) {
-  const it = cmdkItems[i]; if (!it) return;
-  closePalette();
-  try { it.run(); } catch (e) { /* ignore */ }
+/** (Re)register the commands: their words follow the language and where a lock lands. */
+function syncCommands() {
+  const commands = window.UIComponents && window.UIComponents.commands;
+  if (!commands) return;
+  commands.add(paletteCommands());
+  // The kit's own two, after the app's actions, for its translated "Keyboard shortcuts"; ours then
+  // take their places.
+  commands.standard();
+  const help = commands.list().find((c) => c.id === 'ui-shortcuts');
+  commands.add([
+    // Ctrl+K and ⌘K both, from a text field and over a dialog. Never over the sign-in overlay:
+    // its actions would act on the profile behind it.
+    { id: 'ui-palette', label: t('cmdk.aria'), keys: 'mod+k', hidden: true, typing: true, over: true, run: () => openPalette() },
+    { id: 'ui-palette-alt', label: '', keys: [searchIsApple ? 'ctrl+k' : 'meta+k', 'mod+shift+k'], hidden: true, typing: true, over: true, run: () => openPalette() },
+    { id: 'ui-search-alt', label: '', keys: searchIsApple ? 'ctrl+/' : 'meta+/', hidden: true, typing: true, over: true, run: () => { if (!signInUp()) openSearch(); } },
+    { id: 'ui-shortcuts', label: help ? help.label : '?', icon: 'circle-question-mark', keys: '?', when: () => !signInUp(), run: () => { syncCommands(); commands.help(); } },
+  ]);
 }
 function openPalette() {
-  const dlg = $('cmdk'); const inp = $('cmdk-input');
-  if (!dlg || !inp || dlg.open) return;
-  inp.value = ''; cmdkSel = 0; cmdkItems = cmdkBuild('');
-  cmdkRender();
-  dlg.showModal();
-  inp.focus();
-}
-function closePalette() { const dlg = $('cmdk'); if (dlg && dlg.open) dlg.close(); }
-function wireCmdk() {
-  const dlg = $('cmdk'); const inp = $('cmdk-input');
-  window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-      e.preventDefault();
-      // Never over the sign-in overlay: its actions would act on the profile behind it.
-      if (dom['lock-screen'] && !dom['lock-screen'].classList.contains('hidden')) return;
-      openPalette();
-    }
-  });
-  if (!dlg || !inp) return;
-  inp.addEventListener('input', () => { cmdkItems = cmdkBuild(inp.value); cmdkSel = 0; cmdkRender(); });
-  inp.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); cmdkSel = Math.min(cmdkSel + 1, cmdkItems.length - 1); cmdkRender(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdkSel = Math.max(cmdkSel - 1, 0); cmdkRender(); }
-    else if (e.key === 'Enter') { e.preventDefault(); cmdkRun(cmdkSel); }
-  });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) closePalette(); });   // backdrop click
+  if (signInUp() || document.querySelector('.ui-pick[open]')) return;
+  syncCommands();
+  window.UIComponents.commands.open({ label: t('cmdk.aria'), placeholder: t('cmdk.placeholder'), source: paletteSource });
 }
 
 // ===================== Locale change =====================
@@ -11514,8 +11363,8 @@ function reRenderForLocale() {
   // Same story for Connect an AI: its labels come from the DOM pass, but the
   // key placeholder and the two state-dependent notes are written from JS.
   repaintLlmPanel();
-  const cmdkDlg = $('cmdk');
-  if (cmdkDlg && cmdkDlg.open) { cmdkItems = cmdkBuild($('cmdk-input').value); cmdkRender(); }
+  closeMenu();
+  syncCommands();
 }
 
 async function init() {
@@ -11533,7 +11382,7 @@ async function init() {
   initNim();
   installThumbnailLightbox();
   wireEvents();
-  wireCmdk();
+  syncCommands();
   // Reactions hold no app state of their own — everything they need about the
   // current view is read back through these hooks.
   initReactions({

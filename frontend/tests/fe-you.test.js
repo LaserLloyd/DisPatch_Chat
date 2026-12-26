@@ -301,7 +301,7 @@ test('Make my own copy: the copy POSTs clone and says so (the voice is not copie
   let made = null;
   const btn = mybots.copyMenuItem(HOUSEHOLD[0], shell, { onDone: (nb) => { made = nb; } });
   assert.ok(btn, 'a direct household bot is offered');
-  click(win, btn); await tick(20);
+  btn.run(); await tick(20);
   assert.equal(posts(/clone$/).length, 1);
   assert.equal(made && made.id, 'p5');
   assert.ok(toasts.some((m) => /Copied\. Atlas is now one of your bots/.test(m)));
@@ -315,7 +315,7 @@ test('copy menu: hidden for agent bots, personal bots, and a profile without cre
   assert.equal(mybots.copyMenuItem(HOUSEHOLD[0], { state: { auth: { permissions: ['use_chat'] } } }), null);
   assert.equal(mybots.copyMenuItem({ id: 'x', name: 'X', backend_kind: 'agent' }, shell), null);
   const item = mybots.copyMenuItem(HOUSEHOLD[0], shell);
-  assert.equal(item.textContent, 'Make my own copy');
+  assert.equal(item.label, 'Make my own copy');
   assert.equal(mybots.isCopyable({ id: 'x', backend_kind: 'direct' }), true);
   assert.equal(mybots.canCopyBot(HOUSEHOLD[0], shell, [{ cloned_from: 'atlas' }]), false, 'already copied');
 });

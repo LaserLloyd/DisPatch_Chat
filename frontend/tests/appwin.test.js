@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -27,6 +28,7 @@ function setup(url = 'http://127.0.0.1:8765/') {
   const { JSDOM } = jsdom;
   const win = new JSDOM(HTML, { url, runScripts: 'outside-only' }).window;
   globalThis.window = win;
+  loadKit(win);
   globalThis.document = win.document;
   globalThis.location = win.location;
   globalThis.history = win.history;
@@ -378,7 +380,7 @@ test('desktop: the layout menu docks right (body.appwin-dock-right) when there i
   assert.equal(w.dataset.layout, 'float');
   assert.equal(inWin(doc, 'benchmark', '.appwin-layout').hidden, false, 'the layout menu is a desktop control');
   inWin(doc, 'benchmark', '.appwin-layout').click();
-  doc.querySelector('.appwin-menu-item[data-layout="right"]').click();
+  doc.querySelector('.appwin-menu [data-layout="right"]').click();
   assert.equal(w.dataset.layout, 'right');
   assert.ok(doc.body.classList.contains('appwin-dock-right'));
   assert.equal(mod.toolCoversChat(), false, 'a dock leaves the chat usable');
@@ -389,7 +391,7 @@ test('desktop: Dock right with no room falls back to full screen (the choice is 
   win.innerWidth = 500;                      // too narrow for chat >= 320 + tool >= 360
   mod.openTool('benchmark');
   inWin(doc, 'benchmark', '.appwin-layout').click();
-  doc.querySelector('.appwin-menu-item[data-layout="right"]').click();
+  doc.querySelector('.appwin-menu [data-layout="right"]').click();
   const w = winEl(doc, 'benchmark');
   assert.equal(w.dataset.layout, 'full', 'documented fallback');
   assert.equal(doc.body.classList.contains('appwin-dock-right'), false);

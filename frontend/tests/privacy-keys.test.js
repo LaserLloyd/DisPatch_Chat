@@ -62,6 +62,10 @@ const sources = () => {
   const runtime = readFileSync(join(STATIC, 'ui-theme', 'ui-theme.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   out.push(['ui-theme/ui-theme.js', runtime
     + (key ? `\n/* index.html */ data-storage-key="${key[1]}"` : '')]);
+  // ThemeForge parts the page loads keep values of their own (`keep('ui-…')`).
+  for (const m of html.matchAll(/<script\b[^>]*src="\/static\/(ui-theme\/parts\/[\w-]+\.js)"/g)) {
+    out.push([m[1], readFileSync(join(STATIC, m[1]), 'utf8')]);
+  }
   for (const f of readdirSync(JS_DIR).filter((f) => f.endsWith('.js'))) {
     out.push([`js/${f}`, readFileSync(join(JS_DIR, f), 'utf8')]);
   }
@@ -99,6 +103,7 @@ function keysWrittenBy(src) {
     consts.set(m[1], m[3]);
   }
   let unresolved = false;
+  for (const m of src.matchAll(/\bkeep\('([^']+)'\)/g)) found.add(m[1]);
   // `store()?.setItem(` is display-prefs.js's form: storage behind a try, the same writer.
   for (const m of src.matchAll(/(?:localStorage|store\(\)\?)\.setItem\(\s*([^,]+?)\s*,/g)) {
     const arg = m[1].trim();

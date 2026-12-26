@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -218,6 +219,7 @@ const manage = (over = {}) => ({
 
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
+  loadKit(win);
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
@@ -303,7 +305,7 @@ test('quick buttons PATCH the unified route with the contract body and refetch',
 test('an agent bot\'s menu has no Delete; a refusal shows the server sentence', { skip: dom.skip }, async () => {
   const { host, toasts } = await mount(manage(), { 'PATCH /api/characters/juniper': () => [403, { detail: 'nope', error: { code: 'permission_denied', message: 'Not yours.' } }] });
   rowEl(host, 'juniper').querySelector('.cp-menu-btn').click();
-  const items = [...host.querySelectorAll('.cp-menu [role="menuitem"]')].map((b) => b.textContent);
+  const items = [...document.querySelectorAll('.cp-menu [role="menuitem"]')].map((b) => b.textContent);
   assert.deepEqual(items, ['Edit']);
   document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
   quick(host, 'juniper', 'hide').click();
@@ -393,7 +395,7 @@ test('Stop sharing: preview, dialog with the count, then POST with the token', {
   host.querySelector('[data-tab="household"]').click();
   await settle();
   rowEl(host, 'atlas').querySelector('.cp-menu-btn').click();
-  const item = [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => b.textContent === 'Stop sharing');
+  const item = [...document.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => b.textContent === 'Stop sharing');
   item.click();
   await settle();
   assert.equal(asks.length, 1);
@@ -411,7 +413,7 @@ test('Move / Clone to household (own bot) and Reset (copy) call their contract r
   });
   const menu = async (id, label) => {
     rowEl(host, id).querySelector('.cp-menu-btn').click();
-    [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => b.textContent === label).click();
+    [...document.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => b.textContent === label).click();
     await settle();
   };
   const shares = () => calls.filter((c) => c.key === 'POST /api/me/characters/poet/share');
@@ -517,6 +519,7 @@ test('every new cpage / perms string exists in all eight locales with the same p
 
 test('remount: the household Add toolbar is still in the page the second time Settings opens (H5)', { skip: dom.skip }, async () => {
   const win = await boot();
+  loadKit(win);
   routes = { ...routes, 'GET /api/characters/manage': () => [200, manage()] };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
@@ -577,7 +580,7 @@ test('deleting your own copy warns that the household copy can be fetched again'
   const data = manage({ mine: [row({ id: 'cp', name: 'Copy', kind: 'copy', template: { id: 'atlas', name: 'Atlas' }, actions: { ...ACTIONS, delete: true } })] });
   const { host, asks } = await mount(data, { 'DELETE /api/me/characters/cp': () => [200, { removed: 'cp' }] });
   rowEl(host, 'cp').querySelector('.cp-menu-btn').click();
-  [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
+  [...document.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
   await settle();
   assert.match(asks[0].body, /Get my copy/);
 });
@@ -671,7 +674,7 @@ test('L12: a template\'s Delete is Stop sharing (preview, token), never the raw 
   });
   host.querySelector('[data-tab="household"]').click(); await settle();
   rowEl(host, 'atlas').querySelector('.cp-menu-btn').click();
-  [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
+  [...document.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
   await settle();
   assert.match(asks[0].title, /Stop sharing Atlas\?/);
   assert.doesNotMatch(JSON.stringify(asks[0]), /chats: \d/);
@@ -684,7 +687,7 @@ test('H1 (frontend half): the Owner deletes an agent bot through the household r
   data.mine[0].actions = { ...ACTIONS, delete: true };
   const { host, asks } = await mount(data, { 'DELETE /api/characters/juniper': () => [404, { detail: 'nope', error: { code: 'bot_not_found' } }], 'DELETE /api/me/characters/juniper': () => [200, { removed: 'juniper' }] });
   rowEl(host, 'juniper').querySelector('.cp-menu-btn').click();
-  [...host.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
+  [...document.querySelectorAll('.cp-menu [role="menuitem"]')].find((b) => /Delete/.test(b.textContent)).click();
   await settle();
   assert.match(asks[0].body, /stops answering/);
   assert.ok(call('DELETE /api/characters/juniper') && call('DELETE /api/me/characters/juniper'));
@@ -758,6 +761,7 @@ test('Fable 11a: on the shared default profile the lead and the copy note say ev
     mine: [row({ id: 'copy1', name: 'Atlas', kind: 'copy', template: { id: 'atlas', name: 'Atlas' } })],
   });
   const win = await boot();
+  loadKit(win);
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data],
     'GET /api/me/characters/copy1': () => [200, { name: 'Atlas', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' } }],
     'GET /api/connections': () => [200, { connections: [] }], 'GET /api/me/backends': () => [200, { connections: [] }] };
@@ -805,7 +809,7 @@ test('Fable 11d: an Admin without a copy of a household bot gets "Get my copy" i
   host.querySelector('[data-tab="household"]').click();
   await settle();
   rowEl(host, 'atlas').querySelector('.cp-menu-btn').click();
-  const item = [...host.querySelectorAll('.cp-menu [data-item]')].find((b) => b.dataset.item === 'get_copy');
+  const item = [...document.querySelectorAll('.cp-menu [data-item]')].find((b) => b.dataset.item === 'get_copy');
   assert.ok(item, 'Get my copy in the menu');
   assert.match(item.textContent, /Get my copy/);
   item.click();
@@ -817,7 +821,7 @@ test('Fable 11d: an Admin without a copy of a household bot gets "Get my copy" i
   h2.querySelector('[data-tab="household"]').click();
   await settle();
   rowEl(h2, 'atlas').querySelector('.cp-menu-btn').click();
-  assert.equal([...h2.querySelectorAll('.cp-menu [data-item]')].filter((b) => b.dataset.item === 'get_copy').length, 0);
+  assert.equal([...document.querySelectorAll('.cp-menu [data-item]')].filter((b) => b.dataset.item === 'get_copy').length, 0);
 });
 
 test('bot editor: the model box suggests the chosen connection\'s models and follows a connection change', { skip: dom.skip }, async () => {
@@ -869,40 +873,16 @@ test('Details of my own bot (Admin): "Only you can chat" plus Clone and Move but
   assert.equal(rowEl(host, 'juniper').querySelectorAll('[data-share]').length, 0);
 });
 
-test('menuOpensUp: up only when the menu would leave the pane and there is more room above', () => {
-  const area = { top: 0, bottom: 600 };
-  assert.equal(K.menuOpensUp({ top: 100, bottom: 300 }, area, { top: 60, bottom: 96 }), false);
-  assert.equal(K.menuOpensUp({ top: 560, bottom: 760 }, area, { top: 520, bottom: 556 }), true);
-  assert.equal(K.menuOpensUp({ top: 160, bottom: 595 }, area, { top: 120, bottom: 156 }), false, 'no room above either: stay down');
-  assert.equal(K.menuOpensUp(null, area), false);
-});
-
-test('the ☰ menu flips up near the bottom of the pane and is scrolled into view', { skip: dom.skip }, async () => {
-  const { win, host } = await mount(manage());
-  const pane = host.closest('.settings-pane');
-  assert.ok(pane, 'the page sits in a settings pane');
-  const rect = (top, bottom) => () => ({ top, bottom, left: 0, right: 300, width: 300, height: bottom - top, x: 0, y: top });
-  pane.getBoundingClientRect = rect(0, 600);
+test('the ☰ menu is the kit\'s, and it goes when its row is drawn again', { skip: dom.skip }, async () => {
+  const { host } = await mount(manage());
   const btn = rowEl(host, 'poet').querySelector('.cp-menu-btn');
-  btn.getBoundingClientRect = rect(560, 596);
-  const proto = win.HTMLElement.prototype;
-  const orig = proto.getBoundingClientRect;
-  let scrolled = 0;
-  const origScroll = proto.scrollIntoView;
-  proto.scrollIntoView = function () { if (this.classList.contains('cp-menu')) scrolled += 1; };
-  proto.getBoundingClientRect = function () { return this.classList.contains('cp-menu') ? rect(596, 800)() : orig.call(this); };
-  try {
-    btn.click();
-    const menu = host.querySelector('.cp-menu');
-    assert.ok(menu.classList.contains('cp-menu--up'), 'opens upward');
-    assert.equal(scrolled, 1);
-    btn.click();                                       // closes
-    btn.getBoundingClientRect = rect(40, 76);
-    proto.getBoundingClientRect = function () { return this.classList.contains('cp-menu') ? rect(76, 280)() : orig.call(this); };
-    btn.click();
-    assert.ok(!host.querySelector('.cp-menu').classList.contains('cp-menu--up'), 'room below: opens downward');
-  } finally { proto.getBoundingClientRect = orig; proto.scrollIntoView = origScroll; }
-  assert.match(read('profiles.css'), /\.cp-menu--up \{ top: auto; bottom: 100%; \}/);
+  btn.click();
+  const menu = document.querySelector('.ui-menu.cp-menu');
+  assert.ok(menu, 'UIComponents.menu built it');
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+  host.querySelector('[data-tab="household"]').click();   // the list is painted again
+  await settle();
+  assert.equal(document.querySelector('.cp-menu'), null);
 });
 
 const rxData = () => {

@@ -170,7 +170,7 @@ test('B10: the thread-list header says "Pick a bot"; a bot\'s model id is shown 
   assert.match(html, /data-i18n="threads\.pick_bot">Pick a bot</);
   assert.match(MAIN, /function botModelLine\(bot\) \{\s*return bot && bot\.model_hint && state\.role === 'admin' \? bot\.model_hint : '';/);
   assert.match(MAIN, /dom\['tl-model'\]\.textContent = botModelLine\(bot\);/);
-  assert.match(MAIN, /sub: botModelLine\(b\), group: t\('cmdk\.group_bots'\)/);
+  assert.match(MAIN, /hint: botModelLine\(b\), group: t\('cmdk\.group_bots'\)/);
   assert.doesNotMatch(MAIN, /wbot && wbot\.model_hint \?/);
 });
 

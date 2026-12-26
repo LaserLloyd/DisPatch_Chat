@@ -86,6 +86,6 @@ test('Enter is a new line on a touch-only device; Ctrl/Cmd+Enter sends there; IM
 });
 
 test('the newest message and the status line stay in view (keyboard opening, a new status line)', () => {
-  assert.match(MAIN, /new ResizeObserver\(\(\) => \{ if \(msgAtEnd\) dom\['messages'\]\.scrollTop = dom\['messages'\]\.scrollHeight; \}\)\.observe\(dom\['messages'\]\);/);
+  assert.match(MAIN, /new ResizeObserver\(\(\) => \{ if \(msgAtEnd && !menuOpen\(\)\) dom\['messages'\]\.scrollTop = dom\['messages'\]\.scrollHeight; \}\)\.observe\(dom\['messages'\]\);/);
   assert.match(fn('paintTurnPhase'), /const pinned = isNearBottom\(220\);[\s\S]*if \(pinned\) scrollToBottom\(true\);/);
 });

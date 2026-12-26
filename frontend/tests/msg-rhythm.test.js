@@ -101,17 +101,19 @@ test('press and hold is the system\'s; a tap toggles a row; ⋯ on touch opens t
   assert.match(wire, /skip\(e\.target\) \|\| wasSelecting \|\| selectionIn\(\)\) return;/);
   assert.match(MAIN, /wireMessageTouch\(dom\['messages'\]\);/);
   assert.match(fn('moreMsgBtn'), /openMsgMenu\(b, row\._sheetItems\(\), \{ sheet: true \}\)/);
-  assert.match(fn('placeMsgMenu'), /if \(!m \|\| !a \|\| msgMenu\.sheet\) return;/);
-  assert.match(fn('fillMsgMenu'), /\(quick && it\.quick \? quick : m\)\.append\(btn\);/);
-  assert.match(CSS, /\.menu\.msg-menu\.as-sheet \{/);
+  assert.match(fn('openMsgMenu'), /openMenu\(made\(items\), \{ at: anchor/);
+  assert.match(fn('openMsgMenu'), /className: sheet \? 'msg-menu msg-sheet' : 'msg-menu'/);
+  assert.match(fn('openMsgMenu'), /\[\.\.\.list\.filter\(\(it\) => it\.quick\), \.\.\.list\.filter\(\(it\) => !it\.quick\)\]/, 'the quick pair on top of the sheet');
+  assert.match(CSS, /\.msg-sheet \{/);
+  assert.match(CSS, /\.msg-sheet > \.msg-quick \{ grid-column: auto;/);
 });
 
 test('a reply keeps a readable measure on wide screens', () => {
   assert.match(CSS, /@media \(min-width: 900px\) \{ \.msg\.assistant \.bubble \{ max-width: 72ch; \} \}/);
 });
 
-test('review fixes: the release click keeps the sheet, the sheet ignores resize and scroll, the pager clears the line', () => {
-  assert.match(MAIN, /if \(sheet\) return;   \/\/ a bottom sheet stays put/);
+test('review fixes: a reply arriving does not scroll away an open menu, the pager clears the line', () => {
+  assert.match(fn('scrollToBottom'), /if \(menuOpen\(\)\) \{ afterMenu\(\(\) => scrollToBottom\(instant\)\); return; \}/);
   const pager = readFileSync(join(STATIC, 'js', 'thread-pager.js'), 'utf8');
   assert.match(pager, /n\.classList\.contains\('unread-sep'\)/);
   const block = hoverNoneBlockWith('.msg-actions .msg-act-btn { opacity: 0; }');

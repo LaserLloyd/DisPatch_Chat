@@ -37,7 +37,7 @@ test('File Server: an upload-only profile is never asked for the list (no 403 af
 
 test('chat menu: "Model & thinking" and the picker only for a character manager; Recovery restore only for an Admin', () => {
   const main = read('js/main.js');
-  assert.match(main, /if \(modelItem\) modelItem\.hidden = !sessionCan\('manage_characters'\);/);
+  assert.match(main, /sessionCan\('manage_characters'\) && act\('model',/);
   const omp = main.slice(main.indexOf('async function openModelPicker()'));
   assert.ok(omp.indexOf("if (!sessionCan('manage_characters'))") < omp.indexOf('toggleModelPicker(true)') || omp.indexOf('toggleModelPicker(true)') < 0);
   assert.match(main, /if \(adminPart\) adminPart\.hidden = !isHostRole\(\);/);   // 4.3 Fable: host tier

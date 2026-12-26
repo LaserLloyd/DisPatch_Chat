@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -27,6 +28,7 @@ let routes = {};
 function setup(url = 'http://127.0.0.1:8765/') {
   const { JSDOM } = jsdom;
   const win = new JSDOM(HTML, { url, runScripts: 'outside-only' }).window;
+  loadKit(win);
   globalThis.window = win;
   globalThis.document = win.document;
   globalThis.location = win.location;
@@ -1137,13 +1139,11 @@ test('phone sheet: a tap in the profile chip\'s menu (opened from the sheet) rea
   pointerClick(win, doc.getElementById('tools-menu-btn'));
   const sheet = doc.getElementById('tools-menu');
   assert.ok(sheet.classList.contains('tools-sheet') && !sheet.hidden, 'the sheet is up');
-  // The chip opens its own menu (signin.js attachChipMenu does this).
-  const pm = doc.getElementById('profile-menu');
-  const lock = doc.createElement('button');
+  // The chip opens its own menu (signin.js).
+  const { attachChipMenu } = await import('../static/js/signin.js?t=chip1');
   let locked = 0;
-  lock.addEventListener('click', () => { locked++; });
-  pm.replaceChildren(lock);
-  pm.hidden = false;
+  attachChipMenu(chip, { header: () => 'Sam', items: () => [{ act: 'lock', label: 'Lock', onSelect: () => { locked++; } }] }).open();
+  const lock = doc.querySelector('#profile-menu [data-act="lock"]');
   const ev = new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
   lock.dispatchEvent(ev);
   assert.equal(locked, 1, 'one tap on Lock locks');
@@ -1151,7 +1151,6 @@ test('phone sheet: a tap in the profile chip\'s menu (opened from the sheet) rea
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(sheet.hidden, true, 'and the sheet goes away after');
   // A tap on the scrim itself still only closes the sheet.
-  pm.hidden = true;
   pointerClick(win, doc.getElementById('tools-menu-btn'));
   const scrim = new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
   doc.body.dispatchEvent(scrim);
@@ -1174,15 +1173,14 @@ test('phone sheet: a scrim tap with the profile chip\'s menu open closes that me
   pointerClick(win, doc.getElementById('tools-menu-btn'));
   const sheet = doc.getElementById('tools-menu');
   assert.ok(!sheet.hidden, 'the sheet is up');
-  const pm = doc.getElementById('profile-menu');
-  pm.replaceChildren(doc.createElement('button'));
-  pm.hidden = false;
-  chip.setAttribute('aria-expanded', 'true');
+  const { attachChipMenu } = await import('../static/js/signin.js?t=chip2');
+  attachChipMenu(chip, { header: () => 'Sam', items: () => [{ label: 'Lock', onSelect: () => {} }] }).open();
+  assert.ok(doc.getElementById('profile-menu'), 'the chip menu is up');
   const scrim = new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
   doc.body.dispatchEvent(scrim);
   assert.equal(scrim.defaultPrevented, true, 'the tap still lands on nothing under the scrim');
   assert.equal(sheet.hidden, true, 'the sheet closes');
-  assert.equal(pm.hidden, true, 'and the menu opened from it does not stay floating');
+  assert.equal(doc.getElementById('profile-menu'), null, 'and the menu opened from it does not stay floating');
   assert.equal(chip.getAttribute('aria-expanded'), 'false');
 });
 

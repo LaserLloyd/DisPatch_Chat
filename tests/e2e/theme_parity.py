@@ -196,7 +196,7 @@ CONTRAST_JS = """
 """
 # Where the text to measure is, per surface (the rest of the page is under a scrim or repeated).
 TEXT_ROOT = {"appearance": "#botmanager", "people": "#botmanager", "system": "#botmanager",
-             "lock": "#lock-screen", "dialog": "dialog[open]", "cmdk": "#cmdk"}
+             "lock": "#lock-screen", "dialog": "dialog[open]", "cmdk": ".ui-pick"}
 
 
 DIALOG_JS = """
@@ -255,7 +255,7 @@ def capture(page, base: str, surface: str, tid: str, mobile: bool) -> str:
     elif surface == "cmdk":
         page.keyboard.press("Control+k")
         page.wait_for_timeout(500)
-        if not page.evaluate("() => !!document.getElementById('cmdk')?.open"):
+        if not page.evaluate("() => !!document.querySelector('.ui-pick[open]')"):
             return "Ctrl+K did not open the palette"
     return ""
 

@@ -255,7 +255,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .menu button { background: none; border: none; text-align: start; padding: 10px 14px; font-size: 0.875rem; }
 .menu button:hover { background: var(--bg-hover); }
-.menu button.danger { color: var(--error-text); }
 
 /* ---- Per-thread model/thinking override chip + picker (Feature 7) ---- */
 .model-chip-btn { display: inline-flex; align-items: center; gap: 4px; }
@@ -1628,30 +1627,17 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .msg-more-btn[aria-expanded="true"] { color: var(--text-primary); background: var(--bg-hover); }
 .msg:has(.msg-more-btn[aria-expanded="true"]) .msg-actions { opacity: 1; }
 
-/* The one shared ⋯ popover (openMsgMenu). Fixed so no bubble clips it. */
-.menu.msg-menu {
-  position: fixed; inset-inline-end: auto; top: auto;
-  min-width: 190px; max-width: min(280px, calc(100vw - 16px));
-  padding: 4px; z-index: var(--dp-z-menu-top);
+/* The ⋯ menu (the kit's ui-menus) as a sheet on touch: the bottom edge, full width, with the
+   👍 👎 pair as one row on top. The part places the menu by the button with inline styles. */
+.msg-sheet {
+  left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+  width: auto; max-width: 560px; margin-inline: auto; max-height: 70dvh; padding: 8px;
 }
-.msg-menu button {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 10px; border-radius: var(--radius-sm); font-size: 0.875rem; color: inherit;
-}
-.msg-menu button:hover, .msg-menu button:focus-visible { background: var(--bg-hover); outline: none; }
-.msg-menu button .rail-icon, .msg-menu-noicon { width: 16px; height: 16px; flex: none; }
-.msg-menu button.active { color: var(--accent-text); font-weight: 600; }
-.msg-menu button.muted { color: var(--text-muted); }
-.msg-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-light); }
-
-/* The message menu as a sheet (a long press on touch): the bottom edge, full width,
-   with the 👍 👎 pair as one row on top. */
-.menu.msg-menu.as-sheet {
-  left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom));
-  max-width: 560px; margin-inline: auto; max-height: 70dvh; overflow-y: auto; padding: 8px; border-radius: 16px;
-}
-.msg-menu-quick { display: flex; gap: 8px; padding: 2px 2px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border-light); }
-.msg-menu-quick button { flex: 1; justify-content: center; min-height: 44px; }
+.msg-sheet:popover-open { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.msg-sheet > * { grid-column: 1 / -1; }
+.msg-sheet > .ui-menu__item { min-height: 44px; }
+.msg-sheet > .msg-quick { grid-column: auto; justify-content: center; }
+.msg-muted { color: var(--text-muted); }
 
 /* "New messages": where the unread part of a thread begins (main.js placeUnreadDivider). */
 .unread-sep { display: flex; align-items: center; gap: 12px; margin: 14px 6px 8px; color: var(--accent-text); font-size: 0.75rem; font-weight: 600; }
@@ -1676,35 +1662,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 
 /* A reply the user stopped: one quiet line where it was (main.js noteReplyStopped). */
 .turn-stopped { align-self: center; margin: 6px auto; font-size: 0.8125rem; color: var(--text-secondary); }
-
-/* ===================== Command palette (Cmd/Ctrl+K) ===================== */
-.cmdk {
-  width: min(560px, 92vw); max-height: 60vh; padding: 0;
-  border: 1px solid var(--border-light); border-radius: var(--radius-lg);
-  background: var(--bg-secondary); color: var(--text-primary);
-  box-shadow: 0 24px 70px rgba(0,0,0,.55); overflow: hidden;
-  margin: 12vh auto auto;
-}
-.cmdk::backdrop { background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
-.cmdk-input {
-  width: 100%; border: none; border-bottom: 1px solid var(--border-strong);
-  background: transparent; color: var(--text-primary); font-size: 1rem;
-  padding: 16px 18px; font-family: inherit;
-}
-.cmdk-input:focus { outline: none; }
-.cmdk-list { overflow-y: auto; max-height: calc(60vh - 58px); padding: 6px; }
-.cmdk-item {
-  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-  border-radius: var(--radius-md); cursor: pointer;
-}
-.cmdk-item .ic {
-  width: 22px; text-align: center; font-size: 0.9375rem; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.cmdk-item .ic .rail-icon { width: 16px; height: 16px; }
-.cmdk-item .lbl { flex: 1; min-width: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cmdk-item .sub { font-size: 0.6875rem; color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; }
-.cmdk-item.sel, .cmdk-item:hover { background: var(--bg-hover); }
 
 /* ===================== Themed prompt/confirm dialog ===================== */
 /* DisPatch's own dialog (Arrange the bar) carries .dp-dialog. Since S8 the
@@ -2020,26 +1977,10 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .quick-btn[hidden] { display: none; }
 .quick-btn .rail-icon { width: 18px; height: 18px; }
 .quick-btn.active, .quick-btn[aria-expanded="true"] { color: var(--accent-text); background: var(--accent-wash); }
-.menu.quick-menu {
-  inset-inline-end: auto; inset-inline-start: 0; top: auto; bottom: calc(100% + 10px);
-  min-width: 220px; max-width: min(300px, calc(100vw - 24px)); max-height: min(60vh, 420px);
-  overflow-y: auto; padding: 4px; z-index: var(--dp-z-menu-top);
-}
-.menu.quick-menu[hidden] { display: none; }
-.qm-head { padding: 6px 10px 4px; font-size: 0.7188rem; font-weight: 700; color: var(--text-muted); }
-.menu.quick-menu .qm-item {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px;
-  border-radius: var(--radius-sm); font-size: 0.875rem; color: inherit;
-}
-.menu.quick-menu .qm-item:hover, .menu.quick-menu .qm-item:focus-visible { background: var(--bg-hover); outline: none; }
-.menu.quick-menu .qm-item.is-current { color: var(--accent-text); font-weight: 600; }
-.qm-check { width: 14px; flex: none; text-align: center; }
-.qm-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qm-tag {
   font-size: 0.6562rem; padding: 1px 6px; border-radius: 999px; color: var(--text-muted);
   border: 1px solid var(--border-strong);
 }
-.qm-empty { padding: 10px; font-size: 0.8125rem; color: var(--text-muted); }
 
 .msg-action {
   display: inline-flex; align-items: center; gap: 4px; align-self: flex-end; margin: 0 0 4px;
@@ -2068,7 +2009,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   /* Kept apart: an engine without :has() drops only this rule. */
   .msg:has(.msg-more-btn[aria-expanded="true"]) .msg-act-btn,
   .msg.assistant:not(:has(~ .msg.assistant)) .msg-act-btn { opacity: .75; }
-  .msg-menu button { padding: 11px 12px; }
   /* Code-block copy: always visible on touch (no hover to reveal it). */
   .copy-btn { opacity: 1; padding: 6px 12px; }
 }
@@ -2136,10 +2076,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal, .messages > .msg, .toast { animation: none; } }
 
 /* ---- Command palette polish (F14) ---- */
-.cmdk-group { font-size: 0.6562rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); padding: 10px 12px 4px; }
 .cmdk-empty { padding: 22px 12px; text-align: center; color: var(--text-muted); font-size: 0.8125rem; }
-.cmdk-foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--border-strong); font-size: 0.6875rem; color: var(--text-muted); }
-.cmdk-foot kbd { font-family: var(--font-mono); background: var(--bg-hover); border: 1px solid var(--border-strong); border-radius: 4px; color: var(--text-secondary); padding: 0 5px; }
 
 /* ---- Visually-hidden (ARIA live region, F1) ---- */
 .sr-only {
@@ -2234,7 +2171,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* The padding above leaves the message ⋯ menu rows at 38px and Forgot PIN / Cancel on the
    sign-in card at 35px: the floor supplies the missing pixels (desktop density unchanged). */
 @media (max-width: 599px), (pointer: coarse) {
-  .msg-menu button, .lock-forgot { min-height: 44px; }
+  .lock-forgot { min-height: 44px; }
 }
 
 /* ===================== Operator tool panes (shared chrome) ===================== */
@@ -2482,18 +2419,6 @@ body.appwin-dragging .appwin iframe { pointer-events: none; }
   background: color-mix(in srgb, var(--accent) 16%, transparent); border: 2px solid var(--accent);
 }
 .appwin-preview[hidden] { display: none; }
-/* Layout menu (Float / Dock left / Dock right / Full screen). */
-.appwin-menu {
-  position: absolute; top: calc(100% + 4px); inset-inline-end: 8px; z-index: 5; min-width: 190px;
-  display: flex; flex-direction: column; padding: 4px; border-radius: 10px;
-  background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: 0 8px 24px rgba(0,0,0,.3);
-}
-.appwin-menu-item {
-  display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 6px;
-  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
-}
-.appwin-menu-item:hover, .appwin-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
-.appwin-menu-item[aria-checked="true"] { color: var(--accent); font-weight: 600; }
 /* Docked: the chat column makes room on that side (the window sits over it). */
 @media (min-width: 600px) {
   body.appwin-dock-right #chatview { padding-right: var(--appwin-dock-w, 50%); box-sizing: border-box; }
@@ -3240,8 +3165,7 @@ a.markdown-file-link > code,
 .model-pill,
 .sec-path,
 .rx-row-id,
-.welcome-sub,
-.cmdk-item .sub {
+.welcome-sub {
   direction: ltr;
   unicode-bidi: isolate;
 }
@@ -4783,9 +4707,6 @@ body.tools-sheet-open::after {
 .profile-chip-text { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent); color: var(--on-accent); font-size: 0.9375rem; font-weight: 600; }
 .profile-chip-img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-.profile-menu { position: fixed; inset-inline-end: auto; z-index: var(--dp-z-popover); min-width: 180px; }
-.profile-menu-head { padding: 10px 14px 6px; font-size: 0.75rem; color: var(--text-secondary); border-bottom: 1px solid var(--border-strong); }
-.profile-menu .profile-menu-item { min-height: 40px; }
 
 /* ---- Settings -> People & Profiles ---- */
 .people-row { gap: 12px; }
@@ -4949,8 +4870,6 @@ body.tools-sheet-open::after {
 
 /* 4.3 Fable: the paperclip no longer folds into ⚡ (first-timers looked for it); ⚡ keeps its
    Upload entry as a second way in. */
-.quick-menu .qm-sep { height: 1px; margin: 4px 8px; background: var(--border-light); }
-.quick-menu .qm-icon .rail-icon { width: 15px; height: 15px; display: block; }
 .qa-chip.qa-upload { border-style: dashed; }
 
 /* Drop files on a chat (js/chatdrop.js): two targets over the chat view. */
@@ -5005,19 +4924,6 @@ body.tools-sheet-open::after {
 .chars-add-host { margin: 0 18px; }
 .chars-add-host .bm-add-form { padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-tertiary); }
 .chars-add-host .dev-group { margin-inline: 0; }
-.bm-row-menu {
-  position: absolute; z-index: 6; top: calc(100% - 4px); inset-inline-end: 8px; min-width: 180px;
-  display: flex; flex-direction: column; padding: 4px;
-  background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.4));
-}
-.chars-toolbar .bm-row-menu { inset-inline-end: auto; inset-inline-start: 18px; top: 100%; }
-.bm-row-menu .menu-item {
-  display: block; width: 100%; text-align: start; padding: 9px 12px; min-height: 40px;
-  background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-primary); font-size: 0.8438rem; cursor: pointer;
-}
-.bm-row-menu .menu-item:hover, .bm-row-menu .menu-item:focus-visible { background: var(--bg-hover); outline: none; }
-.bm-row-menu .menu-item.danger-text { color: var(--error-text, var(--error)); }
 
 /* ---- Account ---- */
 .acct-who-group { margin-top: 14px; }

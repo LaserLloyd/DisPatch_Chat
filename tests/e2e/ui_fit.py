@@ -996,7 +996,7 @@ def c_menus(browser, s, fails):
         p.wait(300)
         p.pg.locator(f"#messages .msg.{who}").last.locator(".msg-more-btn").click()
         p.wait(400)
-        m = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu:not([hidden])'); if (!m) return null; const r = m.getBoundingClientRect();
+        m = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu'); if (!m) return null; const r = m.getBoundingClientRect();
             return {top: r.top, bottom: r.bottom, vh: innerHeight, rows: [...m.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)}; }""")
         if not m:
             fails.append(f"menus/{who}: the ⋯ menu did not open")
@@ -1192,7 +1192,7 @@ def c_rhythm(browser, s, fails):
     p.pg.evaluate("""([x, y]) => { const t = document.elementFromPoint(x, y);
         t.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'touch', clientX: x, clientY: y})); }""", [x, y])
     p.wait(700)
-    check(p.pg.evaluate("() => !document.querySelector('.msg-menu.as-sheet:not([hidden])')"),
+    check(p.pg.evaluate("() => !document.querySelector('.msg-menu.msg-sheet')"),
           "rhythm/touch: holding a finger on a message still opens a sheet", fails)
     cm = p.pg.evaluate("""([x, y]) => { const t = document.elementFromPoint(x, y);
         const e = new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: x, clientY: y}); t.dispatchEvent(e);
@@ -1222,8 +1222,8 @@ def c_rhythm(browser, s, fails):
     p.wait(300)
     p.pg.locator("#messages .msg.assistant .msg-more-btn").first.click()
     p.wait(500)
-    sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.as-sheet:not([hidden])'); if (!m) return null;
-        const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-menu-quick button').length,
+    sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.msg-sheet'); if (!m) return null;
+        const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-quick').length,
         first: (m.querySelector(':scope > button') || {}).textContent || ''}; }""")
     check(sh is not None, "rhythm/touch: ⋯ on a phone does not open the actions sheet", fails)
     if sh:

@@ -137,7 +137,6 @@
     "title": "Quick actions",
     "intro": "Pick a quick action, then type or paste your text.",
     "web": "web",
-    "none": "No quick actions available.",
     "pill": "Quick action: {name}",
     "remove": "Remove the quick action {name}",
     "remove_title": "Remove (or press Backspace in an empty box)",
@@ -736,10 +735,6 @@
   "cmdk": {
     "aria": "Command palette",
     "placeholder": "Search bots, this bot's chats, and actions…",
-    "navigate": "navigate",
-    "open": "open",
-    "close": "close",
-    "empty": "No matches",
     "group_actions": "Actions",
     "group_bots": "Bots",
     "group_chats": "Chats",

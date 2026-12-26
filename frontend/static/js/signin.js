@@ -13,6 +13,7 @@
 // fetch: the provider's sign-in page takes over the tab and comes back to the app.)
 
 import { t } from './i18n.js?v=5';
+import { openMenu, closeMenu } from './menu.js?v=1';
 import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=9';
 import {
@@ -406,43 +407,23 @@ function placeChipMenu(menu, btn) {
   menu.style.top = `${Math.round(top)}px`;
 }
 
-/** A small popup anchored to the chip. Returns { open(), close(), isOpen() }.
- *  Items: [{label, onSelect}]. Escape closes and returns focus to the chip. */
-export function attachChipMenu(btn, menu, { header, items }) {
+/** The chip's menu: a heading (who), then `items`: [{label, onSelect, act}].
+ *  Returns { open(), close(), isOpen() }. */
+export function attachChipMenu(btn, { header, items }) {
   const open = () => {
-    menu.replaceChildren(
-      el('div', { class: 'profile-menu-head', text: header() }),
-      ...items().map((it) => {
-        const b = el('button', { type: 'button', class: 'profile-menu-item', role: 'menuitem', text: it.label, ...(it.act ? { 'data-act': it.act } : {}) });
-        b.addEventListener('click', () => { close(); it.onSelect(); });
-        return b;
-      }),
-    );
-    menu.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
-    placeChipMenu(menu, btn);
-    const first = menu.querySelector('button');
-    if (first) first.focus();
+    openMenu([
+      { heading: header() },
+      ...items().map((it) => ({ label: it.label, data: it.act ? { act: it.act } : {}, run: () => it.onSelect() })),
+    ], {
+      at: btn, id: 'profile-menu', className: 'profile-menu', label: t('chip.menu_aria'),
+      onOpen: (menu) => placeChipMenu(menu, btn),
+    });
   };
-  const close = () => {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    btn.setAttribute('aria-expanded', 'false');
-  };
+  const close = () => closeMenu(btn);
   btn.setAttribute('aria-haspopup', 'menu');
   btn.setAttribute('aria-expanded', 'false');
-  btn.addEventListener('click', () => (menu.hidden ? open() : close()));
-  menu.addEventListener('keydown', (e) => {
-    const els = [...menu.querySelectorAll('button')];
-    const i = els.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); (els[(i + 1) % els.length] || els[0]).focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); (els[(i - 1 + els.length) % els.length] || els[0]).focus(); }
-  });
-  document.addEventListener('click', (e) => {
-    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) close();
-  });
-  return { open, close, isOpen: () => !menu.hidden };
+  btn.addEventListener('click', open);
+  return { open, close, isOpen: () => btn.getAttribute('aria-expanded') === 'true' };
 }
 
 // ---- Password (Admins) ------------------------------------------------------------------

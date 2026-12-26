@@ -191,7 +191,7 @@ test('chat images open the lightbox with every picture of the open thread, in me
 test('the one viewer: main.js hands every picture to image-viewer.js, which steps with keys, buttons and a swipe', () => {
   const lb = /function openLightbox\([\s\S]*?\n\}\n/.exec(MAIN)[0];
   assert.match(lb, /const useGallery = [^;]*!nimEnabled\(\)/, 'No-Image Mode never gets a gallery');
-  assert.match(lb, /toggleThreadMenu\(false\)/, 'opening the viewer closes the thread menu');
+  assert.match(lb, /closeMenu\(\)/, 'opening the viewer closes the open menu');
   assert.match(lb, /openImageViewer\(/);
   assert.match(lb, /import\('\.\/image-viewer\.js\?v=\d+'\)/, 'loaded on the first picture, not in the startup graph');
   assert.doesNotMatch(MAIN, /^import [^\n]*image-viewer\.js/m);

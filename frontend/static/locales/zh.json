@@ -136,7 +136,6 @@
     "title": "快捷操作",
     "intro": "选择一个快捷操作,然后输入或粘贴文本。",
     "web": "联网",
-    "none": "暂无可用的快捷操作。",
     "pill": "快捷操作:{name}",
     "remove": "移除快捷操作{name}",
     "remove_title": "移除(或在空输入框中按退格键)",
@@ -728,10 +727,6 @@
   "cmdk": {
     "aria": "命令面板",
     "placeholder": "搜索机器人、这个机器人的聊天和操作…",
-    "navigate": "移动",
-    "open": "打开",
-    "close": "关闭",
-    "empty": "没有匹配项",
     "group_actions": "操作",
     "group_bots": "机器人",
     "group_chats": "对话",

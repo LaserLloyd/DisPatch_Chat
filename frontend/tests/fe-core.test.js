@@ -110,8 +110,8 @@ test('INT-2 wiring: My bots tab and the chat-menu copy item are wired; the profi
   assert.match(MAIN, /import \{ initMyBots, copyMenuItem \} from '\.\/my-bots\.js\?v=\d+';/);
   assert.match(MAIN, /function syncMyBotsTab\(\) \{\s+const b = document\.getElementById\('stab-characters'\);\s+[\s\S]{0,200}const ok = charactersSectionAllowed\(sessionCan\);\s+if \(b\) b\.classList\.toggle\('hidden', !ok\);/);
   assert.match(MAIN, /syncVoiceTab\(\);\s+syncMyBotsTab\(\);/);
-  assert.match(MAIN, /const item = copyMenuItem\(bot, \{ state, toast \}, \{/);
-  assert.match(MAIN, /if \(!dom\['thread-menu'\]\.hidden\) paintCopyMenuItem\(\);/);
+  assert.match(MAIN, /return copyMenuItem\(bot, \{ state, toast \}, \{/);
+  assert.match(MAIN, /\n    threadCopyItem\(\),\n/);
   const { DEFAULT_MENU, defaultLayout } = await import('../static/js/railmenu.js');
   assert.ok(!DEFAULT_MENU.includes('profile-chip'));
   assert.equal(defaultLayout().rail[0], 'profile-chip');

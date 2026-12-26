@@ -284,7 +284,8 @@ test('Account on the shared default profile says only an Admin can give it a PIN
 test('overlays: one Esc closes one layer, no palette over the sign-in overlay, no face picker once Settings closed, a late render is dropped', () => {
   const main = readFileSync(join(STATIC, 'js', 'main.js'), 'utf8');
   assert.match(main, /if \(e\.key === 'Escape' && \(e\.defaultPrevented \|\| document\.querySelector\('dialog\[open\]'\)\)\) return;/);
-  assert.match(main, /if \(dom\['lock-screen'\] && !dom\['lock-screen'\]\.classList\.contains\('hidden'\)\) return;\s*openPalette\(\);/);
+  assert.match(main, /function openPalette\(\) \{\s*if \(signInUp\(\)/);
+  assert.match(main, /const signInUp = \(\) => !!\(dom\['lock-screen'\] && !dom\['lock-screen'\]\.classList\.contains\('hidden'\)\);/);
   const cf = main.slice(main.indexOf('function chooseFace('));
   assert.ok(cf.indexOf("classList.contains('hidden')") < cf.indexOf('return new Promise'));
   // A second picker settles the first one's wait (4.3: the household direct upload that also did so is gone).

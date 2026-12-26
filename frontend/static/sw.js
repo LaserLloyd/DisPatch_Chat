@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v266';  // v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
+const CACHE = 'local-chat-v267';  // v267: the hand-written menus and command palette are ThemeForge's menus part (new js/menu.js; parts/ui-menus.* join SHELL).
+// v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
 // v265: a failed reply keeps its card with Retry after a reload, pages that are not needed to chat load when opened (people, backup, wizard), three offers on the last setup page, a letters keyboard for a PIN, a plain line when nothing answers at start, long code blocks scroll by keyboard
 // v264: confirm and rename dialogs centred from 600px up (app.css); the tablet rail opens without rail-drawer.js, and Tasks' waiting dot on the Switch bot button (main.js)
 // v263: a click that leaves the tablet drawer waits for its history entry (rail-drawer.js, main.js)
@@ -377,6 +378,8 @@ const SHELL = [
   '/static/ui-theme/ui-components.css', '/static/ui-theme/ui-components.js',
   // ThemeForge 2.0 icon sprite: railIcon()/uiIcon() draw every chrome icon from it.
   '/static/ui-theme/icons.svg',
+  // The ThemeForge menus part (menus and the command palette) and the app door to it.
+  '/static/ui-theme/parts/ui-menus.css', '/static/ui-theme/parts/ui-menus.js', '/static/js/menu.js',
   '/static/ui-theme/locales/en.json', '/static/ui-theme/locales/ja.json',
   '/static/ui-theme/locales/ar.json', '/static/ui-theme/locales/de.json', '/static/ui-theme/locales/es.json', '/static/ui-theme/locales/fr.json', '/static/ui-theme/locales/pt.json', '/static/ui-theme/locales/zh.json',
   '/static/theme.css',
@@ -500,7 +503,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '154',
+  '/static/app.css': '155',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -513,13 +516,13 @@ const VERSIONS = {
   '/static/js/app-sdk.js': '13',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
-  '/static/js/appwin.js': '4',
+  '/static/js/appwin.js': '5',
   '/static/js/backup.js': '10',
   '/static/js/bot-editor.js': '7',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
-  '/static/js/characters-page.js': '17',
+  '/static/js/characters-page.js': '18',
   '/static/js/chatdrop.js': '5',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
@@ -541,12 +544,13 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '229',
+  '/static/js/main.js': '230',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
+  '/static/js/menu.js': '1',
   '/static/js/menubots.js': '4',
   '/static/js/modelchip.js': '2',
-  '/static/js/my-bots.js': '12',
+  '/static/js/my-bots.js': '13',
   '/static/js/newchat.js': '4',
   '/static/js/nim.js': '9',
   '/static/js/notice.js': '5',
@@ -554,14 +558,14 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '3',
   '/static/js/people-perms.js': '13',
   '/static/js/people.js': '26',
-  '/static/js/pins.js': '35',
+  '/static/js/pins.js': '36',
   '/static/js/plugins.js': '35',
   '/static/js/pool-setup.js': '2',
-  '/static/js/privacy.js': '26',
+  '/static/js/privacy.js': '27',
   '/static/js/profile-picture.js': '11',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
-  '/static/js/quick-actions.js': '8',
+  '/static/js/quick-actions.js': '9',
   '/static/js/rail-drawer.js': '2',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '38',
@@ -570,7 +574,7 @@ const VERSIONS = {
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '1',
   '/static/js/settings_schema.js': '15',
-  '/static/js/signin.js': '16',
+  '/static/js/signin.js': '17',
   '/static/js/storage-card.js': '3',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '5',
@@ -578,7 +582,7 @@ const VERSIONS = {
   '/static/js/theme.js': '29',
   '/static/js/thread-pager.js': '5',
   '/static/js/thread-sections.js': '5',
-  '/static/js/tools.js': '40',
+  '/static/js/tools.js': '41',
   '/static/js/trusted-html.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '18',
@@ -587,7 +591,7 @@ const VERSIONS = {
   '/static/js/w5-api.js': '7',
   '/static/js/wizard.js': '13',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '18',
+  '/static/profiles.css': '19',
   '/static/settings.css': '3',
   '/static/tasks.css': '5',
   '/static/theme.css': '11',

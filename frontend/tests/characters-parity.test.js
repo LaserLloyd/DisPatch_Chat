@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -191,6 +192,7 @@ const DETAIL = (name) => [200, { name, emoji: '', description: 'd', backend: { k
 
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
+  loadKit(win);
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
@@ -200,7 +202,7 @@ async function mount(data, extra = {}, deps = {}) {
   return { win, host, toasts, mod };
 }
 const rowEl = (host, id) => host.querySelector(`.cp-row[data-bot="${id}"]`);
-const openMenu = (host, id) => { rowEl(host, id).querySelector('.cp-menu-btn').click(); return rowEl(host, id).querySelector('.cp-menu'); };
+const openMenu = (host, id) => { rowEl(host, id).querySelector('.cp-menu-btn').click(); return document.querySelector('.cp-menu'); };
 const menuItem = (host, id, item) => {
   const m = openMenu(host, id);
   const it = m && m.querySelector(`[data-item="${item}"]`);

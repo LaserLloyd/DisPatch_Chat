@@ -51,11 +51,7 @@ test('the composer then clears the gesture inset itself', () => {
 
 test('the header tools launcher is hidden on a phone and offered in the ⋯ menu', () => {
   assert.match(PHONE, /\.chat-header \.ch-tools-btn:not\(\[hidden\]\)\s*\{\s*display:\s*none;/);
-  const item = HTML.match(/<button data-act="tools" id="thread-menu-tools" hidden>[\s\S]*?<\/button>/);
-  assert.ok(item, 'index.html: a hidden Tools item in #thread-menu');
-  assert.match(item[0], /data-i18n="nav\.tools_more"/);
-  assert.ok(HTML.indexOf('id="thread-menu-tools"') > HTML.indexOf('id="thread-menu"'), 'inside the thread menu');
-  assert.match(MAIN, /toolsItem\.hidden = !isMobile\(\) \|\| !toolsBtn \|\| toolsBtn\.hidden;/);
+  assert.match(MAIN, /isMobile\(\) && toolsBtn && !toolsBtn\.hidden && act\('tools', t\('nav\.tools_more'\)/);
   assert.match(MAIN, /if \(act === 'tools'\) \{[\s\S]{0,200}getElementById\('ch-tools-btn'\)\?\.click\(\)/);
 });
 

@@ -27,6 +27,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
+import { openMenu, closeMenu, closeStaleMenu } from './menu.js?v=1';
 import { nimEnabled } from './nim.js?v=9';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
 import { askDialog, errorText } from './people-perms.js?v=13';
@@ -139,16 +140,6 @@ export function needsOwnCopy(row, me) {
   if (!id || !me.can_manage_household || !isTemplateRow(row) || ((row && row.actions) || {}).make_copy) return false;
   if ((row.copies || []).some((c) => c.profile_id === id && c.state === 'has')) return false;
   return !entitled(row, id);
-}
-
-/** Should a ☰ menu open upward? `menuRect` / `areaRect` are DOMRect-like ({top, bottom}); the
- *  area is the scrolling pane (or the viewport). Up only when it does not fit below and there
- *  is more room above the button than below it. */
-export function menuOpensUp(menuRect, areaRect, btnRect = null) {
-  if (!menuRect || !areaRect) return false;
-  if (!(menuRect.bottom > areaRect.bottom - 8)) return false;
-  if (!btnRect) return true;
-  return (btnRect.top - areaRect.top) > (areaRect.bottom - btnRect.bottom);
 }
 
 /** The household "Who gets which" grid: the template rows (no Get-my-copy rows) and, per row,
@@ -347,51 +338,9 @@ function iconBtn({ icon, label, text, pressed, cls = '', onclick, id }) {
   return b;
 }
 
-let openedMenu = null;
-function closeMenu({ focus = false } = {}) {
-  if (!openedMenu) return;
-  const { menu, btn, off } = openedMenu;
-  openedMenu = null; off(); menu.remove();
-  btn.setAttribute('aria-expanded', 'false');
-  if (focus) { try { btn.focus(); } catch { /* ignore */ } }
-}
 function popMenu(btn, items) {
-  const again = openedMenu && openedMenu.btn === btn;
-  closeMenu();
-  if (again) return;
-  const menu = el('div', { class: 'menu cp-menu', role: 'menu' });
-  for (const it of items) {
-    const b = it.icon
-      ? el('button', { type: 'button', role: 'menuitem', class: `menu-item cp-menu-item${it.danger ? ' danger-text' : ''}`, dataset: { item: it.id || '' } }, [spriteIcon(it.icon, 16), el('span', { text: it.label })])
-      : el('button', { type: 'button', role: 'menuitem', class: `menu-item${it.danger ? ' danger-text' : ''}`, text: it.label, ...(it.id ? { dataset: { item: it.id } } : {}) });
-    b.addEventListener('click', (e) => { e.stopPropagation(); closeMenu(); it.run(); });
-    menu.append(b);
-  }
-  btn.after(menu);
-  btn.setAttribute('aria-expanded', 'true');
-  // Near the bottom of the pane (the last rows of a long list) the menu would open out of view:
-  // flip it above the button, then make sure it is on screen.
-  try {
-    const area = btn.closest('.settings-pane');
-    const areaRect = area ? area.getBoundingClientRect()
-      : { top: 0, bottom: (globalThis.innerHeight || document.documentElement.clientHeight || 0) };
-    if (menuOpensUp(menu.getBoundingClientRect(), areaRect, btn.getBoundingClientRect())) menu.classList.add('cp-menu--up');
-    if (menu.scrollIntoView) menu.scrollIntoView({ block: 'nearest' });
-  } catch { /* no layout (tests, old browsers): the menu opens downward as before */ }
-  const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) closeMenu(); };
-  const onKey = (e) => {
-    const els = [...menu.querySelectorAll('button')];
-    const i = els.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu({ focus: true }); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); (els[(i + 1) % els.length] || els[0]).focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); (els[(i - 1 + els.length) % els.length] || els[0]).focus(); }
-    else if (e.key === 'Tab') closeMenu();
-  };
-  document.addEventListener('click', onDoc, true);
-  menu.addEventListener('keydown', onKey);
-  openedMenu = { menu, btn, off: () => document.removeEventListener('click', onDoc, true) };
-  const first = menu.querySelector('button');
-  if (first) first.focus();
+  openMenu(items.map((it) => ({ label: it.label, icon: it.icon, danger: it.danger, data: { item: it.id || '' }, run: it.run })),
+    { at: btn, className: 'cp-menu', label: btn.getAttribute('aria-label') });
 }
 
 // ------------------------------------------------------------------ the page
@@ -661,6 +610,7 @@ export function mountCharactersPage(host, opts = {}) {
 
   function paint() {
     paintTabs(); paintToolbar(); paintFilters(); paintList();
+    closeStaleMenu();   // a row's ☰ menu goes with the row it was drawn from
   }
 
   search.addEventListener('input', () => { query = search.value; paintList(); });

@@ -727,7 +727,7 @@ test('main.js routes task frames, intercepts @mentions before sending, and mount
 
 test('index.html: the rail button, the thread-menu item, the Agents subsection, the stylesheet', () => {
   assert.match(HTML, /id="tasks-btn"[^>]*type="button"/);
-  assert.match(HTML, /id="thread-menu-assign" hidden/);
+  assert.match(readFileSync(join(STATIC, 'js', 'main.js'), 'utf8'), /tasksUi\.access\.dispatch && act\('assign', t\('tasks\.menu_assign'\)/);
   assert.match(HTML, /<details class="settings-sub" id="cxn-agents" data-anchor="agents">/);
   assert.match(HTML, /id="cxn-agents-host"/);
   assert.match(HTML, /\/static\/tasks\.css\?v=5/);

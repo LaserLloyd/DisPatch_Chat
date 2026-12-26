@@ -22,6 +22,7 @@
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
 import * as S from './appwin-state.js?v=2';
+import { openMenu, closeMenu } from './menu.js?v=1';
 
 /** Frames kept alive at once (the open one + the most recently used pills):
  *  a phone has less memory to spare than a desktop. */
@@ -379,7 +380,6 @@ function buildWindow(r) {
   handle.addEventListener('keydown', (e) => onHandleKey(r, e));
   win.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !e.defaultPrevented) {
-      if (r.menu) { closeLayoutMenu(r, true); e.preventDefault(); return; }
       e.preventDefault();
       minimizeWindow(r.id);
     }
@@ -519,7 +519,7 @@ function applyNow({ focus = null, focusPill = null, focusChat = false, focusAfte
     r.el.dataset.layout = r.eff || 'min';
     r.layoutBtn.hidden = phone;
     if (r.eff) { place(r, dock); paintLayoutBtn(r); }
-    if (!r.eff && r.menu) closeLayoutMenu(r, false);
+    if (!r.eff) closeMenu(r.layoutBtn);
   }
   // a dock moved the chat column: the tray follows it
   placeTray();
@@ -896,41 +896,12 @@ function wirePillDrag(r, wrap, main) {
 // ===================== layout menu =====================
 
 function toggleLayoutMenu(r) {
-  if (r.menu) { closeLayoutMenu(r, true); return; }
-  const menu = el('div', { class: 'appwin-menu', role: 'menu', 'aria-label': t('win.layout') });
   const cur = prefs(r).layout;
-  for (const lay of S.LAYOUTS) {
-    if (S.DOCKS.includes(lay) && !r.opts.dockable) continue;
-    const item = el('button', { type: 'button', class: 'appwin-menu-item', role: 'menuitemradio', 'aria-checked': lay === cur ? 'true' : 'false', tabindex: '-1', dataset: { layout: lay } });
-    item.append(lineIcon(ICONS[lay], 16), el('span', { text: t(LAYOUT_LABEL[lay]) }));
-    item.addEventListener('click', () => { closeLayoutMenu(r, true); chooseLayout(r, lay); });
-    menu.append(item);
-  }
-  menu.addEventListener('keydown', (e) => {
-    const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
-    const i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
-    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
-    else if (e.key === 'Tab') closeLayoutMenu(r, false);
-  });
-  r.bar.append(menu);
-  r.menu = menu;
-  r.layoutBtn.setAttribute('aria-expanded', 'true');
-  const checked = menu.querySelector('[aria-checked="true"]') || menu.firstElementChild;
-  if (checked) checked.focus();
-  r.menuOutside = (e) => { if (!menu.contains(e.target) && e.target !== r.layoutBtn && !r.layoutBtn.contains(e.target)) closeLayoutMenu(r, false); };
-  document.addEventListener('pointerdown', r.menuOutside, true);
-}
-
-function closeLayoutMenu(r, refocus) {
-  if (!r.menu) return;
-  r.menu.remove();
-  r.menu = null;
-  document.removeEventListener('pointerdown', r.menuOutside, true);
-  r.layoutBtn.setAttribute('aria-expanded', 'false');
-  if (refocus) r.layoutBtn.focus({ preventScroll: true });
+  const items = S.LAYOUTS.filter((lay) => !S.DOCKS.includes(lay) || r.opts.dockable).map((lay) => ({
+    label: t(LAYOUT_LABEL[lay]), checked: lay === cur, data: { layout: lay }, lead: lineIcon(ICONS[lay], 16),
+    run: () => chooseLayout(r, lay),
+  }));
+  openMenu(items, { at: r.layoutBtn, className: 'appwin-menu', label: t('win.layout') });
 }
 
 function chooseLayout(r, lay) {

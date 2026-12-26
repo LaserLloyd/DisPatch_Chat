@@ -4,7 +4,7 @@
 //
 // What the user sees:
 //   * the empty-thread welcome block shows the actions as chips (desktop);
-//   * a small bolt button in the composer opens a menu of the same actions
+//   * a small bolt button in the composer opens a menu (menu.js) of the same actions
 //     (desktop and mobile);
 //   * picking one puts a pill in the composer (label, an x button), changes the
 //     placeholder to the action's hint, and the next send carries
@@ -21,7 +21,8 @@
 // out). Every string goes through t(); every node is built with el() and
 // textContent, never innerHTML, because the labels come from an operator file.
 
-import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
+import { el, railIcon, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
+import { openMenu, closeMenu } from './menu.js?v=1';
 import { t } from './i18n.js?v=5';
 
 const ICON_BOLT = RAIL_ICONS.bolt;
@@ -62,7 +63,7 @@ export function setAllowed(on) {
   allowed = on;
   if (!allowed) {
     if (current) setComposerAction(null, { focus: false });
-    closeQuickMenu({ focusButton: false });
+    closeQuickMenu();
   }
   syncButtons();
 }
@@ -83,7 +84,7 @@ export function setUpload(fn) {
 }
 
 function startUpload() {
-  closeQuickMenu({ focusButton: false });
+  closeQuickMenu();
   if (uploadFn) uploadFn();
 }
 
@@ -105,7 +106,7 @@ export function setActions(list) {
     else if (now.label !== current.label || now.hint !== current.hint) setComposerAction(now, { focus: false });
   }
   syncButtons();
-  if ((!actions.length && !uploadFn) || !allowed) closeQuickMenu({ focusButton: false });
+  if ((!actions.length && !uploadFn) || !allowed) closeQuickMenu();
 }
 
 /** Fetch the list with `fetchJson` (resolving {actions}) and apply it. Never throws. */
@@ -165,7 +166,7 @@ export function clearComposerAction(opts) { setComposerAction(null, { focus: fal
 
 /** A chip or menu item was picked. */
 export function chooseAction(action) {
-  closeQuickMenu({ focusButton: false });
+  closeQuickMenu();
   setComposerAction(action);
   announceFn(t('quick.picked', { name: action.label }));
 }
@@ -209,90 +210,46 @@ export function actionTagEl(metadata) {
 
 // ------------------------------------------------------------------- the menu ----
 
-const menu = () => $('quick-menu');
-export function quickMenuOpen() { const m = menu(); return !!m && !m.hidden; }
-const menuItems = () => [...(menu()?.querySelectorAll('[role="menuitem"]') || [])];
+export function quickMenuOpen() { return !!$('quick-menu'); }
 
-function buildMenu() {
-  const items = actions.map((a) => {
-    const isCurrent = !!current && current.id === a.id;
-    const b = el('button', {
-      class: `qm-item${isCurrent ? ' is-current' : ''}`, type: 'button', role: 'menuitem', tabindex: '-1',
-      title: a.hint || a.label, dataset: { action: a.id },
-    }, [
-      el('span', { class: 'qm-check', 'aria-hidden': 'true' }, isCurrent ? [railIcon(RAIL_ICONS.tick)] : []),
-      el('span', { class: 'qm-label', text: a.label }),
-      a.tools ? el('span', { class: 'qm-tag', text: t('quick.web') }) : null,
-    ]);
-    b.addEventListener('click', () => chooseAction(a));
-    return b;
-  });
-  const upload = uploadFn ? [el('button', {
-    class: 'qm-item qm-upload', type: 'button', role: 'menuitem', tabindex: '-1',
-    title: t('quick.upload_title'), dataset: { upload: '1' },
-  }, [
-    el('span', { class: 'qm-check qm-icon', 'aria-hidden': 'true' }, [railIcon(RAIL_ICONS.attach)]),
-    el('span', { class: 'qm-label', text: t('quick.upload') }),
-  ])] : [];
-  if (upload.length) upload[0].addEventListener('click', () => startUpload());
-  menu().replaceChildren(
-    ...upload,
-    ...(upload.length && items.length ? [el('div', { class: 'qm-sep', role: 'separator' })] : []),
-    ...(items.length ? [el('div', { class: 'qm-head', 'aria-hidden': 'true', text: t('quick.title') }), ...items]
-      : upload.length ? [] : [el('div', { class: 'qm-head', 'aria-hidden': 'true', text: t('quick.title') }),
-        el('div', { class: 'qm-empty', text: t('quick.none') })]),
-  );
+function menuList() {
+  const upload = uploadFn ? [{
+    label: t('quick.upload'), icon: ICON_MAP.attach, title: t('quick.upload_title'), data: { upload: '1' }, run: () => startUpload(),
+  }] : [];
+  const items = actions.map((a) => ({
+    label: a.label, title: a.hint || a.label, data: { action: a.id }, run: () => chooseAction(a),
+    checked: !!current && current.id === a.id,
+    tail: a.tools ? el('span', { class: 'qm-tag', text: t('quick.web') }) : null,
+  }));
+  if (!items.length) return upload;
+  return [...upload, ...(upload.length ? ['-'] : []), { heading: t('quick.title') }, ...items];
 }
 
 export function openQuickMenu() {
-  const m = menu();
-  if (!m || (!actions.length && !uploadFn) || !allowed) return;
-  buildMenu();
-  m.hidden = false;
-  $('quick-btn')?.setAttribute('aria-expanded', 'true');
-  const items = menuItems();
-  (items.find((b) => b.classList.contains('is-current')) || items[0])?.focus();
+  if ((!actions.length && !uploadFn) || !allowed) return;
+  openMenu(menuList(), {
+    at: $('quick-btn'), id: 'quick-menu', className: 'quick-menu', label: t('quick.title'),
+    // The picked action, when there is one, is where the keyboard starts.
+    onOpen: (menu) => menu.querySelector('[aria-checked="true"]')?.focus(),
+  });
 }
 
-export function closeQuickMenu({ focusButton = true } = {}) {
-  const m = menu();
-  if (!m || m.hidden) return;
-  m.hidden = true;
-  const btn = $('quick-btn');
-  btn?.setAttribute('aria-expanded', 'false');
-  if (focusButton) btn?.focus();
-}
+export function closeQuickMenu() { closeMenu($('quick-btn')); }
 
-function onMenuKey(e) {
-  const items = menuItems();
-  const i = items.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-  else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
-  else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
-  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeQuickMenu(); }
-  else if (e.key === 'Tab') closeQuickMenu({ focusButton: false });
-}
-
-/** Wire the composer button, the menu and Backspace. Call once after the DOM exists.
+/** Wire the composer button and Backspace. Call once after the DOM exists.
  *  `announce(text)` speaks to screen readers. */
 export function wireQuickActions({ announce } = {}) {
   if (wired) return;
   const btn = $('quick-btn');
-  const m = menu();
-  if (!btn || !m) return;
+  if (!btn) return;
   wired = true;
   if (typeof announce === 'function') announceFn = announce;
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (quickMenuOpen()) closeQuickMenu(); else openQuickMenu();
+    openQuickMenu();
   });
   btn.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); openQuickMenu(); }
-  });
-  m.addEventListener('keydown', onMenuKey);
-  document.addEventListener('click', (e) => {
-    if (quickMenuOpen() && !e.target.closest('#quick-menu, #quick-btn')) closeQuickMenu({ focusButton: false });
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); if (!quickMenuOpen()) openQuickMenu(); }
   });
   // Backspace in an empty box takes the pill out, like a chip in a search field.
   $('input')?.addEventListener('keydown', (e) => {
@@ -307,5 +264,5 @@ export function wireQuickActions({ announce } = {}) {
 /** Repaint what holds translated text (language switch). */
 export function repaintQuickActions() {
   if (current) setComposerAction(current, { focus: false });
-  if (quickMenuOpen()) buildMenu();
+  if (quickMenuOpen()) { closeQuickMenu(); openQuickMenu(); }
 }

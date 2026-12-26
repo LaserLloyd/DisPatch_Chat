@@ -154,7 +154,7 @@ test('one Stop gate serves the composer and the palette', () => {
   // icon: '⏹' became icon: RAIL_ICONS.stop in the 2026-09-18 icon sweep — the
   // gate this test cares about (canStopReply(), not a re-derived condition)
   // is unchanged, so match on that rather than the retired emoji literal.
-  assert.match(MAIN, /if \(canStopReply\(\)\) a\.push\(\{ icon: RAIL_ICONS\.stop/,
+  assert.match(MAIN, /act\('stop', ICON_MAP\.stop, t\('cmdk\.action_stop'\), \(\) => stopReply\(\), \(\) => canStopReply\(\)\)/,
     'the command palette must reuse canStopReply(), not re-derive it');
   assert.match(MAIN, /const show = canStopReply\(\);/,
     'the composer button must reuse canStopReply(), not re-derive it');

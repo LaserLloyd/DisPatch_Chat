@@ -53,6 +53,7 @@
 import { api } from './api.js?v=40';
 import { SOURCE_URL } from './about.js?v=28';
 import { t, relTimeLong } from './i18n.js?v=5';
+import { closeMenu } from './menu.js?v=1';
 import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
 import { card, row as setRow, toggle, check, actions, button, more } from './settings-ui.js?v=1';
 import {
@@ -61,7 +62,7 @@ import {
   setTitle as winSetTitle, visibleId as winVisibleId, visibleLayout as winVisibleLayout,
   coversChat as winCoversChat, repaintAll as winRepaint, isMinimized as winIsMinimized, wireAppWindows, afterHistory as winAfterHistory,
   recordFor as winRecord, windowIds as winIds, retryLoad as winRetryLoad,
-} from './appwin.js?v=4';
+} from './appwin.js?v=5';
 
 // Builtin ids are the pseudo-bot ids main.js has always used, in rail order.
 // `icon` names a RAIL_ICONS entry: a builtin tile is chrome, so it is drawn in
@@ -902,10 +903,7 @@ function ownedPopupContains(node) {
 /** Put those popups away too: the scrim tap that dismisses the sheet must not
  *  leave a menu opened from inside it floating over the page, still usable. */
 function closeOwnedPopups() {
-  for (const [b, pop] of ownedPopups()) {
-    pop.hidden = true;
-    b.setAttribute('aria-expanded', 'false');
-  }
+  for (const [b] of ownedPopups()) closeMenu(b);
 }
 
 function onOutside(e) {

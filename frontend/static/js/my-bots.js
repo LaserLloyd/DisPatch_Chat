@@ -64,11 +64,10 @@ export async function copyHouseholdBot(bot, deps = {}) {
   }
 }
 
-/** A button for the chat header menu (null when this bot may not be copied by this
+/** The chat header menu's entry (null when this bot may not be copied by this
  *  profile). `onDone(newBot)` runs after a successful copy. */
-export function copyMenuItem(bot, deps = {}, { mine = [], onDone = null, className = '' } = {}) {
+export function copyMenuItem(bot, deps = {}, { mine = [], onDone = null } = {}) {
   if (!canCopyBot(bot, deps, mine)) return null;
-  return el('button', { class: className, type: 'button', role: 'menuitem', id: 'thread-menu-copy',
-    text: t('mybots.copy'),
-    onclick: async () => { const nb = await copyHouseholdBot(bot, deps); if (nb && onDone) onDone(nb); } });
+  return { label: t('mybots.copy'), id: 'thread-menu-copy',
+    run: async () => { const nb = await copyHouseholdBot(bot, deps); if (nb && onDone) onDone(nb); } };
 }
