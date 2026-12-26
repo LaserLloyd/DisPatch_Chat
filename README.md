@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-27:** Bots can come alive. Make a talking character from a bot's picture in Settings, by hand or, if you wish, with help from a picture service; the Animal Friends have theirs already. In the chat it looks around, listens while you type, thinks while the reply is made and talks while it arrives. It stays out of the way of what you are reading, and one press on the picture at the top of the chat hides it.
 - **2026-12-26:** Menus, the command palette, the picture viewer, file choosing and the line that says what a reply is doing now come from the same shared interface kit as the rest of the app, so they look and behave alike on desktop and phone. A menu, the palette or an open picture closes when the app locks. Add-ons can bring their own model files.
 - **2026-12-24:** Moving the data folder is safer: coding jobs and agent calls no longer inherit its path, the nightly script follows `DISPATCH_DATA_DIR`, and a `.live-data` file in it keeps test runs out.
 - **2026-12-24:** Settings is easier to find your way in, the conversation sits in a centred column on a wide screen, and the empty chat screen offers your bots.

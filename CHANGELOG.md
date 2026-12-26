@@ -13,6 +13,18 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Talking characters.** Settings, Characters, Details has a new row that turns a bot's picture into a character that moves
+  and talks. You put boxes on the eyes, brows and mouth and see it move at once; nothing leaves the device. With a MiniMax
+  key that somebody has confirmed as part of a subscription, it can also find the face and draw better parts: each press
+  says first how many pictures go where, there is a daily number per person, and the household's picture limits count.
+  Nothing is saved before "Use this one", the picture itself is kept, and removing the character brings it back. Bots with
+  an Animal Friends picture have a ready character. Whoever may see a bot's picture may see its character, and whoever may
+  change the one may change the other. Backups and your own export include it.
+- **The character in the chat.** It waits, listens while you type, thinks while the reply is made, talks while it arrives
+  and shows a failed reply for a moment. When it would cover what you are reading, and on a phone once the chat is
+  scrolled, it moves into the picture at the top. That picture is now its switch; the picture itself opens with Show
+  picture in the chat's menu. Appearance has a setting to turn it off on a device. It is never there in No-Image Mode or
+  on a locked screen. Voice chat, with the add-on, shows the same character.
 - **Choose which character keeps the system notices.** The weekly System thread (`channel: "system"`) always sat in the
   lead character's chat list, so machine notices looked like that character's own messages. The setting
   `system.notices_character` (Settings, System; `DISPATCH_NOTICES_CHARACTER`) names another character to keep it. The
