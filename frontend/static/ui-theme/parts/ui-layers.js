@@ -1,7 +1,7 @@
 /* GENERATED part ui-layers.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 8b9302bfbc7fe70e */
+   body sha256: 8480bb1a1d060d59 */
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
    page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
 
@@ -112,6 +112,8 @@
     };
     const move = (e) => {
       if (!s || e.pointerId !== s.id) return;
+      // Not followed yet, so a button let go elsewhere was never heard: this is a mouse passing by.
+      if (s.late && !s.moved && e.pointerType === 'mouse' && !e.buttons) { s = null; return; }
       const ms = Math.max(1, e.timeStamp - s.at);
       s.vx = 0.7 * ((e.clientX - s.lx) / ms) + 0.3 * s.vx;
       s.vy = 0.7 * ((e.clientY - s.ly) / ms) + 0.3 * s.vy;

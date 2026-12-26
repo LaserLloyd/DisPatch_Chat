@@ -1,7 +1,7 @@
 /* GENERATED part ui-files.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b4019de47c24fd7f */
+   body sha256: 9c3ae2fd4bce7d53 */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -41,8 +41,8 @@
   }
 
   /* dropZone(zone, { accept, multiple, maxSize, maxFiles, paste, page, button, targets, onFiles, onRefused })
-     zone: null for a chooser or a paste without an element of its own. targets: [{ id, label, accept }]
-     are areas to drop on; onFiles(files, id).
+     zone: null for a chooser or a paste without an element of its own. targets: [{ id, label, detail, icon, accept }]
+     are areas to drop on; onFiles(files, id). Beside them nothing is taken, and Escape calls the drop off.
      page: true takes files dropped anywhere on the page; paste: true (or an element) takes
      pictures from the clipboard; strict: false lets accept count only for the button that chooses.
      Returns { choose, take, disabled, destroy }. */
@@ -57,7 +57,7 @@
     (zone || doc.body).append(input);
     if (zone) zone.classList.add('ui-drop');
     // For dragging only: whoever does not drag has the app's own buttons.
-    const areas = zone && targets ? node('div', { class: 'ui-drop__targets', 'aria-hidden': 'true', hidden: true }, targets.map((x) => node('div', { class: 'ui-drop__target', 'data-ui-target': x.id, text: x.label }))) : null;
+    const areas = zone && targets ? node('div', { class: 'ui-drop__targets', 'aria-hidden': 'true', hidden: true }, targets.map((x) => node('div', { class: 'ui-drop__target', 'data-ui-target': x.id }, x.icon && UI.icon(x.icon), node('span', { text: x.label }), x.detail && node('small', { text: x.detail })))) : null;
     if (areas) { zone.append(areas); zone.setAttribute('data-ui-targets', ''); }
     let depth = 0, off = false;
     const areaAt = (e) => { const n = e.target && (e.target.nodeType === 3 ? e.target.parentNode : e.target), a = n && n.closest && n.closest('[data-ui-target]'); return a && areas && a.parentNode === areas ? a : null; };
@@ -85,15 +85,18 @@
       if (zone) zone.dispatchEvent(new CustomEvent('ui-files', { bubbles: true, detail: Object.assign({ files, refused }, to && { target: to.id }) }));
     }
     const has = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-    const clear = () => { depth = 0; host.removeAttribute('data-ui-over'); if (areas) areas.hidden = true; mark(null); };
-    const enter = (e) => { if (!has(e) || shut(e)) return; e.preventDefault(); depth++; host.setAttribute('data-ui-over', ''); if (areas) areas.hidden = false; if (!host.hasAttribute('data-ui-drop-label')) host.setAttribute('data-ui-drop-label', t('filesDrop', host)); };
-    const over = (e) => { if (!has(e)) return; if (shut(e)) { if (!e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } return; } e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; mark(areaAt(e)); };
+    let off2 = false;                    // called off with Escape, until these files have left
+    const clear = () => { depth = 0; off2 = false; host.removeAttribute('data-ui-over'); if (areas) areas.hidden = true; mark(null); };
+    const enter = (e) => { if (!has(e) || shut(e)) return; e.preventDefault(); depth++; if (off2) return; host.setAttribute('data-ui-over', ''); if (areas) areas.hidden = false; if (!host.hasAttribute('data-ui-drop-label')) host.setAttribute('data-ui-drop-label', t('filesDrop', host)); };
+    const over = (e) => { if (!has(e)) return; if (shut(e)) { if (!e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } return; } e.preventDefault(); const a = areaAt(e); e.dataTransfer.dropEffect = off2 || (areas && !a) ? 'none' : 'copy'; mark(a); };
+    // Most systems end the drag themselves at Escape; where the page hears the key it does the same.
+    const esc = (e) => { if (e.key !== 'Escape' || !areas || areas.hidden) return; e.preventDefault(); e.stopPropagation(); const n = depth; clear(); depth = n; off2 = true; };
     const leave = (e) => { if (has(e) && --depth <= 0) clear(); };
     const drop = (e) => {
       if (!has(e)) return;
       if (shut(e)) { e.preventDefault(); clear(); return; }
-      const area = areaAt(e);
-      e.preventDefault(); clear();
+      const area = areaAt(e), none = off2 || (areas && !area);
+      e.preventDefault(); clear(); if (none) return;
       // A folder comes along as a file that cannot be read.
       const entries = [...(e.dataTransfer.items || [])].filter((i) => i.kind === 'file');
       const folder = entries.map((i) => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return !!x && x.isDirectory; });
@@ -114,11 +117,11 @@
     const pasteOn = o.paste === true ? doc : o.paste || null;
     const on = [['dragenter', enter], ['dragover', over], ['dragleave', leave], ['drop', drop]];
     if (target) on.forEach(([type, fn]) => target.addEventListener(type, fn));
-    global.addEventListener('dragend', clear);
+    global.addEventListener('dragend', clear); if (areas) doc.addEventListener('keydown', esc, true);
     if (pasteOn) pasteOn.addEventListener('paste', paste);
     input.addEventListener('change', picked);
     const me = { choose, take, get disabled() { return off; }, set disabled(v) { off = !!v; if (off) clear(); }, destroy() {
-      if (target) on.forEach(([type, fn]) => target.removeEventListener(type, fn)); global.removeEventListener('dragend', clear);
+      if (target) on.forEach(([type, fn]) => target.removeEventListener(type, fn)); global.removeEventListener('dragend', clear); doc.removeEventListener('keydown', esc, true);
       if (pasteOn) pasteOn.removeEventListener('paste', paste);
       if (button) button.removeEventListener('click', choose);
       input.remove(); clear(); if (areas) areas.remove();
@@ -204,10 +207,17 @@
 
   /* dropGuard(): a file let go outside every drop zone no longer opens in place of the page. It stands
      back from what was handled already, from file fields and from what is dragged within the page.
+     links: an element, a selector or true for the page: a link let go there does not open either, also one from this page.
      Returns what undoes it. */
-  function dropGuard() {
+  function dropGuard({ links = null } = {}) {
     let inside = false;
+    const link = (e) => {
+      if (!links || e.defaultPrevented || !e.dataTransfer || ![...e.dataTransfer.types].includes('text/uri-list')) return false;
+      const at = e.composedPath().find((n) => n.nodeType === 1); if (!at || at.closest('input, textarea') || at.isContentEditable) return false;        // a field takes the address as text
+      return links === true || e.composedPath().some((n) => (typeof links === 'string' ? n.nodeType === 1 && n.matches(links) : n === links));
+    };
     const stop = (e) => {
+      if (link(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; return; }
       if (inside || e.defaultPrevented || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
       const at = e.composedPath()[0];
       if (at && at.matches && at.matches('input[type=file]:not(:disabled)')) return;

@@ -28,7 +28,7 @@ That is the whole of level 0, and it will not change (`UIComponents.stage.contra
 | `on(type, fn)` | `state` `clip` `mark` `tap` `ready` `error` `blocked`; returns a function that stops it |
 | `supports()` | what this character and browser can do: `lips`, `channels`, `clips`, `moods` |
 | also | `stage(host)` without options gives back the one that is there; `avatar(next)` and its promise `ready`, `audio(next)`, `lips(reader)`, `mic(stream)`, `idle('asleep')`, `now`, `destroy()` |
-| `stage.check(rig)` | `{ rig, notes }`: a clean copy, or an error that says why not. `stage.open(file)` for one a person chose |
+| `stage.check(rig)` | `{ rig, notes }`: a clean copy, or an error that says why not. [`{ dataOnly: true }`](stage.fail.md) for rigs from people. `stage.open(file)` for one a person chose |
 | CSS | `--ui-stage-size` (160px). `--ui-stage-level` is the voice |
 
 **Talked over:** call `stop()` and stop your player. What the player still lets out (its buffer, about a quarter of a
@@ -41,9 +41,9 @@ between. An app that calls `stop()` and lets the sound play on gets a still char
 
 **Your own character** from one picture: [maker](maker.md).
 
-**When something fails** it ends at the still picture with the ring, and `error` fires once: a package that is broken or too new, a picture that does not load, three drawing errors in a row. A picture with no layers moves its head a little and leaves talking to the ring; so does a mouth under 12 px.
+**When something fails** it ends at the still picture with the ring, `ready` is false and `bot.problem` says why: [stage.fail.md](stage.fail.md).
 
-**On a phone:** it draws less often while little moves, stops when out of sight, and steps down by itself when frames take too long. A browser starts sound only after a tap; until then it waits as usual. The microphone needs https or localhost: on your own network give the server a certificate the phone trusts (`tailscale cert`, or `mkcert` with its root installed on the phone).
+**On a phone:** it draws less often while little moves, stops when out of sight, behind a modal dialog or in a hidden tab ([more, and `fps`](stage.film.md)), and steps down by itself when frames take too long. A browser starts sound only after a tap; until then it waits as usual. The microphone needs https or localhost: on your own network give the server a certificate the phone trusts (`tailscale cert`, or `mkcert` with its root installed on the phone).
 
 **Built in, do not write again:** poses that hold and then snap, blinks, breath, glances, hair that follows, nods while listening, dips on stressed words, idle moods, reduced motion (one still pose for each state).
 

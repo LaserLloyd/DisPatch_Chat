@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b4913189ba032139 */
+   body sha256: ac5bcd72f8eb589e */
 /* ui-viewer.js: the picture viewer (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -980,7 +980,11 @@
       const was = Object.assign({}, it, { details: it.details.map(([label, value]) => ({ label, value })) });
       Object.assign(it, cleanItem(Object.assign(was, more, { src: it.src, video: it.video })));
       // The video on screen takes a new loop as it plays: the element is not made again.
-      if (nav.current() === it && current && current.tagName === 'VIDEO') current.loop = it.loop;
+      // One that has run to its end stands still; told to repeat, it begins again. (Before loop is set: with it on no video has ended, and WebKit waits a second.)
+      if (nav.current() === it && current && current.tagName === 'VIDEO') {
+        if ('loop' in more && it.loop && !current.loop && current.ended) { const p = current.play(); if (p) p.catch(() => {}); }
+        current.loop = it.loop;
+      }
       if (nav.current() === it) { dl.setAttribute('href', it.href); dl.setAttribute('download', it.name); renderSheet(); }
       return true;
     };

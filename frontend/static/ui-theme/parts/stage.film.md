@@ -29,3 +29,10 @@ Behind the character is the theme's colour of the circle, or `back: '#0a7'`; `ba
 players show as black. Ready scenes and scene packages behind and in front are in the video. A picture, a video or an
 element of your own given to `scene` is not. There is no sound, and marks play none. It rejects with a message where the
 browser cannot record, and with an `AbortError` when `signal` aborts or the character is destroyed.
+
+## Less work
+
+`fps: 12` draws at most so often, `fps: { idle: 8 }` only in the states you name; a change of state is drawn at once. With
+every character of the page capped, the page itself is woken less often. A mouth wants 12 or more. Out of sight, behind
+something in full screen, and behind a modal dialog unless it is talking, it does not draw at all, and what `read()` is saying goes by meanwhile, so it says
+no old words on the way back. The same after a hidden tab, except on a clock of its own: there up to `behind` ms are left.

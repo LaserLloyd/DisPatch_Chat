@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 171186cfc6072ce2 */
+   body sha256: a4053369918a0056 */
 /* ui-maker.js: from one picture to a character that talks (optional part of ThemeForge; needs
    ui-stage.js). Your app lends it two functions: look at a picture, and draw from a picture.
    Without them it still works: a person marks the eyes and the mouth. Directions: docs/parts/maker.md
@@ -16,6 +16,9 @@
   const doc = global.document, { node } = UI, { abs, min, max, round, floor, hypot } = Math;
   const clamp = (v, lo = 0, hi = 1) => (v > lo ? (v < hi ? v : hi) : lo);
   const num = (v, or = 0) => (typeof v === 'number' && v - v === 0 ? v : or);
+  const fill = (words, v = {}) => String(words).replace(/\{(\w+)\}/g, (a, n) => (n in v ? String(v[n]) : a));
+  /* An error a person will read: `uiWord` names its text, so the tool can say it in the app's words. */
+  const fault = (k) => Object.assign(new Error(WORDS[k]), { uiWord: k });
 
   /* ---- Templates: how a kind of face is laid out and moves. Data, so more can be added. ----
      Boxes are x, y, width, height as shares of the picture, for when nobody has marked it yet. */
@@ -70,9 +73,11 @@
   /* The flat colour becomes see-through, and its shine leaves the edges. Null when the back is not flat. */
   function keyed(p, key) {
     const r = rim(p); if (r.share < .8 || hypot(r.c[0] - key[0], r.c[1] - key[1], r.c[2] - key[2]) > 150) return null;
-    const out = copy(p), d = out.d, k = r.c;
+    const out = copy(p), d = out.d, k = r.c, W = p.w, off = new Uint8Array(p.w * p.h); for (let q = 0; q < off.length; q++) off[q] = far(p.d, q * 4, k) < 48 ? 1 : 0;
+    /* The shine of the back is only at its edge. A tongue that is a little like the key colour, in the middle of a mouth, is none. */
+    const edge = (q) => { const x = q % W, y = (q - x) / W; for (let v = max(0, y - 3); v <= min(p.h - 1, y + 3); v++) for (let u = max(0, x - 3); u <= min(W - 1, x + 3); u++) if (off[v * W + u]) return true; return false; };
     for (let i = 0; i < d.length; i += 4) {
-      const a = ramp(far(d, i, k), 48, 150); d[i + 3] = d[i + 3] * a;
+      let a = ramp(far(d, i, k), 48, 150); if (a > 0 && a < 1 && !edge(i / 4)) a = 1; d[i + 3] = d[i + 3] * a;
       if (a > 0 && a < 1) for (let n = 0; n < 3; n++) d[i + n] = clamp((d[i + n] - k[n] * (1 - a)) / a, 0, 255);
     }
     return out;
@@ -131,6 +136,16 @@
     near.forEach(([a, c, e, f, n]) => { if (n < first[4] * .12 || c - y2 > gap || y1 - f > gap || a - x2 > b.w * .4 || x1 - e > b.w * .4) return; x1 = min(x1, a); y1 = min(y1, c); x2 = max(x2, e); y2 = max(y2, f); });
     const W = x2 - x1 + 1, H = y2 - y1 + 1; return W > b.w * .4 && W < b.w * 1.6 && H > b.h * .25 && H < max(b.h * 1.8, b.w * .6) ? tidy([(s.X + x1) / p.w, (s.Y + y1) / p.h, W / p.w, H / p.h]) : share;
   }
+  /* A thin ring around the box is a pair of glasses, not the eye: it stays on the face. */
+  const ringed = (b, [l, t, r, u, n]) => l < b.x && t < b.y && r > b.x + b.w && u > b.y + b.h && n < (r - l) * (u - t) * .34;
+  /* wider(p, b): the survey of a box that may have been drawn too small: inside an eye all around is the white of the eye, not skin. */
+  function wider(p, b) { const s = survey(p, b), t = survey(p, { x: b.x - b.w * .6, y: b.y - b.h * .6, w: b.w * 2.2, h: b.h * 2.2 }); return t.skin && (!s.skin || hypot(...t.skin.map((v, c) => v - s.skin[c])) > 40) ? t : s; }
+  /* reach(p, b, not): a box with all of what it cuts through, such as the lashes of an eye; `not` is a box whose things stay out. */
+  function reach(p, b, not) {
+    const s = wider(p, b); if (!s.skin) return b; let x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+    s.found.forEach(([a, c, e, f, n]) => { const l = s.X + a, t = s.Y + c, r = s.X + e + 1, u = s.Y + f + 1; if (n < 12 || r < b.x || l > b.x + b.w || u < b.y || t > b.y + b.h || r - l > b.w * 1.8 || u - t > b.h * 2.2 || ringed(b, [l, t, r, u, n]) || (not && away(not, (l + r) / 2, (t + u) / 2) < 1)) return; x1 = min(x1, l); y1 = min(y1, t); x2 = max(x2, r); y2 = max(y2, u); });
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  }
   /* smooth(p, b, s): what lies around a box, drawn across it: a face without that feature. Hair is left alone and lends no colour. */
   function smooth(p, b, s = survey(p, b), grow = GROW) {
     const list = []; around(b, p, grow, (x, y, i) => { if (inside(b, x, y, grow) > 0 && !s.outer(x, y)) list.push(i); }); if (!list.length) return;
@@ -141,13 +156,86 @@
     list.forEach((i, k) => { const q = i / 4, a = inside(b, q % p.w, floor(q / p.w), grow); for (let c = 0; c < 3; c++) d[i + c] += (v[k * 3 + c] - d[i + c]) * a; });
   }
   /* cut(p, bare, b): only what makes the feature, as a small picture: where the two differ. */
-  function cut(p, bare, b, s = survey(p, b), grow = GROW) {
+  function cut(p, bare, b, s = survey(p, b), grow = GROW, not = () => false) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, x0 = max(0, floor(cx - b.w / 2 * grow)), y0 = max(0, floor(cy - b.h / 2 * grow)), w = min(p.w - x0, round(b.w * grow)), h = min(p.h - y0, round(b.h * grow)), out = blank(max(1, w), max(1, h)); let sum = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * p.w + x + x0) * 4, j = (y * w + x) * 4, a = s.outer(x + x0, y + y0) ? 0 : ramp(far(p.d, i, [bare.d[i], bare.d[i + 1], bare.d[i + 2]]), 10, 34); for (let c = 0; c < 3; c++) out.d[j + c] = p.d[i + c]; out.d[j + 3] = a * p.d[i + 3]; sum += a; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * p.w + x + x0) * 4, j = (y * w + x) * 4, a = s.outer(x + x0, y + y0) || not(x + x0, y + y0) ? 0 : ramp(far(p.d, i, [bare.d[i], bare.d[i + 1], bare.d[i + 2]]), 10, 34); for (let c = 0; c < 3; c++) out.d[j + c] = p.d[i + c]; out.d[j + 3] = a * p.d[i + 3]; sum += a; }
     return { img: out, at: [x0, y0, out.w, out.h], full: sum / (out.w * out.h) };
   }
   /* The darkest fifth and the middle colour of a box: for lines and lids of our own. */
   function shades(p, b) { const l = []; around(b, p, 1, (x, y, i) => { if (p.d[i + 3] > 200) l.push([p.d[i], p.d[i + 1], p.d[i + 2], grey(p.d, i)]); }); l.sort((a, z) => a[3] - z[3]); const mean = (q) => [0, 1, 2].map((c) => q.reduce((s, v) => s + v[c], 0) / max(1, q.length)); return l.length ? { dark: mean(l.slice(0, max(1, floor(l.length * .12)))), mid: mean(l) } : { dark: [40, 30, 35], mid: [200, 160, 140] }; }
+
+  /* pieces(w, h, is): what hangs together of the points where is(k) is true, largest first: { all: the points, box }. */
+  function pieces(w, h, is) {
+    const seen = new Uint8Array(w * h), out = [];
+    for (let k = 0; k < w * h; k++) {
+      if (seen[k] || !is(k)) continue; const heap = [k], all = []; seen[k] = 1; let a = w, c = h, e = 0, f = 0;
+      while (heap.length) { const q = heap.pop(), x = q % w, y = (q - x) / w; all.push(q); a = min(a, x); e = max(e, x); c = min(c, y); f = max(f, y); for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const X = x + u, Y = y + v, z = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && !seen[z] && is(z)) { seen[z] = 1; heap.push(z); } } }
+      out.push({ all, box: [a, c, e, f] });
+    }
+    return out.sort((x, y) => y.all.length - x.all.length);
+  }
+  /* The boxes of an eye and its brow can lie over each other. What hangs together goes to one of them, or a closed eye keeps
+     the lash that went with the brow. Gives not(feature) for cut(): is this point the other one's? */
+  function shareOut(p, bare, eye, brow) {
+    const x0 = max(0, floor(min(eye.x - eye.w * .3, brow.x - brow.w * .3))), y0 = max(0, floor(min(eye.y - eye.h * .3, brow.y - brow.h * .5))), w = min(p.w - x0, round(max(eye.x + eye.w * 1.3, brow.x + brow.w * 1.3)) - x0), h = min(p.h - y0, round(max(eye.y + eye.h * 1.3, brow.y + brow.h * 1.5)) - y0), whose = new Uint8Array(w * h);
+    const at = (k) => (floor(k / w) + y0) * p.w + k % w + x0;
+    pieces(w, h, (k) => { const i = at(k) * 4; return far(p.d, i, [bare.d[i], bare.d[i + 1], bare.d[i + 2]]) > 24; }).forEach(({ all }) => {
+      let e = 0, b = 0; all.forEach((k) => { const x = k % w + x0, y = floor(k / w) + y0, E = away(eye, x, y), O = away(brow, x, y); if (E < 1.1 && E < O) e++; else if (O < 1.1) b++; });
+      const n = e >= b ? 1 : 2; all.forEach((k) => { const x = k % w, y = floor(k / w); for (let v = max(0, y - 2); v <= min(h - 1, y + 2); v++) for (let u = max(0, x - 2); u <= min(w - 1, x + 2); u++) { const z = v * w + u; if (!whose[z] || (u === x && v === y)) whose[z] = n; } });
+    });
+    return (mine) => (x, y) => { const u = x - x0, v = y - y0, n = u >= 0 && v >= 0 && u < w && v < h ? whose[v * w + u] : 0; return n > 0 && n !== mine && away(n === 1 ? eye : brow, x, y) < GROW * .9; };        // only where the other one's cut takes it
+  }
+  /* A drawn pair of eyes, cleaned: the two lids and what belongs to them. A crease, loose lashes and strokes beside them look
+     like the open eye that was not taken away. False when there is no pair. */
+  function onlyLids(k, row) {
+    const Y = floor(row * k.h / 2), h = floor((row + 1) * k.h / 2) - Y, all = pieces(k.w, h, (q) => k.d[(q + Y * k.w) * 4 + 3] > 60); if (!all.length) return false;
+    const main = all.filter((q) => q.all.length >= all[0].all.length * .25), x1 = min(...main.map((q) => q.box[0])), x2 = max(...main.map((q) => q.box[2])), half = [[0, 0], [0, 0]], W = x2 - x1 + 1; let mid = 0;
+    main.forEach((q) => q.all.forEach((z) => { const s = half[z % k.w < (x1 + x2) / 2 ? 0 : 1]; s[0]++; s[1] += floor(z / k.w); if (abs(z % k.w - (x1 + x2) / 2) < W * .08) mid++; }));               // by halves: a bridge may join them, a line may have a gap
+    if (mid / .16 > (half[0][0] + half[1][0]) * .75 || min(half[0][0], half[1][0]) < max(half[0][0], half[1][0]) * .5 || abs(half[0][1] / half[0][0] - half[1][1] / half[1][0]) > h * .2) return false;
+    all.forEach((q) => { if (main.indexOf(q) < 0) q.all.forEach((z) => { const x = z % k.w, y = floor(z / k.w); for (let v = max(0, y - 2); v <= min(h - 1, y + 2); v++) for (let u = max(0, x - 2); u <= min(k.w - 1, x + 2); u++) { const i = ((v + Y) * k.w + u) * 4 + 3; if (k.d[i] <= 60 || (u === x && v === y)) k.d[i] = 0; } }); });
+    return true;
+  }
+  /* Services like to draw full lips with an outline. On a face whose own mouth is a line that is a ring around the mouth, of
+     another skin. lipsOf() finds their colour, or null when what is drawn has none; peel() leaves the opening and its line. */
+  function depth(k, [X, Y, w, h]) {                                                            // how far each point is from the outside, counted in points
+    const d = new Uint16Array(w * h).fill(65535), heap = [], full = (q) => k.d[((floor(q / w) + Y) * k.w + q % w + X) * 4 + 3] > 90;
+    for (let q = 0; q < w * h; q++) { const x = q % w, y = floor(q / w); if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !full(q)) { d[q] = 0; heap.push(q); } }
+    for (let n = 0; n < heap.length; n++) { const q = heap[n], x = q % w, y = floor(q / w); [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([u, v]) => { const z = v * w + u; if (u < 0 || v < 0 || u >= w || v >= h) return; const to = full(z) ? d[q] + 1 : d[q]; if (d[z] === 65535 && (full(z) || d[q] === 0)) { d[z] = to; heap.push(z); } }); }
+    return d;
+  }
+  /* Is this colour only skin on its way to a dark line? */
+  const faded = (d, i, skin) => { let t = 0, all = 0; for (let c = 0; c < 3; c++) { t += d[i + c] * skin[i + c]; all += skin[i + c] * skin[i + c]; } t = clamp(t / (all || 1)); return hypot(d[i] - skin[i] * t, d[i + 1] - skin[i + 1] * t, d[i + 2] - skin[i + 2] * t) < 28; };
+  /* The marks move many times over the same sheet: what does not depend on them is worked out once. */
+  const known = new WeakMap();
+  function once(sheet, key, work) { const had = known.get(sheet); if (had && had.key === key.join()) return had.got; const got = work(keyed(sheet, key)); known.set(sheet, { key: key.join(), got }); return got; }
+  function lipsOf(k, crop) {
+    const [X, Y, w, h] = crop, d = depth(k, crop), band = max(3, h * .16), bins = new Map(); let all = 0;
+    for (let q = 0; q < w * h; q++) { if (!d[q] || d[q] === 65535) continue; all++; if (d[q] > band) continue; const i = ((floor(q / w) + Y) * k.w + q % w + X) * 4; if (grey(k.d, i) < 70) continue; const key = [0, 1, 2].map((c) => k.d[i + c] >> 5).join(), b = bins.get(key) || [0, 0, 0, 0]; b[0]++; for (let c = 0; c < 3; c++) b[c + 1] += k.d[i + c]; bins.set(key, b); }
+    const best = [...bins.values()].sort((a, b) => b[0] - a[0])[0]; if (!best) return null; const colour = [1, 2, 3].map((c) => best[c] / best[0]), light = grey(colour, 0), i4 = (q) => ((floor(q / w) + Y) * k.w + q % w + X) * 4; let n = 0, rimN = 0, dark = 0;
+    for (let q = 0; q < w * h; q++) { if (!d[q] || d[q] === 65535) continue; const i = i4(q); if (far(k.d, i, colour) < 50) n++; if (d[q] === 2) { rimN++; if (grey(k.d, i) < light - 60) dark++; } }
+    // Lips are a ring: a dark line outside, their colour, and an opening in it. The inside of a mouth or its teeth are none.
+    const hole = pieces(w, h, (q) => d[q] > band * .6 && d[q] !== 65535 && far(k.d, i4(q), colour) >= 60)[0];
+    return { colour, d, light, ring: n > all * .2 && dark > rimN * .6 && !!hole && hole.all.length > all * .04 };
+  }
+  function peel(k, crop, { colour, d }) {
+    const [X, Y, w, h] = crop, i4 = (q) => ((floor(q / w) + Y) * k.w + q % w + X) * 4, lip = (q) => far(k.d, i4(q), colour) < 60;
+    // The outline is as thick as it takes, from outside, to reach the lip.
+    const reach = []; for (let q = 0; q < w * h; q++) if (d[q] && d[q] !== 65535 && lip(q)) { const x = q % w, y = floor(q / w); if ((y > 0 && d[q - w] < d[q] && !lip(q - w)) || (y < h - 1 && d[q + w] < d[q] && !lip(q + w))) reach.push(d[q]); }
+    const line = min(max(2, middle(reach) + 1), h * .2), keep = new Uint8Array(w * h), inner = pieces(w, h, (q) => d[q] > line && d[q] !== 65535 && !lip(q)); if (!inner.length) return null;
+    const need = max(12, inner[0].all.length * .08); inner.forEach(({ all }) => { if (all.length >= need) all.forEach((q) => { keep[q] = 1; }); });
+    // Strokes that stick out of the opening were the folds of the lips: what is no thicker than a line goes.
+    const thick = new Uint8Array(w * h), solid = (x, y) => { for (let v = y - 2; v <= y + 2; v++) for (let u = x - 2; u <= x + 2; u++) if (u < 0 || v < 0 || u >= w || v >= h || !keep[v * w + u]) return false; return true; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (keep[y * w + x] && solid(x, y)) for (let v = y - 2; v <= y + 2; v++) for (let u = x - 2; u <= x + 2; u++) thick[v * w + u] = 1;
+    const back = new Uint8Array(w * h); for (let q = 0; q < w * h; q++) if (keep[q]) { const x = q % w, y = floor(q / w); for (let v = max(0, y - 3); v <= min(h - 1, y + 3) && !back[q]; v++) for (let u = max(0, x - 3); u <= min(w - 1, x + 3); u++) if (thick[v * w + u]) { back[q] = 1; break; } }
+    keep.set(back);                                                                          // with its whole line
+    let x1 = w, y1 = h, x2 = 0, y2 = 0, n = 0;
+    for (let q = 0; q < w * h; q++) {
+      const x = q % w, y = floor(q / w); if (keep[q]) { n++; x1 = min(x1, x); x2 = max(x2, x); y1 = min(y1, y); y2 = max(y2, y); continue; }
+      let near = 0; for (let v = max(0, y - 1); v <= min(h - 1, y + 1); v++) for (let u = max(0, x - 1); u <= min(w - 1, x + 1); u++) near += keep[v * w + u];
+      const i = i4(q); if (near && !lip(q)) k.d[i + 3] = k.d[i + 3] * min(1, near / 3); else k.d[i + 3] = 0;                // a soft edge, one point wide
+    }
+    return n > w * h * .02 && x2 - x1 > w * .15 ? { crop: [X + max(0, x1 - 1), Y + max(0, y1 - 1), min(w, x2 - x1 + 3), min(h, y2 - y1 + 3)] } : null;
+  }
 
   /* cells(sheet, columns, rows): the drawing in each cell of a keyed sheet, or null with a reason. */
   function cells(p, cols, rows) {
@@ -183,7 +271,7 @@
   /* read(answer): marks from whatever a vision model wrote. What it left out or got wrong keeps the template's place. */
   function read(answer, templates = TEMPLATES) {
     let a = answer; if (typeof a === 'string') { const s = a.replace(/<think>[\s\S]*?<\/think>/g, ''), i = s.indexOf('{'), j = s.lastIndexOf('}'); try { a = JSON.parse(s.slice(i, j + 1)); } catch (e) { a = null; } }
-    if (!a || typeof a !== 'object') throw new Error('the answer about the picture could not be read');
+    if (!a || typeof a !== 'object') throw fault('notRead');
     const m = fresh(Object.prototype.hasOwnProperty.call(templates, a.template) ? a.template : Object.keys(templates)[0], templates), notes = [], part = (o) => (o && typeof o === 'object' ? o : {});
     const E = part(a.eyes), B = part(a.brows), M = part(a.mouth), given = { head: box(a.head), eyeL: box(E.left), eyeR: box(E.right), browL: box(B.left), browR: box(B.right), mouth: box(M.box) };
     const top = max(0, ...Object.values(given).filter(Boolean).map((b) => max(...b))), scale = top > 100 ? 1000 : top > 1.5 ? 100 : 1;
@@ -225,8 +313,9 @@
   function build(p, marks, sheets = {}, templates = TEMPLATES, more = {}) {
     /* Brows that hair touches cannot be cut out whole: both stay in the face, which looks better than one in pieces. */
     const tied = marks.brows === 'present' && FEATURES.brows.some((k) => survey(p, pixels(tidy(marks.boxes[k]), p)).tied > .05);
-    const T = templates[marks.template] || TEMPLATES['flat-front-face'], big = max(p.w, p.h), B = {}, images = {}, parts = [], slots = {}, here = (k) => marks[k] === 'present' && !(tied && k === 'brows'), key = more.key || keyColour(p);
+    const T = templates[marks.template] || TEMPLATES['flat-front-face'], W = more.words || WORDS, why = (k, v) => fill(W[k], v), big = max(p.w, p.h), B = {}, images = {}, parts = [], slots = {}, here = (k) => marks[k] === 'present' && !(tied && k === 'brows'), key = more.key || keyColour(p);
     Object.keys(marks.boxes).forEach((k) => { B[k] = pixels(tidy(marks.boxes[k]), p); });
+    if (here('eyes')) [['eyeL', 'browL'], ['eyeR', 'browR']].forEach(([e, b]) => { B[e] = reach(p, B[e], marks.brows === 'present' && B[b]); });
     const feats = Object.keys(FEATURES).filter(here), spots = feats.reduce((l, f) => l.concat(FEATURES[f].map((k) => B[k])), []), H = B.head, neck = marks.neck * p.h;
     const all5 = Object.keys(FEATURES).filter((k) => marks[k] === 'present').reduce((l, f) => l.concat(FEATURES[f].map((k) => B[k])), []), skip = (x, y) => all5.some((b) => inside(b, x * p.w, y * p.h, 1.5) > 0);
 
@@ -234,7 +323,7 @@
     let bare = copy(p), alpha = null; slots.base = { from: 'own' }; const seen = spots.map((b) => survey(p, b)), beak = T.lower && here('mouth') && !sheets.mouths; spots.forEach((b, n) => { if (!(beak && b === B.mouth)) smooth(bare, b, seen[n]); });
     if (sheets.base) {
       const k = keyed(sheets.base, key), f = k && fit(p, k, skip);
-      if (!k) slots.base.why = 'its background is not one flat colour'; else if (f.off > .16) slots.base.why = 'it is not the same picture any more';
+      if (!k) slots.base.why = why('whyFlat'); else if (f.off > .16) slots.base.why = why('whyOther');
       else {
         const L = laid(p, k, f); alpha = L; let ok = true;
         spots.forEach((b, at) => { if (beak && b === B.mouth) return;                                                           // its colours are moved to those of the picture, measured on a ring around the feature
@@ -242,18 +331,18 @@
           const d = off.map(middle); if (off[0].length < 8 || max(...d.map(abs)) > 60) { ok = false; return; }
           around(b, p, GROW, (x, y, i) => { if (seen[at].outer(x, y)) return; const a = inside(b, x, y, GROW) * L.d[i + 3] / 255; for (let c = 0; c < 3; c++) bare.d[i + c] = bare.d[i + c] * (1 - a) + (L.d[i + c] + d[c]) * a; });
         });
-        slots.base.from = 'drawn'; if (!ok) slots.base.why = 'some of its colours were too far off, so those places were closed over';
+        slots.base.from = 'drawn'; if (!ok) slots.base.why = why('whyColours');
       }
     }
 
     // Head and body apart, when both can be seen whole.
-    let split = false; slots.body = { from: 'own' }; if (!alpha && Object.keys(sheets).length) slots.body.why = 'the face has to be drawn first';
+    let split = false; slots.body = { from: 'own' }; if (!alpha && Object.keys(sheets).length) slots.body.why = why('whyFaceFirst');
     if (sheets.body && alpha) {
       const k = keyed(sheets.body, key), f = k && fit(p, k, (x, y) => y < marks.neck + .04);
-      if (!k) slots.body.why = 'its background is not one flat colour'; else if (f.off > .2) slots.body.why = 'it is not the same body';
+      if (!k) slots.body.why = why('whyFlat'); else if (f.off > .2) slots.body.why = why('whyOtherBody');
       else {
         const L = laid(p, k, f); let full = 0; for (let i = 3; i < L.d.length; i += 4 * 17) if (L.d[i] > 128) full++;
-        if (full / (L.d.length / 68) < .03) slots.body.why = 'there is no body in it';
+        if (full / (L.d.length / 68) < .03) slots.body.why = why('whyNoBody');
         else {
           /* What hangs beside the neck (hair, ears) belongs to the head: only where there is a body does the head fade into it. */
           const head = copy(bare), soft = big * .025, is = new Float32Array(p.w * p.h), q = max(1, round(soft * .3)); for (let i = 0; i < is.length; i++) is[i] = L.d[i * 4 + 3] / 255;
@@ -274,34 +363,44 @@
     /* The place of a drawn cell: scaled so that the first one is as wide as the feature. */
     const put = (id, cell, scale, x, y, up) => ({ image: id, crop: cell.crop, at: [x - cell.crop[2] * scale / 2, up ? y : y - cell.crop[3] * scale / 2, cell.crop[2] * scale, cell.crop[3] * scale].map((n) => round(n * 100) / 100) });
 
+    /* Nothing of the open eye may be left on the face when lids are laid on it. A box that was drawn too small leaves some. */
+    const leftOf = (b) => { const s = wider(bare, b); return s.skin ? s.found.filter(([x1, y1, x2, y2, n]) => n > 8 && !ringed(b, [s.X + x1, s.Y + y1, s.X + x2 + 1, s.Y + y2 + 1, n]) && away(b, s.X + (x1 + x2) / 2, s.Y + (y1 + y2) / 2) < 1.2) : []; }, unclean = here('eyes') && ['eyeL', 'eyeR'].some((k) => leftOf(B[k]).reduce((n, f) => n + f[4], 0) > B[k].w * B[k].h * .02);
+    /* Whose is what where the boxes of an eye and its brow meet. */
+    const not = {}; if (here('eyes') && here('brows')) [['eyeL', 'browL'], ['eyeR', 'browR']].forEach(([e, b]) => { const of = shareOut(p, bare, B[e], B[b]); not[e] = of(1); not[b] = of(2); });
     slots.eyes = { from: here('eyes') ? 'own' : 'none' };
     if (here('eyes')) {
       const l = B.eyeL, r = B.eyeR, x = min(l.x, r.x), y = min(l.y, r.y), all = { x, y, w: max(l.x + l.w, r.x + r.w) - x, h: max(l.y + l.h, r.y + r.h) - y }, two = blank(p.w, p.h);
-      [l, r].forEach((b) => { const c = cut(p, bare, b); for (let v = 0; v < c.img.h; v++) for (let u = 0; u < c.img.w; u++) { const i = ((v + c.at[1]) * p.w + u + c.at[0]) * 4, j = (v * c.img.w + u) * 4; if (c.img.d[j + 3] > two.d[i + 3]) for (let n = 0; n < 4; n++) two.d[i + n] = c.img.d[j + n]; } });
+      [l, r].forEach((b, n) => { const c = cut(p, bare, b, undefined, undefined, not[n ? 'eyeR' : 'eyeL']); for (let v = 0; v < c.img.h; v++) for (let u = 0; u < c.img.w; u++) { const i = ((v + c.at[1]) * p.w + u + c.at[0]) * 4, j = (v * c.img.w + u) * 4; if (c.img.d[j + 3] > two.d[i + 3]) for (let n = 0; n < 4; n++) two.d[i + n] = c.img.d[j + n]; } });
       const gx = floor(max(0, x - l.w * .2)), gy = floor(max(0, y - l.h * .2)), gw = min(p.w - gx, round(all.w + l.w * .4)), gh = min(p.h - gy, round(all.h + l.h * .4)), img = blank(gw, gh); for (let v = 0; v < gh; v++) img.d.set(two.d.subarray(((v + gy) * p.w + gx) * 4, ((v + gy) * p.w + gx + gw) * 4), v * gw * 4);
       const arts = { rest: add('eyes', { img, at: [gx, gy, gw, gh] }), shut: ownShut([l, r], shades(p, l), y + all.h * .62) }, swap = [[.6, 'shut']], moves = Object.assign(depth(1), { 'eyes.x': { x: l.w * .07 }, 'eyes.y': { y: l.h * .06 }, lids: { scaleY: -SQUASH } });
       const lid = (cell, s, v) => { const a = put('lids', cell, s, x + all.w / 2, y + all.h * .6), y0 = y + all.h * .62, t = tall(y0, a.at[1], v); a.at[3] = tall(y0, a.at[1] + a.at[3], v) - t; a.at[1] = t; return a; };
       if (sheets.eyes) {
-        const k = keyed(sheets.eyes, key), c = k && cells(k, 1, 2), shape = c && c[0].crop ? c[0].crop[2] / c[0].crop[3] : 0;
-        if (!k) slots.eyes.why = 'its background is not one flat colour'; else if (!c[0].crop) slots.eyes.why = 'the closed eyes are ' + c[0].why; else if (shape < all.w / all.h * .7) slots.eyes.why = 'it does not show a pair of eyes';
-        else { images.lids = k; const s = all.w / c[0].crop[2]; arts.shut = lid(c[0], s, 1); slots.eyes.from = 'drawn'; if (c[1].crop && abs(c[1].crop[2] / c[0].crop[2] - 1) < .2 && c[1].crop[3] > c[0].crop[3]) { arts.half = lid(c[1], s, .5); swap.unshift([.3, 'half']); swap[1][0] = .7; } }
+        const { k, pair, c } = once(sheets.eyes, key, (k) => ({ k, pair: k && [onlyLids(k, 0), onlyLids(k, 1)], c: k && cells(k, 1, 2) })), shape = c && c[0].crop ? c[0].crop[2] / c[0].crop[3] : 0;
+        if (!k) slots.eyes.why = why('whyFlat'); else if (!c[0].crop) slots.eyes.why = why({ empty: 'whyEyesEmpty', full: 'whyEyesFull', 'over the edge': 'whyEyesOver' }[c[0].why]); else if (!pair[0] || shape < all.w / all.h * .7) slots.eyes.why = why('whyNotPair'); else if (unclean) slots.eyes.why = why('whyStillOpen');
+        else { images.lids = k; const s = all.w / c[0].crop[2]; arts.shut = lid(c[0], s, 1); slots.eyes.from = 'drawn'; if (pair[1] && c[1].crop && abs(c[1].crop[2] / c[0].crop[2] - 1) < .2 && c[1].crop[3] > c[0].crop[3]) { arts.half = lid(c[1], s, .5); swap.unshift([.3, 'half']); swap[1][0] = .7; } }
       }
       parts.push({ id: 'eyes', tags: ['eyes'], parent: 'head', pivot: [x + all.w / 2, y + all.h * .62], z: 30, moves, swap: { by: 'lids', at: swap }, arts });
     }
-    slots.brows = { from: here('brows') ? 'own' : 'none' }; if (tied) slots.brows.why = 'hair touches them, so they stay still';
-    if (here('brows')) ['browL', 'browR'].forEach((id, n) => { const b = B[id], c = cut(p, bare, b); if (c.full > .02) parts.push({ id, tags: ['brows'], parent: 'head', pivot: [b.x + b.w / 2, b.y + b.h / 2], z: 34, moves: Object.assign(depth(1), { 'brows.lift': { y: -H.h * .028 }, 'brows.tilt': { rotate: n ? -11 : 11, y: H.h * .008 } }), art: add(id, c) }); });
+    slots.brows = { from: here('brows') ? 'own' : 'none' }; if (tied) slots.brows.why = why('whyHair');
+    if (here('brows')) ['browL', 'browR'].forEach((id, n) => { const b = B[id], c = cut(p, bare, b, undefined, undefined, not[id]); if (c.full > .02) parts.push({ id, tags: ['brows'], parent: 'head', pivot: [b.x + b.w / 2, b.y + b.h / 2], z: 34, moves: Object.assign(depth(1), { 'brows.lift': { y: -H.h * .028 }, 'brows.tilt': { rotate: n ? -11 : 11, y: H.h * .008 } }), art: add(id, c) }); });
     slots.mouth = { from: here('mouth') ? 'own' : 'none' };
     if (here('mouth')) {
       const b = B.mouth, arts = beak ? lowerBeak(b, shades(p, b)) : ownMouths(b, shades(p, b), T.open || 1);
       if (beak) { const under = copy(p); smooth(under, b); parts.push({ id: 'beak', tags: ['beak'], parent: 'head', pivot: [b.x + b.w / 2, b.y], z: 33, art: add('beak', cut(p, under, b)) }); }
       else if (!marks.open) { arts.closed = add('mouth', cut(p, bare, b)); delete arts.smile; delete arts.frown; }
       if (sheets.mouths) {
-        const k = keyed(sheets.mouths, key), c = k && cells(k, 3, 2), good = c ? c.filter((q) => q.crop).length : 0;
-        if (!k) slots.mouth.why = 'its background is not one flat colour'; else if (!c[0].crop || good < 4) slots.mouth.why = 'only ' + good + ' of the 6 mouths can be used';
+        const read6 = once(sheets.mouths, key, (k) => { const c = k && cells(k, 3, 2); return { k, c, lips: c && c.map((q) => (q.crop ? lipsOf(k, q.crop) : null)) }; }), k = read6.k && copy(read6.k), c = read6.c && read6.c.slice(), scale = c && c[0].crop && b.w / c[0].crop[2]; let good = c ? c.filter((q) => q.crop).length : 0, lips = false;
+        /* Outlined lips in about the tone of the skin, on a face whose own mouth is no more than a line. A beak has none. */
+        const drawn = scale && good > 3 && !T.lower ? read6.lips : [], skin = shades(bare, b).mid, ringy = drawn.filter((l, n) => n && l && l.ring && l.light > grey(skin, 0) - 85);
+        if (ringy.length > 2) { let own = 0, all = 0; around(b, p, 1.1, (x, y, i) => { if (far(p.d, i, [bare.d[i], bare.d[i + 1], bare.d[i + 2]]) < 24) return; all++; if (grey(p.d, i) > 45 && !faded(p.d, i, bare.d)) own++; }); lips = own < all * .2; }
+        if (lips) { c.forEach((q, n) => { if (!q.crop || !drawn[n] || (n && ringy.indexOf(drawn[n]) < 0)) return; const got = n ? peel(k, q.crop, drawn[n]) : null; c[n] = (got && got.crop[2] * scale > b.w * .32 && got) || (n ? { why: 'lips' } : q); }); good = 1 + c.slice(1).filter((q) => q.crop).length; }
+        if (!k) slots.mouth.why = why('whyFlat'); else if (!c[0].crop || good < 4) slots.mouth.why = why(lips ? 'whyLips' : 'whyFew', { n: good });
         else {
-          images.mouths = k; const s = b.w / c[0].crop[2], top = b.y + b.h / 2 - c[0].crop[3] * s / 2;   // the upper lip stays where it is, the jaw drops
+          /* A tongue in a shade of the key colour is the key's doing. */
+          for (let i = 0; i < k.d.length; i += 4) if (k.d[i + 3] > 200) { const a = 1 - ramp(far(k.d, i, key), 110, 210); if (a > 0) for (let n = 0; n < 3; n++) k.d[i + n] += ([204, 100, 108][n] - k.d[i + n]) * a; }
+          images.mouths = k; const s = scale, top = b.y + b.h / 2 - (lips ? 0 : c[0].crop[3] * s / 2);   // the upper lip stays where it is, the jaw drops
           MOUTHS.forEach((name, n) => { if (c[n].crop && !(name === 'closed' && !marks.open)) arts[name] = put('mouths', c[n], s, b.x + b.w / 2, name === 'closed' ? b.y + b.h / 2 : top, name !== 'closed'); });
-          slots.mouth.from = 'drawn'; if (good < 6) slots.mouth.why = (6 - good) + ' of the 6 mouths are our own';
+          slots.mouth.from = 'drawn'; if (lips) slots.mouth.why = why('whyPeeled'); else if (good < 6) slots.mouth.why = why('whyOurs', { n: 6 - good });
         }
       }
       parts.push({ id: 'mouth', tags: ['mouth'], parent: 'head', pivot: [b.x + b.w / 2, b.y + b.h / 2], z: 32, width: b.w, moves: beak ? {} : depth(1.2), swap: { by: 'mouth' }, arts });
@@ -316,7 +415,7 @@
 
   const canvasOf = (w, h) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
   function pixelsOf(i, most) {
-    const iw = i.naturalWidth || i.width, ih = i.naturalHeight || i.height; if (!(iw > 0 && ih > 0)) throw new Error('the picture is empty'); if (iw / ih > 3 || ih / iw > 3) throw new Error('the picture is too long: crop it to the head and shoulders');
+    const iw = i.naturalWidth || i.width, ih = i.naturalHeight || i.height; if (!(iw > 0 && ih > 0)) throw fault('emptyPicture'); if (iw / ih > 3 || ih / iw > 3) throw fault('longPicture');
     const s = min(1, most / max(iw, ih)), c = canvasOf(max(1, round(iw * s)), max(1, round(ih * s))), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height);
     return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
   }
@@ -325,9 +424,9 @@
   /* A cut-out picture on a colour, because a service would see black behind it. */
   function onto(p, c) { if (!clear(p)) return p; const o = copy(p); for (let i = 0; i < o.d.length; i += 4) { const a = o.d[i + 3] / 255; for (let n = 0; n < 3; n++) o.d[i + n] = o.d[i + n] * a + c[n] * (1 - a); o.d[i + 3] = 255; } return o; }
   const pack = (rig) => { const out = Object.assign({}, rig, { images: {} }); Object.keys(rig.images).forEach((k) => { out.images[k] = urlOf(rig.images[k], k === 'head' && !rig.images.body && !clear(rig.images[k]) ? 'image/jpeg' : 'image/webp'); }); return JSON.parse(JSON.stringify(out)); };
-  const image = (src) => new Promise((ok, no) => { const i = new global.Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => no(new Error('the picture could not be opened')); i.src = src; });
-  const text = (blob) => new Promise((ok, no) => { const r = new global.FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('the file could not be read')); r.readAsDataURL(blob); });
-  async function asUrl(v) { if (v && typeof v === 'object' && typeof v.b64_json === 'string') v = 'data:image/png;base64,' + v.b64_json; if (v && typeof v.arrayBuffer === 'function') v = await text(v); if (typeof v !== 'string' || !UI.safeUrl(v)) throw new Error('no picture came back'); return v; }
+  const image = (src) => new Promise((ok, no) => { const i = new global.Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => no(fault('cantOpen')); i.src = src; });
+  const text = (blob) => new Promise((ok, no) => { const r = new global.FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(fault('cantRead')); r.readAsDataURL(blob); });
+  async function asUrl(v) { if (v && typeof v === 'object' && typeof v.b64_json === 'string') v = 'data:image/png;base64,' + v.b64_json; if (v && typeof v.arrayBuffer === 'function') v = await text(v); if (typeof v !== 'string' || !UI.safeUrl(v)) throw fault('noPicture'); return v; }
 
   /* ---- The tool ---- */
 
@@ -335,20 +434,37 @@
     choose: 'Choose a picture', mark: 'Where the face is', find: 'Find the face for me', finding: 'Looking at the picture', marked: 'Move the boxes onto the face if they are off. Drag a box, or its corner to size it. The arrow keys work too.',
     unsure: 'Please check the boxes: some may be off.', head: 'Head', eyeL: 'Left eye', eyeR: 'Right eye', browL: 'Left brow', browR: 'Right brow', mouth: 'Mouth', kind: 'Kind of face', eyes: 'Eyes', brows: 'Brows', present: 'Seen', covered: 'Covered', none: 'None', open: 'The mouth is open in the picture',
     tryIt: 'How it moves', talk: 'Talk', listen: 'Listen', think: 'Think', happy: 'Happy', sad: 'Sad', better: 'Draw better parts', cost: '{n} pictures, about ${usd}', costPlan: '{n} pictures. On a subscription they count against your plan; paid by use they are about ${usd}', costNone: '{n} pictures', goes: 'The picture is sent to {provider}.', go: 'Draw them', cancel: 'Cancel', stop: 'Stop', drawing: 'Drawing: {name} ({i} of {n}). This can take some minutes.',
-    drawn: 'drawn', own: 'made from the picture', noneSlot: 'not used', again: 'Draw again', drawIt: 'Draw', sendIt: 'Send it', use: 'Use this one', save: 'Save as a file', base: 'Face', body: 'Body', failed: 'It stopped: {why}. What was drawn before is kept.'
+    drawn: 'drawn', own: 'made from the picture', noneSlot: 'not used', again: 'Draw again', drawIt: 'Draw', sendIt: 'Send it', use: 'Use this one', save: 'Save as a file', base: 'Face', body: 'Body', failed: 'It stopped: {why}. What was drawn before is kept.',
+    bill: '{cost}. {goes}', slotWhy: '{from}: {why}', provider: 'the picture service', fileName: 'character',
+    faceFront: TEMPLATES['flat-front-face'].name, faceWide: TEMPLATES['wide-mouth'].name, faceBeak: TEMPLATES.beak.name,
+    sheetBase: SHEETS.base.name, sheetBody: SHEETS.body.name, sheetMouths: SHEETS.mouths.name, sheetEyes: SHEETS.eyes.name,
+    notPicture: 'that is not a picture', emptyPicture: 'the picture is empty', longPicture: 'the picture is too long: crop it to the head and shoulders', cantOpen: 'the picture could not be opened', cantRead: 'the file could not be read',
+    elsewhere: 'the picture is on another site that does not lend it out', notRead: 'the answer about the picture could not be read', noPicture: 'no picture came back',
+    whyFlat: 'its background is not one flat colour', whyOther: 'it is not the same picture any more', whyColours: 'some of its colours were too far off, so those places were closed over',
+    whyFaceFirst: 'the face has to be drawn first', whyOtherBody: 'it is not the same body', whyNoBody: 'there is no body in it', whyHair: 'hair touches them, so they stay still',
+    whyEyesEmpty: 'the closed eyes are empty', whyEyesFull: 'the closed eyes are full', whyEyesOver: 'the closed eyes are over the edge', whyNotPair: 'it does not show a pair of eyes',
+    whyStillOpen: 'the open eyes could not be taken off the face cleanly: draw their boxes a little larger',
+    whyLips: 'its mouths have lips that the picture does not have', whyPeeled: 'without the lips it drew, which the picture does not have',
+    whyFew: 'only {n} of the 6 mouths can be used', whyOurs: '{n} of the 6 mouths are our own'
   };
+  /* The built-in kinds of face and the sheets, by the key of their shown name. An app's own kind keeps the name it gave. */
+  const FACE_WORDS = { 'flat-front-face': 'faceFront', 'wide-mouth': 'faceWide', beak: 'faceBeak' };
+  const SHEET_WORDS = { base: 'sheetBase', body: 'sheetBody', mouths: 'sheetMouths', eyes: 'sheetEyes' };
 
   function maker(host, options = {}) {
     const o = Object.assign({ picture: '', name: '', look: null, edit: null, price: 0, plan: false, provider: 'the picture service', size: 768, templates: {} }, options), templates = Object.assign({}, TEMPLATES, o.templates), W = Object.assign({}, WORDS, o.words);
-    const say = (k, v = {}) => String(W[k]).replace(/\{(\w+)\}/g, (a, n) => (n in v ? String(v[n]) : a));
+    const say = (k, v) => fill(W[k], v);
+    const reason = (e) => (e && e.uiWord ? say(e.uiWord) : (e && e.message) || e);                  // an app's or another part's error is shown as it is
+    const receiver = () => (options.provider != null ? options.provider : say('provider'));
+    const faceName = (k) => (FACE_WORDS[k] && templates[k].name === WORDS[FACE_WORDS[k]] ? say(FACE_WORDS[k]) : templates[k].name || k);
     let p = null, marks = fresh(Object.keys(templates)[0], templates), sheets = {}, made = null, show = null, run = null, baseFor = '', agreed = false, over = false, key = null, turn = 0, timer = 0;
     const btn = (k, fn, more = {}) => node('button', Object.assign({ type: 'button', class: 'ui-btn ui-btn--sm', on: { click: fn } }, more), say(k));
     const file = node('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true }), note = node('p', { class: 'ui-maker__note', role: 'status' });
     const shot = node('canvas', { class: 'ui-maker__picture' }), field = node('div', { class: 'ui-maker__field' }, shot), stageHost = node('div', { class: 'ui-maker__stage' });
     const choose = (k, list, get, set) => { const s = node('select', { class: 'ui-select', 'aria-label': say(k), on: { change: () => { set(s.value); changed(true); } } }, ...list.map(([v, l]) => node('option', { value: v }, l))); s.refresh = () => { s.value = get(); }; return s; };
-    const states = ['present', 'covered', 'none'].map((v) => [v, say(v)]), kind = choose('kind', Object.keys(templates).map((k) => [k, templates[k].name || k]), () => marks.template, (v) => { const was = marks; marks = fresh(v, templates); if (was.confidence || was.moved) marks = Object.assign(was, { template: v }); });
+    const states = ['present', 'covered', 'none'].map((v) => [v, say(v)]), kind = choose('kind', Object.keys(templates).map((k) => [k, faceName(k)]), () => marks.template, (v) => { const was = marks; marks = fresh(v, templates); if (was.confidence || was.moved) marks = Object.assign(was, { template: v }); });
     const picks = Object.keys(FEATURES).map((f) => choose(f, states, () => marks[f], (v) => { marks[f] = v; marks.moved = true; })), agape = node('input', { type: 'checkbox', on: { change: () => { marks.open = agape.checked; changed(true); } } });
-    const find = btn('find', () => { if (agreed) seek(); else offer(say('goes', { provider: o.provider }), 'sendIt', () => { agreed = true; seek(); }, find); }), better = btn('better', () => ask()), use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, slots: made.slots, marks: JSON.parse(JSON.stringify(marks)) }); }, { class: 'ui-btn ui-btn--primary' }), save = btn('save', () => download());
+    const find = btn('find', () => { if (agreed) seek(); else offer(say('goes', { provider: receiver() }), 'sendIt', () => { agreed = true; seek(); }, find); }), better = btn('better', () => ask()), use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, slots: made.slots, marks: JSON.parse(JSON.stringify(marks)) }); }, { class: 'ui-btn ui-btn--primary' }), save = btn('save', () => download());
     const bill = node('div', { class: 'ui-maker__bill', hidden: true }), list = node('ul', { class: 'ui-maker__slots' }), stop = btn('stop', () => { halt(); tell(''); ready(); }, { hidden: true });
     const work = node('div', { class: 'ui-maker__work', hidden: true },
       node('section', { class: 'ui-maker__side', 'aria-label': say('mark') }, field, node('p', { class: 'ui-maker__hint' }, say('marked')), node('div', { class: 'ui-maker__row' }, o.look && find, ...[['kind', kind]].concat(Object.keys(FEATURES).map((f, i) => [f, picks[i]])).map(([k, s]) => node('label', { class: 'ui-maker__pick' }, node('span', {}, say(k)), s)), node('label', { class: 'ui-maker__check' }, agape, node('span', {}, say('open'))))),
@@ -379,14 +495,14 @@
       if (over || !p) return;
       try {
         const use = Object.assign({}, sheets); if (use.base && baseFor !== goneNow()) delete use.base;           // a face drawn without eyes is no use once the eyes are to stay
-        const got = build(p, marks, use, templates, { name: o.name, provider: o.provider, key }), rig = UI.stage.check(pack(got.rig)).rig; made = { rig, slots: got.slots };
+        const got = build(p, marks, use, templates, { name: o.name, provider: o.provider, key, words: W }), rig = UI.stage.check(pack(got.rig)).rig; made = { rig, slots: got.slots };
         if (!show) show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false } }); else show.avatar(rig);
         rows(); if (o.onChange) o.onChange(made);
-      } catch (e) { global.console.error(e); tell(e.message, true); }
+      } catch (e) { global.console.error(e); tell(reason(e), true); }
       ready();
     }
     const SLOT = { base: 'base', body: 'body', eyes: 'eyes', mouth: 'mouths' };
-    function rows() { list.replaceChildren(...Object.keys(SLOT).map((k) => { const s = made.slots[k]; return node('li', { 'data-ui-from': s.from }, node('b', {}, say(k)), node('span', {}, say(s.from === 'none' ? 'noneSlot' : s.from) + (s.why ? ': ' + s.why : '')), o.edit && s.from !== 'none' && Object.keys(sheets).length > 0 && btn(sheets[SLOT[k]] ? 'again' : 'drawIt', () => ask([SLOT[k]]), { disabled: !!run || (k === 'body' && made.slots.base.from !== 'drawn') })); })); }
+    function rows() { list.replaceChildren(...Object.keys(SLOT).map((k) => { const s = made.slots[k]; return node('li', { 'data-ui-from': s.from }, node('b', {}, say(k)), node('span', {}, s.why ? say('slotWhy', { from: say(s.from === 'none' ? 'noneSlot' : s.from), why: s.why }) : say(s.from === 'none' ? 'noneSlot' : s.from)), o.edit && s.from !== 'none' && Object.keys(sheets).length > 0 && btn(sheets[SLOT[k]] ? 'again' : 'drawIt', () => ask([SLOT[k]]), { disabled: !!run || (k === 'body' && made.slots.base.from !== 'drawn') })); })); }
     function ready() { const busy = !!run, had = el.getRootNode().activeElement === stop; [find, better, use, save].forEach((b) => { b.disabled = busy || !made; }); stop.hidden = !busy; work.setAttribute('aria-busy', String(busy)); if (made) rows(); if (had && !busy) (o.edit ? better : find).focus(); }
     /* A made-up voice, so that trying it needs no sound. */
     let until = 0; const voice = () => { const t = global.performance.now(), s = t / 1000; return t < until && sinOf(s * 2.1) > -.75 ? .25 + .3 * abs(sinOf(s * 14)) + .2 * sinOf(s * 5.3) : 0; }, sinOf = Math.sin;
@@ -397,11 +513,11 @@
     async function picture(src) {
       const mine = ++turn; halt(); tell(''); bill.hidden = true;
       try {
-        const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw new Error('that is not a picture');
+        const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture');
         const got = pixelsOf(await image(url), o.size); if (mine !== turn || over) return false;
         p = got; sheets = {}; made = null; marks = fresh(o.template && templates[o.template] ? o.template : Object.keys(templates)[0], templates); key = keyColour(p); shot.width = p.w; shot.height = p.h; const m = shot.getContext('2d').createImageData(p.w, p.h); m.data.set(p.d); shot.getContext('2d').putImageData(m, 0, 0);
         work.hidden = false; tighten(); place(); rebuild(); return true;
-      } catch (e) { if (mine === turn) tell(e.name === 'SecurityError' ? 'the picture is on another site that does not lend it out' : e.message, true); return false; }
+      } catch (e) { if (mine === turn) tell(e.name === 'SecurityError' ? say('elsewhere') : reason(e), true); return false; }
     }
     async function seek() {
       if (!p || !o.look || run) return false; const mine = turn; run = new AbortController(); const { signal } = run; ready(); tell(say('finding'));
@@ -409,7 +525,7 @@
         const req = { picture: urlOf(onto(p, [255, 255, 255]), 'image/jpeg'), prompt: lookPrompt(templates), signal }; let got;
         got = read(await o.look(req), templates);
         if (signal.aborted || mine !== turn || over) return false; marks = got.marks; tighten(); tell(got.notes.length ? say('unsure') : ''); run = null; changed(); return true;
-      } catch (e) { if (!signal.aborted) tell(e.message, true); return false; } finally { if (!run || run.signal === signal) { run = null; ready(); } }
+      } catch (e) { if (!signal.aborted) tell(reason(e), true); return false; } finally { if (!run || run.signal === signal) { run = null; ready(); } }
     }
     const goneNow = () => Object.keys(FEATURES).filter((f) => marks[f] === 'present').join(', ') || 'marks on the face';
     const missing = () => { const all = wanted(), l = all.filter((k) => !sheets[k] || made.slots[Object.keys(SLOT).find((n) => SLOT[n] === k)].from !== 'drawn'); return l.length ? l : all; };
@@ -417,7 +533,7 @@
     /* What it will take, first; nothing is sent before the press after that. */
     function ask(which = missing()) {
       if (!p || run) return; const n = which.length, usd = (n * num(o.price)).toFixed(2);
-      offer(say(!o.price ? 'costNone' : o.plan ? 'costPlan' : 'cost', { n, usd }) + '. ' + say('goes', { provider: o.provider }), 'go', () => { agreed = true; draw(which); }, better);
+      offer(say('bill', { cost: say(!o.price ? 'costNone' : o.plan ? 'costPlan' : 'cost', { n, usd }), goes: say('goes', { provider: receiver() }) }), 'go', () => { agreed = true; draw(which); }, better);
     }
     function offer(text, word, yes, back) {
       bill.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__row' }, btn(word, () => { bill.hidden = true; yes(); if (run) stop.focus(); }, { class: 'ui-btn ui-btn--sm ui-btn--primary' }), btn('cancel', () => { bill.hidden = true; back.focus(); }))); bill.hidden = false; bill.querySelector('button').focus();
@@ -429,17 +545,17 @@
       try {
         for (const slot of which) {
           if (slot === 'body' && made.slots.base.from !== 'drawn') continue;                         // of no use without the face, so not paid for
-          tell(say('drawing', { name: SHEETS[slot].name, i: ++i, n: which.length }));
+          tell(say('drawing', { name: say(SHEET_WORDS[slot]), i: ++i, n: which.length }));
           const got = await o.edit({ slot, pictures: [urlOf(onto(p, key))], prompt: SHEETS[slot].prompt(about), aspect: SHEETS[slot].aspect || near(p), area: '1K', signal });
           if (signal.aborted || mine !== turn || over) return false;
           const sheet = pixelsOf(await image(await asUrl(got)), 1024); if (signal.aborted || mine !== turn || over) return false;
           sheets[slot] = sheet; if (slot === 'base') baseFor = gone; rebuild();
         }
         tell(''); return true;
-      } catch (e) { if (!signal.aborted) tell(say('failed', { why: (e && e.message) || e }), true); return false; } finally { if (run && run.signal === signal) run = null; ready(); }
+      } catch (e) { if (!signal.aborted) tell(say('failed', { why: reason(e) }), true); return false; } finally { if (run && run.signal === signal) run = null; ready(); }
     }
     const near = (q) => [[1, 1], [4, 5], [3, 4], [2, 3], [5, 4], [4, 3], [3, 2], [16, 9], [9, 16]].sort((a, b) => abs(a[0] / a[1] - q.w / q.h) - abs(b[0] / b[1] - q.w / q.h))[0].join(':');
-    function download() { if (!made) return; const url = URL.createObjectURL(new Blob([JSON.stringify(made.rig)], { type: 'application/json' })), a = node('a', { href: url, download: (o.name || 'character').replace(/[^\p{L}\p{N}_-]+/gu, '-') + '.json' }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+    function download() { if (!made) return; const url = URL.createObjectURL(new Blob([JSON.stringify(made.rig)], { type: 'application/json' })), a = node('a', { href: url, download: (o.name || say('fileName')).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-') + '.json' }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
     file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f) picture(f); });
     const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/png,image/jpeg,image/webp', multiple: false, paste: el, onFiles: (l) => picture(l[0]) }) : null;
     ready(); const me = { el, picture, find: seek, draw, get marks() { return marks; }, set marks(v) { marks = Object.assign(fresh(marks.template, templates), v); changed(); }, get made() { return made; }, get busy() { return !!run; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false), destroy() { over = true; clearTimeout(timer); if (run) run.abort(); if (show) show.destroy(); if (drop) drop.destroy(); el.remove(); } };
@@ -447,6 +563,6 @@
   }
 
   UI.maker = Object.assign(maker, { templates: TEMPLATES, sheets: Object.keys(SHEETS), words: WORDS });
-  maker.sums = { build, read, keyed, fit, laid, survey, smooth, snug, cut, cells, keyColour, rim, fresh, lookPrompt, SHEETS, blank, copy };
+  maker.sums = { build, read, keyed, fit, laid, survey, smooth, snug, cut, reach, cells, pieces, onlyLids, lipsOf, peel, keyColour, rim, fresh, lookPrompt, SHEETS, blank, copy };
   UI.part('maker', /*@version*/'2.4.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

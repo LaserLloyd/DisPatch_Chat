@@ -1,7 +1,7 @@
 /* GENERATED part ui-menus.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 51f6564f0cf15a2b */
+   body sha256: fb9e72f9ec666102 */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -72,7 +72,9 @@
   }
 
   function place(pop, at) {
-    const st = pop.style, vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+    // What can be seen: a phone's keyboard or a zoom leaves less than the window has.
+    const st = pop.style, seen = global.visualViewport, x0 = seen ? Math.max(0, seen.offsetLeft) : 0, y0 = seen ? Math.max(0, seen.offsetTop) : 0;
+    const vw = Math.min(doc.documentElement.clientWidth, seen ? x0 + seen.width : Infinity), vh = Math.min(doc.documentElement.clientHeight, seen ? y0 + seen.height : Infinity);
     st.left = '0px'; st.top = '0px';
     const w = pop.offsetWidth, h = pop.offsetHeight;
     const box = at.getBoundingClientRect ? at.getBoundingClientRect() : { left: at.x, right: at.x, top: at.y, bottom: at.y };
@@ -80,9 +82,21 @@
     let x = rtl ? box.right - w : box.left;
     if (x + w > vw - 8) x = at.getBoundingClientRect ? box.right - w : box.left - w;
     let y = box.bottom + gap;
-    if (y + h > vh - 8 && box.top - gap - h >= 8) y = box.top - gap - h;
-    st.left = Math.max(8, Math.min(x, vw - w - 8)) + 'px';
-    st.top = Math.max(8, Math.min(y, vh - h - 8)) + 'px';
+    if (y + h > vh - 8 && box.top - gap - h >= y0 + 8) y = box.top - gap - h;
+    st.left = Math.max(x0 + 8, Math.min(x, vw - w - 8)) + 'px';
+    st.top = Math.max(y0 + 8, Math.min(y, vh - h - 8)) + 'px';
+  }
+
+  /* Is any of it on the screen? Not when it was scrolled out of the window or out of a box that scrolls. */
+  function onScreen(el) {
+    const b = el.getBoundingClientRect(); let l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(global.innerWidth, b.right), u = Math.min(global.innerHeight, b.bottom);
+    let free = false;                    // placed by a box further out: what lies between does not cut it off
+    for (let n = el; n && n !== doc.body && n !== doc.documentElement; n = n.parentElement) {
+      const s = global.getComputedStyle(n), out = free; if (s.position === 'absolute') free = true; else if (s.position !== 'static') free = false;
+      if (n !== el && !(out && s.position === 'static') && /auto|scroll|hidden|clip/.test(s.overflowX + s.overflowY)) { const c = n.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); u = Math.min(u, c.bottom); }
+      if (s.position === 'fixed') break;
+    }
+    return r > l && u > t;
   }
 
   // menu(items, { at, label, onClose }): `at` is a button or { x, y }. Returns { close }.
@@ -119,18 +133,24 @@
     };
     const focusOn = (i) => { const el = pop.children[i]; if (el && el.focus) el.focus(); };
     const outside = (e) => { if (!pop.contains(e.target)) close(); };
-    // Something on the page scrolled: the menu only goes when its button moved away from it, or, at the pointer, when it was
-    // not the last of a scroll that was still running as it opened.
-    let home = anchor && anchor.getBoundingClientRect(); const opened = Date.now();
-    const slid = (e) => {
-      if (pop.contains(e.target)) return;
-      if (anchor) { const b = anchor.getBoundingClientRect(); if (Math.abs(b.top - home.top) < 3 && Math.abs(b.left - home.left) < 3) return; } else if (Date.now() - opened < 350) return;
-      close();
-    };
-    // Another size, as when a phone puts its keyboard away: the menu goes along with its button, and only goes when that is gone.
+    // Something on the page scrolled. A menu at the pointer goes, unless it was the last of a scroll that was still running
+    // as it opened; one with a button follows it (below), and goes when there is none any more.
+    const opened = Date.now();
+    const slid = (e) => { if (!pop.contains(e.target) && (anchor ? !anchor.isConnected || !anchor.getClientRects().length : Date.now() - opened >= 350)) close(); };
+    // Another size, as when a phone puts its keyboard away or is turned: the menu only goes when its button is gone.
     const sized = () => {
       if (anchor && (!anchor.isConnected || (anchor.checkVisibility && !anchor.checkVisibility()))) { close(); return; }
       place(pop, at); home = anchor && anchor.getBoundingClientRect();
+    };
+    // The button can move with no word to anybody: the page lays itself out after the window did, a reply grows above it. So
+    // while the menu is open it is looked at with each drawing. A button that is hidden meanwhile (shown on hover only) has no
+    // place to follow; one that was scrolled out of sight takes the menu with it.
+    let home = anchor && anchor.getBoundingClientRect(), look = 0;
+    const follow = () => {
+      look = global.requestAnimationFrame(follow);
+      if (!anchor.isConnected || !anchor.getClientRects().length) return;
+      const b = anchor.getBoundingClientRect(); if (Math.abs(b.top - home.top) < .5 && Math.abs(b.left - home.left) < .5 && Math.abs(b.right - home.right) < .5 && Math.abs(b.bottom - home.bottom) < .5) return;
+      home = b; if (onScreen(anchor)) place(pop, at); else close();
     };
     // A menu at the pointer opens while the button or the finger is still down, on some systems. The browser would
     // take the release for a press outside and close it, so there only a new press outside closes it.
@@ -144,7 +164,8 @@
       else { again = null; if (!anchor) outside(e); }
     };
     const esc = (e) => { if (!anchor && e.key === 'Escape' && !pop.contains(e.target)) { e.preventDefault(); e.stopPropagation(); close(); } };
-    const stopListening = () => { global.removeEventListener('resize', sized); doc.removeEventListener('scroll', slid, true); doc.removeEventListener('pointerdown', press, true); doc.removeEventListener('keydown', esc, true); };
+    const eye = global.visualViewport;
+    const stopListening = () => { global.cancelAnimationFrame(look); if (eye) ['resize', 'scroll'].forEach((type) => eye.removeEventListener(type, sized)); global.removeEventListener('resize', sized); doc.removeEventListener('scroll', slid, true); doc.removeEventListener('pointerdown', press, true); doc.removeEventListener('keydown', esc, true); };
     fill(items);
     pop.addEventListener('keydown', (e) => {
       const rtl = global.getComputedStyle(pop).direction === 'rtl';
@@ -162,7 +183,8 @@
     // Core focuses the first item when the browser says the menu is open; this is for the ones that never say.
     const first = [...pop.children].find((n) => n.matches('.ui-menu__item'));
     if (first) first.focus({ preventScroll: true });
-    global.addEventListener('resize', sized);
+    global.addEventListener('resize', sized); if (eye) ['resize', 'scroll'].forEach((type) => eye.addEventListener(type, sized));
+    if (anchor && !done) look = global.requestAnimationFrame(follow);
     doc.addEventListener('scroll', slid, true);
     doc.addEventListener('pointerdown', press, true); doc.addEventListener('keydown', esc, true);
     return me;
@@ -324,7 +346,7 @@
         shown = all.map((x) => x[2]).concat(more);
         // Groups stay together, in the order their first item has.
         const groups = new Map();
-        shown.forEach((item) => { const g = item.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(item); });
+        shown.forEach((item) => { const g = item.under || item.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(item); });
         shown = [...groups.values()].flat();
         at = Math.max(0, words.length ? shown.findIndex((x) => !x.disabled) : shown.findIndex((x) => options.value !== undefined && x.id === options.value));
         let i = 0;
@@ -410,10 +432,11 @@
     keys(id, keys) { const c = commands.get(id); if (!c) return false; c.keys = keys ? [].concat(keys).map(normal) : null; return true; },
     show,
     // The palette: every command, the last used first, and what `source` finds.
+    // recent: false leaves the last used ones in their own groups, a number says how many stand first.
     async open(options = {}) {
-      const last = recent.get() || [];
+      const most = options.recent === undefined || options.recent === true ? RECENT : Number(options.recent) || 0, last = (recent.get() || []);
       const list = visible().map((c) => ({ id: c.id, label: c.label, hint: c.hint, icon: c.icon, group: c.group, keys: c.keys && c.keys[0], words: c.words, command: c }));
-      const first = last.map((id) => list.find((x) => x.id === id)).filter(Boolean).map((x) => Object.assign({}, x, { group: t('recent') }));
+      const first = last.map((id) => list.find((x) => x.id === id)).filter(Boolean).slice(0, most).map((x) => Object.assign({}, x, { under: t('recent') }));        // a heading only: it is still found by its own group
       const chosen = await pick(Object.assign({ label: t('commands'), placeholder: t('commandsHint') }, options,
         { items: first.concat(list.filter((x) => !first.some((f) => f.id === x.id))) }));
       if (!chosen) return null;

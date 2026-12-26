@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9682358e90a30f11 */
+   body sha256: e51ce5502a11eae4 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -41,25 +41,32 @@
 
   /* check(rig): a clean copy and what was wrong with it. Throws when nothing can be shown.
      What it does not know stays in the copy, so an older kit does not eat a newer tool's work. */
-  function check(raw, base = '') {
+  /* What went wrong, with a short word for the app beside the text for its log. */
+  const flaw = (word, text) => Object.assign(new Error(text), { word });
+  const wordOf = (e, where) => (e && e.word) || (where === 'drawing' ? 'drawing' : e instanceof TypeError ? 'load' : 'format');
+
+  /* check(rig, { dataOnly }): dataOnly takes only pictures that are in the package itself, for one that came from a person. */
+  function check(raw, more = {}) {
+    const base = typeof more === 'string' ? more : '', dataOnly = plain(more) && !!more.dataOnly;
     if (!plain(raw) || raw.format !== FORMAT) throw new Error('not a character package');
     const text = JSON.stringify(raw);
-    if (text.length > MAX.text) throw new Error('the package is too large');
+    if (text.length > MAX.text) throw flaw('large', 'the package is too large');
     let rig = JSON.parse(text), notes = [];
     const from = num(rig.version, 1);
-    if (!(from >= 1) || from % 1) throw new Error('the package has no version');
-    if (from > VERSION) throw new Error('the package needs a newer ThemeForge (version ' + from + ')');
+    if (!(from >= 1) || from % 1) throw flaw('version', 'the package has no version');
+    if (from > VERSION) throw flaw('version', 'the package needs a newer ThemeForge (version ' + from + ')');
     for (let v = from; v < VERSION; v++) if (MIGRATE[v]) rig = MIGRATE[v](rig);
     rig.version = VERSION;
     const size = Array.isArray(rig.size) ? rig.size.map((n) => num(n)) : [];
     if (!(size[0] > 0 && size[1] > 0 && size[0] <= 8192 && size[1] <= 8192)) throw new Error('the package has no size');
     rig.size = size; const big = max(size[0], size[1]);
     if (!Array.isArray(rig.parts) || !rig.parts.length) throw new Error('the package has no parts');
-    if (rig.parts.length > MAX.parts) throw new Error('the package has too many parts');
+    if (rig.parts.length > MAX.parts) throw flaw('large', 'the package has too many parts');
     rig.name = String(rig.name || '').slice(0, 80);
     for (const k of ['images', 'palette', 'mouth', 'clips', 'features', 'personality']) if (!plain(rig[k])) rig[k] = {};
     const pictures = Object.keys(rig.images);
-    if (pictures.length > MAX.images) throw new Error('the package has too many pictures');
+    if (pictures.length > MAX.images) throw flaw('large', 'the package has too many pictures');
+    if (dataOnly && pictures.map((k) => rig.images[k]).concat(rig.still || []).some((x) => typeof x !== 'string' || !/^data:/i.test(x))) throw flaw('address', 'a picture in the package is not inside it');
     pictures.forEach((k) => { rig.images[k] = pictureUrl(rig.images[k], base); });
 
     let shapes = 0;
@@ -67,7 +74,7 @@
       if (!a) return null;
       if (Array.isArray(a.draw)) {
         a.draw = a.draw.filter((s) => plain(s) && typeof s.path === 'string' && s.path.length <= MAX.path && /^[\sMmLlHhVvCcSsQqTtAaZz0-9eE.,+-]*$/.test(s.path));
-        shapes += a.draw.length; if (shapes > MAX.shapes) throw new Error('the package has too many shapes');
+        shapes += a.draw.length; if (shapes > MAX.shapes) throw flaw('large', 'the package has too many shapes');
         return a;
       }
       if (Array.isArray(a.rows)) { a.rows = a.rows.slice(0, MAX.rows).map((r) => String(r).slice(0, MAX.rows)); a.at = pair(a.at, [0, 0]); return a; }
@@ -118,10 +125,10 @@
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */
   function pictureUrl(src, base) {
-    if (typeof src !== 'string') throw new Error('a picture in the package has no address');
+    if (typeof src !== 'string') throw flaw('address', 'a picture in the package has no address');
     if (/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=\s]+$/i.test(src)) return src;
-    let url, home; try { home = new URL(base || doc.baseURI, doc.baseURI); url = new URL(src, home); } catch (e) { throw new Error('a picture in the package has a bad address'); }
-    if (/^(data|javascript|blob):/i.test(src) || url.origin !== home.origin || !/^(https?|file):$/.test(url.protocol)) throw new Error('a picture in the package is on another site');
+    let url, home; try { home = new URL(base || doc.baseURI, doc.baseURI); url = new URL(src, home); } catch (e) { throw flaw('address', 'a picture in the package has a bad address'); }
+    if (/^(data|javascript|blob):/i.test(src) || url.origin !== home.origin || !/^(https?|file):$/.test(url.protocol)) throw flaw('address', 'a picture in the package is on another site');
     return url.href;
   }
 
@@ -654,21 +661,25 @@
 
   /* ---- One clock for every character on the page ---- */
 
-  const cast = new Set(); let frame = 0, before = 0;
+  const cast = new Set(); let frame = 0, before = 0, later = 0, beating = false;
+  /* Each says in how many ms it wants to be asked again. When none is in a hurry the page is not woken for every drawing. */
   function beatAll(at) {
-    frame = 0; const dt = before ? (at - before) / 1000 : 0; before = at;
-    cast.forEach((s) => { try { s(dt, at); } catch (e) { if (!s.said) { s.said = true; global.console.error(e); } } });       // one of them must not stop the others
-    if (cast.size && !doc.hidden) frame = global.requestAnimationFrame(beatAll); else before = 0;
+    frame = 0; beating = true; const dt = before ? (at - before) / 1000 : 0; before = at; let soon = 1000;
+    cast.forEach((s) => { try { soon = min(soon, num(s(dt, at))); } catch (e) { soon = 0; if (!s.said) { s.said = true; global.console.error(e); } } });       // one of them must not stop the others
+    beating = false;
+    if (!cast.size || doc.hidden) before = 0;
+    else if (soon > 34) later = global.setTimeout(() => { later = 0; frame = global.requestAnimationFrame(beatAll); }, soon - 8);
+    else frame = global.requestAnimationFrame(beatAll);
   }
-  const wake = () => { if (!frame && cast.size && !doc.hidden) { before = 0; frame = global.requestAnimationFrame(beatAll); } };
-  doc.addEventListener('visibilitychange', wake);
+  const wake = () => { if (beating) return; if (later) { global.clearTimeout(later); later = 0; if (cast.size) { frame = global.requestAnimationFrame(beatAll); return; } } if (!frame && cast.size && !doc.hidden) { before = 0; frame = global.requestAnimationFrame(beatAll); } };
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden) before = 0; else wake(); });        // the time a tab was hidden is not made up for
   /* stage.clock(): one time for several characters, which the app can stop and step. While it plays it is one member of the
      page's clock, so they are drawn in the same frame, and a hidden page rests it like any other. */
   const clocks = new WeakMap();
   function sharedClock() {
     const members = new Set(); let now = 0, playing = true;
-    const each = (fn) => members.forEach((m) => { try { fn(m); } catch (e) { if (!m.said) { m.said = true; global.console.error(e); } } });
-    const beat = (dt, at) => { now += clamp(num(dt), 0, .5) * 1000; each((m) => m.frame(dt, at)); };
+    const each = (fn) => { let soon = 1000; members.forEach((m) => { try { soon = min(soon, num(fn(m))); } catch (e) { if (!m.said) { m.said = true; global.console.error(e); } } }); return soon; };
+    const beat = (dt, at) => { now += clamp(num(dt), 0, .5) * 1000; return each((m) => m.frame(dt, at)); };
     const sync = () => { if (playing && members.size) { cast.add(beat); wake(); } else cast.delete(beat); };
     const clock = {
       get now() { return now; }, get playing() { return playing; },
@@ -715,12 +726,12 @@
   async function getRig(avatar, signal) {
     if (plain(avatar)) return check(avatar);
     const url = new URL(String(avatar), doc.baseURI), res = await global.fetch(url.href, { signal });
-    if (!res.ok) throw new Error('the package could not be loaded (' + res.status + ')');
-    const text = await res.text(); if (text.length > MAX.text) throw new Error('the package is too large');
+    if (!res.ok) throw flaw('load', 'the package could not be loaded (' + res.status + ')');
+    const text = await res.text(); if (text.length > MAX.text) throw flaw('large', 'the package is too large');
     return check(JSON.parse(text), url.href);
   }
-  const loadPicture = (src) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('a picture could not be loaded')); i.src = src; });
-  async function loadPictures(images) { const names = Object.keys(images), got = await Promise.all(names.map((k) => loadPicture(images[k]))); if (got.reduce((n, i) => n + num(i.naturalWidth) * num(i.naturalHeight), 0) > MAX.dots) throw new Error('the pictures of the package are too large'); return names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}); }
+  const loadPicture = (src) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(flaw('load', 'a picture could not be loaded')); i.src = src; });
+  async function loadPictures(images) { const names = Object.keys(images), got = await Promise.all(names.map((k) => loadPicture(images[k]))); if (got.reduce((n, i) => n + num(i.naturalWidth) * num(i.naturalHeight), 0) > MAX.dots) throw flaw('large', 'the pictures of the package are too large'); return names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}); }
 
   /* A scene is drawn by the same code as a character: parts that move with channels, and a loop for each channel. */
   const LOOPS = { drift: (v) => v, sway: (v) => sin(PI * 2 * v), pulse: (v) => .5 - cos(PI * 2 * v) / 2 };
@@ -748,6 +759,9 @@
     host.append(el);
 
     let doll = null, art = null, brain = null, rig = null, over = false, failed = false, faults = 0, led = false, lastSound = -9, clock = 0, seen = true, W = 0, due = 0, load = null, ear = null, micEar = null, talk = false, quiet = 9, cut = false, shownLevel = -1, name = o.name, keep = {}, mouths = null, tapped = null, told = -9, reading = null;
+    let problem = null;                  // why there is no character: { where, word, error }
+    let owed = 0, turnAt = 0, lookAt = 0, covered = false, lived = global.performance.now();       // for the page's clock: time not yet given, when to draw next, when to look for a cover, when it last ran
+    const join = o.clock && clocks.get(o.clock);
     let following = null, held = false, soft = false, flash = 0;                 // a wait followed: it set the state; words may override it; when an error pose ends
     let prompt = null, onTap = null, asked = false, turn = 0, heldFor = 0, sounding = false;     // sound held back: the button; what a tap runs; whether the app said so; the app expects to be heard
     let tier = 0, spent = 0, frames = 0, tierAt = 0, risen = false, still = lessMotion();
@@ -756,17 +770,17 @@
     const label = () => { const s = el.dataset.uiState, w = WORDS[s]; el.setAttribute('aria-label', (name || '') + (w ? (name ? ', ' : '') + t(w, el) : '') || t('viewerPicture', el)); };
     const unmuteWords = () => (typeof o.unmute === 'string' && o.unmute) || t('stageUnmute', el);
     const make = (r, d) => mind({ seed: o.seed, has: d ? d.has : () => false, lips: () => !!d && d.lips && el.dataset.uiFar === undefined, clips: r && r.clips, extras: r ? r.extras : [], moods: r && r.moods, still, personality: Object.assign({}, r && r.personality, o.personality), tell });
-    function tell(type, detail) { if (type === 'state') { el.dataset.uiState = detail.state; el.dataset.uiIdle = detail.idle || ''; label(); showScenes(); } emit(type, detail); }
+    function tell(type, detail) { if (type === 'state') { turnAt = 0; wake(); el.dataset.uiState = detail.state; el.dataset.uiIdle = detail.idle || ''; label(); showScenes(); } emit(type, detail); }
     function rebuild() { const now = brain ? brain.now : null, was = brain ? brain.talk : null; brain = make(rig, doll); if (now) { brain.state(now.state); brain.mood(keep.mood || now.mood); brain.take(was); } if (keep.look) brain.look(...keep.look); if (doll) doll.reset(); }
 
     /* Every failure ends here: the still picture with the ring, and one word to the app. */
     function fail(error, where) {
       if (over) return; doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild();
-      if (!failed) { failed = true; emit('error', { error, where }); global.console.warn('stage: ' + where + ': ' + ((error && error.message) || error)); }
+      if (!failed) { failed = true; const word = wordOf(error, where); problem = { where, word, error }; emit('error', { error, where, word }); global.console.warn('stage: ' + where + ': ' + ((error && error.message) || error)); }
     }
 
     async function avatar(what) {
-      if (load) load.abort(); const mine = load = new AbortController(); failed = false; faults = 0;
+      if (load) load.abort(); const mine = load = new AbortController(); failed = false; problem = null; faults = 0;
       const isRig = plain(what) || (typeof what === 'string' && /\.json([?#]|$)/i.test(what));
       const showStill = (src) => { const url = src && UI.safeUrl(src) ? src : ''; pic.hidden = !url; if (url && pic.getAttribute('src') !== url) pic.src = url; };
       name = o.name || (plain(what) && typeof what.name === 'string' && what.name.slice(0, 80)) || ''; letter.textContent = [...name][0] || '';
@@ -776,11 +790,11 @@
         let got, pictures;
         if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images); }
         else {
-          if (!UI.safeUrl(what)) throw new Error('not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
+          if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };
         }
         if (mine.signal.aborted || over) return false;
-        if (!ctx) throw new Error('nothing to draw on');
+        if (!ctx) throw flaw('canvas', 'nothing to draw on');
         const next = puppet(got, pictures); size();
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
         doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
@@ -810,13 +824,13 @@
         if (typeof what === 'string' && own(UI.stage.scenes, what)) what = UI.stage.scenes[what];
         let raw = what, base = '';
         if (typeof what === 'string') {
-          if (!/\.json([?#]|$)/i.test(what)) { if (!UI.safeUrl(what)) throw new Error('not a picture address'); const i = await loadPicture(what); if (mine.signal.aborted || over) return false; i.alt = ''; return put(i); }
-          base = new URL(what, doc.baseURI).href; const res = await global.fetch(base, { signal: mine.signal }); if (!res.ok) throw new Error('the scene could not be loaded (' + res.status + ')'); const text = await res.text(); if (text.length > MAX.text) throw new Error('the package is too large'); raw = JSON.parse(text);
+          if (!/\.json([?#]|$)/i.test(what)) { if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what); if (mine.signal.aborted || over) return false; i.alt = ''; return put(i); }
+          base = new URL(what, doc.baseURI).href; const res = await global.fetch(base, { signal: mine.signal }); if (!res.ok) throw flaw('load', 'the scene could not be loaded (' + res.status + ')'); const text = await res.text(); if (text.length > MAX.text) throw flaw('large', 'the package is too large'); raw = JSON.parse(text);
         }
         const got = checkScene(raw, base), pictures = await loadPictures(got.images), drawn = puppet(got, pictures); if (mine.signal.aborted || over) return false;
-        const c = node('canvas', { class: 'ui-stage__layer' }), g = c.getContext('2d'); if (!g) throw new Error('nothing to draw on');
+        const c = node('canvas', { class: 'ui-stage__layer' }), g = c.getContext('2d'); if (!g) throw flaw('canvas', 'nothing to draw on');
         return put(c, { art: [got, pictures], puppet: drawn, canvas: c, ctx: g, loops: got.loops, states: got.states, time: 0, moment: { ch: {}, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' } });
-      } catch (e) { if (mine.signal.aborted || over) return false; put(null); emit('error', { error: e, where: 'scene' }); global.console.warn('stage: scene: ' + ((e && e.message) || e)); return false; }
+      } catch (e) { if (mine.signal.aborted || over) return false; put(null); emit('error', { error: e, where: 'scene', word: wordOf(e, 'scene') }); global.console.warn('stage: scene: ' + ((e && e.message) || e)); return false; }
     }
     /* Thirty times a second is plenty for a cloud. With less motion it stands still. */
     function paintScenes(dt, force) {
@@ -827,7 +841,7 @@
           const fresh = s.canvas.width !== W; if (fresh) { s.canvas.width = s.canvas.height = W; s.puppet.reset(); }
           Object.keys(s.loops).forEach((c) => { const l = s.loops[c], v = s.time / l.seconds + l.from; s.moment.ch[c] = l.wave(v - floor(v)); }); s.moment.ch.voice = brain.out.ch.voice || 0;
           s.puppet.draw(s.ctx, W, s.moment, dt, force || fresh);
-        } catch (e) { scene(k, null); emit('error', { error: e, where: 'scene' }); global.console.warn('stage: scene: ' + e.message); }
+        } catch (e) { scene(k, null); emit('error', { error: e, where: 'scene', word: wordOf(e, 'scene') }); global.console.warn('stage: scene: ' + e.message); }
       });
     }
 
@@ -916,15 +930,44 @@
       } catch (e) { tapped = tapped || ear; lips(null); global.console.warn('stage: mouth shapes from the sound stopped, loudness goes on: ' + ((e && e.message) || e)); }
     }
     function lips(reader) { const old = tapped && mouths; tapped = null; mouths = reader && typeof reader.read === 'function' ? reader : null; if (old) { try { old.close(); } catch (e) { /* it is gone either way */ } } }
+    /* Behind a dialog that takes the page, or under something in full screen. A character inside a dialog is asked by what lies on it. */
+    const holds = (box) => { for (let n = el; n;) { if (box.contains(n)) return true; const root = n.getRootNode(); n = root && root.host; } return false; };        // also from inside a shadow root
+    function isCovered() {
+      const full = doc.fullscreenElement; if (full && !holds(full)) return true; if (brain.now.state === 'talking') return false;           // a mouth that stops beside running sound looks broken
+      const modal = (x) => { try { return x.matches(':modal'); } catch (e) { return false; } }, all = [...doc.querySelectorAll('dialog[open]')].filter(modal);
+      if (!all.some((x) => !holds(x))) return false;
+      if (!all.some(holds)) return true;
+      const b = el.getBoundingClientRect(), hit = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), on = hit && hit.closest('dialog'); return !!on && !holds(on);
+    }
+    /* Nothing is drawn, but what is being said goes by. */
+    function pass(seconds) { for (let left = seconds; left > 1e-3; left -= .5) step(min(left, .5)); hold = 0; }
+    const goesOn = () => talk || !!flash || brain.reading;
+    let passed = false;                  // words came in while no drawing did, and took their time with them
+    /* A hidden tab gets no drawings at all: on the way back, and when words come in meanwhile, the time that is gone is gone, so that no old words are said. */
+    function catchUp(rest) {
+      const t = global.performance.now(), gone = t - lived; lived = t;
+      if ((gone < 1500 && !rest) || join || o.clock === 'manual' || !goesOn()) return false;
+      pass(min(gone / 1000, 60)); return true;
+    }
+    /* fps: a number, or one for each state ({ idle: 8 }). */
+    const rate = () => clamp(num(plain(o.fps) ? o.fps[brain.now.state] : o.fps), 0, 240);
     /* The page's clock. It draws less often while nothing much moves, and rests when nobody can see it. */
     function onFrame(dt, at) {
-      // Out of sight nothing is drawn, but what is being said goes by: on the way back it does not say old words.
-      if (!seen) { if (talk || flash || brain.reading) { step(dt); hold = 0; } return; }
+      const cap = rate() ? 1000 / rate() : 0; owed = min(owed + dt, max(.5, cap / 700));             // never more than a moment is made up for
+      if (at < turnAt - 9) return turnAt - at;
+      if (catchUp(passed)) owed = 0; passed = false;
+      dt = owed; owed = 0; turnAt = at + max(0, cap - 4);
+      if (at >= lookAt) { lookAt = at + 250; covered = isCovered(); }
+      if (!seen || covered) { if (goesOn() || ear) pass(dt); turnAt = at + 150; return 150; }
+      draws(dt, at, cap); return max(0, turnAt - at);
+    }
+    function draws(dt, at, cap) {
       const began = global.performance.now();
+      for (; dt > .5; dt -= .5) step(.5);
       step(dt); if (still && !hold) return;
       const gap = rig && rig.style === 'stepped' ? 1000 / rig.rate : tier > 1 ? 66 : brain.out.calm ? 45 : tier ? 33 : 0;
       if (at < due) return; due = at + gap - 4;
-      const d = hold; hold = 0; paint(d); watch(dt, global.performance.now() - began, at);
+      const d = hold; hold = 0; paint(d); if (!cap) watch(dt, global.performance.now() - began, at);
     }
     /* Too slow for two seconds: draw less. It tries the better way once more, later. */
     function watch(dt, cost, at) {
@@ -934,7 +977,7 @@
       else if (tier && !risen && at - tierAt > 20000) { risen = true; tier--; size(); }
     }
 
-    const see = global.IntersectionObserver ? new global.IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; }) : null; if (see) see.observe(el);
+    const see = global.IntersectionObserver ? new global.IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; if (seen) { turnAt = 0; wake(); } }) : null; if (see) see.observe(el);
     const fit = global.ResizeObserver ? new global.ResizeObserver(() => { size(); again(); }) : null; if (fit) fit.observe(el);
     const calm = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const change = () => { const s = lessMotion(); if (s !== still) { still = s; rebuild(); if (still) settle(); else paint(0, true); } };
@@ -960,8 +1003,8 @@
         brain.feed(words.map((w) => ({ text: w.text, start: w.start - ms, end: w.end - ms })));
       };
       const voice = {
-        add(chunk) { if (reading === mine && mine.open && chunk !== null && chunk !== undefined) { const ms = clock * 1000; speak(text.add(String(chunk), ms, !brain.reading), ms); } return voice; },
-        end() { if (reading === mine && mine.open) { mine.open = false; const ms = clock * 1000; speak(text.end(ms, !brain.reading), ms); } return voice; },
+        add(chunk) { if (reading === mine && mine.open && chunk !== null && chunk !== undefined) { passed = catchUp() || passed; const ms = clock * 1000; speak(text.add(String(chunk), ms, !brain.reading), ms); } return voice; },
+        end() { if (reading === mine && mine.open) { passed = catchUp() || passed; mine.open = false; const ms = clock * 1000; speak(text.end(ms, !brain.reading), ms); } return voice; },
         stop() { if (reading !== mine) return; unread(); if (talk && quiet >= FEEL.afterStop) { talk = false; brain.state('idle'); } }        // a sound that goes on keeps it talking
       };
       return voice;
@@ -1037,7 +1080,7 @@
       stop() { sounding = false; unprompt(); if (ear && (talk || quiet < FEEL.afterStop)) { cut = true; quiet = 0; } reading = null; lastSound = -9; brain.stop(); if (talk) { talk = false; brain.state('idle'); } return me; },
       look(x, y) { keep.look = x === null || x === undefined ? null : [x, y]; brain.look(x, y); return me; }, play: (c, more) => brain.play(c, more), poke() { brain.poke(); return me; }, idle(n) { brain.idle(n); return me; },
       avatar(what) { me.ready = avatar(what); return me.ready; },
-      audio(src) { if (ear) ear.end(); cut = false; quiet = 9; try { ear = listen(src); } catch (e) { ear = null; emit('error', { error: e, where: 'audio' }); } return !!ear; },
+      audio(src) { if (ear) ear.end(); cut = false; quiet = 9; try { ear = listen(src); } catch (e) { ear = null; emit('error', { error: e, where: 'audio', word: 'audio' }); } return !!ear; },
       mic(src) { if (micEar) micEar.end(); try { micEar = listen(src); } catch (e) { micEar = null; } return !!micEar; },
       lips(reader) { lips(reader); return me; },
       read, follow, blocked,
@@ -1052,11 +1095,12 @@
       on(type, fn) { listeners.set(type, (listeners.get(type) || []).concat(fn)); return () => listeners.set(type, (listeners.get(type) || []).filter((f) => f !== fn)); },
       supports() { return { rig: !!doll, lips: !!doll && doll.lips && el.dataset.uiFar !== '', channels: doll ? doll.channels() : [], clips: Object.keys(CLIPS).concat(rig ? Object.keys(rig.clips) : []), moods: rig && rig.moods ? ['neutral'].concat(rig.moods.filter((m) => m !== 'neutral')) : Object.keys(MOODS), states: STATES.slice(), canvas: !!ctx, film: !!ctx && !!filmType(), motion: !still }; },
       step(ms) { posed = null; let left = num(ms) / 1000; while (left > 1e-6) { const d = min(left, 1 / 60); step(d); left -= d; } const d = hold; hold = 0; paint(d); return brain.out; },
+      get problem() { return problem; },
       get now() { return Object.assign({ still: !doll }, brain.now); }, get canvas() { return canvas; }, ready: null,
       destroy() { if (over) return; unprompt(); over = true; films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
     };
     homes.set(host, me);
-    const join = o.clock && clocks.get(o.clock); let leave = () => {};
+    let leave = () => {};
     if (o.audio) me.audio(o.audio);
     if (o.lips) lips(o.lips);
     if (join) leave = join(onFrame, (ms) => me.step(ms)); else if (o.clock !== 'manual') { cast.add(onFrame); wake(); }
@@ -1067,10 +1111,8 @@
 
   /* open(file): a package someone chose or dropped. Only pictures inside it count. */
   async function open(file) {
-    if (file.size > MAX.text) throw new Error('the package is too large');
-    const raw = JSON.parse(await file.text());
-    if (plain(raw) && plain(raw.images) && Object.keys(raw.images).some((k) => !/^data:/i.test(raw.images[k]))) throw new Error('a picture in the package is not inside it');
-    return check(raw).rig;
+    if (file.size > MAX.text) throw flaw('large', 'the package is too large');
+    return check(JSON.parse(await file.text()), { dataOnly: true }).rig;
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL });
