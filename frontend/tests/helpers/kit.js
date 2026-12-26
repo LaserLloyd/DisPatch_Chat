@@ -15,6 +15,10 @@ export function loadKit(win) {
   win.Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 10, bottom: 10, width: 10, height: 10 });
   // jsdom hides a [popover] it cannot open (no showPopover), and a hidden row takes no focus.
   if (!win.HTMLElement.prototype.showPopover) win.HTMLElement.prototype.showPopover = function show() { this.removeAttribute('popover'); };
+  // jsdom draws no frames unless told to pretend (a menu follows its button frame by frame). Node's
+  // own timer, unref'd: a menu a test leaves open must not keep the run alive.
+  win.requestAnimationFrame ||= (fn) => { const id = setTimeout(() => fn(win.performance.now()), 16); id.unref(); return id; };
+  win.cancelAnimationFrame ||= (id) => clearTimeout(id);
   const names = ['window', 'document', 'globalThis', 'self'];
   for (const src of SOURCES) new Function(...names, src)(win, win.document, win, win);
   return win.UIComponents;
@@ -22,8 +26,8 @@ export function loadKit(win) {
 
 const VIEWER = ['parts/ui-layers.js', 'parts/ui-viewer.js'].map((f) => readFileSync(join(KIT, f), 'utf8'));
 
-/** The same, with the picture viewer. jsdom has no modal dialog, no frames and its window has no
- *  fetch: stand-ins for the three (the browser run covers the real ones). */
+/** The same, with the picture viewer. jsdom has no modal dialog and its window has no
+ *  fetch: stand-ins for the two (the browser run covers the real ones). */
 export function loadViewer(win) {
   const UI = loadKit(win);
   if (UI.viewer) return UI;
@@ -36,7 +40,6 @@ export function loadViewer(win) {
       win.setTimeout(() => this.dispatchEvent(new win.Event('close')), 0);
     };
   }
-  win.requestAnimationFrame ||= (fn) => win.setTimeout(fn, 0);
   win.fetch ||= (...a) => globalThis.fetch(...a);
   const names = ['window', 'document', 'globalThis', 'self'];
   for (const src of VIEWER) new Function(...names, src)(win, win.document, win, win);

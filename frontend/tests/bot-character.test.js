@@ -201,16 +201,19 @@ test('every word of the kit\'s maker is translated in all eight languages, place
   for (const f of ['ui-stage.js', 'ui-maker.js']) {
     new Function('window', 'document', 'globalThis', 'self', read(`ui-theme/parts/${f}`))(win, win.document, win, win);
   }
-  const words = win.UIComponents.maker.words;
+  // words of the kit's next release, translated ahead of the copy (only the placeholders matter here)
+  const ahead = Object.fromEntries(('provider fileName faceFront faceWide faceBeak sheetBase sheetBody sheetMouths sheetEyes notPicture emptyPicture longPicture '
+    + 'cantOpen cantRead elsewhere notRead noPicture whyFlat whyOther whyColours whyFaceFirst whyOtherBody whyNoBody whyHair whyEyesEmpty whyEyesFull whyEyesOver '
+    + 'whyNotPair whyStillOpen whyLips whyPeeled').split(' ').map((k) => [k, '']));
+  Object.assign(ahead, { bill: '{cost} {goes}', slotWhy: '{from} {why}', whyFew: '{n}', whyOurs: '{n}' });
+  const words = { ...ahead, ...win.UIComponents.maker.words };
   assert.ok(Object.keys(words).length > 30);
   const marks = (s) => [...String(s).matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
   for (const lang of LOCALES) {
     const mine = JSON.parse(read(`locales/${lang}.json`)).rig;
     for (const [key, english] of Object.entries(words)) {
       assert.ok(mine.maker[key], `${lang}: rig.maker.${key}`);
-      // the kit's name for a sheet is English only, so the drawing line leaves it out
-      const want = key === 'drawing' ? marks(english).filter((m) => m !== '{name}') : marks(english);
-      assert.deepEqual(marks(mine.maker[key]), want, `${lang}: placeholders of ${key}`);
+      assert.deepEqual(marks(mine.maker[key]), marks(english), `${lang}: placeholders of ${key}`);
     }
     assert.deepEqual(Object.keys(mine.maker).sort(), Object.keys(words).sort(), `${lang}: no dead rig.maker key`);
     for (const key of Object.keys(EN.rig)) assert.ok(mine[key], `${lang}: rig.${key}`);
