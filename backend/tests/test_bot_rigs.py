@@ -1,0 +1,318 @@
+"""A bot's talking character on disk: what is kept, which one a bot shows, and how long it lives."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from profiles_fixtures import scratch
+from rig_samples import data_url, raw, rig
+
+from app import (
+    backups,
+    bot_rigs,
+    characters,
+    characters_manage,
+    config,
+    kits,
+    media_inventory,
+    policy,
+    profiles_service,
+)
+
+KIT = Path(__file__).parents[2] / "frontend" / "static" / "ui-theme" / "parts"
+
+
+def _save(bot_id: str, **extra) -> None:
+    bot_rigs.save(bot_id, raw(rig(**extra)))
+
+
+def _template(bot_id="tmpl", **kw) -> config.Bot:
+    return config.upsert_bot(config.Bot(
+        id=bot_id, name=bot_id.title(), give_to=[],
+        advisor={"providers": [{"provider": "openai_compatible", "model": "m1"}]}, **kw))
+
+
+def _copy_of(pid: str, tpl: str = "tmpl", bot_id: str = "pcopy", **kw) -> config.Bot:
+    return config.upsert_bot(config.Bot(id=bot_id, name="Copy", scope="personal", owner_profile=pid,
+                                        template=tpl, **kw))
+
+
+# --------------------------------------------------------------------------- #
+# What is kept
+# --------------------------------------------------------------------------- #
+
+
+def _deep(n: int):
+    v: object = 1
+    for _ in range(n):
+        v = [v]
+    return v
+
+
+HOSTILE = {
+    "not a rig": ({"format": "other"}, "rig_invalid"),
+    "a bool version": ({"version": True}, "rig_invalid"),
+    "a newer version": ({"version": 2}, "rig_invalid"),
+    "no size": ({"size": [0, 64]}, "rig_invalid"),
+    "a huge size": ({"size": [9000, 64]}, "rig_invalid"),
+    "no parts": ({"parts": []}, "rig_invalid"),
+    "too many parts": ({"parts": [{"id": str(i)} for i in range(161)]}, "rig_invalid"),
+    "a part that is not one": ({"parts": ["x"]}, "rig_invalid"),
+    "too many shapes": ({"extras": [{"draw": [1] * 1501}]}, "rig_invalid"),
+    "too many clips": ({"clips": {f"c{i}": {} for i in range(201)}}, "rig_invalid"),
+    "too deep": ({"palette": _deep(30)}, "rig_invalid"),
+    "too many values": ({"palette": [0] * 200_001}, "rig_invalid"),
+    "a long string": ({"template": "a" * 20_001}, "rig_invalid"),
+    "a web address": ({"template": "https://example.com/x.png"}, "rig_unsafe"),
+    "a relative web address": ({"template": "  //example.com/x.png"}, "rig_unsafe"),
+    "a script address": ({"template": "JavaScript:alert(1)"}, "rig_unsafe"),
+    "a data address": ({"backdrop": "data:text/html,x"}, "rig_unsafe"),
+    "a css url": ({"backdrop": "url(x)"}, "rig_unsafe"),
+    "markup": ({"palette": {"a": "<img>"}}, "rig_unsafe"),
+    "a control character": ({"template": "a\x00b"}, "rig_unsafe"),
+    "a proto key": ({"palette": {"__proto__": 1}}, "rig_unsafe"),
+    "a constructor key": ({"features": {"constructor": 1}}, "rig_unsafe"),
+    "a handler key": ({"parts": [{"id": "a", "onload": "x"}]}, "rig_unsafe"),
+    "an href": ({"parts": [{"id": "a", "href": "x"}]}, "rig_unsafe"),
+    "a style object": ({"parts": [{"id": "a", "style": {"a": 1}}]}, "rig_unsafe"),
+    "a long name": ({"name": "a" * 301}, "rig_invalid"),
+    "a name with a control character": ({"author": "a\nb"}, "rig_invalid"),
+    "a picture from elsewhere": ({"images": {"head": "https://example.com/a.png"}}, "rig_picture"),
+    "a picture that lies": ({"images": {"head": data_url("png", label="jpeg")}}, "rig_picture"),
+    "a picture that is not one": ({"images": {"head": "data:image/png;base64,aGVsbG8="}}, "rig_picture"),
+    "a gif": ({"images": {"head": data_url("gif")}}, "rig_picture"),
+    "a wide picture": ({"images": {"head": data_url("png", (4097, 4))}}, "rig_picture"),
+    "too many dots": ({"images": {f"p{i}": data_url("png", (4096, 4096)) for i in range(4)}}, "rig_picture"),
+    "too many pictures": ({"images": {f"p{i}": data_url() for i in range(61)}}, "rig_invalid"),
+}
+
+
+@pytest.mark.parametrize("label", HOSTILE)
+def test_a_hostile_rig_is_refused_with_its_own_code(label):
+    change, code = HOSTILE[label]
+    with pytest.raises(bot_rigs.RigError) as e:
+        bot_rigs.parse(raw({**rig(), **change}))
+    assert (e.value.code, e.value.status) == (code, 422), label
+    assert e.value.message.endswith(".")
+
+
+@pytest.mark.parametrize("body", [
+    b"not json", b'{"a": NaN}', b'{"a": Infinity}', b'{"format":"forge-rig","version":1,"size":[1e999,1]}',
+    b"\xff\xfe", b"[" * 100_000, b'{"a":' * 100_000, b"9" * 10_000,
+])
+def test_text_that_is_not_plain_json_is_refused(body):
+    with pytest.raises(bot_rigs.RigError):
+        bot_rigs.parse(body)
+
+
+def test_a_lone_surrogate_is_refused_not_a_crash():
+    doc = rig(template="\ud800")
+    with pytest.raises(bot_rigs.RigError):
+        bot_rigs.encode(bot_rigs.parse(raw(doc)))
+
+
+def test_the_size_cap_covers_what_is_read_and_what_is_written(monkeypatch):
+    monkeypatch.setattr(bot_rigs, "MAX_BYTES", 2000)
+    with pytest.raises(bot_rigs.RigError) as e:
+        bot_rigs.parse(b" " * 2001)
+    assert (e.value.code, e.value.status) == ("rig_too_large", 413)
+    with pytest.raises(bot_rigs.RigError) as e:
+        bot_rigs.encode({"a": "x" * 2000})
+    assert e.value.code == "rig_too_large"
+
+
+def test_a_name_is_free_text():
+    assert bot_rigs.parse(raw(rig(name="<3 Robin", author="see http://example.com")))["name"] == "<3 Robin"
+
+
+def test_the_kits_own_rigs_pass(tmp_path):
+    """The thirteen rigs the kit ships, read out of its two scripts by node."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = (
+        "const fs=require('fs'),vm=require('vm');"
+        "const UI={stage:{rigs:{},animals:{}},part(){}};"
+        "const g={UIComponents:UI,console};g.window=g;g.globalThis=g;g.self=g;vm.createContext(g);"
+        f"for(const f of ['ui-rigs.js','ui-animals.js'])vm.runInContext(fs.readFileSync({json.dumps(str(KIT))}+'/'+f,'utf8'),g);"
+        "process.stdout.write(JSON.stringify(UI.stage.rigs));")
+    out = subprocess.run([node, "-e", script], capture_output=True, check=True, timeout=60).stdout
+    rigs = json.loads(out)
+    assert set(rigs) == set(bot_rigs.KIT_RIGS) and len(rigs) == 13
+    for name, doc in rigs.items():
+        assert bot_rigs.parse(json.dumps(doc).encode()), name
+
+
+def test_every_shipped_pack_face_names_an_animal_the_kit_has(scratch, tmp_path):
+    faces = sorted(bot_rigs.PICTURES.glob("kids_*-face.png"))
+    assert len(faces) == 8
+    (tmp_path / "avatars").mkdir(exist_ok=True)
+    for face in faces:
+        name = face.name.removeprefix("kids_").removesuffix("-face.png")
+        shutil.copy(face, tmp_path / "avatars" / "x-face.png")
+        bot_rigs._FACE_HASHES.clear()
+        assert bot_rigs.character_for(config.Bot(id="x", name="X", avatar="x-face.png")) == {
+            "kind": "animal", "source": "pack", "name": name}
+
+
+# --------------------------------------------------------------------------- #
+# Where it is kept and which one a bot shows
+# --------------------------------------------------------------------------- #
+
+
+def test_the_file_is_private_and_only_a_roster_id_names_one(scratch):
+    _template()
+    _save("tmpl")
+    path = bot_rigs.path_of("tmpl")
+    assert path == bot_rigs.rig_dir() / "tmpl.json" and path.stat().st_mode & 0o077 == 0
+    assert not list(bot_rigs.rig_dir().glob("*.partial")) and not list(bot_rigs.rig_dir().glob(".*"))
+    for bad in ("../x", "a/b", "", "A", "x" * 40):
+        assert bot_rigs.path_of(bad) is None
+    with pytest.raises(bot_rigs.RigError) as e:
+        bot_rigs.save("nobody", raw())              # removed meanwhile: nothing is left behind
+    assert e.value.code == "bot_not_found" and not (bot_rigs.rig_dir() / "nobody.json").exists()
+
+
+def test_the_order_own_then_template_then_pack_animal(scratch, tmp_path):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    mine = _copy_of(u.id)
+    assert bot_rigs.character_for(mine) is None
+    (tmp_path / "avatars").mkdir(exist_ok=True)
+    shutil.copy(bot_rigs.PICTURES / "kids_owl-face.png", tmp_path / "avatars" / "pcopy-face.png")
+    mine = replace(mine, avatar="pcopy-face.png")
+    assert bot_rigs.character_for(mine) == {"kind": "animal", "source": "pack", "name": "owl"}
+    _save("tmpl")
+    got = bot_rigs.character_for(mine)
+    assert got["source"] == "template" and re.fullmatch(r"/api/bots/pcopy/rig\?v=\d+-\d+", got["url"])
+    assert json.loads(bot_rigs.load_checked(mine))["name"] == "Robin"
+    _save("pcopy", name="Mine")
+    assert bot_rigs.character_for(mine)["source"] == "own"
+    assert json.loads(bot_rigs.load_checked(mine))["name"] == "Mine"
+
+
+def test_a_copy_with_its_own_picture_and_an_atlas_copy_take_no_template_rig(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    _template(kits.ATLAS)
+    _save("tmpl")
+    _save(kits.ATLAS)
+    assert bot_rigs.character_for(_copy_of(u.id, overrides={"picture": True})) is None
+    assert bot_rigs.character_for(_copy_of(u.id, tpl=kits.ATLAS, bot_id="patlas")) is None
+
+
+def test_a_bad_file_on_disk_is_not_served_and_is_logged_once(scratch, caplog):
+    _template()
+    _save("tmpl")
+    bot_rigs.path_of("tmpl").write_bytes(raw(rig(template="http://x")))
+    bot = config.get_bot("tmpl")
+    assert bot_rigs.load_checked(bot) is None and bot_rigs.load_checked(bot) is None
+    assert [r.getMessage() for r in caplog.records if "talking character" in r.getMessage()] == [
+        "the talking character of tmpl is not used: rig_unsafe"]
+    _save("tmpl")
+    assert bot_rigs.load_checked(bot)
+
+
+# --------------------------------------------------------------------------- #
+# How long it lives
+# --------------------------------------------------------------------------- #
+
+
+def test_detaching_a_copy_keeps_what_it_showed(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    _copy_of(u.id)
+    _save("tmpl", name="Theirs")
+    characters.remove("tmpl")                                   # template delete detaches first
+    assert not bot_rigs.path_of("tmpl").exists()
+    mine = config.get_bot("pcopy")
+    assert bot_rigs.character_for(mine)["source"] == "own"
+    assert json.loads(bot_rigs.load_checked(mine))["name"] == "Theirs"
+
+
+def test_detaching_never_covers_a_rig_of_its_own(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    _copy_of(u.id)
+    _save("tmpl", name="Theirs")
+    _save("pcopy", name="Mine")
+    characters.detach_copy("pcopy")
+    assert json.loads(bot_rigs.path_of("pcopy").read_bytes())["name"] == "Mine"
+
+
+def test_removing_bots_removes_their_rigs(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    mine = profiles_service.create_personal(u.id, {"name": "Mine"})
+    _save("tmpl")
+    _save(mine.id)
+    characters.remove("tmpl")
+    characters.remove_personal(mine.id, u.id)
+    assert not list(bot_rigs.rig_dir().glob("*.json"))
+
+
+def test_sharing_takes_the_rig_to_the_new_template(scratch):
+    s = scratch
+    s.connection()
+    boss = s.admin()
+    mine = profiles_service.create_personal(boss.id, {"name": "Robin"})
+    _save(mine.id)
+    got = characters_manage.share(policy.profile_principal(boss), mine.id)
+    tid = got["template"]["id"]
+    assert bot_rigs.character_for(config.get_bot(tid))["source"] == "own"
+    assert bot_rigs.path_of(mine.id).is_file()                  # the original keeps its own
+
+
+def test_reset_drops_the_copys_own_rig(scratch):
+    s = scratch
+    s.connection()
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    profiles_service.set_give_to("tmpl", [u.id])
+    mine = profiles_service.copy_of(u.id, "tmpl")
+    _save("tmpl", name="Theirs")
+    _save(mine.id, name="Mine")
+    profiles_service.reset_personal(u.id, mine.id)
+    assert not bot_rigs.path_of(mine.id).exists()
+    assert bot_rigs.character_for(config.get_bot(mine.id))["source"] == "template"
+
+
+def test_backup_restore_listing_and_export_know_about_rigs(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    mine = profiles_service.create_personal(u.id, {"name": "Mine"})
+    plain = profiles_service.create_personal(u.id, {"name": "Plain"})
+    _save(mine.id)
+    assert "bot-rigs" in backups.DATA_DIRS and backups._allowed_top("bot-rigs")
+    row = backups.create_archive("a-test-passphrase")  # scrub-ok: test fixture
+    manifest = backups.read_archive(backups.archive_dir() / row["name"], "a-test-passphrase")
+    assert f"bot-rigs/{mine.id}.json" in {f["path"] for f in manifest["files"]}
+    assert any("bot-rigs/" in w["writes"] and not w["covered"] for w in media_inventory.WRITERS)
+    bots = {b["id"]: b for b in json.loads("".join(profiles_service.export_chunks(u.id)))["bots"]}
+    assert bots[mine.id]["rig"].startswith(f"/api/bots/{mine.id}/rig?v=") and bots[plain.id]["rig"] == ""
+
+
+def test_a_picture_is_left_alone(scratch, tmp_path):
+    _template(avatar="tmpl-face.png")
+    (tmp_path / "avatars").mkdir(exist_ok=True)
+    (tmp_path / "avatars" / "tmpl-face.png").write_bytes(b"face")
+    _save("tmpl")
+    assert bot_rigs.delete("tmpl") is True and bot_rigs.delete("tmpl") is False
+    assert (tmp_path / "avatars" / "tmpl-face.png").read_bytes() == b"face"

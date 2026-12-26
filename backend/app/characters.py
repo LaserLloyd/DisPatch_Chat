@@ -36,6 +36,7 @@ from . import (
     accounts,
     apps_loader,
     backends_policy,
+    bot_rigs,
     config,
     connections,
     ext_profile_hooks,
@@ -670,6 +671,9 @@ def detach_copy(bot_id: str) -> Bot | None:
     """A linked copy becomes a plain own bot holding its effective values (:func:`config.detach`)
     and no longer claims to be a copy (``cloned_from``, ``pack``), so no kit pushes to it. THE
     detach path: untick-with-chats, Stop sharing, template delete (:func:`remove`)."""
+    before = config.get_bot(bot_id)
+    if before is not None:
+        bot_rigs.keep_shown(before)        # "they keep what they show", the talking character too
     return config.update_bot(bot_id, lambda b: replace(
         b, template="", overrides=None, resolved_view=None, cloned_from="", pack="",
         detached_from=b.template or b.detached_from))
@@ -692,6 +696,7 @@ def remove(bot_id: str) -> None:
         config.remove_bot(bot_id)
     except ValueError as e:
         raise CharacterError("character_last", str(e), 409) from e
+    bot_rigs.delete(bot_id)             # a later bot with the same id must not inherit it
     # its kit goes with it: a household bot later made with the same id must not inherit it
     from . import kits
     try:
@@ -928,13 +933,14 @@ def _unlink_quiet(path: Path) -> None:
 
 
 def drop_bot_assets(bots: list[Bot]) -> None:
-    """Delete what a removed personal bot leaves on disk: its avatar triplet and its entry in
-    ``voice-acks.yaml``. (Chats are the caller's: ``profiles_service`` deletes them first.)"""
+    """Delete what a removed personal bot leaves on disk: its avatar triplet, its talking
+    character and its entry in ``voice-acks.yaml``. (Chats are the caller's: ``profiles_service`` deletes them first.)"""
     ids = [b.id for b in bots if b.scope == "personal"]
     if not ids:
         return
     avatar_dir = Path(config.AVATAR_DIR)
     for bid in ids:
+        bot_rigs.delete(bid)
         for role in AVATAR_ROLES:
             for ext in AVATAR_EXTS:
                 _unlink_quiet(avatar_dir / f"{bid}-{role}{ext}")

@@ -67,6 +67,7 @@ from . import (
     accounts,
     avatar_snapshots,
     backends_policy,
+    bot_rigs,
     characters,
     config,
     ext_profile_hooks,
@@ -1733,6 +1734,7 @@ def reset_personal(profile_id: str, bot_id: str) -> config.Bot:
             # a copy made before 4.2 joins its template here
             config.update_bot(bot.id, lambda b: replace(b, template=tid))
         config.reset_overrides(bot.id)
+        bot_rigs.delete(bot.id)             # its own talking character goes; the template's shows again
         cur = config.get_bot(bot.id) or bot
         _apply_picture(cur)
         _apply_policy(config.get_bot(bot.id) or cur)
@@ -1886,8 +1888,10 @@ def export_chunks(profile_id: str) -> Iterator[str]:
     embedded. The caller streams it; nothing here holds the whole thing in memory."""
     _safe_pid(profile_id)
     prof = _profile(profile_id)
+    rigs = {b.id: (bot_rigs.character_for(b) or {}).get("url", "") for b in characters.personal_bots(profile_id)}
     head = {"exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "profile": {"id": prof.id, "name": prof.name},
-            "bots": [{k: b.get(k) for k in ("id", "name", "emoji", "description", "voice", "personality")}
+            "bots": [{**{k: b.get(k) for k in ("id", "name", "emoji", "description", "voice", "personality")},
+                      "rig": rigs.get(b.get("id"), "")}
                      for b in list_personal(profile_id)]}
     yield json.dumps(head, ensure_ascii=False)[:-1] + ', "threads": ['
     first = True

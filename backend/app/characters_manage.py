@@ -17,7 +17,17 @@ import logging
 from dataclasses import replace
 from typing import Any
 
-from . import accounts, apps_loader, characters, config, kits, ownership, profiles_service, reactions
+from . import (
+    accounts,
+    apps_loader,
+    bot_rigs,
+    characters,
+    config,
+    kits,
+    ownership,
+    profiles_service,
+    reactions,
+)
 from .characters import CharacterError
 from .profiles_service import ProfileServiceError
 
@@ -514,6 +524,7 @@ def share(principal, bot_id: str, *, mode: str = "move") -> dict[str, Any]:
                       cloned_from="", pack="", hidden=False, reactions=False,
                       reaction_autopilot=False, avatar_pool=False)
         config.upsert_bot(tpl)
+        bot_rigs.copy(src.id, tid)          # the whole setup, the talking character included
         if not clone:
             ov = {"picture": True} if src.avatar else {}
             config.update_bot(src.id, lambda b: replace(

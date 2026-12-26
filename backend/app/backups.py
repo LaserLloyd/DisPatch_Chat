@@ -78,8 +78,9 @@ DATA_FILES = (
 _PER_BOT_RE = re.compile(r"^(?:reaction-pool|reaction-prompts|avatar-pool|avatar-prompts)"
                          r"-[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.yaml$")
 #: ``bot-kits``: the kits people wrote and which copies were deleted; ``apps-data``: what the apps
-#: keep (Image Studio's history and saved prompts).
-DATA_DIRS = ("avatars", "profile-avatars", "reactions/pack", "voices", "bot-kits", "apps-data")
+#: keep (Image Studio's history and saved prompts); ``bot-rigs``: the bots' talking characters.
+DATA_DIRS = ("avatars", "profile-avatars", "reactions/pack", "voices", "bot-kits", "bot-rigs",
+             "apps-data")
 #: Only with "include pictures and files": these grow with every chat.
 MEDIA_DIRS = ("media", "files", "avatar-snapshots")
 #: top-level names a restore may write (and the per-bot files); anything else is refused.
