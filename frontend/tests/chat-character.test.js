@@ -156,6 +156,38 @@ test('tuck rule: the newest message touching; older rows only off the end; a pho
   assert.equal(C.shouldTuck({ ...clear, newest: near, tucked: true }), true, 'a few pixels of hysteresis');
 });
 
+test('drawn often while it talks or thinks, seldom while it waits, least in the header', () => {
+  assert.ok(C.pace('talking', false) < C.pace('idle', false));
+  assert.ok(C.pace('idle', false) < C.pace('idle', true));
+  assert.ok(C.pace('idle', false) >= 60, 'not sixty times a second');
+  assert.equal(C.pace('thinking', true), C.pace('talking', false));
+});
+
+test('it has its own clock, and no drawing while something covers the chat', { ...dom }, async () => {
+  const c = chat();
+  let steps = 0;
+  Object.defineProperty(c.d.querySelector('.messages'), 'clientHeight', { value: 500 });
+  Object.defineProperty(c.d, 'hidden', { value: false, configurable: true });   // jsdom calls itself hidden
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.stages[0].step = () => { steps += 1; };
+  c.inst.refresh();
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(c.stages[0].o.clock, 'manual');
+  assert.ok(steps >= 2, `drawn (${steps})`);
+  c.d.getElementById('app').inert = true;
+  c.inst.refresh();
+  await new Promise((r) => setTimeout(r, 100));
+  const at = steps;
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(steps, at, 'at rest under Settings');
+  c.d.getElementById('app').inert = false;
+  c.inst.refresh();
+  await new Promise((r) => setTimeout(r, 400));
+  assert.ok(steps > at, 'and drawn again after');
+  c.inst.close();
+});
+
 test('the keyboard: a focused field and a view that lost its height', () => {
   assert.equal(C.keyboardUp({ height: 500, full: 844, typing: true }), true);
   assert.equal(C.keyboardUp({ height: 500, full: 844, typing: false }), false);
@@ -248,6 +280,16 @@ test('drawn over the list, decoration only, with the header switch; closed leave
   assert.ok(c.log.includes('destroy'));
 });
 
+test('the switch keeps the focus when the chat is drawn again', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.d.querySelector('.ch-character-switch').focus();
+  c.inst.open(c.thread, c.bot, { hidden: true });
+  assert.equal(c.d.activeElement, c.d.querySelector('.ch-character-switch'));
+  c.inst.close();
+});
+
 test('switched off in the header: the switch only, and nothing is fetched', { ...dom }, async () => {
   let asked = 0;
   const c = chat({ find: async () => { asked += 1; return null; } });
@@ -289,16 +331,31 @@ test('a streamed reply is said piece by piece, ends once, and is not said again'
   c.log.length = 0;
   c.inst.start('run:1');
   c.inst.delta('run:1', 'Hello ');
+  c.log.splice(0, c.log.length - 1);          // the thinking before the first word
   c.inst.delta('run:1', 'Hello there ', true);
   c.inst.delta('gone', 'no bubble ');
   assert.deepEqual(c.log, ['say Hello', 'say there', 'cut']);
   c.log.length = 0;
   c.inst.start('run:1');
   c.inst.delta('run:1', 'again ');
+  c.log.splice(0, c.log.length - 1);
   c.inst.streamDone('run:1', 'm2');
   c.inst.reply({ id: 'm2', content: 'the same reply' });
   c.inst.delta('run:1', 'late ');
   assert.deepEqual(c.log, ['say again', 'end']);
+});
+
+test('between the bubble and its first word it goes on thinking', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.log.length = 0;
+  c.inst.start('run:1');
+  c.inst.delta('run:1', 'Hel');
+  assert.deepEqual(c.log, ['state thinking']);
+  c.inst.delta('run:1', 'lo ');
+  assert.deepEqual(c.log, ['state thinking', 'state auto', 'say Hello']);
+  c.inst.close();
 });
 
 test('a resumed stream nobody saw start is silent until new words come', { ...dom }, async () => {

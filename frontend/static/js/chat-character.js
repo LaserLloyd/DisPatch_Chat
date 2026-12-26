@@ -9,6 +9,13 @@ import { characterFor, loadKit } from './bot-character.js?v=1';
 
 // ------------------------------------------------------------------ pure decisions
 
+/**
+ * Milliseconds between drawings. The kit's page clock wakes sixty times a second for as long as a
+ * character exists, which a phone pays for, so this one is drawn by a timer of our own: often
+ * while it talks or thinks, seldom while it only waits, least of all in the header picture.
+ */
+export const pace = (state, tucked) => (state && state !== 'idle' ? 40 : tucked ? 125 : 83);
+
 const HYSTERESIS = 8;   // px a tucked character wants to be clear before it comes back
 
 export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad
@@ -118,6 +125,9 @@ export function createChatCharacter({
   let bot = null;          // the live stage
   let watch = null;        // { stop() }
   let frame = 0;
+  let tick = 0;            // the drawing timer
+  let drawnAt = 0;
+  let mood = 'idle';
   let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
   let width = 0;
@@ -126,6 +136,7 @@ export function createChatCharacter({
   let live = null;         // { id, raw, filter }
   let voice = null;
   let quiet = false;       // Stop was pressed: what still arrives is not said
+  let awaiting = false;    // the reply's bubble is up and no word of it yet
   let errorTimer = 0;
   let typingTimer = 0;
   const started = new Set();
@@ -137,14 +148,22 @@ export function createChatCharacter({
   function hush() {
     if (voice) { try { voice.stop(); } catch { /* gone */ } voice = null; }
   }
+  /** Words are here, or will not come: give the stage its own guess back. */
+  function awaited() {
+    if (!awaiting) return;
+    awaiting = false;
+    if (bot) bot.state('auto');
+  }
   function say(text) {
     if (!bot || !text.trim()) return;
+    awaited();
     if (typeof bot.read !== 'function') { bot.state('talking'); return; }   // an older stage
     voice ||= bot.read();
     voice.add(text);
   }
   function finish() {
     if (live) say(live.filter.end());
+    awaited();
     if (voice) voice.end();
     else if (bot && typeof bot.read !== 'function') bot.state('auto');
     voice = null;
@@ -167,10 +186,35 @@ export function createChatCharacter({
   function follow(w) {
     clearError();
     clearTyping();
+    awaiting = false;
     if (!bot || !w) return;
     if (typeof bot.follow === 'function') { bot.follow(w, { working: 'thinking' }); return; }
     bot.state('thinking');
     if (typeof w.on === 'function') w.on('end', () => { if (bot) bot.state('auto'); });
+  }
+
+  // ---- when it is drawn
+
+  // Nobody can see it: a hidden page, something over the chat, the chat off screen.
+  const resting = () => !bot || !host || doc.hidden || !messages.clientHeight
+    || host.classList.contains('is-covered') || host.classList.contains('is-away');
+
+  function beat() {
+    tick = 0;
+    if (resting()) return;
+    const now = win.performance.now();
+    try { bot.step(Math.min(now - drawnAt, 500)); } catch (e) { console.warn('[character]', e); return; }
+    drawnAt = now;
+    tick = win.setTimeout(beat, pace(mood, tucked));
+  }
+  function wake() {
+    if (tick || resting() || typeof bot.step !== 'function') return;
+    drawnAt = win.performance.now();
+    tick = win.setTimeout(beat, pace(mood, tucked));
+  }
+  function rest() {
+    win.clearTimeout(tick);
+    tick = 0;
   }
 
   // ---- where it stands
@@ -207,9 +251,14 @@ export function createChatCharacter({
     if (button) button.title = t('chat.character');
     if (button) button.setAttribute('aria-label', t('chat.character'));
     if (!host) return;
-    const covered = !!app?.inert || doc.body.classList.contains('tool-full');
+    // Settings, the voice chat and a lock make the app inert; the picture viewer and the dialogs are modal.
+    let modal = null;
+    try { modal = doc.querySelector('dialog[open]:modal'); } catch { /* an engine without :modal */ }
+    const covered = !!app?.inert || !!modal || doc.body.classList.contains('tool-full');
     host.classList.toggle('is-covered', covered);
+    if (covered) rest();
     if (covered || !bot || !messages.clientHeight) return;       // nothing to measure against
+    wake();
     const box = slot.getBoundingClientRect();
     if (!box.width) return;
 
@@ -242,6 +291,7 @@ export function createChatCharacter({
     // "Names only" has no header picture to go into: then it steps aside altogether.
     host.classList.toggle('is-away', want && !seen);
     setTucked(want, seen ? pic : null);
+    if (host.classList.contains('is-away')) rest(); else wake();
   }
 
   function schedule() {
@@ -259,6 +309,7 @@ export function createChatCharacter({
     on(messages, 'scroll', schedule, { passive: true });
     on(messages, 'load', schedule, true);                       // a picture decoded and moved rows
     on(win, 'resize', schedule);
+    on(doc, 'visibilitychange', () => { rest(); schedule(); });
     on(win.visualViewport, 'resize', schedule);
     on(input, 'focus', schedule);
     on(input, 'blur', schedule);
@@ -276,6 +327,9 @@ export function createChatCharacter({
     changes.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
     changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-nim', 'data-avatar-style', 'data-text-size'] });
     stops.push(() => changes.disconnect());
+    const dialogs = new win.MutationObserver(schedule);
+    dialogs.observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    stops.push(() => dialogs.disconnect());
     return { stop: () => stops.forEach((s) => s()) };
   }
 
@@ -285,11 +339,13 @@ export function createChatCharacter({
     turn += 1;
     hush();
     live = null;
-    quiet = false;
+    quiet = awaiting = false;
     win.clearTimeout(errorTimer);
     win.clearTimeout(typingTimer);
     errorTimer = typingTimer = 0;
     if (watch) { watch.stop(); watch = null; }
+    rest();
+    mood = 'idle';
     if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
     if (host) host.remove();
     if (button) button.remove();
@@ -317,12 +373,18 @@ export function createChatCharacter({
       face = el('div', { class: 'chat-character__face' });
       host = el('div', { class: 'chat-character is-loading', 'aria-hidden': 'true' }, [slot, face]);
       messages.before(host);
-      const made = ui.stage(face, { avatar: rig, name: botRecord.name });
+      const made = ui.stage(face, { avatar: rig, name: botRecord.name, clock: 'manual' });
       bot = made;
+      made.on?.('state', ({ state }) => {
+        const faster = pace(state, tucked) < pace(mood, tucked);
+        mood = state;
+        if (faster) { rest(); wake(); }
+      });
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
       if (ready === false) { fail(); return; }
       host.classList.remove('is-loading');
+      made.step?.(16);
       follow(wait());
       schedule();
     } catch (e) {
@@ -332,6 +394,7 @@ export function createChatCharacter({
   }
 
   function open(thread, botRecord, { hidden = false } = {}) {
+    const focused = !!button && doc.activeElement === button;   // the switch was pressed by keyboard
     close();
     const mine = turn;
     if (!thread || !botRecord || !botRecord.rig) return;
@@ -340,6 +403,7 @@ export function createChatCharacter({
       'aria-label': t('chat.character'), title: t('chat.character'), onclick: () => onToggle(),
     });
     picture()?.after(button);
+    if (focused) { placeSwitch(); button.focus({ preventScroll: true }); }
     watch = observe();
     schedule();
     if (!hidden) draw(botRecord, mine);
@@ -379,7 +443,13 @@ export function createChatCharacter({
     delta,
     /** A new turn has begun: an earlier Stop no longer holds. */
     turn() { quiet = false; clearError(); },
-    start(id) { keep(started, id); },
+    /** The bubble is there. With no waiting line left, it goes on thinking until a word comes. */
+    start(id) {
+      keep(started, id);
+      if (!bot || quiet || wait()) return;
+      awaiting = true;
+      bot.state('thinking');
+    },
     streamDone(id, messageId) {
       if (live && live.id === id) finish();
       keep(done, id);
@@ -387,6 +457,7 @@ export function createChatCharacter({
     },
     stopped() {
       quiet = true;
+      awaited();
       if (live) keep(done, live.id);
       hush();
       live = null;
@@ -396,6 +467,7 @@ export function createChatCharacter({
       if (live) keep(done, live.id);
       hush();
       live = null;
+      awaiting = false;
       if (!bot) return;
       clearTyping();
       win.clearTimeout(errorTimer);
