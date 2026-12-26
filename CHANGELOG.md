@@ -126,6 +126,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Menus, the command palette, the picture viewer, file choosing and the reply's waiting line are ThemeForge 2.4's own parts.**
+  Every action, word and role rule stays as it was; the app's own versions of these are gone. The File Server's drop and the
+  pasted pictures use the same part. A menu never opens over the sign-in screen, and a lock closes an open menu, the palette
+  and the viewer. The viewer's "details stay open" choice carries over.
+- **An add-on may serve a `.bin` file** (`application/octet-stream`), so a library it carries can fetch its own model.
 - **Work on a shared GPU server is ordered by who is waiting.** Three bands: 1 a person is using it, 2 automated work
   somebody waits for, 3 background.
   - Refilling a picture set (`DISPATCH_POOL_FREE_VRAM=1`) unloads only idle models the server reports at priority 3. It
