@@ -76,6 +76,9 @@ const DYNAMIC = [
   { re: /^schema\.unit_(seconds|minutes|hours|days|megabytes|gigabytes)$/, built: 'settings_schema.js  t(`schema.unit_${u}`)' },
   // js/main.js  paintAccountChoices():  t(`acct.opt_${c}`) over accountChoices()
   { re: /^acct\.opt_(pin_change|pin_set|pin_remove|pw_set|pw_change|my_pin)$/, built: 'main.js  t(`acct.opt_${c}`)' },
+  // js/bot-character.js  kitWords():  t(`rig.maker.${k}`) over the kit's UIComponents.maker.words
+  // (bot-character.test.js holds the two lists to each other, so no dead one stays).
+  { re: /^rig\.maker\.[a-zA-Z]+$/, built: 'bot-character.js  t(`rig.maker.${k}`)' },
   // js/plugins.js  lookupLabel():  `plugins.lookup_${id}` over the server's livetools names
   { re: /^plugins\.lookup_[a-z_]+$/, built: 'plugins.js  lookupLabel()' },
   // js/main.js  renderHarness():  t('harness.state_' + svc)

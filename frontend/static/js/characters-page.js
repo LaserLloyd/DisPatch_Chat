@@ -359,6 +359,22 @@ export function mountCharactersPage(host, opts = {}) {
   let chip = 'all';
   let query = '';
   let hhView = HH_VIEWS.includes(lastHhView) ? lastHhView : 'bots';
+  // The talking character (js/bot-character.js, loaded when first needed): the live rows in open
+  // Details, the maker page, and the bots whose picture changed after theirs was made.
+  const rigRows = new Map();           // `${tab}:${id}` -> { handle, panel }
+  const staleRigs = new Set();
+  let rigMaker = null;
+  let dead = false;
+  const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
+  let nimWas = nimOn();
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=1'));
+  /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
+  function closeRigs() {
+    for (const { handle } of rigRows.values()) handle.destroy();
+    rigRows.clear();
+    if (rigMaker) { rigMaker.destroy(); rigMaker = null; }
+  }
+
   const open = new Set();
   const panels = new Map();            // `${tab}:${id}` -> Details node, kept across repaints
   const panelSig = new Map();          // `${tab}:${id}` -> the row (as JSON) the panel was built from
@@ -402,7 +418,7 @@ export function mountCharactersPage(host, opts = {}) {
   const rowsOf = (which) => (which === 'household' ? data.household : data.mine) || [];
   // Panels survive a refresh unless their row changed. The voice fields are the add-on's own
   // control's (it shows its saved value itself): a voice save must not throw away the form.
-  const sigOf = (r) => JSON.stringify({ ...r, voice: undefined, voice_rp: undefined, badges: { ...(r.badges || {}), voice: undefined } });
+  const sigOf = (r) => JSON.stringify({ ...r, rig: undefined, voice: undefined, voice_rp: undefined, badges: { ...(r.badges || {}), voice: undefined } });
   const profiles = () => data.profiles || [];
 
   async function load() {
@@ -417,6 +433,7 @@ export function mountCharactersPage(host, opts = {}) {
     loaded = true;
     { const sum = document.getElementById('ssum-characters');   // the phone list's one-liner: your characters
       if (sum && banner.hidden) { sum.textContent = t('settings.sum_characters', { count: (data.mine || []).length }); sum.dataset.counted = '1'; } }
+    if (nimOn() !== nimWas) { nimWas = !nimWas; dropPanels = true; }
     // A panel built from an older row would show stale switches and chips: drop it.
     const all = dropPanels;
     dropPanels = false;
@@ -425,13 +442,23 @@ export function mountCharactersPage(host, opts = {}) {
       const cur = rowsOf(key.slice(0, i)).find((r) => r.id === key.slice(i + 1));
       if (all || !cur || sigOf(cur) !== panelSig.get(key)) { panels.delete(key); panelSig.delete(key); }
     }
+    for (const [key, { handle, panel }] of [...rigRows]) {
+      if (panels.get(key) !== panel) { handle.destroy(); rigRows.delete(key); continue; }
+      const i = key.indexOf(':');
+      handle.update(rowsOf(key.slice(0, i)).find((r) => r.id === key.slice(i + 1)), { stale: staleRigs.has(key) });
+    }
     if (!visibleTabs(data).includes(tab)) tab = 'mine';
     packsStale = true;                 // a bot added or removed changes what each pack has added
     paint();
   }
   const reload = () => load();
-  const reloadSoon = (o = {}) => { if (o && o.extras) dropPanels = true; clearTimeout(timer); timer = setTimeout(load, 150); };
-  mounted = { reload, reloadSoon, destroy: () => { mounted = null; clearTimeout(timer); closeMenu(); } };
+  const reloadSoon = (o = {}) => {
+    if (nimOn()) closeRigs();          // at once: no picture stays up while the list is fetched
+    if (o && o.extras) dropPanels = true; clearTimeout(timer); timer = setTimeout(load, 150);
+  };
+  const destroy = () => { dead = true; mounted = null; clearTimeout(timer); closeMenu(); closeRigs(); };
+  if (mounted) mounted.destroy();
+  mounted = { reload, reloadSoon, destroy };
 
   // This bot's picture sets are set up in Details by whoever may manage characters.
   const canPools = () => {
@@ -623,6 +650,39 @@ export function mountCharactersPage(host, opts = {}) {
       stage.hidden = true; stage.replaceChildren(); main.hidden = false; tabs.hidden = visibleTabs(data).length < 2;
     }
     if (saved) await load();
+  }
+
+  // -------------------------------------------------------------- the talking character
+  async function makeCharacter(row, key, base) {
+    if (rigMaker || nimOn()) return;
+    try {
+      await openStage(async (box) => {
+        const m = await rigModule();
+        if (dead || nimOn()) return null;
+        rigMaker = m.openMaker({ host: box, row, base, call, say, mayUseImages: can('use_images', d) });
+        const saved = await rigMaker.done;
+        rigMaker = null;
+        if (saved) staleRigs.delete(key);
+        return saved;
+      });
+    } catch (e) { say(errorText(e), true); }
+    const entry = rigRows.get(key);
+    if (entry && !dead) entry.handle.focus();
+  }
+
+  /** The "Talking character" row of one Details panel, or null (not allowed, No-Image Mode). */
+  async function characterNode(row, key, panel) {
+    if (!(row.actions || {}).rig || nimOn()) return null;
+    const m = await rigModule().catch(() => null);
+    if (!m || dead || nimOn() || panels.get(key) !== panel) return null;
+    const base = row.kind === 'template' ? `/api/bots/${enc(row.id)}/rig` : `/api/me/characters/${enc(row.id)}/rig`;
+    const handle = m.characterRow({ row, base, call, say, stale: staleRigs.has(key),
+      confirm: (o) => confirmBox(o),
+      onMake: (cur) => makeCharacter(cur, key, base),
+      onChanged: async () => { staleRigs.delete(key); await load(); const e = rigRows.get(key); if (e) e.handle.focus(); } });
+    if (rigRows.has(key)) rigRows.get(key).handle.destroy();
+    rigRows.set(key, { handle, panel });
+    return handle.node;
   }
 
   // -------------------------------------------------------------- actions
@@ -860,9 +920,16 @@ export function mountCharactersPage(host, opts = {}) {
           base: `/api/me/characters/${enc(row.id)}/avatar`, toast: say, chooseFace: d.chooseFace,
           confirmRemove: () => confirmBox({ title: t('editor.picture_remove'), body: t('editor.picture_remove_confirm'),
             okText: t('editor.picture_remove'), danger: true }),
-          onChanged: async () => { await load(); if (d.renderSidebar) d.renderSidebar(); },
+          onChanged: async () => {
+            // a character the person made keeps showing the picture it was made from
+            const cur = rowsOf(tab).find((r) => r.id === row.id);
+            if (cur && cur.rig && cur.rig.source === 'own') staleRigs.add(key);
+            await load(); if (d.renderSidebar) d.renderSidebar();
+          },
         })]));
     }
+    const character = await characterNode(row, key, box);
+    if (character) identity.splice(mayChangePicture(row) ? 1 : 0, 0, character);
 
     const brain = [];
     if (isAgentish(row)) {
@@ -1142,6 +1209,5 @@ export function mountCharactersPage(host, opts = {}) {
   }
 
   load();
-  const destroy = () => { mounted = null; clearTimeout(timer); closeMenu(); };
   return { reload, destroy };
 }

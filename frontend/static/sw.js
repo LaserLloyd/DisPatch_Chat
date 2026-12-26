@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v271';  // v271: no menu opens over the sign-in screen or for a hidden button; the palette matches labels only; a picture opens in a tab if the viewer did not load.
+const CACHE = 'local-chat-v272';  // v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
+// v271: no menu opens over the sign-in screen or for a hidden button; the palette matches labels only; a picture opens in a tab if the viewer did not load.
 // v270: the reply's waiting line is ThemeForge's (parts/ui-waits.* join SHELL; new js/turn-wait.js). The kit copy is ThemeForge 2.4.0 since b0f32e4, which changed its files without a new cache name.
 // v269: the file choosers, paste and File Server drop are ThemeForge's (parts/ui-files.* join SHELL).
 // v268: the picture viewer is ThemeForge's (parts/ui-viewer.*, ui-layers.js; new js/gallery.js; image-viewer.js and lightbox-nav.js are gone).
@@ -394,6 +395,10 @@ const SHELL = [
   '/static/ui-theme/parts/ui-files.css', '/static/ui-theme/parts/ui-files.js',
   '/static/ui-theme/parts/ui-waits.css', '/static/ui-theme/parts/ui-waits.js',
   '/static/js/turn-wait.js',
+  // The talking character: loaded when first needed (never at start), cached so it works offline.
+  '/static/js/bot-character.js',
+  '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
+  '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/js/gallery.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
@@ -524,11 +529,12 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '6',
   '/static/js/backup.js': '10',
+  '/static/js/bot-character.js': '1',
   '/static/js/bot-editor.js': '7',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
-  '/static/js/characters-page.js': '19',
+  '/static/js/characters-page.js': '20',
   '/static/js/chatdrop.js': '6',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
@@ -549,7 +555,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '234',
+  '/static/js/main.js': '235',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '2',
@@ -597,7 +603,7 @@ const VERSIONS = {
   '/static/js/w5-api.js': '7',
   '/static/js/wizard.js': '13',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '19',
+  '/static/profiles.css': '20',
   '/static/settings.css': '3',
   '/static/tasks.css': '5',
   '/static/theme.css': '11',

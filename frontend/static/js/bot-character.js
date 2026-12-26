@@ -1,0 +1,385 @@
+// A bot's talking character: which one it has, the ThemeForge parts that show and make it, the
+// row in Settings -> Characters -> Details and the page that makes one.
+//
+// Loaded on demand (characters-page.js, later the chat and the voice add-on), and the parts it
+// loads are about 260 KB of script: nothing here is on the startup path. In code and routes it is
+// a "rig" (here "character" already means "bot"); a person only ever reads "Talking character".
+//
+//   GET          <bot.rig.url>                       the stored character
+//   PUT, DELETE  /api/bots/{id}/rig                  a household bot's
+//   PUT, DELETE  /api/me/characters/{id}/rig         an own bot's
+//   GET          /api/bots/{id}/rig/service          may a picture service help, and why not
+//   POST         /api/bots/{id}/rig/look | /edit     ask it; edit is a job, polled and stoppable
+//   PUT          /api/llm/image/plan-key             "the key in use belongs to a subscription"
+
+import { t } from './i18n.js?v=5';
+import { el } from './util.js?v=24';
+import { nimEnabled } from './nim.js?v=9';
+
+const enc = encodeURIComponent;
+const noImages = () => { try { return nimEnabled(); } catch { return false; } };
+
+// ------------------------------------------------------------------ the parts
+
+const PARTS = {
+  stage: { file: 'ui-stage', css: true, ready: (ui) => !!(ui.stage && ui.stage.check) },
+  rigs: { file: 'ui-rigs', ready: (ui) => !!(ui.stage && ui.stage.rigs && ui.stage.rigs.frog) },
+  animals: { file: 'ui-animals', ready: (ui) => !!(ui.stage && ui.stage.rigs && ui.stage.rigs.owl) },
+  maker: { file: 'ui-maker', css: true, ready: (ui) => !!ui.maker },
+};
+const PART_DIR = '/static/ui-theme/parts/';
+const loading = new Map();   // name -> promise; a failed one is forgotten, so it can be tried again
+const failures = new Map();  // name -> count: a browser remembers a failed import() by its address
+
+/** The part's sheet goes BEFORE ui-theme.css, like the parts index.html links. */
+function addSheet(href, doc) {
+  if (doc.querySelector(`link[href="${href}"]`)) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = () => ok();
+    link.onerror = () => { link.remove(); no(new Error(`could not load ${href}`)); };
+    const before = doc.querySelector('link[href*="ui-theme/ui-theme.css"]');
+    if (before) before.before(link); else doc.head.append(link);
+  });
+}
+
+/** Load a kit part when it is first needed (stage first: the others add to it). */
+export function loadKit(name, deps = {}) {
+  const part = PARTS[name];
+  if (!part) return Promise.reject(new Error(`no such part: ${name}`));
+  const win = deps.win || window;
+  if (win.UIComponents && part.ready(win.UIComponents)) return Promise.resolve(win.UIComponents);
+  if (loading.has(name)) return loading.get(name);
+  const run = (async () => {
+    if (name !== 'stage') await loadKit('stage', deps);
+    const tries = failures.get(name) || 0;
+    const sheet = part.css ? (deps.style || addSheet)(`${PART_DIR}${part.file}.css`, deps.doc || document) : null;
+    await Promise.all([sheet, (deps.load || ((url) => import(url)))(`${PART_DIR}${part.file}.js${tries ? `?retry=${tries}` : ''}`)]);
+    if (!win.UIComponents || !part.ready(win.UIComponents)) throw new Error(`${part.file} did not start`);
+    return win.UIComponents;
+  })();
+  loading.set(name, run);
+  run.then(() => loading.delete(name), () => { loading.delete(name); failures.set(name, (failures.get(name) || 0) + 1); });
+  return run;
+}
+
+// ------------------------------------------------------------------ which character
+
+const OWN_PICTURE = /^data:image\/(png|jpeg|webp);base64,/;
+
+async function fetchRig(url) {
+  const res = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/**
+ * The ONE answer to "what character does this bot have?": `{ rig, source }` ready for
+ * UIComponents.stage, or null. `bot` is anything with the server's `rig` field (a roster record or
+ * a Characters row). The server has already decided which one wins. Under No-Image Mode: null,
+ * without any request. Any failure: null, and the caller keeps showing the picture.
+ */
+export async function characterFor(bot, deps = {}) {
+  const hidden = deps.noImages || noImages;
+  const spec = bot && bot.rig;
+  if (!spec || hidden()) return null;
+  const kit = deps.loadKit || loadKit;
+  try {
+    let rig = null;
+    if (spec.kind === 'saved') {
+      if (typeof spec.url !== 'string' || !spec.url.startsWith('/api/')) return null;
+      const raw = await (deps.fetchRig || fetchRig)(spec.url);
+      // Checked here as on the server: a picture is carried inside the file, never fetched.
+      if (Object.values((raw && raw.images) || {}).some((v) => typeof v !== 'string' || !OWN_PICTURE.test(v))) return null;
+      rig = (await kit('stage')).stage.check(raw).rig;
+    } else if (spec.kind === 'animal' && typeof spec.name === 'string') {
+      const rigs = (await kit(spec.name === 'frog' ? 'rigs' : 'animals')).stage.rigs;
+      rig = Object.hasOwn(rigs, spec.name) ? rigs[spec.name] : null;
+    }
+    // Asked again: it may have been switched on while the file was on its way.
+    return rig && !hidden() ? { rig, source: spec.source } : null;
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ the row
+
+/**
+ * The "Talking character" row of a bot's Details. `call(method, url, opts)` is profileReq,
+ * `confirm(o)` answers true / false. `onMake()` opens the maker; `onChanged()` follows a removal.
+ * The page calls `update(row)` with each newer row and `destroy()` when the row goes.
+ */
+export function characterRow({ row, base, call, say, confirm, onMake, onChanged, stale = false, deps = {} }) {
+  let current = row;
+  let shown;              // the `rig` the circle was last drawn for
+  let bot = null;         // the live stage
+  let turn = 0;
+  let gone = false;
+  let outdated = stale;
+
+  const id = `cpr-${String(row.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+  const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true', hidden: 'hidden' });
+  const line = el('p', { class: 'ui-setting__desc', role: 'status' });
+  const note = el('p', { class: 'ui-setting__desc cp-rig-stale', text: t('rig.stale'), hidden: 'hidden' });
+  const make = el('button', { type: 'button', class: 'ui-btn cp-rig-make', onclick: () => onMake(current) });
+  const remove = el('button', { type: 'button', class: 'ui-btn cp-rig-remove', text: t('rig.remove') });
+  const node = el('div', { class: 'ui-setting cp-block cp-rig', role: 'group', 'aria-labelledby': id }, [
+    el('div', { class: 'ui-setting__label', id, text: t('rig.title') }),
+    holder, line, note,
+    el('div', { class: 'set-actions' }, [make, remove])]);
+
+  const stop = () => {
+    turn += 1;
+    if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
+    holder.replaceChildren();
+    holder.hidden = true;
+  };
+
+  async function show() {
+    stop();
+    const mine = turn;
+    const spec = current.rig;
+    const from = () => (spec.source === 'template' ? t('rig.from_template') : spec.source === 'pack' ? t('rig.from_pack') : '');
+    line.textContent = spec ? from() : t('rig.none');
+    line.hidden = !line.textContent;
+    if (!spec) return;
+    const got = await (deps.characterFor || characterFor)(current, deps);
+    if (gone || mine !== turn) return;
+    if (got) {
+      try {
+        const ui = await (deps.loadKit || loadKit)('stage');
+        if (gone || mine !== turn) return;
+        holder.hidden = false;
+        bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false } });
+        return;
+      } catch { /* said below */ }
+    }
+    holder.hidden = true;
+    line.textContent = t('rig.broken');
+    line.hidden = false;
+  }
+
+  function paint() {
+    const own = !!current.rig && current.rig.source === 'own';
+    make.textContent = t(own ? 'rig.again' : 'rig.make');
+    remove.hidden = !own;
+    note.hidden = !(own && outdated);
+    const key = JSON.stringify(current.rig || null);
+    if (key !== shown) { shown = key; show(); }
+  }
+
+  remove.addEventListener('click', async () => {
+    if (!(await confirm({ title: t('rig.remove_title'), body: t('rig.remove_body', { name: current.name }), okText: t('rig.remove'), danger: true }))) return;
+    remove.disabled = true;
+    try {
+      await call('DELETE', base);
+      say(t('rig.removed'));
+      if (onChanged) await onChanged();
+    } catch (e) {
+      say(words(e), true);
+    } finally {
+      remove.disabled = false;
+    }
+  });
+
+  paint();
+  return {
+    node,
+    update(next, { stale: nowStale = outdated } = {}) { if (!gone && next) { current = next; outdated = nowStale; paint(); } },
+    focus() { try { make.focus(); } catch { /* ignore */ } },
+    destroy() { gone = true; stop(); },
+  };
+}
+
+const words = (e) => String((e && e.message) || e || '').replace(/^\d{3}:\s*/, '');
+
+// ------------------------------------------------------------------ the two service calls
+
+const pause = (ms, signal) => new Promise((ok, no) => {
+  const off = () => { clearTimeout(timer); no(new DOMException('stopped', 'AbortError')); };
+  const timer = setTimeout(() => { signal.removeEventListener('abort', off); ok(); }, ms);
+  signal.addEventListener('abort', off, { once: true });
+});
+
+/**
+ * The maker's `edit`: start a job, ask every 2 s, hand back the picture. The POST is sent ONCE and
+ * never again (it may have been paid for); only the asking is repeated after a dropped connection.
+ * Stop (the signal) deletes the job, also one whose number arrives after the press.
+ */
+export async function editPicture({ call, url, pictures, prompt, aspect, signal, wait = pause, misses: most = 5 }) {
+  const stopped = () => new DOMException('stopped', 'AbortError');
+  if (signal.aborted) throw stopped();
+  const { job } = await call('POST', `${url}/edit`, { json: { pictures, prompt, aspect }, timeoutMs: 120000 });
+  const at = `${url}/edit/${enc(job)}`;
+  let dropped = false;
+  const drop = () => {
+    if (dropped) return;
+    dropped = true;
+    Promise.resolve(call('DELETE', at)).catch(() => {});
+  };
+  if (signal.aborted) { drop(); throw stopped(); }
+  signal.addEventListener('abort', drop, { once: true });
+  try {
+    let misses = 0;
+    for (;;) {
+      await wait(2000, signal);
+      let out;
+      try {
+        out = await call('GET', at);
+      } catch (e) {
+        if (signal.aborted || (e && e.status >= 400 && e.status < 500) || (misses += 1) > most) throw e;
+        continue;
+      }
+      if (signal.aborted) throw stopped();
+      misses = 0;
+      if (out.state === 'running') continue;
+      drop();                                  // answered: the server need not keep it
+      if (out.state === 'done' && out.picture) return out.picture;
+      throw new Error(out.message || t('rig.draw_failed'));
+    }
+  } finally {
+    signal.removeEventListener('abort', drop);
+  }
+}
+
+async function lookAtPicture({ call, url, picture, prompt, signal }) {
+  const asked = call('POST', `${url}/look`, { json: { picture, prompt }, timeoutMs: 120000 });
+  const stopped = new Promise((_, no) => signal.addEventListener('abort', () => no(new DOMException('stopped', 'AbortError')), { once: true }));
+  return (await Promise.race([asked, stopped])).text;
+}
+
+// ------------------------------------------------------------------ the maker page
+
+const KINDS = { 'flat-front-face': 'rig.kind_front', 'wide-mouth': 'rig.kind_wide', beak: 'rig.kind_beak' };
+
+/** The kit's words and kinds of face, in the reader's language. */
+function kitWords(maker) {
+  return {
+    words: Object.fromEntries(Object.keys(maker.words).map((k) => [k, t(`rig.maker.${k}`)])),
+    templates: Object.fromEntries(Object.entries(maker.templates || {})
+      .filter(([k]) => KINDS[k]).map(([k, v]) => [k, { ...v, name: t(KINDS[k]) }])),
+  };
+}
+
+/**
+ * The maker, filling `host`. `done` resolves with the server's answer after "Use this one" saved
+ * it, or null after Back / `destroy()`. Nothing is stored before that press. `destroy()` (a lock,
+ * No-Image Mode, leaving Settings) also stops whatever the service is doing.
+ */
+export function openMaker({ host, row, base, call, say, mayUseImages = false, deps = {} }) {
+  const url = `/api/bots/${enc(row.id)}/rig`;
+  let maker = null;
+  let ui = null;
+  let dead = false;
+  let saving = false;
+  let resolve;
+  const done = new Promise((ok) => { resolve = ok; });
+
+  const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
+  const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
+  const service = el('div', { class: 'cp-rig-service' });
+  const box = el('div', { class: 'cp-rig-maker' }, [el('p', { class: 'muted', text: t('chars.loading') })]);
+  const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
+  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, box, problem]));
+  try { heading.focus(); } catch { /* ignore */ }
+
+  function finish(value) {
+    if (dead) return;
+    dead = true;
+    if (maker) { maker.destroy(); maker = null; }
+    host.replaceChildren();
+    resolve(value);
+  }
+  const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
+
+  async function accept({ rig }) {
+    if (saving || dead) return;
+    saving = true;
+    fail('');
+    try {
+      const out = await call('PUT', base, { json: ui.stage.check(rig).rig, timeoutMs: 120000 });
+      say(t('rig.saved'));
+      finish(out || { ok: true });
+    } catch (e) {
+      if (!dead) fail(words(e));
+    } finally {
+      saving = false;
+    }
+  }
+
+  function build(svc) {
+    const kept = maker && maker.marks && maker.marks.moved ? maker.marks : null;
+    if (maker) maker.destroy();
+    box.replaceChildren();
+    const helped = !!(svc && svc.available);
+    maker = ui.maker(box, {
+      // without a picture of its own there is nothing to fetch: the person chooses one
+      picture: String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
+      name: row.name,
+      ...kitWords(ui.maker),
+      onAccept: accept,
+      ...(helped ? {
+        price: typeof svc.price === 'number' ? svc.price : 0.043,
+        plan: true,
+        provider: svc.provider || 'MiniMax',
+        look: (q) => lookAtPicture({ call, url, ...q }),
+        edit: (q) => editPicture({ call, url, wait: deps.wait, ...q }),
+      } : {}),
+    });
+    if (kept) Promise.resolve(maker.ready).then((ok) => { if (ok && !dead) maker.marks = kept; });
+  }
+
+  const askService = async () => {
+    if (!mayUseImages) return null;
+    try { return await call('GET', `${url}/service`); } catch { return null; }   // by hand, then
+  };
+
+  /** Why there is no help from a service: a question for who may answer it, else one quiet line. */
+  function explain(svc) {
+    service.replaceChildren();
+    if (!svc || svc.available) return;
+    if (svc.reason === 'confirm_plan' && svc.may_confirm) {
+      const yes = el('button', { type: 'button', class: 'ui-btn cp-rig-plan', text: t('rig.plan_yes') });
+      yes.addEventListener('click', async () => {
+        yes.disabled = true;
+        fail('');
+        try {
+          await call('PUT', '/api/llm/image/plan-key');
+          const next = await askService();
+          if (dead) return;
+          explain(next);
+          if (next && next.available) build(next);
+          try { heading.focus(); } catch { /* ignore */ }
+        } catch (e) {
+          if (!dead) { fail(words(e)); yes.disabled = false; }
+        }
+      });
+      service.append(el('p', { class: 'muted', text: t('rig.plan_question') }), yes);
+    } else if (svc.message) {
+      service.append(el('p', { class: 'muted', text: svc.message }));
+    }
+  }
+
+  async function start() {
+    fail('');
+    try {
+      const kit = deps.loadKit || loadKit;
+      await kit('stage');
+      ui = await kit('maker');
+      const svc = await askService();
+      if (dead) return;
+      explain(svc);
+      build(svc);
+    } catch {
+      if (dead) return;
+      const again = el('button', { type: 'button', class: 'ui-btn cp-rig-retry', text: t('common.retry'), onclick: () => start() });
+      box.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('rig.load_failed') }), again);
+    }
+  }
+  start();
+
+  return { done, destroy: () => finish(null) };
+}
