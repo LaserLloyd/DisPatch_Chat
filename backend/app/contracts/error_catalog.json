@@ -579,6 +579,51 @@
    "seeded": true
   },
   {
+   "code": "rig_invalid",
+   "status": 422,
+   "message": "That file is not a talking character DisPatch can read.",
+   "fix": "Make the talking character again.",
+   "docs": "rig_invalid",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_not_found",
+   "status": 404,
+   "message": "This bot has no talking character.",
+   "fix": "Make one from the bot's Details.",
+   "docs": "rig_not_found",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_picture",
+   "status": 422,
+   "message": "One picture in that talking character cannot be used.",
+   "fix": "Make the talking character again from a PNG, JPEG or WebP picture.",
+   "docs": "rig_picture",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_too_large",
+   "status": 413,
+   "message": "That talking character is too big to keep. Make it again from a smaller picture.",
+   "fix": "Start from a smaller picture.",
+   "docs": "rig_too_large",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_unsafe",
+   "status": 422,
+   "message": "That talking character holds a web address or code, which DisPatch does not keep.",
+   "fix": "Make the talking character again in DisPatch.",
+   "docs": "rig_unsafe",
+   "patterns": [],
+   "seeded": false
+  },
+  {
    "code": "session_key_required",
    "status": 400,
    "message": "session_key required",

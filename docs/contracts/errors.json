@@ -2871,6 +2871,46 @@
       "status": 422
     },
     {
+      "code": "rig_invalid",
+      "docs": "rig_invalid",
+      "fix": "Make the talking character again.",
+      "message": "That file is not a talking character DisPatch can read.",
+      "patterns": [],
+      "status": 422
+    },
+    {
+      "code": "rig_not_found",
+      "docs": "rig_not_found",
+      "fix": "Make one from the bot's Details.",
+      "message": "This bot has no talking character.",
+      "patterns": [],
+      "status": 404
+    },
+    {
+      "code": "rig_picture",
+      "docs": "rig_picture",
+      "fix": "Make the talking character again from a PNG, JPEG or WebP picture.",
+      "message": "One picture in that talking character cannot be used.",
+      "patterns": [],
+      "status": 422
+    },
+    {
+      "code": "rig_too_large",
+      "docs": "rig_too_large",
+      "fix": "Start from a smaller picture.",
+      "message": "That talking character is too big to keep. Make it again from a smaller picture.",
+      "patterns": [],
+      "status": 413
+    },
+    {
+      "code": "rig_unsafe",
+      "docs": "rig_unsafe",
+      "fix": "Make the talking character again in DisPatch.",
+      "message": "That talking character holds a web address or code, which DisPatch does not keep.",
+      "patterns": [],
+      "status": 422
+    },
+    {
       "code": "role_change_stale",
       "docs": "role_change_stale",
       "fix": "Fetch the role-change preview again and confirm with its new token.",

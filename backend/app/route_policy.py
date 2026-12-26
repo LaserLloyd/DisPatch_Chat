@@ -116,6 +116,7 @@ _r("GET", "/api/bots/{bot_id}/avatar", _R(P.USE_CHAT, scoped=True, machine=[M.AV
 _r("GET", "/api/bots/{bot_id}/avatar/thumb", _R(P.USE_CHAT, scoped=True, machine=[M.AVATARS]))
 _r("GET", "/api/bots/{bot_id}/avatar/history", _R(P.USE_CHAT, scoped=True, machine=[M.AVATARS]))
 _r("GET", "/api/bots/{bot_id}/avatar/history/{snapshot_id}", _R(P.USE_CHAT, scoped=True, machine=[M.AVATARS]))
+_r("GET", "/api/bots/{bot_id}/rig", _R(P.USE_CHAT, scoped=True, machine=[M.AVATARS], note="a character the caller may use: its talking character"))
 _r("GET", "/api/reactions", _R(P.USE_CHAT, scoped=True, machine=[M.REACTIONS]))
 _r("GET", "/api/reactions/{rid}/image", _R(P.USE_CHAT, scoped=True))
 _r("GET", "/api/extensions", _R(P.USE_CHAT, machine=[M.EXTENSIONS_READ], note="add-on mount rows only"))
@@ -176,6 +177,7 @@ _r("DELETE", "/api/bots/{bot_id}", _R(P.MANAGE_CHARACTERS))
 _r("PUT", "/api/bots/order", _R(P.MANAGE_CHARACTERS))
 _r("POST", "/api/bots/{bot_id}/avatar", _R(P.MANAGE_CHARACTERS, machine=[M.AVATARS]))
 _r("DELETE", "/api/bots/{bot_id}/avatar", _R(P.MANAGE_CHARACTERS, machine=[M.AVATARS]))
+_r(("PUT", "DELETE"), "/api/bots/{bot_id}/rig", _R(P.MANAGE_CHARACTERS, note="keep or remove a talking character of a bot the caller may change; no machine"))
 _r("POST", "/api/bots/{bot_id}/avatar/restore", _R(P.MANAGE_CHARACTERS, machine=[M.AVATARS]))
 _r("POST", "/api/threads/{thread_id}/avatar", _R(P.MANAGE_CHARACTERS, machine=[M.AVATARS]))
 _r("GET", "/api/avatar-pool", _R(P.MANAGE_CHARACTERS, machine=[M.AVATAR_POOL]))
@@ -364,6 +366,7 @@ _r(("GET", "POST"), "/api/me/characters", _R(P.CREATE_CHARACTERS, note="the call
 _r(("GET", "PATCH", "DELETE"), "/api/me/characters/{bot_id}", _R(P.CREATE_CHARACTERS, note="the caller's own bot; anyone else's is 404"))
 _r("GET", "/api/me/characters/{bot_id}/delete-preview", _R(P.CREATE_CHARACTERS, note="counts only (chats, agent, kept_by_reset) for the caller's own bot; anyone else's is 404"))
 _r(("POST", "DELETE"), "/api/me/characters/{bot_id}/avatar", _R(P.CREATE_CHARACTERS, note="the caller's own bot; DELETE removes its picture"))
+_r(("PUT", "DELETE"), "/api/me/characters/{bot_id}/rig", _R(P.CREATE_CHARACTERS, note="the talking character of the caller's own bot; anyone else's is 404"))
 _r(("POST",), "/api/me/characters/{bot_id}/reset", _R(P.CREATE_CHARACTERS, note="the caller's own copy of a managed bot; anyone else's is 404"))
 _r(("GET",), "/api/me/export", _R(P.MANAGE_HISTORY, note="the caller's own chats and bot setup"))
 _r(("GET",), "/api/me/personas", _R(P.CREATE_CHARACTERS, note="the personality presets (shipped content) for the owner's bot editor"))
@@ -561,6 +564,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/bots/{bot_id}/avatar/history/{snapshot_id}": "character",
     "/api/bots/{bot_id}/avatar/restore": "character",
     "/api/bots/{bot_id}/models": "character",
+    "/api/bots/{bot_id}/rig": "character",
     "/api/characters/{character_id}": "character",
     "/api/avatar-pool/{bot_id}": "character",
     "/api/avatar-pool/{bot_id}/prompts": "character",
@@ -609,6 +613,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/me/characters/{bot_id}": "character",
     "/api/me/characters/{bot_id}/avatar": "character",
     "/api/me/characters/{bot_id}/reset": "character",
+    "/api/me/characters/{bot_id}/rig": "character",
     "/api/me/characters/{bot_id}/delete-preview": "character",
     "/api/characters/{character_id}/kit": "none: household characters only (manage_characters); copies are counted, never read",
     "/api/characters/{character_id}/kit/push": "none: household characters only (manage_characters); posts into each copy's owner's chats through the assistant funnel",

@@ -77,6 +77,7 @@ from . import (
     avatar_pool,
     avatar_snapshots,
     backups,
+    bot_rigs,
     catalog,
     characters,
     client_links,
@@ -1125,6 +1126,9 @@ def _upload_ceiling(path: str) -> int | None:
     if re.match(r"^/api/me/characters/[^/]+/avatar$", path):
         from . import profiles_service
         return profiles_service.MAX_AVATAR_BYTES + _MULTIPART_SLACK
+    # A talking character (PUT, the rig itself as the body): pictures inside, so over the JSON cap.
+    if re.match(r"^/api/(?:bots|me/characters)/[^/]+/rig$", path):
+        return bot_rigs.MAX_BYTES
     # Same shape as the bot avatar upload — a full image plus an optional
     # pre-cropped face. Without this the thread pin had NO ceiling at all and
     # the whole body was read into RAM before its size was looked at.
@@ -1146,7 +1150,7 @@ async def limit_upload_body(request: Request, call_next):
     body to the temp dir before the handler runs, so (a) this rejects anything
     over the endpoint ceiling up front, and (b) the drop-in ensures whatever DOES
     get spooled lands on disk, never RAM-backed /tmp."""
-    if request.method == "POST":
+    if request.method == "POST" or (request.method == "PUT" and _path_of(request).endswith("/rig")):
         ceiling = _upload_ceiling(_path_of(request))
         if ceiling is not None:
             cl = request.headers.get("content-length")
@@ -2568,8 +2572,9 @@ def _signed_out_blocked(method: str, path: str) -> bool:
     return not d.allowed
 
 
-#: A character's picture by id (``/api/bots/<id>/avatar``, its thumb and its history).
-_AVATAR_ITEM_RE = re.compile(r"^/api/bots/([^/]+)/avatar(?:/full|/thumb|/history(?:/[^/]+)?)?$")
+#: A character's picture by id (``/api/bots/<id>/avatar``, its thumb and its history) and its
+#: talking character (``/api/bots/<id>/rig``).
+_AVATAR_ITEM_RE = re.compile(r"^/api/bots/([^/]+)/(?:avatar(?:/full|/thumb|/history(?:/[^/]+)?)?|rig)$")
 
 
 def _household_character_item_denied(method: str, path: str, principal) -> bool:
@@ -16280,6 +16285,10 @@ from . import pool_pictures_api, search_api, setup_overview_api  # noqa: E402  (
 app.include_router(setup_overview_api.router)   # GET /api/setup/overview
 app.include_router(search_api.router)           # /api/search/providers, /api/search/test
 app.include_router(pool_pictures_api.router)    # /api/pool-pictures/{sources,preview,test}
+
+from . import bot_rigs_api  # noqa: E402
+
+app.include_router(bot_rigs_api.router)         # a bot's talking character (.../rig)
 
 # --------------------------------------------------------------------------- #
 # "Works with DisPatch" (2.3.7): app/catalog.yaml + live status, and posting a

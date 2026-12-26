@@ -973,6 +973,37 @@
       }
     },
     {
+      "method": "DELETE",
+      "path": "/api/bots/{bot_id}/rig",
+      "requirement": {
+        "note": "keep or remove a talking character of a bot the caller may change; no machine",
+        "owner_scoped": "character",
+        "permission": "manage_characters"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/{bot_id}/rig",
+      "requirement": {
+        "machine": [
+          "machine:avatars"
+        ],
+        "note": "a character the caller may use: its talking character",
+        "owner_scoped": "character",
+        "permission": "use_chat",
+        "scoped": true
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/bots/{bot_id}/rig",
+      "requirement": {
+        "note": "keep or remove a talking character of a bot the caller may change; no machine",
+        "owner_scoped": "character",
+        "permission": "manage_characters"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/characters",
       "requirement": {
@@ -1887,6 +1918,24 @@
       "path": "/api/me/characters/{bot_id}/reset",
       "requirement": {
         "note": "the caller's own copy of a managed bot; anyone else's is 404",
+        "owner_scoped": "character",
+        "permission": "create_characters"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/characters/{bot_id}/rig",
+      "requirement": {
+        "note": "the talking character of the caller's own bot; anyone else's is 404",
+        "owner_scoped": "character",
+        "permission": "create_characters"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/me/characters/{bot_id}/rig",
+      "requirement": {
+        "note": "the talking character of the caller's own bot; anyone else's is 404",
         "owner_scoped": "character",
         "permission": "create_characters"
       }

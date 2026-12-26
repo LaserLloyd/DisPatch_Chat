@@ -196,6 +196,7 @@ def test_the_order_own_then_template_then_pack_animal(scratch, tmp_path):
     _save("pcopy", name="Mine")
     assert bot_rigs.character_for(mine)["source"] == "own"
     assert json.loads(bot_rigs.load_checked(mine))["name"] == "Mine"
+    assert mine.to_dict()["rig"] == bot_rigs.character_for(mine)
 
 
 def test_a_copy_with_its_own_picture_and_an_atlas_copy_take_no_template_rig(scratch):

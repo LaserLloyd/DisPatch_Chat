@@ -139,6 +139,7 @@ def actions_of(b: config.Bot, principal, *, copy_of_me: config.Bot | None = None
         "details": edit,
         "hide": edit and kind != "template",
         "pictures": edit,
+        "rig": edit,
         "lookups": edit and direct,
         "voice": edit,
         "reset": kind == "copy" and owner_edit and bool(kits.kit_id_of(b)) and _template_alive(b),
@@ -239,6 +240,7 @@ def manage_row(b: config.Bot, principal, *, bots: list[config.Bot] | None = None
         "give_to": b.give_to if kind == "template" else None,
         "copies": [], "actions": actions_of(b, principal, copy_of_me=mine_copy),
         "voice_link": {"section": "voice", "anchor": "voices", "character": b.id},
+        "rig": bot_rigs.character_for(b),
     }
     if kind == "template" and can_manage_household(principal):
         profs = profiles if profiles is not None else accounts.list_profiles()

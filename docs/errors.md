@@ -306,6 +306,11 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`reply_in_progress_edit`](#reply_in_progress_edit) | 409 | Cannot edit messages while a reply is in progress |
 | [`reset_stale`](#reset_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`retention_invalid`](#retention_invalid) | 422 | That retention setting is not valid. |
+| [`rig_invalid`](#rig_invalid) | 422 | That file is not a talking character DisPatch can read. |
+| [`rig_not_found`](#rig_not_found) | 404 | This bot has no talking character. |
+| [`rig_picture`](#rig_picture) | 422 | One picture in that talking character cannot be used. |
+| [`rig_too_large`](#rig_too_large) | 413 | That talking character is too big to keep. Make it again from a smaller picture. |
+| [`rig_unsafe`](#rig_unsafe) | 422 | That talking character holds a web address or code, which DisPatch does not keep. |
 | [`role_change_stale`](#role_change_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`roster_unreadable`](#roster_unreadable) | 503 | The bot list could not be read |
 | [`route_undeclared`](#route_undeclared) | 403 | This endpoint has no access policy. |
@@ -2680,6 +2685,46 @@ HTTP **409** - What would be deleted has changed. Look at the numbers again befo
 HTTP **422** - That retention setting is not valid.
 
 **Fix:** Send setting keys from GET /api/maintenance/retention with values in range (months 1 to 120, time HH:MM).
+
+## rig_invalid
+
+<a id="rig_invalid"></a>
+
+HTTP **422** - That file is not a talking character DisPatch can read.
+
+**Fix:** Make the talking character again.
+
+## rig_not_found
+
+<a id="rig_not_found"></a>
+
+HTTP **404** - This bot has no talking character.
+
+**Fix:** Make one from the bot's Details.
+
+## rig_picture
+
+<a id="rig_picture"></a>
+
+HTTP **422** - One picture in that talking character cannot be used.
+
+**Fix:** Make the talking character again from a PNG, JPEG or WebP picture.
+
+## rig_too_large
+
+<a id="rig_too_large"></a>
+
+HTTP **413** - That talking character is too big to keep. Make it again from a smaller picture.
+
+**Fix:** Start from a smaller picture.
+
+## rig_unsafe
+
+<a id="rig_unsafe"></a>
+
+HTTP **422** - That talking character holds a web address or code, which DisPatch does not keep.
+
+**Fix:** Make the talking character again in DisPatch.
 
 ## role_change_stale
 

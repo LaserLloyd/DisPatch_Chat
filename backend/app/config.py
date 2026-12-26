@@ -781,6 +781,7 @@ class Bot:
         carries NO API credentials and no provider base URL — only the fact
         that a direct provider is configured, which is what the UI needs to
         stop offering the first-run "Connect an AI" card."""
+        from . import bot_rigs
         return {
             "id": self.id,
             "name": self.name,
@@ -805,6 +806,8 @@ class Bot:
             "api_provider": str((self.api or {}).get("provider") or ""),
             "agent": self.agent,
             "advisor": bool(self.advisor),
+            # What it looks like when it talks (a URL or an animal's name, never the drawing).
+            "rig": bot_rigs.character_for(self),
         }
 
     def advisor_public(self) -> dict | None:
