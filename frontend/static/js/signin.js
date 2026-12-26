@@ -13,7 +13,7 @@
 // fetch: the provider's sign-in page takes over the tab and comes back to the app.)
 
 import { t } from './i18n.js?v=5';
-import { openMenu, closeMenu } from './menu.js?v=1';
+import { openMenu, closeMenu } from './menu.js?v=2';
 import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=9';
 import {

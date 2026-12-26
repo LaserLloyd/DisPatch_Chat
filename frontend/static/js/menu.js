@@ -2,8 +2,26 @@
 // The part builds, places and drives the menu; this adds what an app item may carry besides:
 // `id` / `data` / `title` on its row, `cls` (a class), `lead` / `tail` (a node before / after).
 
-let live = null;   // { handle, at }: the part shows one menu at a time
-let later = null;  // what waits for the menu to close (the chat's follow of a reply)
+let live = null;    // { handle, at }: the part shows one menu at a time
+let later = null;   // what waits for the menu to close (the chat's follow of a reply)
+let pending = null; // { at, cancel }: a menu that waits for the phone keyboard to go
+
+// The part draws a menu in the browser's top layer, over everything, the sign-in screen
+// included. main.js says whether that screen is up; until it has, no menu opens.
+let screenUp = () => true;
+export function setScreenTest(fn) { screenUp = fn; }
+
+/** May a menu open at `at` now? Never over the sign-in screen, never for a button nobody can
+ *  see (a late opener after Settings was closed). If it cannot tell, no. */
+function mayOpen(at) {
+  try {
+    if (screenUp()) return false;
+    if (!at || !at.isConnected || at.closest('[hidden], [inert], .hidden')) return false;
+    const box = at.getBoundingClientRect();
+    if (!box.width && !box.height) return false;
+    return window.getComputedStyle(at).visibility !== 'hidden';
+  } catch { return false; }
+}
 
 /** Is a menu up? The part closes it when anything scrolls or the window changes size. */
 export function menuOpen() { return !!live; }
@@ -28,10 +46,12 @@ function whenKeyboardGone(fn) {
   const soon = () => { clearTimeout(timer); timer = setTimeout(go, 80); };
   window.addEventListener('resize', soon);
   timer = setTimeout(go, 450);   // a hardware keyboard: no resize comes
+  return () => { clearTimeout(timer); window.removeEventListener('resize', soon); };
 }
 
-/** Close the open menu. With `at`, only the one that button opened. */
+/** Close the open menu and forget one still waiting to open. With `at`, only that button's. */
 export function closeMenu(at) {
+  if (pending && (!at || pending.at === at)) { pending.cancel(); pending = null; }
   if (live && (!at || live.at === at)) live.handle.close();
 }
 
@@ -50,14 +70,17 @@ function flatten(items, out = []) {
 }
 
 /** Open `items` at the button `at`; the same button again closes it. Returns the part's handle
- *  ({ node, close }), or null when this press closed the menu (or it opens a moment later, see
- *  above). `onOpen(node)` runs when it is up. */
+ *  ({ node, close }), or null when this press closed the menu, when it may not open (mayOpen)
+ *  or when it opens a moment later (see above). `onOpen(node)` runs when it is up. */
 export function openMenu(items, options = {}) {
   const { at, label, id, className, onOpen } = options;
+  if (pending) { pending.cancel(); pending = null; }
+  if (!mayOpen(at)) return null;
   if (Date.now() < typedUntil) {
     typedUntil = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    whenKeyboardGone(() => { if (!at || at.isConnected) openMenu(items, options); });
+    // Everything is asked again when the keyboard has gone: a lock may have come between.
+    pending = { at, cancel: whenKeyboardGone(() => { pending = null; openMenu(items, options); }) };
     return null;
   }
   const UI = window.UIComponents;
@@ -85,7 +108,9 @@ export function openMenu(items, options = {}) {
     for (const row of node.querySelectorAll('.ui-menu__item')) {
       const text = row.querySelector('.ui-menu__text');
       const i = left.findIndex((it) => text && text.firstChild && text.firstChild.textContent === it.label);
-      if (i < 0) continue;   // the "back" row of a second level
+      if (i < 0) continue;
+      // The "back" row of a second level carries its parent's words: it is not that item.
+      if (left[i].items && !row.hasAttribute('aria-haspopup')) continue;
       const [it] = left.splice(i, 1);
       if (row.dataset.dressed) continue;
       row.dataset.dressed = '1';

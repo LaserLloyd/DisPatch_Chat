@@ -239,6 +239,20 @@ test('Back closes the options, then the viewer; a lock closes it at once', { ski
   assert.equal(doc.querySelector('.ui-viewer'), null);
 });
 
+test('a viewer opened in the same task as another closed stays open, and no history entry is left', { skip: dom.skip }, async () => {
+  const { win, doc, open, key } = await viewerPage();
+  const first = open({ items: ITEMS, index: 0 });
+  await wait();
+  first.querySelector('.ui-viewer-close').click();
+  const second = open({ items: ITEMS, index: 1 });
+  await wait(150);
+  assert.ok(second.isConnected && second.open, 'the first one\'s Back did not close it');
+  assert.equal(doc.querySelectorAll('.ui-viewer').length, 1);
+  key('Escape');
+  await wait(150);
+  assert.ok(!(win.history.state && win.history.state.uiLayers));
+});
+
 // ---- wiring (source pins) ----------------------------------------------------------------
 
 test('chat images open the viewer with every picture of the open thread; No-Image Mode never gets a gallery', () => {

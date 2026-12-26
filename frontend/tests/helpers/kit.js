@@ -10,6 +10,9 @@ const SOURCES = ['ui-components.js', 'parts/ui-menus.js'].map((f) => readFileSyn
 
 export function loadKit(win) {
   if (win.UIComponents && win.UIComponents.menu) return win.UIComponents;
+  // jsdom lays nothing out: every element has a box unless a test says otherwise (js/menu.js
+  // refuses a button nobody can see).
+  win.Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 10, bottom: 10, width: 10, height: 10 });
   // jsdom hides a [popover] it cannot open (no showPopover), and a hidden row takes no focus.
   if (!win.HTMLElement.prototype.showPopover) win.HTMLElement.prototype.showPopover = function show() { this.removeAttribute('popover'); };
   const names = ['window', 'document', 'globalThis', 'self'];
@@ -60,3 +63,10 @@ export function loadWaits(win) {
 
 /** The rows of the open menu `selector` (its class or #id). */
 export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector} .ui-menu__item`)];
+
+/** Tell js/menu.js there is no sign-in screen (main.js does in the page; alone it opens nothing).
+ *  The module instance the app's own modules import: the same ?v= as main.js names. */
+export async function allowMenus() {
+  const v = /'\.\/menu\.js\?v=(\d+)'/.exec(readFileSync(join(KIT, '..', 'js', 'main.js'), 'utf8'))[1];
+  (await import(`../../static/js/menu.js?v=${v}`)).setScreenTest(() => false);
+}

@@ -8,7 +8,9 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
-import { loadKit } from './helpers/kit.js';
+import { loadKit, allowMenus } from './helpers/kit.js';
+
+await allowMenus();   // no sign-in screen in these pages
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -220,6 +222,8 @@ const manage = (over = {}) => ({
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
   loadKit(win);
+  // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
+  win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
@@ -520,6 +524,8 @@ test('every new cpage / perms string exists in all eight locales with the same p
 test('remount: the household Add toolbar is still in the page the second time Settings opens (H5)', { skip: dom.skip }, async () => {
   const win = await boot();
   loadKit(win);
+  // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
+  win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, manage()] };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');
@@ -762,6 +768,8 @@ test('Fable 11a: on the shared default profile the lead and the copy note say ev
   });
   const win = await boot();
   loadKit(win);
+  // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
+  win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data],
     'GET /api/me/characters/copy1': () => [200, { name: 'Atlas', emoji: '', description: '', backend: { kind: 'direct', connection: 'c1', model: 'm' }, personality: { text: '' } }],
     'GET /api/connections': () => [200, { connections: [] }], 'GET /api/me/backends': () => [200, { connections: [] }] };

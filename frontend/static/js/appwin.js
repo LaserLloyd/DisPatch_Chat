@@ -22,7 +22,7 @@
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
 import * as S from './appwin-state.js?v=2';
-import { openMenu, closeMenu } from './menu.js?v=1';
+import { openMenu, closeMenu } from './menu.js?v=2';
 
 /** Frames kept alive at once (the open one + the most recently used pills):
  *  a phone has less memory to spare than a desktop. */

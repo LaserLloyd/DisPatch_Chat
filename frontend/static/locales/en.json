@@ -734,7 +734,6 @@
   "cmdk": {
     "aria": "Command palette",
     "placeholder": "Search bots, this bot's chats, and actions…",
-    "group_actions": "Actions",
     "group_bots": "Bots",
     "group_chats": "Chats",
     "sub_chat": "chat",

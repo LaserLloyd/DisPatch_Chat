@@ -27,7 +27,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=24';
-import { openMenu, closeMenu, closeStaleMenu } from './menu.js?v=1';
+import { openMenu, closeMenu, closeStaleMenu } from './menu.js?v=2';
 import { nimEnabled } from './nim.js?v=9';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
 import { askDialog, errorText } from './people-perms.js?v=13';

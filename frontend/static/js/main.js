@@ -35,7 +35,7 @@ import {
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=9';
+} from './quick-actions.js?v=10';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
 import { renderPinnedRail, pinToggle } from './pins.js?v=37';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
@@ -93,12 +93,12 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=41';
+} from './tools.js?v=42';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=13';
 import { renderLinkRail, linksSection } from './links.js?v=14';
-import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=1';
+import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=2';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
@@ -110,16 +110,16 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=17';
+} from './signin.js?v=18';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { createTurnLine } from './turn-wait.js?v=1';
-import { openMenu, closeMenu, menuOpen, afterMenu } from './menu.js?v=1';
+import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=2';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=13';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=18';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=19';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
@@ -3855,7 +3855,8 @@ function openLightbox(src, { video = false, downloadUrl = null, downloadName = n
   closeMenu();
   const useGallery = Array.isArray(gallery) && gallery.length > 0 && !nimEnabled();
   const items = useGallery ? gallery : [{ src, video, downloadUrl, downloadName, info: info || {} }];
-  openGallery({ items, index: useGallery ? index : 0, actions: actions || [], onAction }, { t, isVideoUrl });
+  openGallery({ items, index: useGallery ? index : 0, actions: actions || [], onAction },
+    { t, isVideoUrl, hidden: nimEnabled(), onHidden: () => toast(t('lightbox.nim_blocked')) });
 }
 
 // Full-resolution avatar viewer (click any bot avatar).
@@ -5304,7 +5305,10 @@ async function openBotManager(tab = null) {
   await setSettingsTab(tab || lastSection() || homeSettingsTab());
 }
 // Every change applies when it is made, so closing never discards anything.
+/** Counts the closings of Settings and the locks: a menu asked for before one is not opened after it. */
+let overlayGen = 0;
 async function closeBotManager() {
+  overlayGen += 1;
   dom['botmanager-backdrop'].classList.add('hidden');   // observer deactivates
 }
 /** Open Settings straight onto a section (or an old tab id). This is what the
@@ -5438,12 +5442,15 @@ function wireCharactersToolbar() {
     if (wasOpen) { wasOpen = false; closeMenu(add); return; }
     // Starter packs are part of the Add menu: one item per pack, then a confirm
     // sheet that asks which connection the new characters use.
+    const asked = overlayGen;
     let packs = [];
     let conns = [];
     try {
       const [p, c] = await Promise.all([schemaApi.starterPacks(), schemaApi.connections().catch(() => ({ connections: [] }))]);
       packs = p.packs || []; conns = c.connections || [];
     } catch { packs = []; }
+    // A lock, or Settings closed, while the list was on its way: nothing to open any more.
+    if (asked !== overlayGen || signInUp()) return;
     const items = [{ label: t('chars.add_blank'), run: () => showAddCharacter() }];
     for (const pk of packs) {
       items.push({
@@ -9844,6 +9851,7 @@ function hideSignInOverlay({ force = false } = {}) {
 // Settings avatars, File Server thumbnails, or a lightboxed image on screen.
 function closeAllOverlays() {
   setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
+  overlayGen += 1;   // a menu still being fetched is not opened after this
   // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.
   // A part that did not load must not stop the lock: the rest of this function still runs.
   turnLine.drop();
@@ -10526,6 +10534,7 @@ function wireAuthEvents() {
   const revalidate = (attempt = 0) => {
     const seq = ++revalSeq;
     if (revalTimer) { clearTimeout(revalTimer); revalTimer = null; }
+    closeMenu();   // it lies above the cover
     document.body.classList.add('revalidating');
     api.authStatus()
       .then((s) => {
@@ -11227,7 +11236,8 @@ const signInUp = () => !!(dom['lock-screen'] && !dom['lock-screen'].classList.co
 
 /** The palette's actions. `when` is read each time the palette opens or a key is pressed. */
 function paletteCommands() {
-  const act = (id, icon, label, run, when) => ({ id: `app.${id}`, icon, label, run, when, group: t('cmdk.group_actions') });
+  // No `group`: the kit matches what is typed against it, so "ion" would match every action.
+  const act = (id, icon, label, run, when) => ({ id: `app.${id}`, icon, label, run, when });
   return [
     act('new-chat', 'plus', t('cmdk.action_new_chat'), () => newChat()),
     act('theme', ICON_MAP.palette, t('cmdk.action_theme'), () => openSettingsTab('appearance#theme')),
@@ -11253,7 +11263,7 @@ function paletteSource(q) {
   const items = [];
   // The paths are not commands: they never enter the kit's "recently used" list in storage.
   for (const p of (canAdmin() ? viewerRecent() : [])) {
-    if (m(p)) items.push({ icon: ICON_MAP.eye, label: p, hint: t('cmdk.open_local'), group: t('cmdk.group_actions'), run: () => openLocalPath(p) });
+    if (m(p)) items.push({ icon: ICON_MAP.eye, label: p, hint: t('cmdk.open_local'), run: () => openLocalPath(p) });
   }
   for (const b of visibleBots()) if (m(b.name)) items.push({ icon: ICON_MAP.bots, picture: b.emoji ? () => el('span', { 'aria-hidden': 'true', text: b.emoji }) : undefined, label: b.name, hint: botModelLine(b), group: t('cmdk.group_bots'), run: () => selectBot(b.id) });
   // threadTitle() so untitled threads read 'New Chat' here too: the palette
@@ -11282,6 +11292,9 @@ function syncCommands() {
 function openPalette() {
   if (signInUp() || document.querySelector('.ui-pick[open]')) return;
   syncCommands();
+  // The kit's "Recent" heading is searched like a label too, and the former palette had no such
+  // list: forget it before each opening.
+  try { localStorage.removeItem('ui-commands:v1'); } catch { /* storage off */ }
   window.UIComponents.commands.open({ label: t('cmdk.aria'), placeholder: t('cmdk.placeholder'), source: paletteSource });
 }
 
@@ -11359,6 +11372,10 @@ function reRenderForLocale() {
 async function init() {
   // Before anything else, the sign-in screen included: a dropped file never replaces the app.
   guardFileDrops();
+  // No menu opens over the sign-in or setup screen, or over the cover of a wake check.
+  setMenuScreenTest(() => signInUp()
+    || !!(dom['setup-screen'] && !dom['setup-screen'].classList.contains('hidden'))
+    || document.body.classList.contains('revalidating'));
   // Translations FIRST: every renderer below reads t() synchronously, so the
   // dictionaries have to be in memory before the first paint. i18n.init() is
   // time-boxed internally, so a hung fetch degrades to English rather than

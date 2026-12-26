@@ -22,7 +22,7 @@
 // textContent, never innerHTML, because the labels come from an operator file.
 
 import { el, railIcon, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
-import { openMenu, closeMenu } from './menu.js?v=1';
+import { openMenu, closeMenu } from './menu.js?v=2';
 import { t } from './i18n.js?v=5';
 
 const ICON_BOLT = RAIL_ICONS.bolt;

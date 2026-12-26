@@ -11,7 +11,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
 import { SECTIONS, charactersSectionAllowed } from '../static/js/settings-nav.js';
-import { loadKit } from './helpers/kit.js';
+import { loadKit, allowMenus } from './helpers/kit.js';
+
+await allowMenus();   // no sign-in screen in these pages
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -75,6 +77,8 @@ let routes = {};
 async function mount(data, extra = {}, deps = {}) {
   const win = new jsdom.JSDOM(HTML, { url: 'http://127.0.0.1:18871/', runScripts: 'outside-only' }).window;
   loadKit(win);
+  // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
+  win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   put('window', win); put('document', win.document); put('location', win.location);
   put('navigator', win.navigator); put('localStorage', win.localStorage);

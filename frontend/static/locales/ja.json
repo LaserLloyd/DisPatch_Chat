@@ -726,7 +726,6 @@
   "cmdk": {
     "aria": "コマンドパレット",
     "placeholder": "ボット、このボットのチャット、操作を検索…",
-    "group_actions": "操作",
     "group_bots": "ボット",
     "group_chats": "チャット",
     "sub_chat": "チャット",

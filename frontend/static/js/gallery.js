@@ -135,14 +135,25 @@ export function viewerItem(item, t, isVideoUrl) {
   };
 }
 
+function openInTab(src) {
+  let url;
+  try { url = new URL(src || '', window.location.href); } catch { return; }
+  if (src && /^(https?|blob):$/.test(url.protocol)) window.open(url.href, '_blank', 'noopener,noreferrer');
+}
+
 /**
  * Show `items` in the kit's viewer, starting at `index`. `actions` are normalizeActions() rows;
  * `onAction(actionId, item)` gets the record back after the viewer has closed. Returns the
  * viewer's dialog, or null when there is nothing to show.
  */
-export function openGallery({ items, index = 0, actions = [], onAction = null }, { t, isVideoUrl } = {}) {
+export function openGallery({ items, index = 0, actions = [], onAction = null }, { t, isVideoUrl, hidden = false, onHidden } = {}) {
   const UI = window.UIComponents;
-  if (!UI || !UI.viewer) return null;
+  if (!UI || !UI.viewer) {
+    // The viewer did not load: the picture's own address in a new tab, so the click still
+    // shows it. With pictures switched off (`hidden`) it says so instead.
+    if (hidden) { if (onHidden) onHidden(); } else openInTab(items[index] && items[index].src);
+    return null;
+  }
   adoptDetailsChoice();
   return UI.viewer({
     items: items.map((it) => viewerItem(it, t, isVideoUrl)),

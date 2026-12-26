@@ -14,7 +14,9 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
-import { loadKit } from './helpers/kit.js';
+import { loadKit, allowMenus } from './helpers/kit.js';
+
+await allowMenus();   // no sign-in screen in these pages
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -193,6 +195,8 @@ const DETAIL = (name) => [200, { name, emoji: '', description: 'd', backend: { k
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
   loadKit(win);
+  // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
+  win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
   const mod = await import(`../static/js/characters-page.js?t=${Math.random()}`);
   const host = win.document.getElementById('chars-page-host');

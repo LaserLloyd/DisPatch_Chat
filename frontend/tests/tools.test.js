@@ -9,7 +9,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
-import { loadKit } from './helpers/kit.js';
+import { loadKit, allowMenus } from './helpers/kit.js';
+
+await allowMenus();   // no sign-in screen in these pages
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');

@@ -11,7 +11,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
-import { loadKit, menuRows } from './helpers/kit.js';
+import { loadKit, menuRows, allowMenus } from './helpers/kit.js';
+
+await allowMenus();   // no sign-in screen in these pages
 
 const require = createRequire(import.meta.url);
 let jsdom = null;

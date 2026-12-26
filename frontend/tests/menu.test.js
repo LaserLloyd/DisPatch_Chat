@@ -16,6 +16,7 @@ async function setup() {
   globalThis.document = win.document;
   loadKit(win);
   const m = await import(`../static/js/menu.js?t=${Math.random()}`);
+  m.setScreenTest(() => false);
   return { win, m, btn: win.document.getElementById('b'), field: win.document.getElementById('t') };
 }
 
@@ -36,6 +37,17 @@ test('rows carry what the app adds, on both levels; the same button closes', dom
   assert.equal(m.openMenu(items, { at: btn }), null);
   assert.equal(document.getElementById('x'), null);
   assert.equal(ran, 0);
+});
+
+test('the back row of a second level is not dressed as the item it came from', dom, async () => {
+  const { m, btn } = await setup();
+  m.openMenu([{ label: 'Bad', title: 'Why', cls: 'msg-quick', items: [{ label: 'Slow', run: () => {} }] }], { at: btn, id: 'x' });
+  menuRows(document, '#x')[0].click();
+  const [back, reason] = menuRows(document, '#x');
+  assert.equal(back.textContent, 'Bad');
+  assert.equal(back.title, '');
+  assert.equal(back.classList.contains('msg-quick'), false);
+  assert.equal(reason.textContent, 'Slow');
 });
 
 test('what waits for the menu runs once, when it has closed', dom, async () => {

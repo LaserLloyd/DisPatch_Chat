@@ -726,7 +726,6 @@
   "cmdk": {
     "aria": "命令面板",
     "placeholder": "搜索机器人、这个机器人的聊天和操作…",
-    "group_actions": "操作",
     "group_bots": "机器人",
     "group_chats": "对话",
     "sub_chat": "对话",
