@@ -115,7 +115,10 @@ async def _keep(request: Request, bot: config.Bot) -> dict:
 
 
 async def _remove(request: Request, bot: config.Bot) -> dict:
-    removed = await asyncio.to_thread(bot_rigs.delete, bot.id)
+    try:
+        removed = await asyncio.to_thread(bot_rigs.remove, bot.id)
+    except bot_rigs.RigError as e:
+        raise fail(e.status, e.code, e.message) from None
     if removed:
         await _announce(request, "character.rig_remove", bot.id)
     return {"ok": True, "removed": removed, "rig": bot_rigs.character_for(bot)}
@@ -162,7 +165,10 @@ ASPECTS = ("1:1", "4:5", "3:4", "2:3", "5:4", "4:3", "3:2", "16:9", "9:16")   # 
 PROMPT_MAX = 6000
 PICTURE_SIDE = 4096
 DAILY = {"pictures": 24, "looks": 60}
-AT_ONCE = 4
+AT_ONCE = 4                       # drawings at once, and looks at once
+#: What one look counts for against the household's spending limits. MiniMax gives no price per
+#: look, so this is a deliberately high guess.
+LOOK_COST_USD = 0.002
 CONFIRM_FILE = "image-plan.json"
 
 _MESSAGES = {
@@ -176,8 +182,11 @@ _CONFIRM = ("Confirm that the MiniMax key belongs to a subscription before pictu
 _ASK = "An Owner or Admin has to confirm that the MiniMax key belongs to a subscription first."
 _STATUS = {"no_service": 409, "not_allowed": 403, "confirm_plan": 409, "limit": 429}
 
-#: One drawing or look per person at a time: subject -> the job id (None while it is starting).
+#: One drawing per person at a time: subject -> the job id (None while it is starting).
 _SLOTS: dict[str, str | None] = {}
+#: And one look, counted apart: a look the page gave up on runs on here until the service
+#: answers, and must not hold up a drawing.
+_LOOKING: set[str] = set()
 
 
 class LookIn(BaseModel):
@@ -281,8 +290,17 @@ def _check_prompt(prompt: str) -> None:
         raise fail(422, "rig_prompt_refused", e.message) from None
 
 
+def _claim_look(subject: str) -> None:
+    """Take the caller's one look. No await between looking and taking."""
+    if subject in _LOOKING:
+        raise fail(429, "rig_busy", "The picture is still being looked at. Try again in a minute.")
+    if len(_LOOKING) >= AT_ONCE:
+        raise fail(429, "rig_busy", "Several pictures are being looked at already. Try again in a minute.")
+    _LOOKING.add(subject)
+
+
 def _claim(subject: str) -> None:
-    """Take the caller's one slot. No await between looking and taking."""
+    """Take the caller's one drawing slot. No await between looking and taking."""
     for who, job in list(_SLOTS.items()):
         run = image_providers.backend.edit_run(job) if job else None
         if job and (run is None or run.finished):
@@ -336,6 +354,25 @@ async def rig_service(request: Request, bot_id: str):
             "provider": "MiniMax", "price": PRICE, "left": left}
 
 
+async def _look(res: image_providers.Resolved, subject: str, payload: LookIn) -> str:
+    """One look, counted and reserved first; both are given back only when nothing was bought."""
+    _count(subject, "looks")
+    try:
+        held = await asyncio.to_thread(image_spend.reserve, subject, image_spend.Cost("usd", LOOK_COST_USD))
+    except image_spend.SpendRefused as e:
+        accounts.usage_add(subject, "rig_looks", -1)
+        raise fail(429, "rig_spend_limit", e.message) from None
+    try:
+        return await image_providers.look_at_picture(res, payload.picture, payload.prompt)
+    except image_jobs.ImageJobError as e:
+        if getattr(e, "unbilled", False):
+            held.release()
+            accounts.usage_add(subject, "rig_looks", -1)
+        raise fail(502, "rig_service_failed", _sentence(e.message)) from None
+    finally:
+        held.commit()                   # anything else may have been billed
+
+
 @router.post("/api/bots/{bot_id}/rig/look")
 async def rig_look(request: Request, bot_id: str, payload: LookIn):
     editable_bot(request, bot_id)
@@ -343,17 +380,11 @@ async def rig_look(request: Request, bot_id: str, payload: LookIn):
     _check_picture(payload.picture)
     _check_prompt(payload.prompt)
     subject = _subject(request)
-    _claim(subject)
+    _claim_look(subject)
     try:
-        _count(subject, "looks")
-        try:
-            text = await image_providers.look_at_picture(res, payload.picture, payload.prompt)
-        except image_jobs.ImageJobError as e:
-            if getattr(e, "unbilled", False):
-                accounts.usage_add(subject, "rig_looks", -1)
-            raise fail(502, "rig_service_failed", _sentence(e.message)) from None
+        text = await _look(res, subject, payload)
     finally:
-        _SLOTS.pop(subject, None)
+        _LOOKING.discard(subject)
     return {"text": text}
 
 

@@ -660,6 +660,15 @@
    "seeded": false
   },
   {
+   "code": "rig_not_removed",
+   "status": 500,
+   "message": "The talking character could not be removed.",
+   "fix": "Try again; if it keeps failing, check that the data folder can be written.",
+   "docs": "rig_not_removed",
+   "patterns": [],
+   "seeded": false
+  },
+  {
    "code": "rig_picture",
    "status": 422,
    "message": "One picture in that talking character cannot be used.",

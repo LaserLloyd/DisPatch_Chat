@@ -31,7 +31,6 @@ from pathlib import Path
 from PIL import Image
 
 from . import config, fsperm
-from .models import BOT_ID_PATTERN
 
 log = logging.getLogger("local-chat.rigs")
 
@@ -51,6 +50,10 @@ MAX_DEPTH = 24
 MAX_NODES = 200_000
 MAX_STRING = 20_000
 MAX_LABEL = 300
+
+#: A bot id as a file name. Wider than the rule for a NEW id: agent bots from older rosters have
+#: capitals, and no dot or separator gets through.
+_FILE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 
 #: The top-level words a person writes. A bot called ``<3 Robin`` is allowed to have a character.
 LABELS = ("name", "author", "license", "origin")
@@ -231,7 +234,7 @@ def rig_dir() -> Path:
 
 def path_of(bot_id: str) -> Path | None:
     """Where ``bot_id``'s own rig lives (it may not exist); None for an id that names no file."""
-    if not re.match(BOT_ID_PATTERN, bot_id or ""):
+    if not _FILE_ID.match(bot_id or ""):
         return None
     folder = rig_dir()
     path = folder / f"{bot_id}.json"
@@ -268,8 +271,9 @@ def save(bot_id: str, raw: bytes) -> None:
         _write(bot_id, data)
 
 
-def delete(bot_id: str) -> bool:
-    """Remove ``bot_id``'s OWN rig; True when there was one."""
+def remove(bot_id: str) -> bool:
+    """Remove ``bot_id``'s OWN rig; True when there was one. :class:`RigError` when it is there and
+    cannot be removed: a person who pressed Remove must not be told it is gone."""
     path = path_of(bot_id)
     if path is None:
         return False
@@ -279,8 +283,27 @@ def delete(bot_id: str) -> bool:
         return False
     except OSError:
         log.warning("could not remove the talking character of %s", bot_id, exc_info=True)
-        return False
+        raise RigError("rig_not_removed", "The talking character could not be removed. Try again, or ask "
+                                          "whoever runs this server.", 500) from None
     return True
+
+
+def delete(bot_id: str) -> bool:
+    """:func:`remove` for clearing up after a bot: a failure is logged and nothing else stops."""
+    try:
+        return remove(bot_id)
+    except RigError:
+        return False
+
+
+def same_as(bot_id: str, template_id: str) -> bool:
+    mine, theirs = path_of(bot_id), path_of(template_id)
+    if mine is None or theirs is None:
+        return False
+    try:
+        return mine.read_bytes() == theirs.read_bytes()
+    except OSError:
+        return False
 
 
 def copy(source_id: str, target_id: str) -> bool:
@@ -300,13 +323,8 @@ def copy(source_id: str, target_id: str) -> bool:
 _CHECKED: dict[str, tuple[int, int, bool]] = {}
 
 
-def load_checked(bot: config.Bot) -> bytes | None:
-    """The rig ``bot`` shows from a file (its own or its template's), checked the first time each
-    version of it is read; None when there is none or what is on disk fails the check."""
-    found = _file_for(bot)
-    if found is None:
-        return None
-    path, _source, owner = found
+def _read_checked(path: Path, owner: str) -> bytes | None:
+    """``path``'s bytes if they pass the check, which runs the first time each version is read."""
     try:
         st = path.stat()
         data = path.read_bytes()
@@ -322,6 +340,30 @@ def load_checked(bot: config.Bot) -> bytes | None:
             log.warning("the talking character of %s is not used: %s", owner, e.code)
         _CHECKED[str(path)] = seen = (st.st_mtime_ns, st.st_size, good)
     return data if seen[2] else None
+
+
+def load_checked(bot: config.Bot) -> bytes | None:
+    """The rig ``bot`` shows from a file (its own or its template's); None when there is none or
+    what is on disk fails the check."""
+    found = _file_for(bot)
+    return _read_checked(found[0], found[2]) if found is not None else None
+
+
+def load_own(bot_id: str) -> bytes | None:
+    """``bot_id``'s OWN saved rig, checked; None when it has none."""
+    path = path_of(bot_id)
+    return _read_checked(path, bot_id) if path is not None else None
+
+
+def stale(bot: config.Bot) -> bool:
+    """Is ``bot``'s face newer than its own rig, which was then drawn from an earlier picture?"""
+    path = path_of(bot.id)
+    if path is None or not bot.avatar:
+        return False
+    try:
+        return (Path(config.AVATAR_DIR) / bot.avatar).stat().st_mtime_ns > path.stat().st_mtime_ns
+    except OSError:
+        return False
 
 
 # --------------------------------------------------------------------------- #

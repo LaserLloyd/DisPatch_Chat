@@ -242,6 +242,7 @@ def manage_row(b: config.Bot, principal, *, bots: list[config.Bot] | None = None
         "voice_link": {"section": "voice", "anchor": "voices", "character": b.id},
         "rig": bot_rigs.character_for(b),
     }
+    row["rig_stale"] = bool(row["rig"] and row["rig"]["source"] == "own" and bot_rigs.stale(b))
     if kind == "template" and can_manage_household(principal):
         profs = profiles if profiles is not None else accounts.list_profiles()
         row["copies"] = _copies_table(b, bots, profs, counts if counts is not None else thread_counts())

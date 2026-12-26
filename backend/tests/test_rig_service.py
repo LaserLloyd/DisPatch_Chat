@@ -80,6 +80,7 @@ def stub(monkeypatch):
     monkeypatch.setattr(image_providers, "transport", httpx.MockTransport(s))
     monkeypatch.setenv("MINIMAX_API_KEY", KEY)
     bot_rigs_api._SLOTS.clear()
+    bot_rigs_api._LOOKING.clear()
     image_providers.backend._runs.clear()
     image_spend.reset_for_tests()
     yield s
@@ -162,7 +163,7 @@ def test_a_look_sends_the_newest_line_and_returns_text_only(svc):
     assert sent["model"] == "MiniMax-M3.1-Flash" and sent["reasoning_split"] is True and "thinking" not in sent
     assert sent["messages"] == [{"role": "user", "content": [
         {"type": "text", "text": PROMPT}, {"type": "image_url", "image_url": {"url": data_url("jpeg")}}]}]
-    assert _used(svc, kind="looks") == 1 and _dollars(svc) == 0
+    assert _used(svc, kind="looks") == 1 and _dollars(svc) == pytest.approx(bot_rigs_api.LOOK_COST_USD)
 
 
 def test_every_shape_the_maker_sends_is_accepted(svc):
@@ -281,7 +282,7 @@ def test_what_may_have_been_billed_stays_counted(svc, fault):
     job = _edit(svc.Max, svc.maxbot).json()["job"]
     assert _wait(svc.Max, svc.maxbot, job).json()["state"] == "failed"
     assert len(svc.stub.requests) == 2
-    assert _used(svc) == 1 and _used(svc, kind="looks") == 1 and _dollars(svc) == pytest.approx(0.043)
+    assert _used(svc) == 1 and _used(svc, kind="looks") == 1 and _dollars(svc) == pytest.approx(0.045)
 
 
 def test_each_person_has_a_daily_number_of_presses(svc, monkeypatch):
@@ -307,9 +308,8 @@ def test_the_households_spending_limit_holds(svc):
 def test_one_drawing_at_a_time_each_and_four_in_all(svc):
     svc.stub.hang = True
     job = _edit(svc.Max, svc.maxbot).json()["job"]
-    for press in (_edit, _look):
-        r = press(svc.Max, svc.maxbot)
-        assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_busy"), r.text
+    r = _edit(svc.Max, svc.maxbot)
+    assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_busy"), r.text
     assert _used(svc) == 1
     for n in range(3):
         bot_rigs_api._SLOTS[f"other{n}"] = None
@@ -368,6 +368,31 @@ def test_a_job_is_its_starters_and_its_bots(svc):
         assert c.get(f"/api/bots/{bot}/rig/edit/{job}").status_code == 404
         assert c.delete(f"/api/bots/{bot}/rig/edit/{job}").status_code == 404
     assert svc.Eve.get(f"/api/bots/tmpl/rig/edit/{job}").json()["state"] == "done"
+
+
+def test_a_look_counts_against_the_households_spending_limit(svc):
+    assert settings_store.set_many({"connections.image_spend.install_usd_per_day": 0.003}).ok
+    assert _look(svc.Max, svc.maxbot).status_code == 200
+    r = _look(svc.Max, svc.maxbot)
+    assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_spend_limit"), r.text
+    assert _used(svc, kind="looks") == 1 and len(svc.stub.requests) == 1 and not bot_rigs_api._LOOKING
+
+
+def test_a_look_has_its_own_slot_and_never_holds_up_a_drawing(svc):
+    bot_rigs_api._LOOKING.add(svc.ids["Max"])               # one the page gave up on, still running
+    r = _look(svc.Max, svc.maxbot)
+    assert r.json()["detail"] == "The picture is still being looked at. Try again in a minute."
+    assert _edit(svc.Max, svc.maxbot).status_code == 202
+    assert _look(svc.Olive, "tmpl").status_code == 200
+    bot_rigs_api._LOOKING.update({"a", "b", "c"})
+    assert _look(svc.Olive, "tmpl").json()["error"]["code"] == "rig_busy"
+    # and a running drawing does not stop a look
+    bot_rigs_api._LOOKING.clear()
+    bot_rigs_api._SLOTS.clear()
+    svc.stub.hang = True
+    assert _edit(svc.Max, svc.maxbot).status_code == 202
+    svc.stub.hang = False
+    assert _look(svc.Max, svc.maxbot).status_code == 200
 
 
 # --------------------------------------------------------------------------- #

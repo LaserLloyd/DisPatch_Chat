@@ -185,7 +185,8 @@ bot; Reset drops the copy's own one; removing a bot removes it. Old chats keep t
 character is not pinned: it belongs to the bot as it is now.
 
 Access follows the picture: `GET /api/bots/{id}/rig` for who may use the bot; `PUT` / `DELETE` for who may change
-it (`/api/me/characters/{id}/rig` for your own), never a machine key. The server checks everything it is given
+it (`/api/me/characters/{id}/rig` for your own), never a machine key. **Download my chats** includes the whole
+saved character of each of your own bots. The server checks everything it is given
 (size, parts and shapes, pictures really PNG / JPEG / WebP, no web addresses or code) and checks a file again
 before serving it.
 
@@ -203,7 +204,7 @@ works only when all of this holds, and otherwise the two buttons are not there:
   change that bot.
 
 Limits: one drawing at a time each and four in all, 24 drawings and 60 looks a day each, and the household's daily
-picture spending limits (0.043 dollars a drawing). A refusal by the plan is shown as it is and nothing else is
+picture spending limits (0.043 dollars a drawing, and 0.002 a look as a high guess). A refusal by the plan is shown as it is and nothing else is
 tried. A drawing that may have been paid for (a timeout, a server error) stays counted.
 
 ## Voice

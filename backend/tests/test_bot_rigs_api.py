@@ -252,3 +252,27 @@ def test_a_cross_site_write_is_refused(hh, bots):
                    headers={**JSON, "Origin": "http://evil.example"})
     assert r.status_code == 403 and b"Elsewhere" not in bot_rigs.path_of(bots.max).read_bytes()
 
+
+
+def test_a_rig_that_cannot_be_removed_answers_500_with_a_sentence(hh, bots):
+    bot_rigs.rig_dir().chmod(0o500)
+    try:
+        r = hh.Max.delete(f"/api/me/characters/{bots.max}/rig")
+    finally:
+        bot_rigs.rig_dir().chmod(0o700)
+    assert (r.status_code, r.json()["error"]["code"]) == (500, "rig_not_removed"), r.text
+    assert r.json()["detail"].endswith(".") and bot_rigs.path_of(bots.max).is_file()
+
+
+def test_a_row_says_when_the_picture_is_newer_than_the_own_character(hh, bots):
+    def row(bid):
+        d = hh.Max.get("/api/characters/manage").json()
+        return next(r for r in d["mine"] if r["id"] == bid)
+    face = config.AVATAR_DIR / f"{bots.max}-face.png"
+    when = bot_rigs.path_of(bots.max).stat().st_mtime_ns
+    os.utime(face, ns=(when, when - 1))
+    assert row(bots.max)["rig_stale"] is False
+    os.utime(face, ns=(when, when + 5_000_000_000))
+    assert row(bots.max)["rig_stale"] is True
+    bot_rigs.delete(bots.maxcopy)                            # the template's is never "stale"
+    assert row(bots.maxcopy)["rig"]["source"] == "template" and row(bots.maxcopy)["rig_stale"] is False

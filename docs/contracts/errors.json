@@ -2943,6 +2943,14 @@
       "status": 404
     },
     {
+      "code": "rig_not_removed",
+      "docs": "rig_not_removed",
+      "fix": "Try again; if it keeps failing, check that the data folder can be written.",
+      "message": "The talking character could not be removed.",
+      "patterns": [],
+      "status": 500
+    },
+    {
       "code": "rig_picture",
       "docs": "rig_picture",
       "fix": "Make the talking character again from a PNG, JPEG or WebP picture.",

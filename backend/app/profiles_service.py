@@ -741,11 +741,18 @@ def _relink(prof: accounts.Profile, det: config.Bot, tpl: config.Bot) -> tuple[c
     value that differs from the template is stored as an override (so their changes stay);
     the picture, if it has one, stays too (:func:`config.update_bot` diffs against the template)."""
     meta: dict[str, bool] = {"provider0_picked": True}
-    if det.avatar:
+    # A talking character that is the template's own was taken along when the copy left
+    # (bot_rigs.keep_shown). With the picture still the template's too, neither is the owner's:
+    # the copy follows the template for both again.
+    took_along = (tpl.id != kits.ATLAS and bot_rigs.same_as(det.id, tpl.id)
+                  and kits.picture_current(replace(det, template=tpl.id)))
+    if det.avatar and not took_along:
         meta["picture"] = True
     config.update_bot(det.id, lambda b: replace(
         b, template=tpl.id, detached_from="", cloned_from=tpl.id, overrides=meta, resolved_view=None,
         pack=firstrun.ATLAS_PACK if tpl.id == firstrun.BOT_ID else b.pack))
+    if took_along:
+        bot_rigs.delete(det.id)
     cur = config.get_bot(det.id) or det
     _apply_policy(cur)
     cleared = _apply_voice(cur)
@@ -1888,12 +1895,17 @@ def export_chunks(profile_id: str) -> Iterator[str]:
     embedded. The caller streams it; nothing here holds the whole thing in memory."""
     _safe_pid(profile_id)
     prof = _profile(profile_id)
-    rigs = {b.id: (bot_rigs.character_for(b) or {}).get("url", "") for b in characters.personal_bots(profile_id)}
-    head = {"exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "profile": {"id": prof.id, "name": prof.name},
-            "bots": [{**{k: b.get(k) for k in ("id", "name", "emoji", "description", "voice", "personality")},
-                      "rig": rigs.get(b.get("id"), "")}
-                     for b in list_personal(profile_id)]}
-    yield json.dumps(head, ensure_ascii=False)[:-1] + ', "threads": ['
+    head = {"exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "profile": {"id": prof.id, "name": prof.name}}
+    yield json.dumps(head, ensure_ascii=False)[:-1] + ', "bots": ['
+    for i, b in enumerate(list_personal(profile_id)):
+        row = {k: b.get(k) for k in ("id", "name", "emoji", "description", "voice", "personality")}
+        # Its own talking character, whole (it is the owner's data, not a link to it). One bot
+        # at a time: each may be several megabytes.
+        rig = bot_rigs.load_own(row["id"])
+        yield (("," if i else "") + json.dumps(row, ensure_ascii=False)[:-1]
+               + ', "rig": ' + (rig.decode("utf-8") if rig else "null") + "}")
+        del rig
+    yield '], "threads": ['
     first = True
     with _chats() as con:
         where, params = _owner_clause(profile_id)

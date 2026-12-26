@@ -171,7 +171,8 @@ def test_the_file_is_private_and_only_a_roster_id_names_one(scratch):
     path = bot_rigs.path_of("tmpl")
     assert path == bot_rigs.rig_dir() / "tmpl.json" and path.stat().st_mode & 0o077 == 0
     assert not list(bot_rigs.rig_dir().glob("*.partial")) and not list(bot_rigs.rig_dir().glob(".*"))
-    for bad in ("../x", "a/b", "", "A", "x" * 40):
+    assert bot_rigs.path_of("AI_Sage")                  # an older roster's agent bot
+    for bad in ("../x", "a/b", "", "a.b", "a\n", "x" * 65):
         assert bot_rigs.path_of(bad) is None
     with pytest.raises(bot_rigs.RigError) as e:
         bot_rigs.save("nobody", raw())              # removed meanwhile: nothing is left behind
@@ -307,7 +308,8 @@ def test_backup_restore_listing_and_export_know_about_rigs(scratch):
     assert f"bot-rigs/{mine.id}.json" in {f["path"] for f in manifest["files"]}
     assert any("bot-rigs/" in w["writes"] and not w["covered"] for w in media_inventory.WRITERS)
     bots = {b["id"]: b for b in json.loads("".join(profiles_service.export_chunks(u.id)))["bots"]}
-    assert bots[mine.id]["rig"].startswith(f"/api/bots/{mine.id}/rig?v=") and bots[plain.id]["rig"] == ""
+    assert bots[mine.id]["rig"] == json.loads(bot_rigs.path_of(mine.id).read_bytes())
+    assert bots[plain.id]["rig"] is None
 
 
 def test_a_picture_is_left_alone(scratch, tmp_path):
@@ -317,3 +319,100 @@ def test_a_picture_is_left_alone(scratch, tmp_path):
     _save("tmpl")
     assert bot_rigs.delete("tmpl") is True and bot_rigs.delete("tmpl") is False
     assert (tmp_path / "avatars" / "tmpl-face.png").read_bytes() == b"face"
+
+
+def test_an_export_leaves_out_a_templates_rig_and_a_bad_file(scratch):
+    s = scratch
+    s.connection()
+    s.admin()
+    u = s.profile("Bram")
+    _template()
+    profiles_service.set_give_to("tmpl", [u.id])
+    _save("tmpl")
+    mine = profiles_service.create_personal(u.id, {"name": "Mine"})
+    _save(mine.id)
+    bot_rigs.path_of(mine.id).write_bytes(raw(rig(template="http://x")))
+    bots = json.loads("".join(profiles_service.export_chunks(u.id)))["bots"]
+    assert len(bots) == 2 and all(b["rig"] is None for b in bots)
+
+
+def test_the_export_hands_out_one_rig_at_a_time(scratch):
+    s = scratch
+    s.admin()
+    u = s.profile("Bram")
+    for name in ("One", "Two"):
+        _save(profiles_service.create_personal(u.id, {"name": name}).id)
+    assert max(chunk.count('"format":"forge-rig"') for chunk in profiles_service.export_chunks(u.id)) == 1
+
+
+def test_a_new_bot_takes_nothing_over_from_an_earlier_one_of_its_id(scratch):
+    _template("other")
+    left = bot_rigs.path_of("tmpl")
+    bot_rigs.rig_dir().mkdir(parents=True)
+    left.write_bytes(raw())
+    _template()                                             # a new household bot, the same id
+    assert not left.exists() and bot_rigs.character_for(config.get_bot("tmpl")) is None
+    _save("tmpl")
+    _template()                                             # an update of a bot that is there
+    config.update_bot("tmpl", lambda b: replace(b, description="changed"))
+    assert left.is_file()
+
+
+def test_first_run_forgets_what_was_left_behind(scratch):
+    bot_rigs.rig_dir().mkdir(parents=True)
+    left = bot_rigs.path_of(config.DEFAULT_BOTS[0].id)
+    left.write_bytes(raw())
+    Path(config.CONFIG_PATH).unlink()
+    config._invalidate_bots_cache()
+    config.load_bots()
+    assert not left.exists()
+
+
+def test_a_rig_that_cannot_be_removed_is_not_called_gone_but_clearing_up_goes_on(scratch):
+    _template()
+    _template("other")
+    _save("tmpl")
+    bot_rigs.rig_dir().chmod(0o500)
+    try:
+        with pytest.raises(bot_rigs.RigError) as e:
+            bot_rigs.remove("tmpl")
+        assert (e.value.code, e.value.status) == ("rig_not_removed", 500)
+        assert bot_rigs.delete("tmpl") is False
+        characters.remove("tmpl")                           # the bot still goes
+    finally:
+        bot_rigs.rig_dir().chmod(0o700)
+    assert config.get_bot("tmpl") is None
+
+
+def _relinked(s, *, own_picture=False, own_rig=False):
+    s.connection()
+    s.admin()
+    u = s.profile("Bram")
+    folder = Path(config.AVATAR_DIR)
+    folder.mkdir(exist_ok=True)
+    (folder / "tmpl-face.png").write_bytes(b"the household face")
+    _template(avatar="tmpl-face.png")
+    profiles_service.set_give_to("tmpl", [u.id])
+    mine = profiles_service.copy_of(u.id, "tmpl")
+    _save("tmpl", name="Theirs")
+    characters.detach_copy(mine.id)
+    assert bot_rigs.path_of(mine.id).is_file()
+    if own_picture:
+        (folder / config.get_bot(mine.id).avatar).write_bytes(b"their own face")
+    if own_rig:
+        _save(mine.id, name="Mine")
+    again, _ = profiles_service.make_copy(u, "tmpl")
+    assert again.id == mine.id and again.template == "tmpl"
+    return again
+
+
+def test_linking_again_drops_the_rig_that_was_taken_along(scratch):
+    again = _relinked(scratch)
+    assert not bot_rigs.path_of(again.id).exists()
+    assert bot_rigs.character_for(again)["source"] == "template"
+
+
+@pytest.mark.parametrize("change", ["own_picture", "own_rig"])
+def test_linking_again_keeps_what_is_the_owners(scratch, change):
+    again = _relinked(scratch, **{change: True})
+    assert bot_rigs.character_for(again)["source"] == "own"

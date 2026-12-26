@@ -315,6 +315,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`rig_no_service`](#rig_no_service) | 409 | Drawing parts needs a MiniMax picture service with a key. |
 | [`rig_not_allowed`](#rig_not_allowed) | 403 | Your profile may not use the picture service. |
 | [`rig_not_found`](#rig_not_found) | 404 | This bot has no talking character. |
+| [`rig_not_removed`](#rig_not_removed) | 500 | The talking character could not be removed. |
 | [`rig_picture`](#rig_picture) | 422 | One picture in that talking character cannot be used. |
 | [`rig_prompt`](#rig_prompt) | 422 | The description has to be between 1 and 6000 characters. |
 | [`rig_prompt_refused`](#rig_prompt_refused) | 422 | That description is not allowed. |
@@ -2768,6 +2769,14 @@ HTTP **403** - Your profile may not use the picture service.
 HTTP **404** - This bot has no talking character.
 
 **Fix:** Make one from the bot's Details.
+
+## rig_not_removed
+
+<a id="rig_not_removed"></a>
+
+HTTP **500** - The talking character could not be removed.
+
+**Fix:** Try again; if it keeps failing, check that the data folder can be written.
 
 ## rig_picture
 

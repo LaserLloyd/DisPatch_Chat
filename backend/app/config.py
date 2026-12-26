@@ -1338,6 +1338,7 @@ def _write_bots(entries: list[dict]) -> None:
         fsperm.ensure_private(tmp_name)     # an inline API key may be in it
         # The last thing before the swap: the write above waits for the disk.
         _refuse_if_changed(seen)
+        _forget_old_rigs(entries)           # before the new ids are on the roster
         os.replace(tmp_name, CONFIG_PATH)
     except BaseException:
         with contextlib.suppress(OSError):
@@ -1347,6 +1348,22 @@ def _write_bots(entries: list[dict]) -> None:
     with contextlib.suppress(OSError):
         _writer.seen = _file_sig()
     _invalidate_bots_cache()
+
+
+def _forget_old_rigs(entries: list[dict]) -> None:
+    """An id that is NEW to config.yaml takes nothing over from an earlier bot of that name: a
+    talking character left behind under it is deleted before anything is put there. Every way a
+    bot is added goes through :func:`_write_bots`, so this is the one place."""
+    from . import bot_rigs
+    try:
+        before = {str(e.get("id")) for e in _read_roster()[0] if isinstance(e, dict)}
+    except FileNotFoundError:
+        before = set()                   # first run
+    except OSError:
+        return                           # cannot tell what is new, so nothing is touched
+    for entry in entries:
+        if str(entry["id"]) not in before:
+            bot_rigs.delete(str(entry["id"]))
 
 
 def _write_default_config() -> None:
