@@ -9317,10 +9317,10 @@ function enterGate() {
 /** A 401 "signin_required" from any call, or a /ws closed with 1008: there is no session and
  *  no profile to land on. Read who we are again and start over (the gate, or the landing). */
 function signInRequired() {
-  if (gateBusy || gateOverlayOpen()) return;
+  if (gateBusy || gateOverlayOpen()) return undefined;
   gateBusy = true;
   cancelLocalWrites();
-  (async () => {
+  return (async () => {
     try { await ensureLocalStore().wipeTier(TIER_FULL); } catch { /* best effort */ }
     wipeStudioKeys();
     if (!await refreshAuthQuiet()) { state.auth.claimed = true; state.auth.signedIn = false; state.auth.profile = null; }
@@ -10155,13 +10155,13 @@ async function lockNow(reason = 'manual') {
 
 /** The server says this device's session (or its shared profile) ended. */
 function handleLocked() {
-  if (!hasLock()) return;
-  if (!state.auth.signedIn) { lockToTarget({ reason: 'default' }); return; }
-  if (state.auth.remembered) { lockToTarget({ reason: 'lapsed' }); return; }
+  if (!hasLock()) return undefined;
+  if (!state.auth.signedIn) return lockToTarget({ reason: 'default' });
+  if (state.auth.remembered) return lockToTarget({ reason: 'lapsed' });
   // Nobody used this tab for about its idle time: the idle sign-out. Otherwise something else
   // ended it (an Admin changed the profile, another tab signed out).
   const idleFor = (Date.now() - lastUse) / 1000;
-  lockToTarget({ reason: idleFor >= idleSeconds() - 60 ? 'idle' : 'lapsed' });
+  return lockToTarget({ reason: idleFor >= idleSeconds() - 60 ? 'idle' : 'lapsed' });
 }
 
 function keypadPress(k) {
@@ -10605,17 +10605,49 @@ function wireAuthEvents() {
   // when the browser says it is online again).
   let revalSeq = 0;
   let revalTimer = null;
+  let hadFocus = null;
+  let hadSplit = null;
+  const covered = () => document.body.classList.contains('revalidating');
+  const cover = () => {
+    if (covered()) return;
+    hadFocus = document.activeElement;
+    hadSplit = splitCtl;
+    document.body.classList.add('revalidating');
+  };
+  const uncover = () => {
+    document.body.classList.remove('revalidating');
+    // What was hidden lost the focus: the picture's keys, the voice chat, the PIN field.
+    if (splitCtl && splitCtl !== hadSplit) splitCtl.focus();
+    else if (hadFocus && hadFocus.isConnected && document.activeElement === document.body) hadFocus.focus({ preventScroll: true });
+    hadFocus = null;
+  };
+  // No key acts on what the cover hides (an open picture steps, closes, downloads). Typing in the
+  // page itself goes on: the check takes a moment on every return to the tab. Shortcuts of the
+  // browser (a reload) keep working.
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    window.addEventListener(type, (e) => {
+      if (!covered()) return;
+      const at = e.target;
+      if (at && at.closest && at.closest('#app') && at.matches('input, textarea, [contenteditable="true"]') && e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d+$/.test(e.key)) e.preventDefault();
+    }, true);
+  }
   const revalidate = (attempt = 0) => {
     const seq = ++revalSeq;
     if (revalTimer) { clearTimeout(revalTimer); revalTimer = null; }
     closeMenu();   // it lies above the cover
-    document.body.classList.add('revalidating');
+    cover();
     api.authStatus()
       .then((s) => {
         if (seq !== revalSeq) return;
-        document.body.classList.remove('revalidating');
-        if (s.claimed && !s.signed_in && !s.profile) signInRequired();
-        else if (state.auth.signedIn && !s.signed_in) handleLocked();
+        // Locked: the cover stays until the lock has taken the last person's things down.
+        if (s.claimed && !s.signed_in && !s.profile) return signInRequired();
+        if (state.auth.signedIn && !s.signed_in) return handleLocked();
+        return null;
+      })
+      .then(() => {
+        if (seq === revalSeq) uncover();
       })
       .catch(() => {
         if (seq !== revalSeq) return;
@@ -10628,7 +10660,7 @@ function wireAuthEvents() {
     revalidate();
   });
   window.addEventListener('online', () => {
-    if (document.body.classList.contains('revalidating')) revalidate();
+    if (covered()) revalidate();
   });
 }
 

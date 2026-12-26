@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v275';  // v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
+const CACHE = 'local-chat-v276';  // v276: the cover of a wake check also hides an open picture, the palette and the voice chat, and stays until a lock is done.
+// v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
 // v274: a newer ThemeForge takes more over: the drop guard and the character package check; maker words in every language.
 // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions). The talking character is in the chat (new js/chat-character-gate.js and chat-character.js, on demand).
 // v272: a bot's talking character (new js/bot-character.js; parts/ui-stage.*, ui-rigs.js, ui-animals.js, ui-maker.* join SHELL, loaded on demand).
@@ -518,7 +519,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '159',
+  '/static/app.css': '160',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -560,7 +561,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '237',
+  '/static/js/main.js': '238',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '3',

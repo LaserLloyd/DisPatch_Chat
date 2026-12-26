@@ -1452,6 +1452,15 @@ body.revalidating::after {
   content: ""; position: fixed; inset: 0; z-index: var(--dp-z-veil);
   background: var(--bg-primary);
 }
+/* The cover cannot lie over the browser's top layer (an open picture, the palette, a menu, a
+   film in full screen) or over what an add-on puts on the page higher up (the voice chat):
+   those are out of sight instead, whatever they set themselves, and come back as they were.
+   No transition: a visibility transition would keep them in view while it runs. */
+body.revalidating > :not(#app), body.revalidating > :not(#app) *,
+body.revalidating :is(dialog, [popover], :fullscreen), body.revalidating :is(dialog, [popover], :fullscreen) * {
+  visibility: hidden !important; transition: none !important;
+}
+body.revalidating ::backdrop { visibility: hidden !important; transition: none !important; }
 .boot-mark { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: fade-in .3s ease both; }
 .boot-mark img, .boot-mark .boot-logo { width: 72px; height: 72px; border-radius: 18px; display: block; }
 .boot-name { font-size: 1.0625rem; font-weight: 700; color: var(--text-primary); letter-spacing: .02em; }
