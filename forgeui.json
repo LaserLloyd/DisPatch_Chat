@@ -1,7 +1,7 @@
 {
   "dest": "frontend/static/ui-theme",
   "version": "2.4",
-  "parts": ["menus", "viewer", "files", "lock", "waits", "stage", "rigs", "animals", "maker"],
+  "parts": ["menus", "viewer", "files", "waits", "stage", "rigs", "animals", "maker"],
   "test": ["npm --prefix frontend run test:ci"],
   "adapters": [],
   "extra_files": {
