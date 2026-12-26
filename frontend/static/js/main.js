@@ -116,6 +116,7 @@ import {
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
+import { createTurnLine } from './turn-wait.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu } from './menu.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=13';
 import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=18';
@@ -167,6 +168,7 @@ const state = {
   unread: {},          // thread_id -> ISO time of oldest unread bot message
   progress: {},        // thread_id -> live working items (thinking/tool calls)
   turnPhase: {},       // thread_id -> gateway phase string ('starting_model', 'tool:brave_search', …)
+  turnSince: {},       // thread_id -> when this page saw the running turn begin (ms)
   // thread_id -> the gateway's own refusal sentence (AgentRefused), while it
   // stands. Set when an 'error' frame carries `refused: true`; cleared when a
   // new turn starts on that thread (a resend/correction is underway) or when
@@ -2897,6 +2899,8 @@ function turnPhaseText(phase) {
   return key ? t(key) : t('turn.phase_generic');
 }
 
+const turnLine = createTurnLine();   // js/turn-wait.js: the kit's waiting line inside .turn-phase
+
 /** Paint (or clear) the active thread's phase line.
  *
  *  It rides the typing indicator until the first token arrives, then the
@@ -2912,7 +2916,8 @@ function paintTurnPhase() {
   const text = turnPhaseText(phase) || (box.querySelector('.typing-col') ? t('turn.phase_generic') : '');
   const host = box.querySelector('.msg.streaming .msg-col') || box.querySelector('.typing-col');
   let line = box.querySelector('.turn-phase');
-  if (!text || !host) { if (line) line.remove(); return; }
+  if (!state.thinking[state.activeThreadId]) delete state.turnSince[state.activeThreadId];
+  if (!text || !host) { turnLine.drop(); if (line) line.remove(); return; }
   // The typing element is rebuilt wholesale by refreshTyping(), and the
   // streaming bubble replaces it — so re-home the line rather than assuming
   // the node it was appended to still exists.
@@ -2923,7 +2928,7 @@ function paintTurnPhase() {
     host.append(line);
     if (pinned) scrollToBottom(true);   // the new line stays in view, not under the composer
   }
-  if (line.textContent !== text) line.textContent = text;
+  turnLine.show(line, { phase, text, since: state.turnSince[state.activeThreadId] });
 }
 
 function setTurnPhase(threadId, phase) {
@@ -3316,6 +3321,7 @@ function sendMessage() {
   // Optimistic "thinking" — shows the typing bubble + waiting label right away
   // (the composer itself stays usable for queued follow-up messages).
   state.thinking[state.activeThreadId] = true;
+  state.turnSince[state.activeThreadId] ||= Date.now();
   reflectComposerState();
 }
 
@@ -7458,6 +7464,7 @@ function handleWs(data) {
   if (typeof data.type === 'string' && data.type.startsWith('task.')) { tasksUi.onFrame(data); return; }
   switch (data.type) {
     case 'hello':
+      state.turnSince = {};   // frames were missed: no start time is better than an old one
     case 'bots':
       if (data.type === 'hello') {
         // The hello frame names who this socket belongs to. If that is no longer who the page
@@ -7623,6 +7630,8 @@ function handleWs(data) {
       }
       // A finished turn has no phase; a starting one has not reported its
       // first phase yet, and the previous turn's must not be left standing.
+      if (on) state.turnSince[data.thread_id] ||= Date.now();
+      else delete state.turnSince[data.thread_id];
       setTurnPhase(data.thread_id, null);
       if (!on && stopRequestedThread === data.thread_id
         && (state.messages[state.messages.length - 1]?.id ?? null) === stopRequestedLastId) noteReplyStopped(data.thread_id);
@@ -9837,6 +9846,7 @@ function closeAllOverlays() {
   setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
   // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.
   // A part that did not load must not stop the lock: the rest of this function still runs.
+  turnLine.drop();
   try { window.UIComponents?.layers?.closeAll?.(); } catch (e) { console.warn('[lock]', e); }
   // Settings carries Security, Reactions, Health and AI models as tabs now, so
   // hiding its one backdrop closes all five — the tab observer stops whatever
@@ -9925,7 +9935,7 @@ async function reboot({ resumed = false } = {}) {
   // never starts with the last one's bots (the old Settings roster was wiped for the same reason).
   state.bots = [];
   state.activeThreadId = null; state.activeThread = null;
-  state.unread = {}; state.thinking = {}; state.progress = {}; state.failed = {};
+  state.unread = {}; state.thinking = {}; state.turnSince = {}; state.progress = {}; state.failed = {};
   // A lock, a sign-out or a profile switch takes the last profile's count off the icon.
   appBadgeShown = -1; syncAppBadge();
   state.streamingIds = new Set();

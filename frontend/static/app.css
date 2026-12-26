@@ -961,6 +961,9 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   font-size: 0.7188rem; color: var(--text-muted); margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* The kit's waiting line inside it keeps the line's small, muted look. */
+.turn-phase .ui-wait { max-width: 100%; flex-wrap: nowrap; color: inherit; font-size: inherit; }
+.turn-phase .ui-wait__text { color: inherit; }
 .msg.streaming .bubble { padding-bottom: 8px; }
 .stream-cursor {
   display: inline-block; width: 2px; height: 1.1em;

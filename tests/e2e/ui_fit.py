@@ -305,7 +305,7 @@ def c_composer(browser, s, fails):
             st = p.pg.eval_on_selector("#stop", RECT)
             check(abs((st["x"] + st["w"]) - (idle["x"] + idle["w"])) <= 2,
                   f"composer/{width}: Stop is not in Send's place (stop right {st['x'] + st['w']:.0f}, send right {idle['x'] + idle['w']:.0f})", fails)
-            line = p.pg.evaluate("() => (document.querySelector('#messages .typing .turn-phase') || {}).textContent || ''")
+            line = p.pg.evaluate("() => (document.querySelector('#messages .typing .turn-phase .ui-wait__text') || {}).textContent || ''")
             check(line == "Working…", f"composer/{width}: the working bot shows no status line in words ({line!r})", fails)
             vis = p.pg.evaluate("""() => { const l = document.querySelector('#messages .typing .turn-phase'), m = document.getElementById('messages');
                 return {ok: !!l && l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1,

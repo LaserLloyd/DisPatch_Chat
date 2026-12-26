@@ -49,5 +49,14 @@ export function loadFiles(win) {
   return win.UIComponents;
 }
 
+const WAITS = readFileSync(join(KIT, 'parts/ui-waits.js'), 'utf8');
+
+/** The same, with the waiting line. */
+export function loadWaits(win) {
+  const UI = loadKit(win);
+  if (!UI.wait) new Function('window', 'document', 'globalThis', 'self', WAITS)(win, win.document, win, win);
+  return win.UIComponents;
+}
+
 /** The rows of the open menu `selector` (its class or #id). */
 export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector} .ui-menu__item`)];

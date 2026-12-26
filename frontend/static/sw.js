@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v269';  // v269: the file choosers, paste and File Server drop are ThemeForge's (parts/ui-files.* join SHELL).
+const CACHE = 'local-chat-v270';  // v270: the reply's waiting line is ThemeForge's (parts/ui-waits.* join SHELL; new js/turn-wait.js). The kit copy is ThemeForge 2.4.0 since b0f32e4, which changed its files without a new cache name.
+// v269: the file choosers, paste and File Server drop are ThemeForge's (parts/ui-files.* join SHELL).
 // v268: the picture viewer is ThemeForge's (parts/ui-viewer.*, ui-layers.js; new js/gallery.js; image-viewer.js and lightbox-nav.js are gone).
 // v267: the hand-written menus and command palette are ThemeForge's menus part (new js/menu.js; parts/ui-menus.* join SHELL).
 // v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
@@ -390,6 +391,8 @@ const SHELL = [
   // 2026-12: the one picture viewer (main.js imports it; Image Studio loads it in its own window).
   '/static/ui-theme/parts/ui-viewer.css', '/static/ui-theme/parts/ui-viewer.js', '/static/ui-theme/parts/ui-layers.js',
   '/static/ui-theme/parts/ui-files.css', '/static/ui-theme/parts/ui-files.js',
+  '/static/ui-theme/parts/ui-waits.css', '/static/ui-theme/parts/ui-waits.js',
+  '/static/js/turn-wait.js',
   '/static/js/gallery.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
@@ -506,7 +509,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '157',
+  '/static/app.css': '158',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -545,7 +548,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '232',
+  '/static/js/main.js': '233',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '1',
@@ -585,6 +588,7 @@ const VERSIONS = {
   '/static/js/thread-sections.js': '5',
   '/static/js/tools.js': '41',
   '/static/js/trusted-html.js': '1',
+  '/static/js/turn-wait.js': '1',
   '/static/js/util.js': '24',
   '/static/js/viewer.js': '18',
   '/static/js/voice-absent.js': '26',
