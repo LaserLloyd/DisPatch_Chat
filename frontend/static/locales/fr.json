@@ -3285,9 +3285,6 @@
     "plan_yes": "Oui, c'est un abonnement",
     "load_failed": "Impossible à charger. Vérifiez la connexion et réessayez.",
     "draw_failed": "L'image n'a pas pu être dessinée.",
-    "kind_front": "Visage de face",
-    "kind_wide": "Grande bouche",
-    "kind_beak": "Bec",
     "maker": {
       "choose": "Choisir une image",
       "mark": "Où est le visage",

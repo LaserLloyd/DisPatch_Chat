@@ -1179,6 +1179,23 @@ test('the profile menu takes its resize listener with it when it closes', { skip
   assert.equal(live.size, before, 'and not after');
 });
 
+test('the profile menu stays beside its chip when only what can be seen changes size', { skip: dom.skip }, async () => {
+  const win = setup();
+  // the kit listens to the visual viewport too, and puts its menus back under their button
+  Object.defineProperty(win, 'visualViewport', { configurable: true,
+    value: Object.assign(new win.EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 1024, height: 768, scale: 1 }) });
+  const chip = win.document.getElementById('profile-chip');
+  chip.classList.remove('hidden');
+  const { attachChipMenu } = await import('../static/js/signin.js?t=chip4');
+  const menu = attachChipMenu(chip, { header: () => 'Sam', items: () => [{ label: 'Lock', onSelect: () => {} }] });
+  menu.open();
+  const box = () => { const m = win.document.getElementById('profile-menu'); return [m.style.left, m.style.top]; };
+  const opened = box();
+  win.visualViewport.dispatchEvent(new win.Event('resize'));
+  assert.deepEqual(box(), opened);
+  menu.close();
+});
+
 test('phone sheet: a scrim tap with the profile chip\'s menu open closes that menu too', { skip: dom.skip }, async () => {
   const win = setup();
   const mod = await freshTools();

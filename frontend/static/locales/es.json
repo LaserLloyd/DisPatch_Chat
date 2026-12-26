@@ -3285,9 +3285,6 @@
     "plan_yes": "Sí, es una suscripción",
     "load_failed": "No se pudo cargar. Revisa la conexión y vuelve a intentarlo.",
     "draw_failed": "No se pudo dibujar la imagen.",
-    "kind_front": "Cara de frente",
-    "kind_wide": "Boca ancha",
-    "kind_beak": "Pico",
     "maker": {
       "choose": "Elegir una imagen",
       "mark": "Dónde está la cara",

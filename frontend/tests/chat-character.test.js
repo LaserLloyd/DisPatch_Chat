@@ -30,7 +30,7 @@ if (jsdom) {
   globalThis.window ??= w; globalThis.document ??= w.document; globalThis.Node ??= w.Node;
 }
 const G = await import('../static/js/chat-character-gate.js?v=1');
-const C = await import('../static/js/chat-character.js?v=1');
+const C = await import('../static/js/chat-character.js?v=2');
 
 // ------------------------------------------------------------------ eligibility and the lock
 
@@ -239,7 +239,7 @@ function chat({ older = false, kitFails = false, find, ready = true, wait } = {}
     stage: Object.assign((host, o) => {
       const voice = () => ({ add: (s) => log.push(`say ${s.trim()}`), end: () => log.push('end'), stop: () => log.push('cut') });
       const bot = {
-        o, ready: Promise.resolve(ready),
+        o, ready: Promise.resolve(ready), problem: ready ? null : { where: 'avatar', word: 'load' },
         state: (s) => log.push(`state ${s}`), stop: () => log.push('stop'), hear: () => log.push('hear'), destroy: () => log.push('destroy'),
         on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {},
         ...(older ? {} : { read: voice, follow: (wait, map) => log.push(wait ? `follow ${map.working}` : 'let go') }),
@@ -299,6 +299,18 @@ test('switched off in the header: the switch only, and nothing is fetched', { ..
   assert.equal(c.d.querySelector('.ch-character-switch').getAttribute('aria-pressed'), 'false');
   assert.equal(c.d.querySelector('.chat-character'), null);
   assert.equal(asked, 0);
+});
+
+test('a character that cannot be drawn says where and why, in one line', { ...dom }, async () => {
+  const lines = [];
+  const warn = console.warn;
+  console.warn = (...a) => lines.push(a.join(' '));
+  try {
+    const c = chat({ ready: false });
+    c.inst.open(c.thread, c.bot);
+    await settle();
+  } finally { console.warn = warn; }
+  assert.deepEqual(lines, ['[character] cannot be drawn: avatar load']);
 });
 
 test('nothing to draw, a part that does not load, a picture the stage refuses: all gone, picture stays', { ...dom }, async () => {
@@ -633,7 +645,7 @@ test('menu entries, the Appearance row, the voice hand-over and the words', () =
   assert.match(menu, /chatCharacter\.menu\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
   assert.match(fnSource('threadAction'), /act === 'picture'[\s\S]*openLightbox[\s\S]*act === 'character'[\s\S]*chatCharacter\.toggle\(\)/);
   assert.match(MAIN, /label: t\('settings\.chat_character'\), hint: t\('settings\.chat_character_desc'\)/);
-  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=1'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
+  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=2'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
   assert.match(MAIN, /const own = bot \? botById\(bot\.id\) : null;/);
   const en = JSON.parse(read('locales/en.json'));
   const get = (o, k) => o[k] ?? k.split('.').reduce((x, p) => x?.[p], o);

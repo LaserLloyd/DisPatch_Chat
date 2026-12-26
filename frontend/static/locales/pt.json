@@ -3285,9 +3285,6 @@
     "plan_yes": "Sim, é uma assinatura",
     "load_failed": "Não foi possível carregar. Verifique a conexão e tente de novo.",
     "draw_failed": "Não foi possível desenhar a imagem.",
-    "kind_front": "Rosto de frente",
-    "kind_wide": "Boca larga",
-    "kind_beak": "Bico",
     "maker": {
       "choose": "Escolher uma imagem",
       "mark": "Onde está o rosto",

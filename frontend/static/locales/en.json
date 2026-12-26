@@ -3254,9 +3254,6 @@
     "plan_yes": "Yes, it is a subscription",
     "load_failed": "It could not be loaded. Check the connection and try again.",
     "draw_failed": "The picture could not be drawn.",
-    "kind_front": "Face from the front",
-    "kind_wide": "Wide mouth",
-    "kind_beak": "Beak",
     "maker": {
       "choose": "Choose a picture",
       "mark": "Where the face is",

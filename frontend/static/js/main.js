@@ -52,7 +52,7 @@ import {
   noticeStack,
 } from './host-notice.js?v=9';
 import { renderLockSplit } from './lock-split.js?v=3';
-import { createChatDrop, catchFiles, guardFileDrops } from './chatdrop.js?v=7';
+import { createChatDrop, catchFiles } from './chatdrop.js?v=8';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
@@ -110,7 +110,7 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=19';
+} from './signin.js?v=20';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
@@ -120,7 +120,7 @@ import { createTurnLine } from './turn-wait.js?v=2';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=14';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=21';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=22';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
@@ -2912,7 +2912,7 @@ const chatCharacter = createCharacterGate({
   noImages: () => nimEnabled(),
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
-  make: () => import('./chat-character.js?v=1').then((m) => m.createChatCharacter({
+  make: () => import('./chat-character.js?v=2').then((m) => m.createChatCharacter({
     app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
@@ -9060,7 +9060,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=1').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=2').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),
@@ -11364,10 +11364,8 @@ function syncCommands() {
 function openPalette() {
   if (signInUp() || document.querySelector('.ui-pick[open]')) return;
   syncCommands();
-  // The kit puts recently used actions under "Recent", and a heading is searched when nothing else
-  // matches: typing "recent" would list them. The palette has no such list, so forget it first.
-  try { localStorage.removeItem('ui-commands:v1'); } catch { /* storage off */ }
-  window.UIComponents.commands.open({ label: t('cmdk.aria'), placeholder: t('cmdk.placeholder'), source: paletteSource });
+  // recent: false = no "Recent" list: the actions stay in their own groups.
+  window.UIComponents.commands.open({ label: t('cmdk.aria'), placeholder: t('cmdk.placeholder'), source: paletteSource, recent: false });
 }
 
 // ===================== Locale change =====================
@@ -11443,7 +11441,9 @@ function reRenderForLocale() {
 
 async function init() {
   // Before anything else, the sign-in screen included: a dropped file never replaces the app.
-  guardFileDrops();
+  // A drop that nothing takes must not open in place of the app, and over the File Server a
+  // dropped link must not either.
+  window.UIComponents?.dropGuard?.({ links: '.fs-modal' });
   // No menu opens over the sign-in or setup screen, or over the cover of a wake check.
   setMenuScreenTest(() => signInUp()
     || !!(dom['setup-screen'] && !dom['setup-screen'].classList.contains('hidden'))

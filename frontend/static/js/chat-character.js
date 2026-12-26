@@ -5,7 +5,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';
-import { characterFor, loadKit } from './bot-character.js?v=1';
+import { characterFor, loadKit } from './bot-character.js?v=2';
 
 // ------------------------------------------------------------------ pure decisions
 
@@ -371,7 +371,9 @@ export function createChatCharacter({
     header.classList.remove('has-tucked-character');
   }
 
-  function fail() {
+  /** `problem`: the stage's own { where, word }. */
+  function fail(problem) {
+    console.warn(`[character] cannot be drawn: ${problem?.where || 'avatar'} ${problem?.word || 'none'}`);
     close();
     onFail();
   }
@@ -398,17 +400,16 @@ export function createChatCharacter({
         if (faster) { rest(); wake(); }
       });
       // A drawing that gives up later (not its ears): the header picture and the room go back.
-      made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(); });
+      made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(made.problem); });
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
-      if (ready === false) { fail(); return; }
+      if (ready === false) { fail(made.problem); return; }
       host.classList.remove('is-loading');
       made.step?.(16);
       follow(wait());
       schedule();
     } catch (e) {
-      console.warn('[character]', e);
-      if (mine === turn) fail();
+      if (mine === turn) fail({ where: 'load', word: e?.word || e?.message || String(e) });
     }
   }
 

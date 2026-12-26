@@ -3254,9 +3254,6 @@
     "plan_yes": "Ja, es ist ein Abo",
     "load_failed": "Konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.",
     "draw_failed": "Das Bild konnte nicht gezeichnet werden.",
-    "kind_front": "Gesicht von vorn",
-    "kind_wide": "Breiter Mund",
-    "kind_beak": "Schnabel",
     "maker": {
       "choose": "Bild wählen",
       "mark": "Wo das Gesicht ist",

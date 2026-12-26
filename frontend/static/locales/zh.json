@@ -3210,9 +3210,6 @@
     "plan_yes": "是的，是订阅",
     "load_failed": "无法加载。请检查连接后重试。",
     "draw_failed": "图片没有画出来。",
-    "kind_front": "正面的脸",
-    "kind_wide": "宽嘴",
-    "kind_beak": "鸟嘴",
     "maker": {
       "choose": "选择图片",
       "mark": "脸在哪里",

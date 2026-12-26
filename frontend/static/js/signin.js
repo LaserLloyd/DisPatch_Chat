@@ -412,17 +412,23 @@ function placeChipMenu(menu, btn) {
 export function attachChipMenu(btn, { header, items }) {
   const open = () => {
     let again = null;
+    const vv = window.visualViewport;
     openMenu([
       { heading: header() },
       ...items().map((it) => ({ label: it.label, data: it.act ? { act: it.act } : {}, run: () => it.onSelect() })),
     ], {
       at: btn, id: 'profile-menu', className: 'profile-menu', label: t('chip.menu_aria'),
-      onClose: () => window.removeEventListener('resize', again),
+      onClose: () => {
+        window.removeEventListener('resize', again);
+        vv?.removeEventListener('resize', again);
+      },
       onOpen: (menu) => {
         placeChipMenu(menu, btn);
-        // The part puts a menu back under its button when the window changes size: beside it again.
+        // The part puts a menu back under (or over) its button when the window or what can be
+        // seen of it changes size: beside it again, after the part.
         again = () => { if (menu.isConnected) placeChipMenu(menu, btn); };
         window.addEventListener('resize', again);
+        vv?.addEventListener('resize', again);
       },
     });
   };

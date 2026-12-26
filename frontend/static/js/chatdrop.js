@@ -14,10 +14,12 @@
 //
 // The other ways a file comes in (the paperclip, a picture pasted into the box, the File
 // Server's Upload button and its drop) are ThemeForge's (UIComponents.dropZone,
-// ui-theme/parts/ui-files.js): catchFiles() below. This overlay stays the app's own: the part's
-// `targets` have a word each (no icon, second line, hint or Escape) and give a drop beside them
-// to the first one. guardFileDrops() stays too: UIComponents.dropGuard() lets a dragged link
-// fall on the File Server, which would leave the app.
+// ui-theme/parts/ui-files.js): catchFiles() below; a drop nothing takes is stopped by its
+// dropGuard() (main.js). This overlay stays the app's own. The part's `targets` cannot yet:
+//   - be chosen when a drag starts (they are fixed when the zone is made, and it is one per element);
+//   - draw no overlay at all in a chat where neither is allowed;
+//   - show the hint line under the two areas;
+//   - be a named region a screen reader hears (theirs are hidden from it).
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
@@ -153,23 +155,4 @@ export function catchFiles({ attachHost, attachButton, pasteHost, input, fsModal
   });
   zone(fsModal, { button: fsButton, onFiles: onShare });
   return { chooseAttachment: () => chooser?.choose() };
-}
-
-/**
- * A drop that nothing took must not leave the app: without this the browser opens the file in
- * place of DisPatch (over the rail, the list, Settings, a dialog, the sign-in screen). Over the
- * File Server a dropped link is stopped too. A visible file field keeps its own drop.
- */
-export function guardFileDrops(win = window) {
-  const stop = (e) => {
-    if (e.defaultPrevented) return;                       // a target has it
-    const at = e.target && e.target.closest ? e.target : null;
-    if (at && at.closest('input[type="file"]')) return;
-    const link = at && at.closest('.fs-modal') && [...(e.dataTransfer?.types || [])].includes('text/uri-list');
-    if (!dragHasFiles(e) && !link) return;
-    e.preventDefault();
-    if (e.type === 'dragover') { try { e.dataTransfer.dropEffect = 'none'; } catch { /* read-only */ } }
-  };
-  win.addEventListener('dragover', stop);
-  win.addEventListener('drop', stop);
 }

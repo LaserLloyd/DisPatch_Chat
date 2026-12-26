@@ -3210,9 +3210,6 @@
     "plan_yes": "はい、定額プランです",
     "load_failed": "読み込めませんでした。接続を確認して、もう一度お試しください。",
     "draw_failed": "画像を描けませんでした。",
-    "kind_front": "正面の顔",
-    "kind_wide": "横に広い口",
-    "kind_beak": "くちばし",
     "maker": {
       "choose": "画像を選ぶ",
       "mark": "顔の位置",

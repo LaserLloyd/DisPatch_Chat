@@ -27,7 +27,7 @@ const mem = new Map();
 globalThis.localStorage ??= {
   getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k),
 };
-const C = await import('../static/js/bot-character.js?v=1');
+const C = await import('../static/js/bot-character.js?v=2');
 
 const ownRig = { kind: 'saved', source: 'own', url: '/api/bots/robin/rig?v=1-2' };
 const PNG = 'data:image/png;base64,AAAA';
@@ -79,12 +79,28 @@ test('any failure is null: no rig, a bad address, a linked picture, a refused pa
   assert.equal(await C.characterFor(bot(null), base), null);
   assert.equal(await C.characterFor(undefined, base), null);
   assert.equal(await C.characterFor(bot({ kind: 'saved', source: 'own', url: 'https://elsewhere.example/x' }), base), null);
-  assert.equal(await C.characterFor(bot(ownRig), { ...base, fetchRig: async () => ({ images: { a: 'https://elsewhere.example/a.png' } }) }), null);
   assert.equal(await C.characterFor(bot(ownRig), { ...base, fetchRig: async () => { throw new Error('offline'); } }), null);
   const refusing = fakeKit({ check: () => { throw new Error('not a character package'); } });
   assert.equal(await C.characterFor(bot(ownRig), { ...base, loadKit: refusing.load }), null);
   assert.equal(await C.characterFor(bot({ kind: 'animal', source: 'pack', name: 'constructor' }), base), null);
   assert.equal(await C.characterFor(bot({ kind: 'other' }), base), null);
+});
+
+test('a stored character whose picture is not inside it is refused by the kit\'s own check', { ...dom }, async () => {
+  const win = new jsdom.JSDOM('<body></body>', { runScripts: 'outside-only', url: 'http://127.0.0.1:18765/' }).window;
+  kitInto(win);
+  new Function('window', 'document', 'globalThis', 'self', read('ui-theme/parts/ui-stage.js'))(win, win.document, win, win);
+  const rig = (src) => ({ format: 'forge-rig', version: 1, size: [10, 10], images: { a: src }, parts: [{ id: 'head', art: { image: 'a' } }] });
+  const got = (src) => C.characterFor(bot(ownRig), { noImages: () => false, loadKit: async () => win.UIComponents, fetchRig: async () => rig(src) });
+  assert.ok(await got(PNG), 'a picture inside the package is taken');
+  const warn = console.warn;
+  const lines = [];
+  console.warn = (...a) => lines.push(a.join(' '));
+  try {
+    // the same origin too: only what is in the package
+    for (const src of ['/avatars/a.png', 'https://elsewhere.example/a.png', 'data:image/svg+xml;base64,AAAA']) assert.equal(await got(src), null, src);
+  } finally { console.warn = warn; }
+  assert.equal(lines[0], '[character] cannot be drawn: avatar address');
 });
 
 test('No-Image Mode switched on while the file was on its way still gives nothing', async () => {
@@ -201,12 +217,7 @@ test('every word of the kit\'s maker is translated in all eight languages, place
   for (const f of ['ui-stage.js', 'ui-maker.js']) {
     new Function('window', 'document', 'globalThis', 'self', read(`ui-theme/parts/${f}`))(win, win.document, win, win);
   }
-  // words of the kit's next release, translated ahead of the copy (only the placeholders matter here)
-  const ahead = Object.fromEntries(('provider fileName faceFront faceWide faceBeak sheetBase sheetBody sheetMouths sheetEyes notPicture emptyPicture longPicture '
-    + 'cantOpen cantRead elsewhere notRead noPicture whyFlat whyOther whyColours whyFaceFirst whyOtherBody whyNoBody whyHair whyEyesEmpty whyEyesFull whyEyesOver '
-    + 'whyNotPair whyStillOpen whyLips whyPeeled').split(' ').map((k) => [k, '']));
-  Object.assign(ahead, { bill: '{cost} {goes}', slotWhy: '{from} {why}', whyFew: '{n}', whyOurs: '{n}' });
-  const words = { ...ahead, ...win.UIComponents.maker.words };
+  const words = win.UIComponents.maker.words;
   assert.ok(Object.keys(words).length > 30);
   const marks = (s) => [...String(s).matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
   for (const lang of LOCALES) {
@@ -340,7 +351,7 @@ async function makerPage({ service, mayUseImages = true, row = bot(null), put = 
     const m = { options, gone: false, marks: {}, ready: Promise.resolve(true), destroy() { m.gone = true; } };
     built.push(m);
     return m;
-  }, { words: { use: 'Use this one', cost: '{n}' }, templates: { beak: { name: 'Beak', words: 'w' } } });
+  }, { words: { use: 'Use this one', cost: '{n}', faceBeak: 'Beak' } });
   const call = async (method, url, o) => {
     calls.push({ key: `${method} ${url}`, json: o && o.json });
     if (url.endsWith('/rig/service')) return services.length > 1 ? services.shift() : services[0];
@@ -363,7 +374,8 @@ test('maker: by hand without the permission or the service, and the service\'s o
   assert.equal(o.edit, undefined);
   assert.equal(o.picture, '/api/bots/robin/avatar/full');
   assert.equal(o.words.use, 'Use this one');
-  assert.equal(o.templates.beak.name, 'Beak');
+  assert.equal(o.words.faceBeak, 'Beak', 'the kind of face is named by the kit\'s own word');
+  assert.equal(o.templates, undefined);
   assert.equal(document.activeElement.className.includes('cp-rig-heading'), true);
 
   const off = await makerPage({ service: { available: false, reason: 'no_service', message: 'No picture service is set up.' } });

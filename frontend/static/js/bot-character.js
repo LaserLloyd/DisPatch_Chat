@@ -67,8 +67,6 @@ export function loadKit(name, deps = {}) {
 
 // ------------------------------------------------------------------ which character
 
-const OWN_PICTURE = /^data:image\/(png|jpeg|webp);base64,/;
-
 async function fetchRig(url) {
   const res = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -92,15 +90,15 @@ export async function characterFor(bot, deps = {}) {
       if (typeof spec.url !== 'string' || !spec.url.startsWith('/api/')) return null;
       const raw = await (deps.fetchRig || fetchRig)(spec.url);
       // Checked here as on the server: a picture is carried inside the file, never fetched.
-      if (Object.values((raw && raw.images) || {}).some((v) => typeof v !== 'string' || !OWN_PICTURE.test(v))) return null;
-      rig = (await kit('stage')).stage.check(raw).rig;
+      rig = (await kit('stage')).stage.check(raw, { dataOnly: true }).rig;
     } else if (spec.kind === 'animal' && typeof spec.name === 'string') {
       const rigs = (await kit(spec.name === 'frog' ? 'rigs' : 'animals')).stage.rigs;
       rig = Object.hasOwn(rigs, spec.name) ? rigs[spec.name] : null;
     }
     // Asked again: it may have been switched on while the file was on its way.
     return rig && !hidden() ? { rig, source: spec.source } : null;
-  } catch {
+  } catch (e) {
+    console.warn(`[character] cannot be drawn: avatar ${e?.word || e?.message || e}`);
     return null;
   }
 }
@@ -259,15 +257,9 @@ async function lookAtPicture({ call, url, picture, prompt, signal }) {
 
 // ------------------------------------------------------------------ the maker page
 
-const KINDS = { 'flat-front-face': 'rig.kind_front', 'wide-mouth': 'rig.kind_wide', beak: 'rig.kind_beak' };
-
-/** The kit's words and kinds of face, in the reader's language. */
+/** The kit's words, its names of faces and sheets among them, in the reader's language. */
 function kitWords(maker) {
-  return {
-    words: Object.fromEntries(Object.keys(maker.words).map((k) => [k, t(`rig.maker.${k}`)])),
-    templates: Object.fromEntries(Object.entries(maker.templates || {})
-      .filter(([k]) => KINDS[k]).map(([k, v]) => [k, { ...v, name: t(KINDS[k]) }])),
-  };
+  return { words: Object.fromEntries(Object.keys(maker.words).map((k) => [k, t(`rig.maker.${k}`)])) };
 }
 
 /**
@@ -306,7 +298,7 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
     saving = true;
     fail('');
     try {
-      const out = await call('PUT', base, { json: ui.stage.check(rig).rig, timeoutMs: 120000 });
+      const out = await call('PUT', base, { json: ui.stage.check(rig, { dataOnly: true }).rig, timeoutMs: 120000 });
       say(t('rig.saved'));
       finish(out || { ok: true });
     } catch (e) {
