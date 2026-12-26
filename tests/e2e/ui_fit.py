@@ -1224,11 +1224,12 @@ def c_rhythm(browser, s, fails):
     p.wait(500)
     sh = p.pg.evaluate("""() => { const m = document.querySelector('.msg-menu.msg-sheet'); if (!m) return null;
         const r = m.getBoundingClientRect(); return {bottom: innerHeight - r.bottom, w: r.width, quick: m.querySelectorAll('.msg-quick').length,
-        first: (m.querySelector(':scope > button') || {}).textContent || ''}; }""")
+        oneRow: new Set([...m.querySelectorAll('.msg-quick')].map((q) => Math.round(q.getBoundingClientRect().top))).size === 1,
+        first: (m.querySelector(':scope > .ui-menu__item:not(.msg-quick)') || {}).textContent || ''}; }""")
     check(sh is not None, "rhythm/touch: ⋯ on a phone does not open the actions sheet", fails)
     if sh:
         check(sh["w"] >= 360 and sh["bottom"] < 20, f"rhythm/touch: the sheet is not a bottom sheet ({sh})", fails)
-        check(sh["quick"] == 2 and "Copy" in sh["first"], f"rhythm/touch: the sheet lacks the 👍 👎 row or Copy ({sh})", fails)
+        check(sh["quick"] == 2 and sh["oneRow"] and "Copy" in sh["first"], f"rhythm/touch: the sheet lacks the 👍 👎 row or Copy ({sh})", fails)
     p.pg.keyboard.press("Escape")
     p.close()
     # 4. measure at 1440
