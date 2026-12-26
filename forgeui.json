@@ -1,7 +1,7 @@
 {
   "dest": "frontend/static/ui-theme",
-  "version": "2.2",
-  "parts": ["windows", "viewer"],
+  "version": "2.3",
+  "parts": ["menus", "viewer", "picker", "files", "lock", "waits"],
   "test": ["npm --prefix frontend run test:ci"],
   "adapters": [],
   "extra_files": {
