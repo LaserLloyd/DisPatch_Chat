@@ -1,7 +1,7 @@
-/* GENERATED part ui-menus.js: ThemeForge 2.4.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-menus.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f7a98979a6865246 */
+   body sha256: 51f6564f0cf15a2b */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -44,13 +44,18 @@
       role: item.checked === undefined ? 'menuitem' : 'menuitemcheckbox',
       'aria-checked': item.checked === undefined ? null : String(!!item.checked),
       'aria-disabled': off ? 'true' : null, 'aria-haspopup': item.items ? 'menu' : null,
-      type: link ? null : 'button', href: link ? item.href : null, tabindex: -1, 'data-ui-keep-open': item.items || item.stay ? '' : null
+      type: link ? null : 'button', href: link ? item.href : null, download: link && item.download ? (item.download === true ? '' : item.download) : null, title: item.title || null, tabindex: -1, 'data-ui-keep-open': item.items || item.stay ? '' : null
     },
-    item.icon && UI.icon(item.icon),
+    // An icon by its name, or the app's own small picture.
+    item.icon && (typeof item.icon === 'string' ? UI.icon(item.icon) : item.icon.nodeType ? item.icon.cloneNode(true) : null),
     node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })),
     item.badge !== undefined && item.badge !== null && item.badge !== '' && node('span', { class: 'ui-badge ui-menu__badge', text: String(item.badge) }),
     item.keys && node('kbd', { class: 'ui-kbd ui-menu__keys', text: show(item.keys) }),
     item.items && UI.icon('chevron-right', { className: 'ui-menu__more' }));
+    // A key that makes no attribute name (empty, a space, '=', '>') is left out: it must not cost the whole menu.
+    if (item.data) Object.keys(item.data).filter(Boolean).forEach((k) => {
+      try { el.setAttribute('data-' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), String(item.data[k])); } catch (e) { if (e.name !== 'InvalidCharacterError') throw e; }
+    });
     el.addEventListener('click', (e) => {
       if (off) { e.preventDefault(); return; }
       if (item.items) { drill(item); return; }
@@ -116,11 +121,16 @@
     const outside = (e) => { if (!pop.contains(e.target)) close(); };
     // Something on the page scrolled: the menu only goes when its button moved away from it, or, at the pointer, when it was
     // not the last of a scroll that was still running as it opened.
-    const home = anchor && anchor.getBoundingClientRect(), opened = Date.now();
+    let home = anchor && anchor.getBoundingClientRect(); const opened = Date.now();
     const slid = (e) => {
       if (pop.contains(e.target)) return;
       if (anchor) { const b = anchor.getBoundingClientRect(); if (Math.abs(b.top - home.top) < 3 && Math.abs(b.left - home.left) < 3) return; } else if (Date.now() - opened < 350) return;
       close();
+    };
+    // Another size, as when a phone puts its keyboard away: the menu goes along with its button, and only goes when that is gone.
+    const sized = () => {
+      if (anchor && (!anchor.isConnected || (anchor.checkVisibility && !anchor.checkVisibility()))) { close(); return; }
+      place(pop, at); home = anchor && anchor.getBoundingClientRect();
     };
     // A menu at the pointer opens while the button or the finger is still down, on some systems. The browser would
     // take the release for a press outside and close it, so there only a new press outside closes it.
@@ -134,7 +144,7 @@
       else { again = null; if (!anchor) outside(e); }
     };
     const esc = (e) => { if (!anchor && e.key === 'Escape' && !pop.contains(e.target)) { e.preventDefault(); e.stopPropagation(); close(); } };
-    const stopListening = () => { global.removeEventListener('resize', close); doc.removeEventListener('scroll', slid, true); doc.removeEventListener('pointerdown', press, true); doc.removeEventListener('keydown', esc, true); };
+    const stopListening = () => { global.removeEventListener('resize', sized); doc.removeEventListener('scroll', slid, true); doc.removeEventListener('pointerdown', press, true); doc.removeEventListener('keydown', esc, true); };
     fill(items);
     pop.addEventListener('keydown', (e) => {
       const rtl = global.getComputedStyle(pop).direction === 'rtl';
@@ -152,7 +162,7 @@
     // Core focuses the first item when the browser says the menu is open; this is for the ones that never say.
     const first = [...pop.children].find((n) => n.matches('.ui-menu__item'));
     if (first) first.focus({ preventScroll: true });
-    global.addEventListener('resize', close);
+    global.addEventListener('resize', sized);
     doc.addEventListener('scroll', slid, true);
     doc.addEventListener('pointerdown', press, true); doc.addEventListener('keydown', esc, true);
     return me;
@@ -273,11 +283,12 @@
   /* ---- A box to search and pick from ------------------------------------------
      pick({ label, placeholder, items, source, value }): a promise with the chosen item, or
      null. item: { id, label, hint, icon, group, keys, words, disabled }. source(query) may
-     return more items, or a promise of them (a search on the server). */
+     return more items, or a promise of them (a search on the server). A group is a heading, not a
+     search key: its name counts only when nothing matches without it. */
 
   const fold = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  function score(item, words) {
-    const label = fold(item.label), all = label + ' ' + fold(item.group) + ' ' + fold(item.hint) + ' ' + fold(item.words);
+  function score(item, words, group) {
+    const label = fold(item.label), all = label + ' ' + fold(item.hint) + ' ' + fold(item.words) + (group ? ' ' + fold(item.group) : '');
     let sum = 0;
     for (const w of words) {
       if (label.startsWith(w)) sum += 4;
@@ -300,12 +311,15 @@
       const close = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon', type: 'button', 'aria-label': t('close') }, UI.icon('x'));
       const box = node('dialog', { class: 'ui-dialog ui-dialog--center ui-pick', 'aria-label': options.label || t('pickSearch') },
         node('div', { class: 'ui-pick__top' }, UI.icon('search'), input, close), list);
-      let shown = [], at = 0, asked = 0, more = [], answer = null;
+      let shown = [], at = 0, asked = 0, more = [], waiting = false, answer = null;
       const finish = (item) => { answer = item; box.close(); };
 
       const draw = () => {
         const words = fold(input.value).split(/\s+/).filter(Boolean);
-        const all = (options.items || []).map((item, i) => [score(item, words), i, item]).filter((x) => x[0] >= 0);
+        const match = (group) => (options.items || []).map((item, i) => [score(item, words, group), i, item]).filter((x) => x[0] >= 0);
+        let all = match(false);
+        // Not while the source has still to answer: its real matches must not come after a heading's.
+        if (!all.length && !more.length && !waiting) all = match(true);
         if (words.length) all.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
         shown = all.map((x) => x[2]).concat(more);
         // Groups stay together, in the order their first item has.
@@ -325,7 +339,7 @@
             node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })),
             item.keys && node('kbd', { class: 'ui-kbd ui-menu__keys', text: show(item.keys) }));
           })]).filter(Boolean));
-        if (!shown.length) list.append(node('p', { class: 'ui-pick__none', text: t('pickNone', null, { query: input.value }) }));
+        if (!shown.length) list.append(node('p', { class: 'ui-pick__none', text: waiting ? t('waitSearching') : t('pickNone', null, { query: input.value }) }));
         mark(at, true);
       };
       const mark = (n, scroll) => {
@@ -336,16 +350,19 @@
       };
       const ask = () => {
         more = [];
+        waiting = !!options.source;
         draw();
         if (!options.source) return;
         const mine = ++asked;
-        Promise.resolve(options.source(input.value.trim())).then((found) => {
+        const answered = (found) => {
           if (mine !== asked || !box.open) return;
           more = found || [];
-          const keepAt = at;
+          waiting = false;
+          const keepAt = shown.length ? at : -1;
           draw();
-          if (keepAt < shown.length) mark(keepAt, true);
-        }, (e) => global.console.error('UIComponents.pick: source failed', e));
+          if (keepAt >= 0 && keepAt < shown.length) mark(keepAt, true);
+        };
+        new Promise((done) => done(options.source(input.value.trim()))).then(answered, (e) => { global.console.error('UIComponents.pick: source failed', e); answered([]); });
       };
       input.addEventListener('input', ask);
       box.addEventListener('keydown', (e) => {
@@ -454,5 +471,5 @@
   UI.contextMenu = contextMenu;
   UI.pick = pick;
   UI.commands = api;
-  UI.part('menus', /*@version*/'2.4.0', true);
+  UI.part('menus', /*@version*/'2.4.2', true);
 })(window);

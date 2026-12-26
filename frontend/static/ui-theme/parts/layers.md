@@ -14,7 +14,8 @@ const stop = UIComponents.drag(handle, {                   // one mouse, pen or 
   start: (d) => {},                                        // return false to leave it alone
   move: (d) => {},                                         // d: { x, y, dx, dy, vx, vy, event }
   end: (d) => {},                                          // d.cancelled: put it back
-  slop: 6                                                  // px; a shorter move is a click
+  slop: 6,                                                 // px; a shorter move is a click
+  late: (e) => !!e.target.closest('a')                     // true: a link pressed without moving still opens
 });                                                        // the handle needs touch-action: none
 
 UIComponents.reducedMotion();                              // true: do not animate

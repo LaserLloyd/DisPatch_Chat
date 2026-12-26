@@ -1,7 +1,7 @@
-/* GENERATED part ui-files.js: ThemeForge 2.4.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-files.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 85c1766656cd57ba */
+   body sha256: b4019de47c24fd7f */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -40,73 +40,96 @@
     return { files, refused };
   }
 
-  /* dropZone(zone, { accept, multiple, maxSize, maxFiles, paste, page, button, onFiles, onRefused })
+  /* dropZone(zone, { accept, multiple, maxSize, maxFiles, paste, page, button, targets, onFiles, onRefused })
+     zone: null for a chooser or a paste without an element of its own. targets: [{ id, label, accept }]
+     are areas to drop on; onFiles(files, id).
      page: true takes files dropped anywhere on the page; paste: true (or an element) takes
-     pictures from the clipboard. Returns { choose, destroy }. */
+     pictures from the clipboard; strict: false lets accept count only for the button that chooses.
+     Returns { choose, take, disabled, destroy }. */
   function dropZone(zone, options = {}) {
-    if (zones.has(zone)) return zones.get(zone);
-    const o = Object.assign({ accept: zone.dataset.accept || '', maxSize: +zone.dataset.maxSize || 0, multiple: true }, options);
-    const input = node('input', { type: 'file', hidden: true, accept: o.accept || null, multiple: o.multiple !== false, tabindex: -1 });
-    zone.append(input);
-    zone.classList.add('ui-drop');
-    let depth = 0;
+    if (zone && zones.has(zone)) return zones.get(zone);
+    const o = Object.assign({ accept: (zone && zone.dataset.accept) || '', maxSize: (zone && +zone.dataset.maxSize) || 0, multiple: true, strict: true }, options);
+    const targets = o.targets && o.targets.length ? o.targets : null;
+    const acceptFor = (to) => (to && to.accept) || o.accept;
+    const input = node('input', { type: 'file', hidden: true, accept: acceptFor(targets && targets[0]) || null, multiple: o.multiple !== false, tabindex: -1 });
+    // Without a zone, what stands for it: where the paste is heard, else nothing on the page.
+    const host = zone || (o.paste instanceof global.Element ? o.paste : node('div'));
+    (zone || doc.body).append(input);
+    if (zone) zone.classList.add('ui-drop');
+    // For dragging only: whoever does not drag has the app's own buttons.
+    const areas = zone && targets ? node('div', { class: 'ui-drop__targets', 'aria-hidden': 'true', hidden: true }, targets.map((x) => node('div', { class: 'ui-drop__target', 'data-ui-target': x.id, text: x.label }))) : null;
+    if (areas) { zone.append(areas); zone.setAttribute('data-ui-targets', ''); }
+    let depth = 0, off = false;
+    const areaAt = (e) => { const n = e.target && (e.target.nodeType === 3 ? e.target.parentNode : e.target), a = n && n.closest && n.closest('[data-ui-target]'); return a && areas && a.parentNode === areas ? a : null; };
+    const mark = (a) => { if (areas) [...areas.children].forEach((x) => x.toggleAttribute('data-ui-over', x === a)); };
+    /* Switched off by the app, or behind an open dialog: then a file dropped here goes nowhere, and does not open in place of the page. */
+    const shut = (e) => {
+      if (off) return true;
+      const open = [...doc.querySelectorAll('dialog[open]')].filter((x) => x.matches(':modal'));
+      // A zone in a dialog of its own counts, also when that one stands over another; not while something stands over it.
+      return open.some((x) => x.contains(host)) ? open.some((x) => !x.contains(host) && x.contains(e.target)) : !!open.length;
+    };
     const target = o.page ? global : zone;
-    function take(list) {
-      const { files, refused } = sift([...list], o);
+    function take(list, id) {
+      const to = targets && (targets.find((x) => String(x.id) === String(id)) || targets[0]);
+      const { files, refused } = sift([...list], Object.assign({}, o, { accept: o.strict === false ? '' : acceptFor(to) }));
       if (refused.length) {
         if (o.onRefused) o.onRefused(refused);
         else {
           const r = refused[0], name = r.file.name;
-          UI.toast(r.why === 'size' ? t('filesBig', zone, { name, size: sizeText(o.maxSize) }) : r.why === 'count' ? t('filesMany', zone, { count: o.multiple === false ? 1 : o.maxFiles }) : t('filesType', zone, { name }), { kind: 'warning' });
+          UI.toast(r.why === 'size' ? t('filesBig', host, { name, size: sizeText(o.maxSize) }) : r.why === 'count' ? t('filesMany', host, { count: o.multiple === false ? 1 : o.maxFiles }) : t('filesType', host, { name }), { kind: 'warning' });
         }
       }
       if (!files.length) return;
-      if (o.onFiles) o.onFiles(files);
-      zone.dispatchEvent(new CustomEvent('ui-files', { bubbles: true, detail: { files, refused } }));
+      if (o.onFiles) { if (to) o.onFiles(files, to.id); else o.onFiles(files); }
+      if (zone) zone.dispatchEvent(new CustomEvent('ui-files', { bubbles: true, detail: Object.assign({ files, refused }, to && { target: to.id }) }));
     }
     const has = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-    const clear = () => { depth = 0; zone.removeAttribute('data-ui-over'); };
-    const enter = (e) => { if (!has(e)) return; e.preventDefault(); depth++; zone.setAttribute('data-ui-over', ''); if (!zone.hasAttribute('data-ui-drop-label')) zone.setAttribute('data-ui-drop-label', t('filesDrop', zone)); };
-    const over = (e) => { if (!has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; };
+    const clear = () => { depth = 0; host.removeAttribute('data-ui-over'); if (areas) areas.hidden = true; mark(null); };
+    const enter = (e) => { if (!has(e) || shut(e)) return; e.preventDefault(); depth++; host.setAttribute('data-ui-over', ''); if (areas) areas.hidden = false; if (!host.hasAttribute('data-ui-drop-label')) host.setAttribute('data-ui-drop-label', t('filesDrop', host)); };
+    const over = (e) => { if (!has(e)) return; if (shut(e)) { if (!e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } return; } e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; mark(areaAt(e)); };
     const leave = (e) => { if (has(e) && --depth <= 0) clear(); };
     const drop = (e) => {
       if (!has(e)) return;
+      if (shut(e)) { e.preventDefault(); clear(); return; }
+      const area = areaAt(e);
       e.preventDefault(); clear();
       // A folder comes along as a file that cannot be read.
       const entries = [...(e.dataTransfer.items || [])].filter((i) => i.kind === 'file');
       const folder = entries.map((i) => { const x = i.webkitGetAsEntry && i.webkitGetAsEntry(); return !!x && x.isDirectory; });
       const files = [...e.dataTransfer.files];
-      if (folder.some(Boolean)) UI.toast(t('filesFolder', zone), { kind: 'warning' });
-      take(files.filter((_f, i) => !folder[i]));
+      if (folder.some(Boolean)) UI.toast(t('filesFolder', host), { kind: 'warning' });
+      take(files.filter((_f, i) => !folder[i]), area && area.getAttribute('data-ui-target'));
     };
-    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length) return;
+    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length || shut(e)) return;
       // A document or a table puts a picture of itself beside its text: then the text is what was meant.
       const words = e.clipboardData.getData && e.clipboardData.getData('text/plain'); // (a copied file can bring its own name as text)
       const names = words ? words.trim().split(/\s*[\r\n]+\s*/).every((x) => files.some((f) => f.name === x)) : true;
       if (words && words.trim() && !names && files.every((f) => /^image\//.test(f.type))) return;
       e.preventDefault(); take(files); };
-    const picked = () => { const files = [...input.files]; input.value = ''; take(files); };
-    const choose = () => input.click();
-    const button = o.button || zone.querySelector('[data-ui-choose]');
+    const picked = () => { const files = [...input.files]; input.value = ''; if (!off) take(files); };
+    const choose = () => { if (!off) input.click(); };
+    const button = o.button || (zone && zone.querySelector('[data-ui-choose]'));
     if (button) button.addEventListener('click', choose);
     const pasteOn = o.paste === true ? doc : o.paste || null;
     const on = [['dragenter', enter], ['dragover', over], ['dragleave', leave], ['drop', drop]];
-    on.forEach(([type, fn]) => target.addEventListener(type, fn));
+    if (target) on.forEach(([type, fn]) => target.addEventListener(type, fn));
     global.addEventListener('dragend', clear);
     if (pasteOn) pasteOn.addEventListener('paste', paste);
     input.addEventListener('change', picked);
-    const me = { choose, take, destroy() {
-      on.forEach(([type, fn]) => target.removeEventListener(type, fn)); global.removeEventListener('dragend', clear);
+    const me = { choose, take, get disabled() { return off; }, set disabled(v) { off = !!v; if (off) clear(); }, destroy() {
+      if (target) on.forEach(([type, fn]) => target.removeEventListener(type, fn)); global.removeEventListener('dragend', clear);
       if (pasteOn) pasteOn.removeEventListener('paste', paste);
       if (button) button.removeEventListener('click', choose);
-      input.remove(); clear(); zone.classList.remove('ui-drop'); zones.delete(zone);
+      input.remove(); clear(); if (areas) areas.remove();
+      if (zone) { zone.classList.remove('ui-drop'); zone.removeAttribute('data-ui-targets'); zones.delete(zone); }
     } };
-    zones.set(zone, me);
+    if (zone) zones.set(zone, me);
     return me;
   }
 
-  /* attachments(tray, { send, maxFiles, onChange }): send(file, { progress(0..1), signal }) uploads
-     one file and returns what the app needs of it; without send the files just wait. */
+  /* attachments(tray, { send, maxFiles, onChange, thumbs, failed, retry }): send(file, { progress(0..1), signal })
+     uploads one file and returns what the app needs of it; without send the files just wait. */
   function attachments(tray, options = {}) {
     if (trays.has(tray)) return trays.get(tray);
     options = Object.assign({}, options);
@@ -121,14 +144,17 @@
       Promise.resolve().then(() => options.send(item.file, { progress, signal: item.stop.signal })).then((result) => { item.result = result; item.state = 'done'; }, (e) => {
         if (item.stop.signal.aborted) return;
         global.console.error('UIComponents.attachments: ' + item.file.name, e);
-        item.state = 'failed'; UI.announce(t('filesFailed', tray, { name: item.file.name }), tray);
+        let why = options.failed;
+        if (typeof why === 'function') { try { why = why(e, item.file); } catch (x) { global.console.error(x); why = ''; } }
+        item.why = typeof why === 'string' ? why : '';
+        item.state = 'failed'; UI.announce(item.why ? item.file.name + ': ' + item.why : t('filesFailed', tray, { name: item.file.name }), tray);
       }).then(() => { if (list.includes(item)) { look(item); tell(); } });
     }
     function look(item) {
       item.el.setAttribute('data-state', item.state);
       item.bar.hidden = item.state !== 'sending';
       item.again.hidden = item.state !== 'failed';
-      item.note.textContent = item.state === 'failed' ? t('filesNotSent', tray) : item.file.size >= 0 ? sizeText(item.file.size) : '';
+      item.note.textContent = item.state === 'failed' ? item.why || t('filesNotSent', tray) : item.file.size >= 0 ? sizeText(item.file.size) : '';
     }
     function remove(id) {
       const item = list.find((x) => x.id === id);
@@ -148,13 +174,14 @@
       const room = (options.maxFiles || Infinity) - list.length, wanted = [...files];
       if (wanted.length > room) UI.toast(t('filesMany', tray, { count: options.maxFiles }), { kind: 'warning' });
       wanted.slice(0, Math.max(0, room)).forEach((file) => {
-        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, picture = /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
+        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, picture = options.thumbs !== false && /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
         if (there) item.result = file.result; else if (picture) item.url = URL.createObjectURL(file);
-        const thumb = picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : 'file-text'));
+        const thumb = picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : options.thumbs === false && /^image\//.test(file.type) ? 'image' : 'file-text'));
         if (picture) thumb.src = there ? file.url : item.url;
         item.note = node('span', { class: 'ui-tray__note' });
         item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
-        item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm', type: 'button', hidden: true, 'aria-label': t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, UI.icon('refresh-cw'));
+        // With the app's word for it, the button says it.
+        item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm' + (options.retry ? '' : ' ui-btn--icon'), type: 'button', hidden: true, 'aria-label': options.retry ? options.retry + ': ' + file.name : t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, options.retry || UI.icon('refresh-cw'));
         item.el = node('div', { class: 'ui-attachment', role: 'listitem' }, thumb,
           node('span', { class: 'ui-tray__text' }, node('span', { class: 'ui-attachment__name', text: file.name, title: file.name }), item.note, item.bar), item.again,
           node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: () => remove(item.id) } }));
@@ -175,9 +202,31 @@
     return me;
   }
 
+  /* dropGuard(): a file let go outside every drop zone no longer opens in place of the page. It stands
+     back from what was handled already, from file fields and from what is dragged within the page.
+     Returns what undoes it. */
+  function dropGuard() {
+    let inside = false;
+    const stop = (e) => {
+      if (inside || e.defaultPrevented || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+      const at = e.composedPath()[0];
+      if (at && at.matches && at.matches('input[type=file]:not(:disabled)')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'none';
+    };
+    // Last of all, also after a handler that the app adds later: only then is it known that nobody takes the file.
+    const last = (e) => { global.removeEventListener(e.type, stop); global.addEventListener(e.type, stop); };
+    const start = (e) => { inside = !e.defaultPrevented; }, end = () => { inside = false; };
+    // The pointer too: a dragged element that is removed never says that its drag ended, and during a drag there are no pointer events.
+    const on = [['dragover', stop], ['drop', stop], ['dragstart', start], ['dragend', end], ['pointerdown', end], ['pointermove', end]];
+    on.forEach(([type, fn]) => global.addEventListener(type, fn)); ['dragover', 'drop'].forEach((type) => global.addEventListener(type, last, true));
+    return () => { on.forEach(([type, fn]) => global.removeEventListener(type, fn)); ['dragover', 'drop'].forEach((type) => global.removeEventListener(type, last, true)); };
+  }
+
+  UI.dropGuard = dropGuard;
   UI.dropZone = dropZone;
   UI.attachments = attachments;
   UI.fileSize = sizeText;
   UI.dropZone.sums = { accepts, sift };
-  UI.part('files', /*@version*/'2.4.0', true);
+  UI.part('files', /*@version*/'2.4.2', true);
 })(window);

@@ -1,5 +1,5 @@
 {
-  "themeforge": "2.4.0",
+  "themeforge": "2.4.2",
   "parts": [
     "core",
     "menus",
@@ -38,7 +38,10 @@
     "parts/maker.md",
     "parts/menus.md",
     "parts/rigs.md",
+    "parts/stage.chat.md",
+    "parts/stage.film.md",
     "parts/stage.md",
+    "parts/stage.sound.md",
     "parts/ui-animals.js",
     "parts/ui-files.css",
     "parts/ui-files.js",

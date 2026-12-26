@@ -22,8 +22,8 @@ UIComponents.viewer({
     data: 17                                          // yours, handed back to onAction
   }],
   index: 0,
-  actions: [{ id: 'use', label: 'Use again', icon: 'refresh' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true }],
-  onAction: (id, data, item) => {}                    // the viewer has closed by then
+  actions: [{ id: 'use', label: 'Use again', icon: 'refresh-cw' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true }],
+  onAction: (id, data, item) => {}                    // the viewer has closed by then, unless the action says keep
 });                                                   // the dialog, or null: nothing to show
 ```
 
@@ -33,6 +33,10 @@ An item may also be just an address. Addresses other than http, https, blob and 
 
 **Style:** the ground is black in every theme, because pictures are judged on black; the options panel follows the theme.
 
-**Do not** build a second full-screen picture, ask "are you sure" inside it (do that in `onAction`, after it closed), or put private text in `alt`.
+**Do not** build a second full-screen picture or put private text in `alt`. Ask "are you sure" in `onAction`: after the viewer closed, or with `keep`.
 
-`actions` can also be a function, `(data, item) => [...]`: then each picture has its own buttons. `loop: false` on an item plays a video once.
+**An action that stays:** `{ id: 'star', label: 'Favourite', keep: true }` calls `onAction` with the viewer open; the button keeps the focus, and the actions are asked for and drawn again afterwards. Return a promise while the work runs: the button shows as busy and a second press does nothing.
+
+`actions` can also be a function, `(data, item) => [...]`: then each picture has its own buttons. `loop: false` on an item plays a video once; `update(place or src, { loop })` changes it for the video that is playing, without starting it again.
+
+`viewer()` gives back the dialog. Its `update(place or src, { details, text, name, loop })` changes an item while it is open, for a status that comes late.

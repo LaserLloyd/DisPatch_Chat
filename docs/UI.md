@@ -3,10 +3,10 @@
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
 
-<!-- themeforge:start 2.4.0, generated: change ThemeForge, not this -->
+<!-- themeforge:start 2.4.2, generated: change ThemeForge, not this -->
 ## Shared parts in this repository
 
-Copied from ThemeForge 2.4.0 into `frontend/static/ui-theme/`. **Never edit files there.**
+Copied from ThemeForge 2.4.2 into `frontend/static/ui-theme/`. **Never edit files there.**
 
 | Part | Use it for | Directions |
 |---|---|---|
