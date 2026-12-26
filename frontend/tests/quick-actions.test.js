@@ -375,7 +375,7 @@ test('the empty chat leads with an "Upload to chat" chip that opens the attach f
 });
 
 test('main.js hands the paperclip flow to ⚡; the strings exist in all eight locales', () => {
-  assert.match(MAIN, /setQuickUpload\(\(\) => \{ if \(!dom\['attach-btn'\]\.disabled\) dom\['file-input'\]\.click\(\); \}\);/);
+  assert.match(MAIN, /setQuickUpload\(\(\) => \{ if \(!dom\['attach-btn'\]\.disabled\) files\.chooseAttachment\(\); \}\);/);
   assert.doesNotMatch(CSS, /\.attach-btn\.qa-folded \{ display: none/);
   for (const f of readdirSync(join(STATIC, 'locales')).filter((x) => x.endsWith('.json'))) {
     const q = JSON.parse(readFileSync(join(STATIC, 'locales', f), 'utf8')).quick;

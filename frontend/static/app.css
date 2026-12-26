@@ -1157,7 +1157,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .btn-secondary:hover { border-color: var(--accent); }
 .fs-modal { width: min(640px, 94vw); max-height: 88vh; }
-.fs-modal.drop-hot { outline: 2px dashed var(--accent); outline-offset: -8px; }
 .fs-header-actions { display: flex; gap: 10px; align-items: center; }
 .fs-list { padding: 8px 14px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; min-height: 160px; }
 .fs-day {

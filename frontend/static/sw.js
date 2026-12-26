@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v268';  // v268: the picture viewer is ThemeForge's (parts/ui-viewer.*, ui-layers.js; new js/gallery.js; image-viewer.js and lightbox-nav.js are gone).
+const CACHE = 'local-chat-v269';  // v269: the file choosers, paste and File Server drop are ThemeForge's (parts/ui-files.* join SHELL).
+// v268: the picture viewer is ThemeForge's (parts/ui-viewer.*, ui-layers.js; new js/gallery.js; image-viewer.js and lightbox-nav.js are gone).
 // v267: the hand-written menus and command palette are ThemeForge's menus part (new js/menu.js; parts/ui-menus.* join SHELL).
 // v266: Settings look and layout - section titles in sentence case, the open section's name and links to its parts above the page (new settings-head.js joins SHELL), More themes and Add a shortcut in drop-downs; a centred chat column from 900px; the bots on the empty chat screen
 // v265: a failed reply keeps its card with Retry after a reload, pages that are not needed to chat load when opened (people, backup, wizard), three offers on the last setup page, a letters keyboard for a PIN, a plain line when nothing answers at start, long code blocks scroll by keyboard
@@ -388,6 +389,7 @@ const SHELL = [
   '/static/dashboard.css', '/static/w5.css', '/static/tasks.css',
   // 2026-12: the one picture viewer (main.js imports it; Image Studio loads it in its own window).
   '/static/ui-theme/parts/ui-viewer.css', '/static/ui-theme/parts/ui-viewer.js', '/static/ui-theme/parts/ui-layers.js',
+  '/static/ui-theme/parts/ui-files.css', '/static/ui-theme/parts/ui-files.js',
   '/static/js/gallery.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
@@ -504,7 +506,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '156',
+  '/static/app.css': '157',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -523,7 +525,7 @@ const VERSIONS = {
   '/static/js/bot-kits.js': '14',
   '/static/js/bots-edit.js': '11',
   '/static/js/characters-page.js': '18',
-  '/static/js/chatdrop.js': '5',
+  '/static/js/chatdrop.js': '6',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
   '/static/js/connections.js': '12',
@@ -543,7 +545,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '231',
+  '/static/js/main.js': '232',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '1',

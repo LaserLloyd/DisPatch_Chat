@@ -52,7 +52,7 @@ import {
   noticeStack,
 } from './host-notice.js?v=9';
 import { renderLockSplit } from './lock-split.js?v=3';
-import { createChatDrop } from './chatdrop.js?v=5';
+import { createChatDrop, catchFiles, guardFileDrops } from './chatdrop.js?v=6';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
@@ -327,7 +327,7 @@ const dom = {};
  // Per-thread model/thinking override chip + its picker (Feature 7).
  'ch-modelchip', 'ch-modelchip-label', 'model-picker', 'mp-model', 'mp-thinking-row',
  'mp-thinking', 'mp-context', 'mp-warning', 'mp-reset', 'mp-apply',
- 'char-count', 'waiting', 'attach-btn', 'file-input', 'attach-preview', 'mobile-tabs',
+ 'char-count', 'waiting', 'attach-btn', 'attach-preview', 'mobile-tabs',
  'app-thread-host',
  'retry-chip', 'retry-chip-btn', 'quick-btn',
  'reply-chip', 'reply-chip-label', 'reply-chip-excerpt', 'reply-chip-cancel',
@@ -335,7 +335,7 @@ const dom = {};
  'collapse-threads', 'expand-threads', 'crop-backdrop', 'crop-img', 'crop-box',
  'crop-stage', 'crop-size', 'crop-save', 'crop-close', 'crop-title', 'crop-discard', 'crop-retry',
  'fs-chip', 'fileserver-backdrop', 'fs-list', 'fs-upload-btn', 'fs-close',
- 'fs-file-input',
+ 
  // Settings (3.2): the section nav, its search and back button, the seven panes.
  'settings-tabs', 'settings-back', 'settings-title-pane', 'settings-search', 'settings-search-results',
  'spane-appearance', 'spane-account', 'spane-voice', 'spane-characters', 'spane-connections',
@@ -6003,18 +6003,6 @@ function wireFileServer() {
   dom['fileserver-backdrop'].addEventListener('click', (e) => {
     if (e.target === dom['fileserver-backdrop']) dom['fileserver-backdrop'].classList.add('hidden');
   });
-  dom['fs-upload-btn'].addEventListener('click', () => dom['fs-file-input'].click());
-  dom['fs-file-input'].addEventListener('change', (e) => {
-    uploadToFileServer([...e.target.files]); e.target.value = '';
-  });
-  const modal = dom['fileserver-backdrop'].querySelector('.fs-modal');
-  modal.addEventListener('dragover', (e) => { e.preventDefault(); modal.classList.add('drop-hot'); });
-  modal.addEventListener('dragleave', () => modal.classList.remove('drop-hot'));
-  modal.addEventListener('drop', (e) => {
-    e.preventDefault(); modal.classList.remove('drop-hot');
-    const files = [...(e.dataTransfer?.files || [])];
-    if (files.length) uploadToFileServer(files);
-  });
 }
 
 /** Make sure `state.auth.features` describes the session we are actually in.
@@ -8082,11 +8070,6 @@ function wireEvents() {
     sendMessage();
   });
   dom['input'].setAttribute('enterkeyhint', touchOnly() ? 'enter' : 'send');
-  dom['input'].addEventListener('paste', (e) => {
-    const items = [...(e.clipboardData?.items || [])].filter((it) => it.type.startsWith('image/'));
-    if (items.length) { e.preventDefault(); handleFiles(items.map((it) => it.getAsFile()).filter(Boolean)); }
-  });
-
   dom['new-chat'].addEventListener('click', newChat);
   wireArchivedButton();
   // Settings.
@@ -8275,14 +8258,20 @@ function wireEvents() {
   document.querySelectorAll('form[data-no-submit]').forEach((f) =>
     f.addEventListener('submit', (e) => e.preventDefault()));
 
-  dom['attach-btn'].addEventListener('click', () => dom['file-input'].click());
+  // The paperclip, a pasted picture and the File Server's Upload button and drop are caught by
+  // the kit (js/chatdrop.js catchFiles); handleFiles() and uploadToFileServer() send them.
+  const files = catchFiles({
+    attachHost: $('composer-files'), attachButton: dom['attach-btn'], pasteHost: $('composer-paste'), input: dom['input'],
+    fsModal: dom['fileserver-backdrop'].querySelector('.fs-modal'), fsButton: dom['fs-upload-btn'],
+    onAttach: (list) => handleFiles(list),
+    onShare: (list) => { uploadToFileServer(list); },
+  });
   // The ⚡ menu's "Upload a file" and the empty chat's "Upload to chat" chip are
   // this same picker (js/quick-actions.js folds the paperclip into ⚡ while ⚡
   // is shown, and leaves it where ⚡ is hidden, e.g. quick_actions: false).
-  setQuickUpload(() => { if (!dom['attach-btn'].disabled) dom['file-input'].click(); });
+  setQuickUpload(() => { if (!dom['attach-btn'].disabled) files.chooseAttachment(); });
   // ⚡ pack curation, 🩺 host dashboard and 🔌 Connect an AI are Settings tabs
   // now — see wireSettingsTabs() and openSettingsTab().
-  dom['file-input'].addEventListener('change', (e) => { handleFiles([...e.target.files]); e.target.value = ''; });
 
   // Drop files on the chat view: an overlay offers "Insert into chat" (the
   // paperclip's flow) and "Upload to File Server"; js/chatdrop.js.
@@ -11358,6 +11347,8 @@ function reRenderForLocale() {
 }
 
 async function init() {
+  // Before anything else, the sign-in screen included: a dropped file never replaces the app.
+  guardFileDrops();
   // Translations FIRST: every renderer below reads t() synchronously, so the
   // dictionaries have to be in memory before the first paint. i18n.init() is
   // time-boxed internally, so a hung fetch degrades to English rather than

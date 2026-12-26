@@ -40,5 +40,14 @@ export function loadViewer(win) {
   return win.UIComponents;
 }
 
+const FILES = readFileSync(join(KIT, 'parts/ui-files.js'), 'utf8');
+
+/** The same, with the files part (drop, paste, chooser). */
+export function loadFiles(win) {
+  const UI = loadKit(win);
+  if (!UI.dropZone) new Function('window', 'document', 'globalThis', 'self', 'CustomEvent', FILES)(win, win.document, win, win, win.CustomEvent);
+  return win.UIComponents;
+}
+
 /** The rows of the open menu `selector` (its class or #id). */
 export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector} .ui-menu__item`)];

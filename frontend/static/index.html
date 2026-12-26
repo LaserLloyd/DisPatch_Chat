@@ -167,8 +167,9 @@
   <!-- ThemeForge parts: stylesheets before ui-theme.css, scripts after ui-components.js. -->
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-menus.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-viewer.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-files.css" />
   <link rel="stylesheet" href="/static/theme.css?v=11" />
-  <link rel="stylesheet" href="/static/app.css?v=156" />
+  <link rel="stylesheet" href="/static/app.css?v=157" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=8" />
@@ -184,6 +185,7 @@
   <script src="/static/ui-theme/parts/ui-menus.js" defer></script>
   <script src="/static/ui-theme/parts/ui-layers.js" defer></script>
   <script src="/static/ui-theme/parts/ui-viewer.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-files.js" defer></script>
   <script type="module" src="/static/js/theme.js?v=29"></script>
 </head>
 <body>
@@ -450,7 +452,9 @@
         </div>
         <!-- No accept filter: the composer paperclip accepts any file type. Images and
              videos render inline; everything else is shared as a download link. -->
-        <input type="file" id="file-input" multiple hidden />
+        <!-- Hosts for the kit's file inputs and paste (js/chatdrop.js catchFiles); never shown. -->
+        <div id="composer-files" hidden></div>
+        <div id="composer-paste" hidden></div>
       </div>
 
       <!-- DeepSeek Harness (dsh): replaces the chat pane when the Harness pseudo-bot
@@ -1125,7 +1129,6 @@
       </header>
       <p class="muted modal-hint" data-i18n="files.hint">Drop files here to share them with your assistants. Drag &amp; drop works too.</p>
       <div class="fs-list" id="fs-list"></div>
-      <input type="file" id="fs-file-input" multiple hidden />
     </div>
   </div>
 
@@ -1416,6 +1419,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=231"></script>
+  <script type="module" src="/static/js/main.js?v=232"></script>
 </body>
 </html>

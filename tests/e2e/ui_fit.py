@@ -543,7 +543,7 @@ def c_scroll_button(browser, s, fails):
             if state == "attachment":
                 p.pg.fill("#input", "")
                 p.pg.locator("#input").dispatch_event("input")
-                p.pg.set_input_files("#file-input", files=[{"name": "note.txt", "mimeType": "text/plain", "buffer": b"a note"}])
+                p.pg.set_input_files("#composer-files input[type=file]", files=[{"name": "note.txt", "mimeType": "text/plain", "buffer": b"a note"}])
             p.wait(700)
             p.pg.evaluate(mid)
             p.wait(600)

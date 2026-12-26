@@ -193,6 +193,6 @@ test('B14: a visible paperclip beside ⚡ opens the file picker; ⚡ keeps its U
   assert.doesNotMatch(css, /\.attach-btn\.qa-folded \{ display: none/);
   const qa = read('quick-actions.js');
   assert.doesNotMatch(qa, /classList\.toggle\('qa-folded'/, 'the paperclip no longer folds away');
-  assert.match(MAIN, /dom\['attach-btn'\]\.addEventListener\('click', \(\) => dom\['file-input'\]\.click\(\)\);/);
+  assert.match(MAIN, /attachHost: \$\('composer-files'\), attachButton: dom\['attach-btn'\]/);
   assert.match(MAIN, /setQuickUpload\(/);
 });

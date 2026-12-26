@@ -11,6 +11,11 @@
 // Flicker: dragenter/dragleave fire for every child the pointer crosses, so the
 // overlay counts them (a depth counter) instead of trusting one dragleave.
 // Touch screens never drag files, so phones see nothing new.
+//
+// The other ways a file comes in (the paperclip, a picture pasted into the box, the File
+// Server's Upload button and its drop) are ThemeForge's (UIComponents.dropZone,
+// ui-theme/parts/ui-files.js): catchFiles() below. This overlay stays the app's own, because
+// the part has one target per zone and no way to offer two.
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';
@@ -124,4 +129,45 @@ export function createChatDrop({ host, canInsert, canServer, onInsert, onServer 
   window.addEventListener('drop', () => { if (depth) reset(); });
 
   return { isOpen: () => !!overlay, reset };
+}
+
+/**
+ * Hand the chooser buttons, the composer's paste and the File Server's drop to the kit. It only
+ * catches files; `onAttach` (main.js handleFiles) and `onShare` (uploadToFileServer) decide what
+ * is allowed and send them. Returns { chooseAttachment() }.
+ */
+export function catchFiles({ attachHost, attachButton, pasteHost, input, fsModal, fsButton, onAttach, onShare }) {
+  const zone = (...args) => window.UIComponents?.dropZone?.(...args);
+  // The two composer hosts are empty, hidden elements: nothing is ever dragged onto them, so
+  // the chat's overlay above stays the only drop target there.
+  const chooser = zone(attachHost, { button: attachButton, onFiles: onAttach });
+  // Only pictures come in by paste, as before; pasted text never reaches onFiles.
+  zone(pasteHost, {
+    paste: input,
+    onFiles: (files) => {
+      const pictures = files.filter((f) => f.type.startsWith('image/'));
+      if (pictures.length) onAttach(pictures);
+    },
+  });
+  zone(fsModal, { button: fsButton, onFiles: onShare });
+  return { chooseAttachment: () => chooser?.choose() };
+}
+
+/**
+ * A drop that nothing took must not leave the app: without this the browser opens the file in
+ * place of DisPatch (over the rail, the list, Settings, a dialog, the sign-in screen). Over the
+ * File Server a dropped link is stopped too. A visible file field keeps its own drop.
+ */
+export function guardFileDrops(win = window) {
+  const stop = (e) => {
+    if (e.defaultPrevented) return;                       // a target has it
+    const at = e.target && e.target.closest ? e.target : null;
+    if (at && at.closest('input[type="file"]')) return;
+    const link = at && at.closest('.fs-modal') && [...(e.dataTransfer?.types || [])].includes('text/uri-list');
+    if (!dragHasFiles(e) && !link) return;
+    e.preventDefault();
+    if (e.type === 'dragover') { try { e.dataTransfer.dropEffect = 'none'; } catch { /* read-only */ } }
+  };
+  win.addEventListener('dragover', stop);
+  win.addEventListener('drop', stop);
 }
