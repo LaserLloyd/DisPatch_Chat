@@ -579,11 +579,74 @@
    "seeded": true
   },
   {
+   "code": "rig_aspect",
+   "status": 422,
+   "message": "That picture shape is not one DisPatch draws.",
+   "fix": "Use the maker in DisPatch, which sends a shape it knows.",
+   "docs": "rig_aspect",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_busy",
+   "status": 429,
+   "message": "A drawing is already being made. Wait for it, or stop it.",
+   "fix": "Wait for the running drawing, or press Stop.",
+   "docs": "rig_busy",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_confirm_plan",
+   "status": 409,
+   "message": "The MiniMax key has not been confirmed as a subscription's.",
+   "fix": "An Owner or Admin confirms it in the talking character maker; a changed key has to be confirmed again.",
+   "docs": "rig_confirm_plan",
+   "patterns": [],
+   "seeded": false
+  },
+  {
    "code": "rig_invalid",
    "status": 422,
    "message": "That file is not a talking character DisPatch can read.",
    "fix": "Make the talking character again.",
    "docs": "rig_invalid",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_job_not_found",
+   "status": 404,
+   "message": "That drawing is no longer here.",
+   "fix": "Ask for it again; finished drawings are kept for a short while only.",
+   "docs": "rig_job_not_found",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_limit",
+   "status": 429,
+   "message": "Today's drawings for talking characters are used up.",
+   "fix": "Try again tomorrow.",
+   "docs": "rig_limit",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_no_service",
+   "status": 409,
+   "message": "Drawing parts needs a MiniMax picture service with a key.",
+   "fix": "Add a MiniMax key under AI & Connections, or make the character by hand.",
+   "docs": "rig_no_service",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_not_allowed",
+   "status": 403,
+   "message": "Your profile may not use the picture service.",
+   "fix": "Ask an Admin under AI & Connections, Who may make pictures.",
+   "docs": "rig_not_allowed",
    "patterns": [],
    "seeded": false
   },
@@ -602,6 +665,42 @@
    "message": "One picture in that talking character cannot be used.",
    "fix": "Make the talking character again from a PNG, JPEG or WebP picture.",
    "docs": "rig_picture",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_prompt",
+   "status": 422,
+   "message": "The description has to be between 1 and 6000 characters.",
+   "fix": "Use the maker in DisPatch, or shorten the description.",
+   "docs": "rig_prompt",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_prompt_refused",
+   "status": 422,
+   "message": "That description is not allowed.",
+   "fix": "Change the description.",
+   "docs": "rig_prompt_refused",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_service_failed",
+   "status": 502,
+   "message": "The picture service did not do it.",
+   "fix": "Read the message; nothing is tried again by itself.",
+   "docs": "rig_service_failed",
+   "patterns": [],
+   "seeded": false
+  },
+  {
+   "code": "rig_spend_limit",
+   "status": 429,
+   "message": "Today's picture spending limit is reached.",
+   "fix": "Wait until midnight, or ask the Owner to raise the limit under AI & Connections.",
+   "docs": "rig_spend_limit",
    "patterns": [],
    "seeded": false
   },

@@ -172,6 +172,40 @@ changed chat reaches every copy when you save it; **When I save a changed chat, 
 without posting the new version to people who already have the chat. **Send now** (`POST /api/characters/{id}/kit/push`)
 asks first, with the number of copies, and fills in whatever a copy is missing: each copy gets a chat only once.
 
+## Talking character
+
+A bot can have a talking character: a drawing that moves and speaks, made from its picture in **Details**. It is
+one JSON file per bot (`<data>/bot-rigs/<bot id>.json`); the picture files are never touched, and removing the
+character goes back to the picture (or, for a pack animal, to the kit's animal of that name). The roster says what
+a bot shows as `rig`: its own saved character, its household bot's (a linked copy without a picture of its own,
+not Atlas), a pack animal, or nothing.
+
+A copy that leaves its household bot keeps what it showed; Move / Clone takes the character to the new household
+bot; Reset drops the copy's own one; removing a bot removes it. Old chats keep their pinned pictures, but a
+character is not pinned: it belongs to the bot as it is now.
+
+Access follows the picture: `GET /api/bots/{id}/rig` for who may use the bot; `PUT` / `DELETE` for who may change
+it (`/api/me/characters/{id}/rig` for your own), never a machine key. The server checks everything it is given
+(size, parts and shapes, pictures really PNG / JPEG / WebP, no web addresses or code) and checks a file again
+before serving it.
+
+### Drawing the parts with a picture service
+
+Making one by hand needs no service. The maker can also ask MiniMax to find the face and to draw the mouths and
+closed eyes (`POST .../rig/look`, `POST .../rig/edit`, a job read with `GET` and stopped with `DELETE`). That
+works only when all of this holds, and otherwise the two buttons are not there:
+
+* the MiniMax service has a key and its address is MiniMax's own host over https;
+* an Owner or Admin has confirmed that **this very key** belongs to a subscription (`PUT /api/llm/image/plan-key`;
+  a different key has to be confirmed again, and so does a restored install). Anything beyond the plan (credits,
+  pay by use) is switched on or off in the MiniMax account, not here;
+* the person may use the picture service (**Who may make pictures**; not the shared default profile) and may
+  change that bot.
+
+Limits: one drawing at a time each and four in all, 24 drawings and 60 looks a day each, and the household's daily
+picture spending limits (0.043 dollars a drawing). A refusal by the plan is shown as it is and nothing else is
+tried. A drawing that may have been paid for (a timeout, a server error) stays counted.
+
 ## Voice
 
 Voices belong to the voice add-on (**Settings -> Voice -> Voices**). A character's `voice` is an opaque id the add-on

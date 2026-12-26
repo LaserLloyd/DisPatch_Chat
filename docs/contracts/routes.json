@@ -1004,6 +1004,51 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/bots/{bot_id}/rig/edit",
+      "requirement": {
+        "note": "one drawing from a picture, as a job; no machine",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bots/{bot_id}/rig/edit/{job_id}",
+      "requirement": {
+        "note": "the starter's own drawing for that bot; anything else is 404",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/{bot_id}/rig/edit/{job_id}",
+      "requirement": {
+        "note": "the starter's own drawing for that bot; anything else is 404",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/{bot_id}/rig/look",
+      "requirement": {
+        "note": "one look at a picture, for a bot the caller may change; no machine",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/{bot_id}/rig/service",
+      "requirement": {
+        "note": "can a picture service draw for this bot now; never a key; no machine",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/characters",
       "requirement": {
@@ -1639,6 +1684,22 @@
       "method": "PUT",
       "path": "/api/llm/image",
       "requirement": {
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/llm/image/plan-key",
+      "requirement": {
+        "note": "say the MiniMax key in use is a subscription's; no machine",
+        "permission": "manage_connections"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/llm/image/plan-key",
+      "requirement": {
+        "note": "say the MiniMax key in use is a subscription's; no machine",
         "permission": "manage_connections"
       }
     },

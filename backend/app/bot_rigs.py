@@ -161,7 +161,7 @@ def _walk(doc: dict) -> int:
     return shapes
 
 
-def _picture_dots(address: str) -> int:
+def picture_dots(address: str) -> int:
     """The number of dots in one ``data:`` picture, from its header alone (nothing is decoded)."""
     m = _PICTURE_URL.match(address)
     if not m:
@@ -203,7 +203,7 @@ def check(doc: object) -> dict:
         raise _bad("That talking character has too many pictures or movements.")
     dots = 0
     for address in pictures.values():
-        dots += _picture_dots(address)
+        dots += picture_dots(address)
         if dots > MAX_DOTS:
             raise _bad("The pictures in that talking character are too large together.", "rig_picture")
     return doc

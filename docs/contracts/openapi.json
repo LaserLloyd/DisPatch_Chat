@@ -1668,6 +1668,33 @@
         "title": "DiscoverIn",
         "type": "object"
       },
+      "EditIn": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect": {
+            "default": "1:1",
+            "title": "Aspect",
+            "type": "string"
+          },
+          "pictures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pictures",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pictures",
+          "prompt"
+        ],
+        "title": "EditIn",
+        "type": "object"
+      },
       "FamilyIn": {
         "properties": {
           "people": {
@@ -2440,6 +2467,25 @@
           }
         },
         "title": "LoginIn",
+        "type": "object"
+      },
+      "LookIn": {
+        "additionalProperties": false,
+        "properties": {
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "picture",
+          "prompt"
+        ],
+        "title": "LookIn",
         "type": "object"
       },
       "MachineIn": {
@@ -8528,6 +8574,227 @@
         "summary": "Put Rig"
       }
     },
+    "/api/bots/{bot_id}/rig/edit": {
+      "post": {
+        "operationId": "rig_edit_api_bots__bot_id__rig_edit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Edit"
+      }
+    },
+    "/api/bots/{bot_id}/rig/edit/{job_id}": {
+      "delete": {
+        "operationId": "rig_edit_drop_api_bots__bot_id__rig_edit__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Edit Drop"
+      },
+      "get": {
+        "operationId": "rig_edit_state_api_bots__bot_id__rig_edit__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Edit State"
+      }
+    },
+    "/api/bots/{bot_id}/rig/look": {
+      "post": {
+        "operationId": "rig_look_api_bots__bot_id__rig_look_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Look"
+      }
+    },
+    "/api/bots/{bot_id}/rig/service": {
+      "get": {
+        "operationId": "rig_service_api_bots__bot_id__rig_service_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Service"
+      }
+    },
     "/api/characters": {
       "get": {
         "operationId": "list_characters_api_characters_get",
@@ -12109,6 +12376,36 @@
           }
         },
         "summary": "Llm Image Put"
+      }
+    },
+    "/api/llm/image/plan-key": {
+      "delete": {
+        "operationId": "withdraw_plan_key_api_llm_image_plan_key_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Withdraw Plan Key"
+      },
+      "put": {
+        "operationId": "confirm_plan_key_api_llm_image_plan_key_put",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Confirm Plan Key"
       }
     },
     "/api/llm/image/test": {

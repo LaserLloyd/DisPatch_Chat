@@ -306,9 +306,20 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`reply_in_progress_edit`](#reply_in_progress_edit) | 409 | Cannot edit messages while a reply is in progress |
 | [`reset_stale`](#reset_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`retention_invalid`](#retention_invalid) | 422 | That retention setting is not valid. |
+| [`rig_aspect`](#rig_aspect) | 422 | That picture shape is not one DisPatch draws. |
+| [`rig_busy`](#rig_busy) | 429 | A drawing is already being made. Wait for it, or stop it. |
+| [`rig_confirm_plan`](#rig_confirm_plan) | 409 | The MiniMax key has not been confirmed as a subscription's. |
 | [`rig_invalid`](#rig_invalid) | 422 | That file is not a talking character DisPatch can read. |
+| [`rig_job_not_found`](#rig_job_not_found) | 404 | That drawing is no longer here. |
+| [`rig_limit`](#rig_limit) | 429 | Today's drawings for talking characters are used up. |
+| [`rig_no_service`](#rig_no_service) | 409 | Drawing parts needs a MiniMax picture service with a key. |
+| [`rig_not_allowed`](#rig_not_allowed) | 403 | Your profile may not use the picture service. |
 | [`rig_not_found`](#rig_not_found) | 404 | This bot has no talking character. |
 | [`rig_picture`](#rig_picture) | 422 | One picture in that talking character cannot be used. |
+| [`rig_prompt`](#rig_prompt) | 422 | The description has to be between 1 and 6000 characters. |
+| [`rig_prompt_refused`](#rig_prompt_refused) | 422 | That description is not allowed. |
+| [`rig_service_failed`](#rig_service_failed) | 502 | The picture service did not do it. |
+| [`rig_spend_limit`](#rig_spend_limit) | 429 | Today's picture spending limit is reached. |
 | [`rig_too_large`](#rig_too_large) | 413 | That talking character is too big to keep. Make it again from a smaller picture. |
 | [`rig_unsafe`](#rig_unsafe) | 422 | That talking character holds a web address or code, which DisPatch does not keep. |
 | [`role_change_stale`](#role_change_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
@@ -2686,6 +2697,30 @@ HTTP **422** - That retention setting is not valid.
 
 **Fix:** Send setting keys from GET /api/maintenance/retention with values in range (months 1 to 120, time HH:MM).
 
+## rig_aspect
+
+<a id="rig_aspect"></a>
+
+HTTP **422** - That picture shape is not one DisPatch draws.
+
+**Fix:** Use the maker in DisPatch, which sends a shape it knows.
+
+## rig_busy
+
+<a id="rig_busy"></a>
+
+HTTP **429** - A drawing is already being made. Wait for it, or stop it.
+
+**Fix:** Wait for the running drawing, or press Stop.
+
+## rig_confirm_plan
+
+<a id="rig_confirm_plan"></a>
+
+HTTP **409** - The MiniMax key has not been confirmed as a subscription's.
+
+**Fix:** An Owner or Admin confirms it in the talking character maker; a changed key has to be confirmed again.
+
 ## rig_invalid
 
 <a id="rig_invalid"></a>
@@ -2693,6 +2728,38 @@ HTTP **422** - That retention setting is not valid.
 HTTP **422** - That file is not a talking character DisPatch can read.
 
 **Fix:** Make the talking character again.
+
+## rig_job_not_found
+
+<a id="rig_job_not_found"></a>
+
+HTTP **404** - That drawing is no longer here.
+
+**Fix:** Ask for it again; finished drawings are kept for a short while only.
+
+## rig_limit
+
+<a id="rig_limit"></a>
+
+HTTP **429** - Today's drawings for talking characters are used up.
+
+**Fix:** Try again tomorrow.
+
+## rig_no_service
+
+<a id="rig_no_service"></a>
+
+HTTP **409** - Drawing parts needs a MiniMax picture service with a key.
+
+**Fix:** Add a MiniMax key under AI & Connections, or make the character by hand.
+
+## rig_not_allowed
+
+<a id="rig_not_allowed"></a>
+
+HTTP **403** - Your profile may not use the picture service.
+
+**Fix:** Ask an Admin under AI & Connections, Who may make pictures.
 
 ## rig_not_found
 
@@ -2709,6 +2776,38 @@ HTTP **404** - This bot has no talking character.
 HTTP **422** - One picture in that talking character cannot be used.
 
 **Fix:** Make the talking character again from a PNG, JPEG or WebP picture.
+
+## rig_prompt
+
+<a id="rig_prompt"></a>
+
+HTTP **422** - The description has to be between 1 and 6000 characters.
+
+**Fix:** Use the maker in DisPatch, or shorten the description.
+
+## rig_prompt_refused
+
+<a id="rig_prompt_refused"></a>
+
+HTTP **422** - That description is not allowed.
+
+**Fix:** Change the description.
+
+## rig_service_failed
+
+<a id="rig_service_failed"></a>
+
+HTTP **502** - The picture service did not do it.
+
+**Fix:** Read the message; nothing is tried again by itself.
+
+## rig_spend_limit
+
+<a id="rig_spend_limit"></a>
+
+HTTP **429** - Today's picture spending limit is reached.
+
+**Fix:** Wait until midnight, or ask the Owner to raise the limit under AI & Connections.
 
 ## rig_too_large
 

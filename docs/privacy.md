@@ -6,6 +6,14 @@ agent backend for a task. This page says who can see a chat inside the app and, 
 what goes where and what DisPatch stores about it. (The wider data inventory lives in
 [security.md](security.md).)
 
+## The talking character maker
+
+Making a bot's talking character happens in the browser and sends nothing. If an Owner or Admin has confirmed a
+MiniMax subscription key, pressing the maker's **find the face** or **draw** sends that bot's picture and the
+maker's description of what to draw to **MiniMax** (`api.minimax.io` or `api.minimaxi.com`), once per press; the
+page says how many pictures and to whom before you press. DisPatch logs neither the picture, the description nor
+the key. The finished character stays on this computer (and in its backups).
+
 ## Who can see a chat
 
 **Admins can't open your chats in the app.** A chat belongs to the profile it was had in. Other profiles

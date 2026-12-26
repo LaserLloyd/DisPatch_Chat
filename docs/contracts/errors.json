@@ -2871,12 +2871,68 @@
       "status": 422
     },
     {
+      "code": "rig_aspect",
+      "docs": "rig_aspect",
+      "fix": "Use the maker in DisPatch, which sends a shape it knows.",
+      "message": "That picture shape is not one DisPatch draws.",
+      "patterns": [],
+      "status": 422
+    },
+    {
+      "code": "rig_busy",
+      "docs": "rig_busy",
+      "fix": "Wait for the running drawing, or press Stop.",
+      "message": "A drawing is already being made. Wait for it, or stop it.",
+      "patterns": [],
+      "status": 429
+    },
+    {
+      "code": "rig_confirm_plan",
+      "docs": "rig_confirm_plan",
+      "fix": "An Owner or Admin confirms it in the talking character maker; a changed key has to be confirmed again.",
+      "message": "The MiniMax key has not been confirmed as a subscription's.",
+      "patterns": [],
+      "status": 409
+    },
+    {
       "code": "rig_invalid",
       "docs": "rig_invalid",
       "fix": "Make the talking character again.",
       "message": "That file is not a talking character DisPatch can read.",
       "patterns": [],
       "status": 422
+    },
+    {
+      "code": "rig_job_not_found",
+      "docs": "rig_job_not_found",
+      "fix": "Ask for it again; finished drawings are kept for a short while only.",
+      "message": "That drawing is no longer here.",
+      "patterns": [],
+      "status": 404
+    },
+    {
+      "code": "rig_limit",
+      "docs": "rig_limit",
+      "fix": "Try again tomorrow.",
+      "message": "Today's drawings for talking characters are used up.",
+      "patterns": [],
+      "status": 429
+    },
+    {
+      "code": "rig_no_service",
+      "docs": "rig_no_service",
+      "fix": "Add a MiniMax key under AI & Connections, or make the character by hand.",
+      "message": "Drawing parts needs a MiniMax picture service with a key.",
+      "patterns": [],
+      "status": 409
+    },
+    {
+      "code": "rig_not_allowed",
+      "docs": "rig_not_allowed",
+      "fix": "Ask an Admin under AI & Connections, Who may make pictures.",
+      "message": "Your profile may not use the picture service.",
+      "patterns": [],
+      "status": 403
     },
     {
       "code": "rig_not_found",
@@ -2893,6 +2949,38 @@
       "message": "One picture in that talking character cannot be used.",
       "patterns": [],
       "status": 422
+    },
+    {
+      "code": "rig_prompt",
+      "docs": "rig_prompt",
+      "fix": "Use the maker in DisPatch, or shorten the description.",
+      "message": "The description has to be between 1 and 6000 characters.",
+      "patterns": [],
+      "status": 422
+    },
+    {
+      "code": "rig_prompt_refused",
+      "docs": "rig_prompt_refused",
+      "fix": "Change the description.",
+      "message": "That description is not allowed.",
+      "patterns": [],
+      "status": 422
+    },
+    {
+      "code": "rig_service_failed",
+      "docs": "rig_service_failed",
+      "fix": "Read the message; nothing is tried again by itself.",
+      "message": "The picture service did not do it.",
+      "patterns": [],
+      "status": 502
+    },
+    {
+      "code": "rig_spend_limit",
+      "docs": "rig_spend_limit",
+      "fix": "Wait until midnight, or ask the Owner to raise the limit under AI & Connections.",
+      "message": "Today's picture spending limit is reached.",
+      "patterns": [],
+      "status": 429
     },
     {
       "code": "rig_too_large",

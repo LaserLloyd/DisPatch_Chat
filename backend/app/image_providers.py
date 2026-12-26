@@ -71,10 +71,11 @@ import re
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 import httpx
 import yaml
@@ -951,6 +952,110 @@ def _minimax_items(payload: Any, label: str) -> list[bytes | str]:
 
 
 # --------------------------------------------------------------------------- #
+# Looking at a picture and drawing from one (a bot's talking character, bot_rigs_api.py)
+# --------------------------------------------------------------------------- #
+# MiniMax only, with a subscription's key, on MiniMax's own hosts. The request shapes are the
+# ones ThemeForge's maker tool sends (forgeui/avatar.py).
+
+EDIT_MODEL = "MiniMax-H3-Image"
+#: The newest of its line that reads pictures. It refuses ``thinking: disabled``, so its
+#: reasoning is asked for apart from the answer (``reasoning_split``).
+LOOK_MODEL = "MiniMax-M3.1-Flash"
+LOOK_TIMEOUT_S = 90.0
+#: The longest answer about a picture that is passed on.
+LOOK_MAX_CHARS = 20_000
+MINIMAX_HOSTS = frozenset({"api.minimax.io", "api.minimaxi.com"})
+#: 2067 on an edit means the plan's own limit, with paying beyond it switched off: not an empty
+#: account, which is what the same number is taken to mean for a plain generation.
+_EDIT_WORDS = {2067: "the MiniMax plan's usage limit is used up and paying beyond it is switched off"}
+
+
+def minimax_host_ok(base_url: str) -> bool:
+    """https, MiniMax's own host and no other port: a subscription's key goes nowhere else."""
+    try:
+        parts = urlsplit(base_url)
+        port = parts.port
+    except ValueError:
+        return False
+    return parts.scheme == "https" and parts.hostname in MINIMAX_HOSTS and port in (None, 443) \
+        and parts.username is None
+
+
+def _service_refusal(r: httpx.Response, label: str) -> image_jobs.ImageJobError:
+    """An HTTP error from a look or an edit. Only a 4xx says nothing was made: after a 5xx the
+    work may have been done and billed."""
+    err = _h3_error(r, label)
+    with contextlib.suppress(Exception):
+        found = _CODE_TAIL.search(str(r.json()["error"]["message"]))
+        if found and int(found.group(1)) in _EDIT_WORDS:
+            err = image_jobs.ImageJobError(_EDIT_WORDS[int(found.group(1))])
+    if r.status_code == 402:
+        err = image_jobs.ImageJobError("the MiniMax account or plan does not cover this")
+    return _unbilled(err) if 400 <= r.status_code < 500 else err
+
+
+def _base_resp_error(payload: Any, label: str) -> None:
+    """MiniMax also refuses with HTTP 200 and a code in ``base_resp``."""
+    base = payload.get("base_resp") if isinstance(payload, dict) else None
+    code = base.get("status_code") if isinstance(base, dict) else 0
+    if code:
+        why = _EDIT_WORDS.get(code) or _H3_CODES.get(code) or _MINIMAX_CODES.get(code)
+        raise image_jobs.ImageJobError(why or f"{label} error {code}")
+
+
+async def _service_post(client: httpx.AsyncClient, res: Resolved, path: str, body: dict) -> Any:
+    """One request, sent once. Never retried: a drawing may be paid for with no answer."""
+    label = res.preset.label
+    try:
+        r = await client.post(f"{res.base_url}{path}", json=body,
+                              headers={"Authorization": f"Bearer {res.api_key}"})
+        if r.status_code >= 300:
+            raise _service_refusal(r, label)
+        payload = r.json()
+    except httpx.TimeoutException:
+        raise image_jobs.ImageJobError(f"{label} took too long to answer") from None
+    except httpx.HTTPError as e:
+        raise image_jobs.ImageJobError(f"{label} could not be reached ({type(e).__name__})") from None
+    except ValueError:
+        raise image_jobs.ImageJobError(f"{label} sent a reply that is not JSON") from None
+    _base_resp_error(payload, label)
+    return payload
+
+
+async def edit_pictures(res: Resolved, pictures: list[str], prompt: str, aspect: str) -> bytes:
+    """One picture drawn from ``pictures`` (``data:`` addresses), 1K. Raises ImageJobError."""
+    label = res.preset.label
+    body = {"model": EDIT_MODEL, "prompt": prompt, "images": [{"image_url": p} for p in pictures],
+            "n": 1, "aspect_ratio": aspect, "area": "1K", "output_format": "png",
+            "response_format": "b64_json"}
+    async with _client(H3_TIMEOUT_S) as client:
+        item = _h3_items(await _service_post(client, res, "/images/edits", body), label)[0]
+        try:
+            data = await _download(client, item, res.base_url) if isinstance(item, str) else item
+        except httpx.HTTPError as e:
+            raise image_jobs.ImageJobError(f"{label} could not be reached ({type(e).__name__})") from None
+    ok, why = image_jobs.validate_image(data)
+    if not ok:
+        raise image_jobs.ImageJobError(f"{label} returned something that is not an image ({why})")
+    return data
+
+
+async def look_at_picture(res: Resolved, picture: str, prompt: str) -> str:
+    """What the vision model says about ``picture``. The text is data for the maker, never markup."""
+    body = {"model": LOOK_MODEL, "reasoning_split": True, "messages": [{"role": "user", "content": [
+        {"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": picture}}]}]}
+    async with _client(LOOK_TIMEOUT_S) as client:
+        payload = await _service_post(client, res, "/chat/completions", body)
+    try:
+        text = payload["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        text = None
+    if not isinstance(text, str) or not text.strip():
+        raise image_jobs.ImageJobError(f"{res.preset.label} gave no answer about the picture")
+    return text[:LOOK_MAX_CHARS]
+
+
+# --------------------------------------------------------------------------- #
 # Civitai (async workflow; studio-only)
 # --------------------------------------------------------------------------- #
 
@@ -1404,6 +1509,9 @@ class _Run:
     data: bytes | None = None
     error: str = ""
     finished: float = 0.0
+    #: Set for a drawing from a picture only: whose it is and for which bot.
+    owner: str = ""
+    bot_id: str = ""
 
 
 class ApiImages:
@@ -1469,6 +1577,76 @@ class ApiImages:
                 held.commit()           # anything else (a timeout, a cancel) may already be billed: stays counted
             if run is not None:
                 run.finished = time.monotonic()
+
+    # -- drawing from a picture (a bot's talking character) -------------- #
+
+    async def enqueue_edit(self, res: Resolved, pictures: list[str], prompt: str, aspect: str, *,
+                           owner: str, bot_id: str, cost: image_spend.Cost,
+                           give_back: Callable[[], None]) -> str:
+        """Start one drawing and answer its id at once: it can take minutes, longer than a proxy
+        holds a request. The same run table and spend reservation as :meth:`enqueue`. ``give_back``
+        is called when nothing was bought."""
+        self._gc()
+        try:
+            held = await asyncio.to_thread(image_spend.reserve, owner, cost)
+        except image_spend.SpendRefused as e:
+            raise image_jobs.ImageJobError(e.message, code="spend_cap") from None
+        rid = f"api-{uuid.uuid4().hex}"
+        run = _Run(task=None, started=time.monotonic(), owner=owner, bot_id=bot_id)
+        self._runs[rid] = run
+        sent: list[bool] = []
+
+        def nothing_bought() -> None:
+            if held is not None:
+                held.release()
+            give_back()
+
+        def ended(task: asyncio.Task) -> None:
+            if not sent:                # cancelled before its first step: nothing left this computer
+                nothing_bought()
+                run.error = "cancelled"
+            run.finished = run.finished or time.monotonic()
+
+        run.task = asyncio.ensure_future(self._run_edit(run, res, pictures, prompt, aspect, sent,
+                                                        held, nothing_bought))
+        run.task.add_done_callback(ended)
+        return rid
+
+    async def _run_edit(self, run: _Run, res: Resolved, pictures: list[str], prompt: str, aspect: str,
+                        sent: list[bool], held: image_spend.Reservation | None,
+                        nothing_bought: Callable[[], None]) -> None:
+        sent.append(True)
+        try:
+            self.generations += 1
+            run.data = await edit_pictures(res, pictures, prompt, aspect)
+        except asyncio.CancelledError:
+            run.error = "cancelled"
+            raise
+        except image_jobs.ImageJobError as e:
+            if getattr(e, "unbilled", False):
+                nothing_bought()
+            run.error = e.message
+            log.info("picture edit failed: %s", e.message)
+        except Exception as e:  # never let a task die silently
+            log.error("picture edit crashed (%s)", type(e).__name__)
+            run.error = "something went wrong on this computer"
+        finally:
+            if held is not None:
+                held.commit()           # anything but a plain refusal may have been billed
+            run.finished = time.monotonic()
+
+    def edit_run(self, job_id: str) -> _Run | None:
+        """A drawing's run, read without taking it: a paid picture stays until it is dropped or
+        ``RESULT_TTL_S`` has passed."""
+        self._gc()
+        run = self._runs.get(job_id)
+        return run if run is not None and run.bot_id else None
+
+    def drop_edit(self, job_id: str) -> None:
+        """Stop a running drawing and forget it (or a finished one)."""
+        run = self._runs.pop(job_id, None)
+        if run is not None and run.task is not None and not run.task.done():
+            run.task.cancel()
 
     async def poll(self, job_id: str) -> image_jobs.PollResult:
         run = self._runs.get(job_id)
