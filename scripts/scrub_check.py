@@ -312,6 +312,33 @@ CONTENT_RULES: list[tuple[re.Pattern, str]] = [
      "an email address (use example.com in docs)"),
 ]
 
+# Internal process labels and private-setup wording: plan, work-package and review tags, dated
+# maintainer notes, personal device labels, defaults that point into somebody's home folder. They
+# say nothing to a reader of a public tree. They run on the WORKING TREE, --staged and --path, and
+# NOT on --rev or commit messages: the pre-push hook scans the tree of every outgoing commit, and
+# older commits still carry the labels.
+LABEL_RULES: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"\bFable\b|\b\d\.\d Opus\b|(?i:\bopus)[- ](?i:code[- ])?(?i:review|check|round)\b"),
+     "a review round named after a model (say what the code does)"),
+    (re.compile(r"\bBUILD-PLAN\b|\bSPEC (?:§|section )|\bWP-[A-Z]|\bINT-\d|\bA14\b"
+                r"|\bW(?:\d|1[01])[ab]?\b(?![-_]|\.js)"),
+     "an internal plan or work-package label"),
+    (re.compile(r"\bFR-(?:hardening|ux|works)\b|\b(?i:review|audit) (?:T\d|[A-Z]\d+)\b"),
+     "a review or audit finding number"),
+    (re.compile(r"\b(?i:maintainer|owner)\b[^\n]{0,10}\b20\d\d-\d\d-\d\d"
+                r"|\(maintainer\b|\b(?i:maintainer|owner)'?s? (?i:order|decision)|\b(?i:owner)'s live\b"),  # scrub-ok: the rule itself
+     "a dated maintainer note (give the reason instead)"),
+    (re.compile(r"\b(?:Pixel \d|Pixel Buds|Galaxy Buds|AirPods)\b"),  # scrub-ok: the rule itself
+     "a personal device label (use a neutral one)"),
+    (re.compile(r"""Path\.home\(\)\s*/\s*["']Projects\b"""),
+     "a default that points into a home-folder project"),
+]
+#: Trees the label rules leave alone: copied-in parts that are never edited here, and the
+#: design history.
+LABEL_SKIP = re.compile(r"(^|/)(ui-theme|themeforge)/|^docs/(design|superpowers)/"
+                        r"|^docs/screenshots/ALLOWED\.txt$")
+
+
 # The marker in every comment syntax this repo actually contains: shell/Python,
 # C/JS block and line, HTML/Markdown, and SQL (the design docs carry DDL).
 OK_MARKER = re.compile(r"(?:#|//|--)\s*scrub-ok\b"
@@ -715,6 +742,7 @@ def scan(root: Path, staged: bool = False, rev: str | None = None) -> list[str]:
     """
     problems: list[str] = []
     rules = CONTENT_RULES + load_local_rules()
+    labels = [] if rev else LABEL_RULES
 
     repo_root = git_root(root)
     if (staged or rev) and repo_root is None:
@@ -823,7 +851,7 @@ def scan(root: Path, staged: bool = False, rev: str | None = None) -> list[str]:
             if OK_MARKER.search(line):
                 continue
             licence_notice = _is_copyright_notice(rel, line)
-            for pattern, why in rules:
+            for pattern, why in rules + ([] if LABEL_SKIP.search(rel) else labels):
                 if licence_notice and why == LOCAL_RULE_WHY:
                     continue  # a copyright holder is published on purpose
                 m = pattern.search(line)
@@ -1036,6 +1064,54 @@ def selftest() -> int:
                 failures.append(f"FALSE POSITIVE: legitimate fixture {name!r} "
                                 f"was flagged")
 
+        # --- label rules: the tree and the index, never old commits or messages
+        label_hits = {
+            "model-round":  "4.3 Fable: the idle timer",  # scrub-ok: selftest fixture
+            "model-check":  "found in the Opus code review",  # scrub-ok: selftest fixture
+            "plan":         "(4.0, BUILD-PLAN-v2)",  # scrub-ok: selftest fixture
+            "spec":         "SPEC §5: connections",  # scrub-ok: selftest fixture
+            "package":      "WP-CORE owns this",  # scrub-ok: selftest fixture
+            "wave":         "W11b wires it",  # scrub-ok: selftest fixture
+            "finding":      "(review M1)",  # scrub-ok: selftest fixture
+            "audit":        "audit P11",  # scrub-ok: selftest fixture
+            "dated-note":   "maintainer 2026-01-01: allow it",  # scrub-ok: selftest fixture
+            "live":         "the owner's live services",  # scrub-ok: selftest fixture
+            "device":       "label: 'Pixel Buds'",  # scrub-ok: selftest fixture
+            "home-project": "root = Path.home() / 'Projects' / 'x'",  # scrub-ok: selftest fixture
+        }
+        label_passes = {
+            "module":   "import './w5-api.js' and w5-surfaces",
+            "voice-id": "voice: builtin:bm_fable",
+            "model-id": "claude-opus-5-5 and libopus",
+            "review":   "Review the permissions; code review of a diff",
+            "w3c":      "the W3C spec",
+            "public":   "the maintainers answer within a few days",
+        }
+        labelled = root / "labels"
+        labelled.mkdir()
+        for name, body in {**label_hits, **label_passes}.items():
+            (labelled / f"{name}.txt").write_text(body + "\n", encoding="utf-8")
+
+        def names(found: list[str]) -> set[str]:
+            return {p.split(":", 1)[0].split("/")[-1].removesuffix(".txt") for p in found}
+
+        in_tree = names(scan(labelled))
+        for name in label_hits:
+            if name not in in_tree:
+                failures.append(f"label rule fixture {name!r} was NOT flagged")
+        for name in sorted(label_passes.keys() & in_tree):
+            failures.append(f"FALSE POSITIVE: label rules flagged {name!r}")
+        _git(root, "add", "labels")
+        if not set(label_hits) <= names(scan(root, staged=True)):
+            failures.append("--staged did not apply the label rules")
+        _git(root, "-c", "user.email=t@example.com", "-c", "user.name=t",
+             "commit", "-q", "-m", "add labels")
+        head = _git(root, "rev-parse", "HEAD").stdout.strip()
+        if set(label_hits) & names(scan(root, rev=head)):
+            failures.append("--rev applied the label rules (old commits would block a push)")
+        if any(scan_text(body, "msg") for body in label_hits.values()):
+            failures.append("a commit message was judged by the label rules")
+
         # A scrub-ok marker still suppresses a genuine hit, in every mode.
         (fixtures / "marked.txt").write_text(
             "gateway at 100.100.10.7  # scrub-ok: fixture\n", encoding="utf-8")
@@ -1073,7 +1149,8 @@ def selftest() -> int:
           "                        committed-only image rules, the LICENCE "
           "copyright-notice exception,\n                        "
           f"{len(positives)} positive + {len(negatives)} negative content "
-          "fixtures,\n                        commit-message scanning")
+          "fixtures,\n                        commit-message scanning, label rules "
+          "(tree and index only)")
     if failures:
         print("\nFAILED:", file=sys.stderr)
         for f in failures:
