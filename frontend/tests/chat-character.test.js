@@ -449,7 +449,7 @@ test('hidden while something covers the page', { ...dom }, async () => {
 });
 
 test('the waiting line hands each new wait over, and the one there now', { ...dom }, async () => {
-  const { createTurnLine } = await import('../static/js/turn-wait.js?v=2');
+  const { createTurnLine } = await import('../static/js/turn-wait.js?v=3');
   const made = [];
   const w = new jsdom.JSDOM('<div id="a"></div><div id="b"></div>').window;
   const before = globalThis.window;

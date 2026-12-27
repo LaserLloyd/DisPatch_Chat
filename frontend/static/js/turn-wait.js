@@ -2,9 +2,9 @@
 // (UIComponents.wait, ui-theme/parts/ui-waits.js). main.js decides whether there is a line,
 // where it sits and what it says (the app's own words); this turns each phase into one set().
 //
-// The clock (shown from the tenth second) counts from `since`, when this page saw the turn
-// begin. The server sends no start time, so a page that joined a reply already running
-// shows no clock rather than one that starts at zero.
+// The clock (shown from the tenth second) counts from `since`: the server says how long the turn
+// has run (main.js noteTurnStart), so it goes on after a reload and in a second tab. Without that
+// word (an older server) a page that joined a running reply shows no clock.
 
 /** The kit's picture for a phase the server names. An unknown phase is plain work. */
 const STATES = new Map([

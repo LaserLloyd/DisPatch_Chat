@@ -97,9 +97,26 @@ test('main.js: the line is dropped with the turn and on a lock; the composer doe
   assert.match(fn('paintTurnPhase'), /if \(!text \|\| !host\) \{ turnLine\.drop\(\);/);
   assert.match(fn('closeAllOverlays'), /turnLine\.drop\(\);/);
   assert.doesNotMatch(fn('reflectStopButton') + fn('updateSendEnabled'), /turnLine|UIComponents/);
-  assert.match(main, /if \(on\) state\.turnSince\[data\.thread_id\] \|\|= Date\.now\(\);\s+else delete state\.turnSince\[data\.thread_id\];/);
+  assert.match(main, /if \(on\) \{ noteTurnStart\(data\.thread_id, data\.turn_ms\); state\.turnSince\[data\.thread_id\] \|\|= Date\.now\(\); \}\s+else delete state\.turnSince\[data\.thread_id\];/);
   for (const f of ['parts/ui-waits.js', 'parts/ui-waits.css']) {
     assert.ok(readFileSync(join(STATIC, 'index.html'), 'utf8').includes(`/static/ui-theme/${f}"`), f);
     assert.ok(readFileSync(join(STATIC, 'sw.js'), 'utf8').includes(`'/static/ui-theme/${f}'`), f);
   }
+});
+
+test('the server\'s word on how long a turn has run sets the start, and small differences do not move it', () => {
+  const main = readFileSync(join(STATIC, 'js', 'main.js'), 'utf8');
+  const src = /function noteTurnStart\([\s\S]*?\n\}/.exec(main)[0];
+  const state = { turnSince: {} };
+  const note = new Function('state', 'Date', `${src}; return noteTurnStart;`)(state, { now: () => 100000 });
+  note('a', undefined);
+  assert.deepEqual(state.turnSince, {}, 'an older server says nothing');
+  note('a', 30000);
+  assert.equal(state.turnSince.a, 70000);
+  note('a', 30500);
+  assert.equal(state.turnSince.a, 70000, 'the line is not started again for the way a message took');
+  note('a', 0);
+  assert.equal(state.turnSince.a, 100000, 'a new turn');
+  assert.match(main, /if \(th\.status === 'thinking'\) \{ state\.thinking\[th\.id\] = true; noteTurnStart\(th\.id, th\.turn_ms\); \}/);
+  assert.match(main, /if \(on\) \{ noteTurnStart\(data\.thread_id, data\.turn_ms\);/);
 });

@@ -117,7 +117,7 @@ import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
-import { createTurnLine } from './turn-wait.js?v=2';
+import { createTurnLine } from './turn-wait.js?v=3';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
@@ -171,7 +171,7 @@ const state = {
   unread: {},          // thread_id -> ISO time of oldest unread bot message
   progress: {},        // thread_id -> live working items (thinking/tool calls)
   turnPhase: {},       // thread_id -> gateway phase string ('starting_model', 'tool:brave_search', …)
-  turnSince: {},       // thread_id -> when this page saw the running turn begin (ms)
+  turnSince: {},       // thread_id -> when the running turn began, by this page's clock (ms)
   // thread_id -> the gateway's own refusal sentence (AgentRefused), while it
   // stands. Set when an 'error' frame carries `refused: true`; cleared when a
   // new turn starts on that thread (a resend/correction is underway) or when
@@ -1331,7 +1331,7 @@ function absorbThreadRows(rows) {
     syncUnreadFromThread(th);
     // Reconcile authoritative "thinking" state from the server thread status (so a stuck
     // optimistic flag clears, e.g. after a WS reconnect).
-    if (th.status === 'thinking') state.thinking[th.id] = true;
+    if (th.status === 'thinking') { state.thinking[th.id] = true; noteTurnStart(th.id, th.turn_ms); }
     else delete state.thinking[th.id];
   });
 }
@@ -2904,6 +2904,14 @@ function paintTurnPhase() {
     if (pinned) scrollToBottom(true);   // the new line stays in view, not under the composer
   }
   turnLine.show(line, { phase, text, since: state.turnSince[state.activeThreadId] });
+}
+
+/** The server says how long a turn has run (`turn_ms`), not a time of day: this device's clock may be
+ *  wrong. A known start is only corrected when it is off by more than the way here can explain. */
+function noteTurnStart(threadId, ms) {
+  if (!Number.isFinite(ms)) return;
+  const since = Date.now() - ms;
+  if (!(Math.abs((state.turnSince[threadId] || 0) - since) < 2000)) state.turnSince[threadId] = since;
 }
 
 function setTurnPhase(threadId, phase) {
@@ -7635,7 +7643,7 @@ function handleWs(data) {
       }
       // A finished turn has no phase; a starting one has not reported its
       // first phase yet, and the previous turn's must not be left standing.
-      if (on) state.turnSince[data.thread_id] ||= Date.now();
+      if (on) { noteTurnStart(data.thread_id, data.turn_ms); state.turnSince[data.thread_id] ||= Date.now(); }
       else delete state.turnSince[data.thread_id];
       setTurnPhase(data.thread_id, null);
       if (!on && stopRequestedThread === data.thread_id
