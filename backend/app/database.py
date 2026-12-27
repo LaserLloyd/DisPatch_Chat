@@ -26,7 +26,7 @@ from typing import Any
 
 import aiosqlite
 
-from . import avatar_pool, avatar_snapshots, config, fsperm
+from . import avatar_pool, avatar_snapshots, config, fsperm, models
 from .agents_store import SCHEMA as AGENTS_SCHEMA
 from .media_address import MediaRefs
 from .models import MessageOut, ThreadOut
@@ -816,6 +816,9 @@ class Database:
     def __init__(self, path: Path):
         self.path = path
         self._db: aiosqlite.Connection | None = None
+        #: thread id -> ``models.turn_clock`` when its running turn began. Memory only:
+        #: no turn survives a restart.
+        self._turns: dict[str, float] = {}
 
     # -- lifecycle ---------------------------------------------------------- #
 
@@ -1670,10 +1673,21 @@ class Database:
         return [self._thread_from_row(r) for r in page], nxt
 
     async def update_thread_status(self, thread_id: str, status: str) -> None:
-        await self.db.execute(
+        """The one place every turn passes: "thinking" starts its clock (before the write,
+        so no reader sees a running thread without it), any other status ends it."""
+        if status == "thinking":
+            self._turns.setdefault(thread_id, models.turn_clock())
+        cur = await self.db.execute(
             "UPDATE threads SET status = ? WHERE id = ?", (status, thread_id)
         )
         await self.db.commit()
+        if status != "thinking" or cur.rowcount == 0:
+            self._turns.pop(thread_id, None)
+
+    def turn_ms(self, thread_id: str) -> int | None:
+        """How long the thread's running turn has run, or None."""
+        since = self._turns.get(thread_id)
+        return None if since is None else models.turn_elapsed_ms(since)
 
     async def update_thread_prefs(self, thread_id: str, patch: dict) -> dict | None:
         """Merge `patch` into a thread's prefs and return the result.
@@ -1844,6 +1858,7 @@ class Database:
     async def delete_thread(self, thread_id: str) -> None:
         await self.db.execute("DELETE FROM threads WHERE id = ?", (thread_id,))
         await self.db.commit()
+        self._turns.pop(thread_id, None)
 
     async def pin_thread(self, thread_id: str, pinned: bool) -> None:
         await self.db.execute(
@@ -2587,8 +2602,7 @@ class Database:
 
     # -- row mappers -------------------------------------------------------- #
 
-    @staticmethod
-    def _thread_from_row(row: aiosqlite.Row) -> ThreadOut:
+    def _thread_from_row(self, row: aiosqlite.Row) -> ThreadOut:
         keys = row.keys()
         # None for threads that predate the feature — they render the live
         # avatar, which is what they have always done.
@@ -2602,7 +2616,7 @@ class Database:
                 prefs = parsed if isinstance(parsed, dict) else None
             except (ValueError, TypeError):
                 prefs = None
-        return ThreadOut(
+        thread = ThreadOut(
             id=row["id"],
             bot_id=row["bot_id"],
             title=row["title"],
@@ -2622,6 +2636,8 @@ class Database:
             # Excluded from every dump (models.ThreadOut): server-side only.
             owner_profile_id=row["owner_profile_id"] if "owner_profile_id" in keys else None,
         )
+        thread._turn_since = self._turns.get(thread.id)
+        return thread
 
     @staticmethod
     def _message_from_row(row: aiosqlite.Row) -> MessageOut:

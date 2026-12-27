@@ -2,10 +2,27 @@
 
 from __future__ import annotations
 
+import time
 from datetime import date as _date
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
+
+#: Monotonic clock of the running turns (tests fake it).
+turn_clock = time.monotonic
+
+
+def turn_elapsed_ms(since: float) -> int:
+    """Whole milliseconds since ``since`` (a ``turn_clock`` reading)."""
+    return max(0, int((turn_clock() - since) * 1000))
 
 
 class BotOut(BaseModel):
@@ -54,6 +71,17 @@ class ThreadOut(BaseModel):
     # no client ever learns another profile's id from a thread payload. None = an
     # install that has no Owner yet (read as the Owner once one exists).
     owner_profile_id: str | None = Field(default=None, exclude=True)
+    #: When the running turn began (``turn_clock``); None = none. Set by the Database.
+    _turn_since: float | None = PrivateAttr(default=None)
+
+    @model_serializer(mode="wrap")
+    def _with_turn_ms(self, handler):
+        """``turn_ms`` (how long the turn has run, at the moment of sending) on a thread
+        that is "thinking"; no key at all otherwise."""
+        data = handler(self)
+        if self.status == "thinking" and self._turn_since is not None:
+            data["turn_ms"] = turn_elapsed_ms(self._turn_since)
+        return data
 
 
 class MessageOut(BaseModel):

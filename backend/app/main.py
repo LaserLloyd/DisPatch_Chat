@@ -2829,6 +2829,18 @@ async def _session_purge_loop() -> None:
         _loop_beats.pop("session_purge", None)   # shutdown, not a fault
 
 
+def _stamp_turn(frame: dict) -> dict:
+    """Every ``thinking``/``started`` frame, whoever sends it, says how long the turn has
+    run (``Database.turn_ms``). A copy: the sender's dict is left alone."""
+    if frame.get("type") != "thinking" or frame.get("status") != "started":
+        return frame
+    ms = db.turn_ms(frame.get("thread_id"))
+    return frame if ms is None else {**frame, "turn_ms": ms}
+
+
+manager.stamp = _stamp_turn
+
+
 async def _broadcast_thread_update(thread_id: str) -> None:
     thread = await db.get_thread(thread_id)
     if thread:
@@ -13512,6 +13524,7 @@ def _export_body(rows: list[tuple[ThreadOut, list[MessageOut]]], fmt: str) -> tu
     bundle = []
     for t, msgs in rows:
         td = t.model_dump()
+        td.pop("turn_ms", None)      # live state, not part of an export
         td["messages"] = [m.model_dump() for m in msgs]
         bundle.append(td)
     if fmt in ("md", "markdown"):

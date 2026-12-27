@@ -46,6 +46,9 @@ class ConnectionManager:
         # send a thread frame to its owner's sockets only - and drop one it cannot attribute.
         self.prime: Callable[[dict], Awaitable[None]] | None = None
         self.pin_set: Callable[[], bool] | None = None
+        # (frame) -> frame, applied once per broadcast: adds what is only true at the
+        # moment of sending (main: ``turn_ms`` on a "thinking started" frame).
+        self.stamp: Callable[[dict], dict] | None = None
         # Synchronous observers of every broadcast frame (app/extensions.py:
         # the open-stream snapshot and per-thread frame subscriptions). Called
         # in broadcast order before the fan-out; each must be cheap and must
@@ -354,6 +357,8 @@ class ConnectionManager:
     async def broadcast(self, message: dict) -> None:
         await self._prime(message)
         self._refresh_unsigned()
+        if self.stamp is not None:
+            message = self.stamp(message)
         for fn in tuple(self._observers):
             try:
                 fn(message)
