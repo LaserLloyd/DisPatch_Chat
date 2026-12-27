@@ -1,4 +1,4 @@
-"""The lock-target fence (4.0, BUILD-PLAN-v2 §1.1): the shared default profile can
+"""The lock-target fence (4.0): the shared default profile can
 never run agents or clone voices, whatever its role or grants say; only an Admin edits its
 PIN, password, name or picture; the fence is re-checked when the lock target moves.
 
@@ -57,7 +57,7 @@ def test_the_lock_target_cannot_rename_itself_or_set_its_pin(lobby):
     r = guest.post("/api/auth/pin", json={"current": "", "new": "9999"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "default_profile_no_credential"
     assert accounts.get_profile(lobby["id"]).has_pin is False
-    # an Admin may rename it; nobody gives it a PIN (4.3 Fable)
+    # an Admin may rename it; nobody gives it a PIN (4.3)
     assert lobby["owner"].patch(f"/api/people/{lobby['id']}", json={"name": "Hall"}).status_code == 200
     assert lobby["owner"].post(f"/api/people/{lobby['id']}/pin", json={"pin": "2580"}).status_code == 409
 
@@ -116,7 +116,7 @@ def test_the_shared_default_profile_can_never_be_made_an_admin(lobby):
 def test_a_profile_with_a_pin_is_never_opened_by_the_lock_target(world):
     """A profile with a PIN (or password) cannot be made the default profile: it would open on
     every unsigned device without it. Nor can a PIN be set on the default profile later
-    (4.3 Fable: 409), so the landing stays."""
+    (4.3: 409), so the landing stays."""
     owner = world.create_owner(world.client())
     pinned = world.person(owner, "Kit", "basic", pin="1357")
     with pytest.raises(accounts.AccountError):

@@ -9,7 +9,7 @@
 //     ext.bots.rowExtra voice control);
 //   - the avatar-pool panel, the connections' bot names and the face picker read state.bots
 //     (the signed-in profile's own roster, emptied when the profile goes) instead of bmBots;
-//   - System -> Local viewer asks /api/local/roots only for the host tier (A14: Owner-only).
+//   - System -> Local viewer asks /api/local/roots only for the host tier (Owner-only).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -134,7 +134,7 @@ test('signing out empties the roster: the next profile never sees the last one\'
   assert.ok(reboot.indexOf('state.bots = [];') < reboot.indexOf('await startApp();'));
 });
 
-test('System -> Local viewer is the host tier\'s only (A14: /api/local/roots is Owner-only)', () => {
+test('System -> Local viewer is the host tier\'s only (/api/local/roots is Owner-only)', () => {
   assert.match(MAIN, /const isHostRole = \(\) => canAdmin\(\) && !!state\.auth\.protected;/);
   assert.match(MAIN, /if \(filesGroup\) filesGroup\.hidden = !isHostRole\(\);/);
   assert.match(MAIN, /if \(isHostRole\(\) && filesBody\) filesBody\.append\(viewerSection\(\)\);/);

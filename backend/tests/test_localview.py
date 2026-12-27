@@ -719,7 +719,7 @@ def test_viewer_classifier(name, kind):
 
 
 # --------------------------------------------------------------------------- #
-# Adversarial review round (2026-09-03)
+# Adversarial cases
 # --------------------------------------------------------------------------- #
 
 def test_index_symlink_is_revalidated(view_env, tmp_path):

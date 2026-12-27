@@ -287,8 +287,8 @@ def test_the_house_pass_is_gone():
         assert not hasattr(firstrun, name), name
 
 
-def test_rv43_the_user_guide_names_the_4_3_rail_and_no_removed_screen():
-    """4.3 review: the rail says "Sign out to <default>" and has its own Switch profile button;
+def test_the_user_guide_names_the_4_3_rail_and_no_removed_screen():
+    """4.3: the rail says "Sign out to <default>" and has its own Switch profile button;
     the old "Settings -> My bots" screenshot shows the removed roster."""
     text = (firstrun.GUIDE_DIR / "using-dispatch.md").read_text(encoding="utf-8")
     assert "**Lock** sends" not in text and "in the profile menu" not in text

@@ -1,5 +1,5 @@
 """4.0 role vocabulary: 3.x words are input only, normalised through LEGACY_ROLE; the stored
-column keeps the 3.x words and only accounts.py maps them (BUILD-PLAN-v2 §1.1)."""
+column keeps the 3.x words and only accounts.py maps them."""
 from __future__ import annotations
 
 import sqlite3
@@ -108,6 +108,6 @@ def test_principals_use_the_new_vocabulary():
     assert (po.role, po.is_admin, po.is_protected) == ("admin", True, True)
     assert (pa.role, pa.is_admin, pa.is_protected) == ("admin", True, False)
     assert (pb.role, pb.is_admin, pb.is_protected) == ("basic", False, False)
-    assert not hasattr(pb, "is_restricted"), "the Restricted tier is gone (WP-DEL)"
+    assert not hasattr(pb, "is_restricted"), "the Restricted tier is gone"
     assert policy.open_principal().is_protected and policy.open_principal().is_admin
     assert not hasattr(po, "is_operator") and not hasattr(po, "is_owner")

@@ -1,4 +1,4 @@
-"""A scratch data directory for the profile-lifecycle suites (WP-PROF).
+"""A scratch data directory for the profile-lifecycle suites.
 
 ``scratch`` points every path module at a throwaway directory, creates the real chats.db schema and
 hands back a :class:`Scratch` with small builders (profiles, chats, pictures, files, bots) and
@@ -192,7 +192,7 @@ class Scratch:
 
 
 def _reference_hooks(monkeypatch) -> None:
-    """Kept as a no-op since INT-1: WP-CORE's real host hooks (ext_profile_hooks) are merged,
+    """Kept as a no-op since the real host hooks (ext_profile_hooks) are merged,
     so this package's tests now run against them instead of restated copies."""
     return None
 

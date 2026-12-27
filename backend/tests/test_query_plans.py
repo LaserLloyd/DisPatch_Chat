@@ -1,10 +1,10 @@
-"""Every hot query is index-backed: EXPLAIN QUERY PLAN per query (BUILD-PLAN-v2 §1.13.1).
+"""Every hot query is index-backed: EXPLAIN QUERY PLAN per query.
 
 The statements are the ones the real code runs: each reader is called on a database built
 through the real DDL after ``migrate.run`` (011_scale included), the SQL it executes is
 captured with sqlite's trace hook (parameters bound), and its plan is checked: the intended
 index is used and nothing scans ``messages``, ``threads`` or ``activity`` (the tables that
-grow with use). The prune and orphan statements the maintenance task (WP-SCALE-OPS) is meant
+grow with use). The prune and orphan statements the maintenance task is meant
 to issue are checked by their shape, so a missing time index fails here, not at 2M rows.
 Plans are taken without ``sqlite_stat1`` (a live install has none until ``PRAGMA optimize``
 runs), and again after ``ANALYZE``.
@@ -179,7 +179,7 @@ def test_owner_scoped_search_ranks_inside_the_index(built):
     assert owners == {env.a.id}
 
 
-#: The statements the daily maintenance task (WP-SCALE-OPS) prunes and sweeps with, by shape:
+#: The statements the daily maintenance task prunes and sweeps with, by shape:
 #: each one must find its rows through an index (``SEARCH``), never a scan.
 MAINTENANCE_STATEMENTS = [
     ("DELETE FROM activity WHERE category = 'activity' AND ts < '2026-01-01'", "idx_activity_category_ts"),

@@ -1,4 +1,4 @@
-"""Migration 010_profiles (4.0 chat-first profiles, BUILD-PLAN-v2 §1.6).
+"""Migration 010_profiles (4.0 chat-first profiles).
 
 Minimal and additive (no table rebuild, no revert, no thread reassignment, no device-binding
 clearing). What is checked here:

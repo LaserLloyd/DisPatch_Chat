@@ -324,7 +324,7 @@ def _lease_devices(lease: dict) -> frozenset[int] | None:
 def rig_lease_holder(image_devices: frozenset[int] | None = None) -> str | None:
     """Who holds a `benchmark` lease on the image host's GPUs, or None.
 
-    2026-12-06 (owner: share the rig between testing and pictures by card
+    2026-12-06 (share the rig between testing and pictures by card
     group): a benchmark lease blocks only when it shares a card with the image
     service. ``image_devices`` = the cards the image service renders on; when
     that set or a lease's own ``devices`` is unknown, the lease blocks as it

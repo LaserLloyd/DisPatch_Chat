@@ -1,4 +1,4 @@
-"""4.3 WP-A1: the unclaimed-install gate (#2), forwarded headers (#5), presented keys (#7),
+"""4.3: the unclaimed-install gate (#2), forwarded headers (#5), presented keys (#7),
 the fresh-install default (#7), N-15, and the "nothing for a foreign Host" walk.
 
 Everything runs through the real app (``world`` fixture, tests/conftest.py).
@@ -58,7 +58,7 @@ def test_a_foreign_host_from_loopback_gets_setup_required(world, strict):
 @pytest.mark.parametrize("host", ["127.0.0.1.nip.io", "127.0.0.1.nip.io:8765", "127.evil.example",
                                   "127.1.2.3.example.net", "localhost.evil.example"])
 def test_a_rebinding_name_that_starts_like_loopback_is_still_foreign(world, strict, host):
-    """INT-3 finding: a DNS name that merely starts with ``127.`` (``127.0.0.1.nip.io``) is not a
+    """A DNS name that merely starts with ``127.`` (``127.0.0.1.nip.io``) is not a
     loopback name; it must get setup_required and must not be able to claim the install."""
     c = world.client(("127.0.0.1", 41011), origin=False)
     r = c.get("/api/settings", headers={"Host": host})

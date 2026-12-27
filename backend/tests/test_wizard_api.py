@@ -1,4 +1,4 @@
-"""The first-run wizard (3.0, W5), driven entirely through the API, as a script or a test would.
+"""The first-run wizard (3.0), driven entirely through the API, as a script or a test would.
 
 Six steps: owner account (POST /api/auth/setup), first connection (detect + Test), voice (a link),
 people (Users and Basic profiles, plus the default profile), network exposure, done.
@@ -43,7 +43,7 @@ def test_the_whole_wizard_by_api(world, monkeypatch):
     config.upsert_bot(config.Bot(id="helper", name="Helper", advisor={"providers": [], "tools": True}))
     add_atlas_template()                       # 4.2: a fresh install ships Atlas as a template
     c = world.client()
-    # 1. owner (W4's setup flow, allowed from this computer)
+    # 1. owner (the setup flow, allowed from this computer)
     assert c.post("/api/auth/setup", json={"name": "Olive", "password": "owner-pass1", "new_pin": "2468"}).status_code == 200
     st = c.get("/api/wizard").json()
     assert st["needed"] is True and st["claimed"] is True and st["next"] == "connection"

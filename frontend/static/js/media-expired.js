@@ -1,5 +1,5 @@
 // "image expired": what an <img> becomes when its picture was cleaned up by the image-retention
-// setting (BUILD-PLAN 1.13.6). The server answers 410 Gone with `X-Image-Expired: 1` for a name it
+// setting. The server answers 410 Gone with `X-Image-Expired: 1` for a name it
 // removed, instead of a 404; the message itself is never edited, so every place that shows the
 // picture (chat, Image Studio, the reaction history) would show a broken image. One document-wide
 // listener swaps it for a small labelled placeholder.

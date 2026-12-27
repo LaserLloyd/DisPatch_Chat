@@ -1,4 +1,4 @@
-"""Getting a copy of a template (4.0 chat-first profiles, SPEC §4; live templates since 4.2)."""
+"""Getting a copy of a template (4.0 chat-first profiles; live templates since 4.2)."""
 from __future__ import annotations
 
 import pytest

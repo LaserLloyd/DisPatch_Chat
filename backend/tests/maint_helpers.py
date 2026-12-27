@@ -1,4 +1,4 @@
-"""Helpers for the maintenance suites (WP-SCALE-OPS): a scratch data folder with a real chats.db,
+"""Helpers for the maintenance suites: a scratch data folder with a real chats.db,
 fixed clocks, and small row builders. Fixture names are neutral (profiles Ada/Bram, bots
 pack_otter/pack_heron).
 """

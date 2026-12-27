@@ -109,7 +109,7 @@ def refusal_response(e: AttemptRefused):
 
 
 # --------------------------------------------------------------------------- #
-# A cheap per-address rate for public routes that check no secret (4.3 Fable)
+# A cheap per-address rate for public routes that check no secret (4.3)
 # --------------------------------------------------------------------------- #
 
 #: ``GET /api/oidc/start`` mints one sign-in state per call into a table of 512; without a

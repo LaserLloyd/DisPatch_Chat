@@ -1,4 +1,4 @@
-// 4.3 WP-A4: Settings -> System -> Backups.
+// 4.3: Settings -> System -> Backups.
 //
 //   - "Show recovery key" is offered only when a generated key exists, and not to a caller known
 //     not to be the protected Admin; it asks for the PIN or password again.
@@ -144,7 +144,7 @@ test('switched off, with the reason, for an Admin who is not the protected one; 
   const host = win.document.getElementById('h');
   B.mountBackups(host, { api: fakeApi(SCHED), role: 'admin', isProtected: false });
   await settle();
-  // 4.3 Fable: shown switched off, with the reason, instead of missing without a word.
+  // 4.3: shown switched off, with the reason, instead of missing without a word.
   assert.equal(host.querySelector('.bkp-reveal-btn').hidden, false);
   assert.equal(host.querySelector('.bkp-reveal-btn').disabled, true);
   assert.equal(host.querySelector('.bkp-reveal-note').hidden, false);

@@ -316,7 +316,7 @@ async def test_run_loop_is_cancellable_and_survives_a_failing_tick():
 
 
 def test_lifespan_starts_the_loop_after_the_agents_service_and_cancels_it_at_shutdown(aw):
-    """INT-1 wiring: one loop per app instance (event loop), gone after shutdown."""
+    """One loop per app instance (event loop), gone after shutdown."""
     from fastapi.testclient import TestClient
     main = aw.world.main
     before = set(main._schedule_tasks)
@@ -332,7 +332,7 @@ def test_lifespan_starts_the_loop_after_the_agents_service_and_cancels_it_at_shu
 
 
 def test_a_schedule_push_reaches_the_schedules_owner(sw, monkeypatch):
-    """INT-1: the scheduler pings kind "schedule" with ref "schedule:<id>"; push accepts the
+    """The scheduler pings kind "schedule" with ref "schedule:<id>"; push accepts the
     kind and main routes the ping to the schedule's owner (not to a chat that does not exist)."""
     from app import push
     assert "schedule" in push.KINDS

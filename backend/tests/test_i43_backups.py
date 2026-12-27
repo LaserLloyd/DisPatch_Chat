@@ -1,4 +1,4 @@
-"""4.3 WP-A4: backups and migrations (issues #35, #36, #17 N-14 restore + N-16 reveal, #18 bundle).
+"""4.3: backups and migrations (issues #35, #36, #17 N-14 restore + N-16 reveal, #18 bundle).
 
 (a)  an agent secret survives archive -> restore into an empty data directory
 (a2) with two separate stores (keyring mode) an agent secret goes back to the agent store

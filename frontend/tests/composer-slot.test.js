@@ -60,7 +60,7 @@ test('a stopped reply says so, in every locale', () => {
   assert.match(MAIN, /const stoppedByUser = !fullMsg && stopRequestedThread === data\.thread_id;/);
   assert.match(MAIN, /if \(stoppedByUser\) noteReplyStopped\(data\.thread_id\);/);
   assert.match(MAIN, /if \(meta\.stopped\) timeLine\.append\(el\('span', \{ class: 'msg-stopped', text: ` · \$\{t\('turn\.stopped'\)\}` \}\)\);/);
-  // only when no row came back after the Stop (code review L1: a finished reply, or the kept part with its own stamp)
+  // only when no row came back after the Stop (a finished reply, or the kept part with its own stamp)
   assert.match(MAIN, /if \(!on && stopRequestedThread === data\.thread_id\s*&& \(state\.messages\[state\.messages\.length - 1\]\?\.id \?\? null\) === stopRequestedLastId\) noteReplyStopped\(data\.thread_id\);/);
   assert.match(MAIN, /stopRequestedThread = tid;\s*stopRequestedLastId = state\.messages\[state\.messages\.length - 1\]\?\.id \?\? null;/);
   assert.match(fn('noteReplyStopped'), /t\('turn\.stopped'\)/);
@@ -77,7 +77,7 @@ test('Enter is a new line on a touch-only device; Ctrl/Cmd+Enter sends there; IM
   const body = key.slice(0, key.indexOf('\n  });') + 6);
   assert.match(body, /if \(e\.key !== 'Enter' \|\| e\.isComposing\) return;/);
   assert.match(body, /const touch = touchOnly\(\);/);
-  // the modifier branch sends on touch-only (a tablet with a keyboard and no trackpad, code review M1)
+  // the modifier branch sends on touch-only (a tablet with a keyboard and no trackpad)
   assert.match(body, /if \(e\.ctrlKey \|\| e\.metaKey\) \{\s*e\.preventDefault\(\);\s*if \(touch\) \{ sendMessage\(\); return; \}/);
   assert.ok(body.indexOf('if (touch) return;') > body.indexOf('if (e.shiftKey) return;'),
     'touch-only returns before sendMessage()');

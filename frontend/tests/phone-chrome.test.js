@@ -37,7 +37,7 @@ function phoneBlock(css) {
 const PHONE = phoneBlock(CSS);
 
 test('the tab bar hides inside a conversation on a phone', () => {
-  // by a class setView() sets, never by :has() (code review M4: without :has() the bar covered the composer)
+  // by a class setView() sets, never by :has() (without :has() the bar covered the composer)
   assert.match(PHONE, /body\.view-chat \.mobile-tabs \{ display: none; \}/);
   assert.doesNotMatch(CSS, /:has\([^)]*data-view="chat"[^)]*\)[^{]*\.mobile-tabs/);
   assert.match(MAIN, /document\.body\.classList\.toggle\('view-chat', view === 'chat'\);/);

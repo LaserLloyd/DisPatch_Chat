@@ -1,4 +1,4 @@
-// 4.0 chat-first profiles, the app shell (WP-FE-CORE): no Restricted/decoy tier left in the
+// 4.0 chat-first profiles, the app shell: no Restricted/decoy tier left in the
 // shell, the sign-in / lock-target flow, the rail's Mine / Household groups, per-profile menu
 // placements, and the wizard's People step.
 
@@ -106,7 +106,7 @@ test('the wizard People step builds User and Basic rows, with an optional PIN', 
   assert.doesNotMatch(src.replaceAll('people.remember_device_days', ''), /member|restricted|animals|assistants/);
 });
 
-test('INT-2 wiring: My bots tab and the chat-menu copy item are wired; the profile switch sits on the bar', async () => {
+test('Wiring: My bots tab and the chat-menu copy item are wired; the profile switch sits on the bar', async () => {
   assert.match(MAIN, /import \{ initMyBots, copyMenuItem \} from '\.\/my-bots\.js\?v=\d+';/);
   assert.match(MAIN, /function syncMyBotsTab\(\) \{\s+const b = document\.getElementById\('stab-characters'\);\s+[\s\S]{0,200}const ok = charactersSectionAllowed\(sessionCan\);\s+if \(b\) b\.classList\.toggle\('hidden', !ok\);/);
   assert.match(MAIN, /syncVoiceTab\(\);\s+syncMyBotsTab\(\);/);
@@ -117,7 +117,7 @@ test('INT-2 wiring: My bots tab and the chat-menu copy item are wired; the profi
   assert.equal(defaultLayout().rail[0], 'profile-chip');
 });
 
-test('INT-2: the Account privacy text says chats and files are private to their profile', () => {
+test('The Account privacy text says chats and files are private to their profile', () => {
   const en = JSON.parse(read('locales/en.json'));
   assert.match(en.host_notice.chats_body, /other profiles, Admins included, can't open it/);
   assert.match(en.host_notice.chats_body, /shared DisPatch profile/);

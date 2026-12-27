@@ -304,7 +304,7 @@ def test_unread_rows_carry_kind_and_attention_since(house):
 
 
 # --------------------------------------------------------------------------- #
-# Review round: a notice that needs a person is impossible to miss
+# A notice that needs a person is impossible to miss
 # --------------------------------------------------------------------------- #
 
 def _unread_row(client, tid):
@@ -370,7 +370,7 @@ def test_warn_notice_without_notify_stays_quiet(house):
 
 
 # --------------------------------------------------------------------------- #
-# Review round: the start-up marking runs once and respects a program's choice
+# The start-up marking runs once and respects a program's choice
 # --------------------------------------------------------------------------- #
 
 async def test_marking_runs_once_and_never_undoes_a_programs_chat(tmp_path):
@@ -407,7 +407,7 @@ async def test_marking_runs_once_and_never_undoes_a_programs_chat(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# Review round: a Basic profile sees and can change nothing new
+# A Basic profile sees and can change nothing new
 # --------------------------------------------------------------------------- #
 
 def test_basic_profile_sees_and_changes_nothing_new(house):

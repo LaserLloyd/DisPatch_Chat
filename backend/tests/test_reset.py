@@ -1,4 +1,4 @@
-"""Reset to default (4.0 chat-first profiles, BUILD-PLAN-v2 §1.3), service level.
+"""Reset to default (4.0 chat-first profiles), service level.
 
 The acceptance test is ``test_a_reset_leaves_no_trace_of_the_profile_in_the_data_directory``:
 every surface that holds a profile's content carries a marker, the profile is reset, and the
@@ -90,7 +90,7 @@ def test_a_reset_leaves_no_trace_of_the_profile_in_the_data_directory(scratch):
     assert {m: files for m, files in after.items() if m in ca["markers"] and files} == {}, \
         "traces of the reset profile remain"
     assert all(after[m] for m in cb["markers"]), "the other profile lost something"
-    # 4.0 (WP-DEL): the reset profile's File Server files go too (they are its private
+    # 4.0: the reset profile's File Server files go too (they are its private
     # content, counted as "files"); the other profile's stay.
     assert not any(after[m] for m in ca["keep"]), "the reset profile's File Server files remain"
     assert all(after[m] for m in cb["keep"])

@@ -1,4 +1,4 @@
-// DisPatch 4.3 (WP-F3) -- the agents UI for #9, #10/#11, #13, #30/#31.
+// DisPatch 4.3 -- the agents UI for #9, #10/#11, #13, #30/#31.
 //
 //   * Claude routes that cannot sign in here are offered disabled, saying what they need (#9)
 //   * the four default limits with units and help, saved only when changed (#10/#11)
@@ -6,7 +6,7 @@
 //   * schedules: the editor's every-N-minutes / daily / weekly rules become the POST body,
 //     with a next-run preview (#13); CLI presets are the Owner's alone (#13)
 //   * a second Admin ({protected:false}) sees the Owner-only controls disabled with
-//     "Only the Owner ...", and is never sent to a host-only route (#30/#31, A14)
+//     "Only the Owner ...", and is never sent to a host-only route (#30/#31)
 //   * tasks.js no longer reads an 'owner' role (since 4.0 the Owner is the protected Admin)
 
 import test from 'node:test';
@@ -436,7 +436,7 @@ test('Schedules: a profile that may not assign tasks gets no schedule UI at all'
   assert.equal(api.calls.some((c) => c[0] === 'agentSchedules'), false);
 });
 
-// ------------------------------------------------------------------ tasks.js:72 + A14 entry points
+// ------------------------------------------------------------------ tasks.js:72 + host-tier entry points
 
 test('tasks.js: there is no "owner" role since 4.0; an Admin is the operator', { skip: dom.skip }, async () => {
   await boot();
@@ -446,20 +446,20 @@ test('tasks.js: there is no "owner" role since 4.0; an Admin is the operator', {
   assert.doesNotMatch(read('js/tasks.js'), /role === 'owner'/);
 });
 
-test('A14: harness and mail entry points follow auth_status.features (absent for a second Admin)', () => {
+test('Harness and mail entry points follow auth_status.features (absent for a second Admin)', () => {
   assert.match(MAIN, /state\.auth\.features\.harness === false/);
   assert.match(MAIN, /state\.auth\.features\.mail === false/);
   assert.match(MAIN, /state\.auth\.features\.practice === false/);
 });
 
-test('A14: the local viewer is the Owner\'s (isHostRole reads state.auth.protected)', () => {
+test('The local viewer is the Owner\'s (isHostRole reads state.auth.protected)', () => {
   assert.equal(MAIN.includes('const isHostRole = () => canAdmin();'), false);
   assert.match(MAIN, /const isHostRole = \(\) => canAdmin\(\) && !!state\.auth\.protected;/);
 });
 
-// ------------------------------------------------------------------ INT-3 #13: where results go
+// ------------------------------------------------------------------ #13: where results go
 
-test('Schedules (FX2 #13): scheduleBody carries the chosen chat as thread_id ("" = none)', { skip: dom.skip }, async () => {
+test('Schedules (#13): scheduleBody carries the chosen chat as thread_id ("" = none)', { skip: dom.skip }, async () => {
   await boot();
   const T = await import('../static/js/tasks.js?v=4');
   assert.deepEqual(T.scheduleBody({ agent_id: 'ag1', prompt: 'p', repeat: 'daily', at: '08:00', thread_id: 't-mine' }, 'UTC'),
@@ -468,7 +468,7 @@ test('Schedules (FX2 #13): scheduleBody carries the chosen chat as thread_id (""
   assert.equal(T.scheduleBody({ agent_id: 'ag1', prompt: 'p', repeat: 'daily', at: '08:00' }, 'UTC').thread_id, null);
 });
 
-test('Schedules (FX2 #13): "Post results in" lists only the caller\'s own chats, defaults to one, and editing keeps the chosen chat', { skip: dom.skip }, async () => {
+test('Schedules (#13): "Post results in" lists only the caller\'s own chats, defaults to one, and editing keeps the chosen chat', { skip: dom.skip }, async () => {
   const win = await boot();
   const T = await import('../static/js/tasks.js?v=4');
   const seen = [];
@@ -521,7 +521,7 @@ test('Schedules (FX2 #13): "Post results in" lists only the caller\'s own chats,
   } finally { globalThis.fetch = prev; }
 });
 
-test('Schedules (FX2 #13): a schedule\'s chat that is not in the first page stays selectable when editing', { skip: dom.skip }, async () => {
+test('Schedules (#13): a schedule\'s chat that is not in the first page stays selectable when editing', { skip: dom.skip }, async () => {
   const win = await boot();
   const T = await import('../static/js/tasks.js?v=4');
   const rows = [{ id: 's1', agent_id: 'ag1', owner_profile: 'me', rule: { daily_at: '09:00' }, tz: 'UTC', enabled: true, next_run: null, status: 'ok', own: true, prompt: 'mine', thread_id: 't-far' }];

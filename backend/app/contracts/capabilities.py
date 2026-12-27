@@ -7,9 +7,9 @@ device to a profile"). Each maps to the surfaces that expose it:
 ``ws``     WebSocket actions on ``/ws``
 ``ui``     the frontend entry point: ``api.<fn>`` in ``frontend/static/js/api.js`` or a
            Settings pane (``settings.<pane>``)
-``cli``    ``None`` today. DisPatch has no ``dispatch`` command yet (audit P11); the
+``cli``    ``None`` today. DisPatch has no ``dispatch`` command yet; the
            field exists so the parity test can say exactly which capabilities still
-           have no CLI. W9/W10 fill it as commands appear.
+           have no CLI. Fill it in as commands appear.
 ``mcp``    ``None`` today, for the same reason (no MCP server in this product).
 
 ``tests/test_capabilities.py`` is the parity test (gate G6): every declared surface
@@ -72,7 +72,7 @@ CAPABILITIES: tuple[Capability, ...] = (
        http=["POST /api/auth/remember-config", "POST /api/auth/forget-devices"], ui="api.rememberConfig"),
     _c("auth.api_token", "Read the machine access key settings", "manage_settings",
        http=["GET /api/auth/api-token"], ui="api.apiTokenInfo"),
-    # 4.3 Fable: replacing the key changes who reaches DisPatch without a credential and breaks the
+    # 4.3: replacing the key changes who reaches DisPatch without a credential and breaks the
     # Owner's own programs: host tier (route_policy host=True), the Owner only.
     _c("auth.api_token_rotate", "Replace the machine access key", "manage_settings",
        http=["POST /api/auth/api-token"], ui="api.rotateApiToken", host=True),
@@ -212,7 +212,7 @@ CAPABILITIES: tuple[Capability, ...] = (
     _c("agents.handoff", "Approve or dismiss an agent hand-off", "approve_agent_actions",
        http=["POST /api/advisor/requests/{rid}/send", "POST /api/advisor/requests/{rid}/dismiss"],
        ui="api.advisorSend"),
-    # 4.3 Fable: host tier (they read OpenClaw session stores outside the data folder).
+    # 4.3: host tier (they read OpenClaw session stores outside the data folder).
     _c("agents.openclaw", "Browse and import OpenClaw sessions", "admin_system",
        http=["GET /api/openclaw/sessions", "GET /api/openclaw/transcript", "POST /api/openclaw/import"],
        ui="api.ocSessions", host=True),

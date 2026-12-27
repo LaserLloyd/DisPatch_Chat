@@ -417,7 +417,7 @@ def test_the_connections_page_names_household_users_and_only_counts_personal_bot
     assert "House One" in gone.text and re.search(r"\d+ personal bot", gone.text) and mine["id"] not in gone.text
 
 
-# ---- What the owner's bot editor may read (INT-2 lead decision) -------------------------- #
+# ---- What the owner's bot editor may read -------------------------- #
 
 def test_a_user_reads_the_presets_and_only_its_allowed_backends(team):
     from app import connections

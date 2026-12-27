@@ -8,7 +8,7 @@
                 ...]}
 
 ``missing`` holds environment variable NAMES (one entry per unmet requirement; ``or`` between
-alternatives, ``+`` between names that go together), never a value. The Settings UI (WP-F3)
+alternatives, ``+`` between names that go together), never a value. The Settings UI
 disables a route that is not available. The cloud routes are unverified against real clouds.
 """
 from __future__ import annotations

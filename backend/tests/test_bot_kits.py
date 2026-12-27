@@ -346,7 +346,7 @@ def test_reaction_markers_are_defused_in_any_case():
 
 
 def test_household_atlas_edits_reach_the_copies_but_its_picture_pool_does_not(scratch, on):
-    """Review M1: the household Atlas is Atlas's template while it exists."""
+    """The household Atlas is Atlas's template while it exists."""
     s = scratch
     s.connection()
     s.admin()

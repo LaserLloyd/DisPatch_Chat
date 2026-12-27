@@ -1,4 +1,4 @@
-"""Review round 2026-09-24: the defects found in the 2026-09-20 feature wave.
+"""Defects found in the 2026-09-20 feature wave.
 
 Every test here was run against the code BEFORE its fix: 12 of 14 fail there
 (the review's repro file, re-shaped into the repo's own fixtures); the two

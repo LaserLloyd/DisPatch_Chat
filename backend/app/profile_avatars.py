@@ -8,7 +8,7 @@ What is stored: the upload is decoded with Pillow, centre-cropped (or cropped to
 square) to a square, resized to 256 px and re-encoded as WebP. Re-encoding drops every metadata
 block (EXIF, GPS, XMP, ICC), so nothing about where or with what a photo was taken survives.
 
-Moving pictures (maintainer 2026-10-24: "include videos or gifs also (it's low bandwidth)"): an
+Moving pictures (videos and GIFs are low bandwidth): an
 animated GIF / WebP, or a short video (MP4, WebM, MOV — decoded by the host's ``ffmpeg`` with a
 fixed argv; refused politely where there is none), becomes a small LOOPING animated WebP: at most
 :data:`ANIM_SECONDS` seconds at :data:`ANIM_FPS` frames a second, no sound, and it is shrunk

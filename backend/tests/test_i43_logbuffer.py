@@ -1,4 +1,4 @@
-"""4.3 WP-A1 (#18): the in-memory log ring, the dashboard's fallback to it, and the setup
+"""4.3 (#18): the in-memory log ring, the dashboard's fallback to it, and the setup
 banner's published address."""
 from __future__ import annotations
 

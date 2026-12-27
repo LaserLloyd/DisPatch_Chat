@@ -125,7 +125,7 @@ STATIC_TYPES: dict[str, str] = {
 STATIC_MAX_BYTES = 64 * 1024 * 1024
 STATIC_CSP = "default-src 'none'; frame-ancestors 'self'"
 #: ``private``: an operator-only resource is never for a shared cache, even
-#: though the content is the public add-on (FR-hardening I1).
+#: though the content is the public add-on.
 CACHE_IMMUTABLE = "private, max-age=31536000, immutable"
 
 #: WebSocket close codes the gate uses (the same ones /ws and the 2.1 voice
@@ -139,7 +139,7 @@ INTERNAL = 1011
 #: ``on_startup(thread=True)``). One that has not returned after this long is
 #: abandoned — the extension is ``failed``, its routes rolled back, its context
 #: sealed so a late registration raises — and DisPatch boots without it
-#: (FR-hardening L4: a 20 s setup delayed the boot 23 s; a real hang would never
+#: (a 20 s setup delayed the boot 23 s; a real hang would never
 #: have bound the port, and systemd does not restart a live process).
 SETUP_TIMEOUT_S = 60.0
 #: ``<data>/ext/.booting`` counts start-ups that never got going: written before
@@ -211,7 +211,7 @@ class BotView:
     #: and for an advisor, None for a gateway agent (its persona lives in the
     #: agent runtime, which DisPatch cannot see).
     has_persona: bool | None = None
-    #: Additive (4.0, BUILD-PLAN-v2 §1.12; read with ``getattr``): ``"household"`` or
+    #: Additive (4.0; read with ``getattr``): ``"household"`` or
     #: ``"personal"``, and for a personal bot the profile id that owns it ("" otherwise).
     #: The voice add-on passes ``owner_profile or None`` to its voice-access rule.
     scope: str = "household"
@@ -254,7 +254,7 @@ class ThreadSocket:
     #: receive loop may not wake on its own.
     on_replaced: Callable[[Callable[[], Any]], None] = lambda fn: None
     #: Additive (4.0): the profile behind the socket - the principal's profile id, which is
-    #: the thread's owner by construction (WP-CORE fills it; None until then, and for an
+    #: the thread's owner by construction (the host fills it; None until then, and for an
     #: open install). The voice add-on resolves a personal bot's voice with it.
     profile_id: str | None = None
 
@@ -344,7 +344,7 @@ class _WsSpec:
 
 
 def _hash_into(h, p: Path, chunk: int = 1 << 20):
-    """Feed a file to a hash in 1 MiB chunks (review T1 L8: a large asset is
+    """Feed a file to a hash in 1 MiB chunks (a large asset is
     never read into memory whole)."""
     with open(p, "rb") as f:
         while block := f.read(chunk):
@@ -714,7 +714,7 @@ def is_live_writer(writer: Any) -> bool:
 
 
 def _settings_writer(namespace: str) -> Callable[[str, Any], None]:
-    mod_name = f"{__package__}.settings_store"            # lands with the settings work (W5)
+    mod_name = f"{__package__}.settings_store"            # lands with the settings work
     try:
         present = importlib.util.find_spec(mod_name) is not None
     except (ImportError, ValueError):
@@ -964,7 +964,7 @@ class ExtensionContext:
         pending = [t.name for t in self._ext.live_tools]
         self._ext.live_tools += livetools.validate_live_tools(specs, self.ext_id, pending=pending)
 
-    # -- 4.0 per-profile hooks (BUILD-PLAN-v2 §1.12; additive, EXT_API stays 1) ----------
+    # -- 4.0 per-profile hooks (additive, EXT_API stays 1) ----------
     # Thin delegates to app/ext_profile_hooks.py, which documents each one. An add-on
     # feature-tests with hasattr(ctx, "register_voice_access").
 
@@ -1072,8 +1072,8 @@ def require_operator(request: Request) -> None:
     must equal the Host — the same rule as the websocket gate — and
     ``Sec-Fetch-Site`` must not say ``cross-site`` or ``same-site``. A raw-body or
     multipart POST is a CORS "simple" request that a page on another port of the
-    same host name sends with the session cookie and no preflight (FR-hardening
-    L1: a cross-origin ``POST /api/voice/lab/test`` loaded the speech models).
+    same host name sends with the session cookie and no preflight 
+    (a cross-origin ``POST /api/voice/lab/test`` loaded the speech models).
     Non-browser callers send neither header and are judged by the session alone."""
     if request.method not in SAFE_METHODS:
         if not origin_ok(request.headers) or \
@@ -1441,7 +1441,7 @@ def mount_all(app: FastAPI, hooks: Hooks) -> list[Extension]:
         out.append(row)
     fails = boot_fails() if cands else 0
     if cands and fails >= BOOT_FAILS_MAX:
-        # The last starts died before they settled (FR-hardening L4): keep the
+        # The last starts died before they settled: keep the
         # family app up without extensions this time. The marker stays until
         # this start settles, so a restart after that tries them again.
         log.error("ext: DisPatch failed to start %d times in a row with its extensions loaded; "
@@ -1543,7 +1543,7 @@ async def run_shutdown() -> None:
 class _Streams:
     """Every provisional/streaming reply that is open right now, per thread,
     with the text emitted so far — so a subscriber that joins mid-stream can
-    be handed a snapshot (hardening H4: a late joiner spliced tails)."""
+    be handed a snapshot (a late joiner spliced tails)."""
 
     def __init__(self) -> None:
         self.open: dict[str, OrderedDict[str, dict]] = {}
@@ -1612,7 +1612,7 @@ _deleted_threads: OrderedDict[str, None] = OrderedDict()
 
 class _Subscription:
     """One subscriber: a bounded queue the host owns, drained by a task —
-    never synchronously inside ``manager.broadcast`` (hardening L12)."""
+    never synchronously inside ``manager.broadcast``."""
 
     def __init__(self, thread_id: str, on_frame: Callable[[dict], Any], token: str | None) -> None:
         self.thread_id = thread_id
@@ -2065,7 +2065,7 @@ async def thread_websocket_endpoint(ws: WebSocket, name: str, thread_id: str):
     # Take the older sockets out of the count AND count this one with no await
     # in between: the eviction below yields for up to EVICT_CALLBACK_WAIT_S, and
     # another session's handshake landing in that window must see the cap as it
-    # will be — not one short (FR-hardening L2: 3 open with max_total 2).
+    # will be — not one short (3 open with max_total 2).
     evicted: list[_Slot] = []
     while slots and (len(slots) >= spec.max_per_session
                      or _open_total.get(name, 0) >= spec.max_total):
@@ -2105,7 +2105,7 @@ async def thread_websocket_endpoint(ws: WebSocket, name: str, thread_id: str):
             await _evict_detached(old)
         await spec.handler(ws, sock)
         if getattr(ws, "client_state", None) == WebSocketState.CONNECTING:
-            # The handler returned without accepting (review T1 L4): a close
+            # The handler returned without accepting: a close
             # before accept reaches the browser as a bare 1006 it would retry.
             log.warning("ext %s: /ws/%s/ handler returned without accepting", spec.ext_id, name)
             await _accept_then_close(ws, UNAVAILABLE, "extension did not accept")

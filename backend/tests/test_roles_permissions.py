@@ -1,4 +1,4 @@
-"""Role x permission x override through the People API (4.0, BUILD-PLAN-v2 §1.1).
+"""Role x permission x override through the People API (4.0).
 
 Grants must sit in the role's grantable column: anything the role can never hold is a 422;
 a default is a no-op; denies take any known permission off.

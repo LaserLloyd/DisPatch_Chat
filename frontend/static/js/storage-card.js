@@ -1,5 +1,5 @@
 // Settings -> System: the Storage card and the "Generated images: keep" card (4.0 scale round,
-// BUILD-PLAN 1.13.4 and 1.13.6). Admin only: the routes answer 403 to anyone else, and main.js
+// Admin only: the routes answer 403 to anyone else, and main.js
 // does not mount the cards for them.
 //
 //   GET  /api/maintenance/status            last run per step, next run, blocked, running

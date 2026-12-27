@@ -1,4 +1,4 @@
-"""4.0 (INT-2 lead decision): the 3.x character visibility inputs are gone on write.
+"""4.0: the 3.x character visibility inputs are gone on write.
 
 Who uses a character is each profile's household list (People) and the Admin's "Hide" is the
 ``hidden`` field. So:

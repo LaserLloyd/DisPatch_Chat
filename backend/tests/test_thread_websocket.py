@@ -149,7 +149,7 @@ def test_unclaimed_name_runs_the_gate_then_1013(ext_env):
     c, _ = ext_env
     tid = thread_for(c)
     # Nothing installed at all: the voice client gets a real reason, not a
-    # bare 1006 it would retry for 15 minutes (hardening L1).
+    # bare 1006 it would retry for 15 minutes.
     code, reason = refused(c, f"/ws/voice/{tid}", headers=ORIGIN)
     assert (code, reason) == (1013, "No extension provides voice")
     install()
@@ -211,7 +211,7 @@ def test_a_third_socket_of_one_session_replaces_the_oldest(ext_env):
 
 
 def test_eviction_never_parks_the_replacement_behind_a_half_open_peer(ext_env, monkeypatch):
-    """Review T1 M1: the stale socket's close (a half-open phone never answers
+    """The stale socket's close (a half-open phone never answers
     it; websockets waits ~10 s) runs in the background, so the reconnecting
     socket reaches the handler at once."""
     from app import extensions
@@ -261,7 +261,7 @@ def test_slow_on_replaced_callback_is_bounded(ext_env):
 
 
 def test_handler_that_never_accepts_gets_a_real_close_code(ext_env):
-    """Review T1 L4: a handler returning without accept() must not leave the
+    """A handler returning without accept() must not leave the
     browser with a bare 1006 it would retry."""
     c, _ = ext_env
     KNOBS.handler_mode = "noaccept"
@@ -425,7 +425,7 @@ def test_a_65536_char_cjk_send_passes_under_the_unit_frame_cap(live_server):
 
 
 # --------------------------------------------------------------------------- #
-# The global cap while an eviction is in flight (FR-hardening L2)
+# The global cap while an eviction is in flight
 # --------------------------------------------------------------------------- #
 
 

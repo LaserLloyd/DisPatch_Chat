@@ -69,7 +69,7 @@ dev = [
 # DisPatch Voice add-on (docs/extensions.md). The group stays declared so a
 # pre-2.2 unit drop-in (`uv run --group voice …`) still boots — without it uv
 # exits 2 ("Group `voice` is not defined") and the restart loop takes the
-# family app down (hardening H1). Removed in 2.3.0.
+# family app down. Removed in 2.3.0.
 voice = []
 
 [tool.setuptools]
@@ -82,7 +82,7 @@ testpaths = ["tests", "../apps"]
 asyncio_mode = "auto"
 timeout = 600
 pythonpath = ["."]
-# 4.0 (BUILD-PLAN-v2 §1.13.2): the synthetic-load benchmark under tests/scale/ is opt-in.
+# 4.0: the synthetic-load benchmark under tests/scale/ is opt-in.
 # A plain `pytest` deselects it; `uv run pytest -m scale -q --basetemp ~/.cache/cfp/pytest/scale`
 # runs it (a later -m wins over this one).
 markers = [

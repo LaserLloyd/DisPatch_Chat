@@ -90,7 +90,7 @@
      #f87171 error fill of nine themes (3.03 on Electric Yellow), under even
      the 3:1 UI floor, and #1a1a1a on LaserLloyd Light's #b4520c warning fill
      was 3.44:1 — the comment that they had been "checked against every
-     standard theme" was not true (review 2026-09-24). --on-danger is 6.7:1 on
+     standard theme" was not true. --on-danger is 6.7:1 on
      the same fill. */
   --on-error-fill:   var(--on-danger);
   --on-warning-fill: var(--on-warning);

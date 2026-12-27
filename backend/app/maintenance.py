@@ -1,4 +1,4 @@
-"""The daily maintenance task (4.0 scale and retention, BUILD-PLAN-v2 1.13.3).
+"""The daily maintenance task (4.0 scale and retention).
 
 ``main.py`` calls :func:`start` once in the lifespan startup and ``await`` :func:`stop` once at
 shutdown (Foundation wired both), so this module never needs a ``main.py`` edit.

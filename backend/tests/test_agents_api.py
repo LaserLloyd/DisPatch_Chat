@@ -313,7 +313,7 @@ def test_the_daily_limit_is_shared_by_every_task_of_the_agent(aw):
 
 
 def test_there_are_no_per_profile_agent_budgets(aw):
-    """SPEC section 5: no daily limits or budgets of any kind. The per-profile agent cost caps are
+    """No daily limits or budgets of any kind. The per-profile agent cost caps are
     gone: the routes do not exist, /available carries no budget, and one profile's spend never
     stops another's task. The agent's OWN budget (its spec) still applies (test above)."""
     a = make_agent(aw.owner, "Shared", published=["*"])

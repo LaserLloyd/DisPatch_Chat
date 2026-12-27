@@ -1,4 +1,4 @@
-"""Machine callers under 4.0 ownership (BUILD-PLAN-v2 §1.7): a machine READS only the
+"""Machine callers under 4.0 ownership: a machine READS only the
 protected Admin's chats and WRITES (inject) into any existing thread; daily threads and
 mirrors stay the protected Admin's; inject is idempotent on ``delivery_key``; a keyless call
 is 401 once loopback is not trusted.
@@ -88,7 +88,7 @@ def test_a_reused_key_in_a_thread_the_machine_cannot_read_echoes_nothing(house):
     body = {"thread_id": t["id"], "content": "SENTINEL-PRIVATE", "delivery_key": "k-uma"}
     assert house["machine"].post("/api/inject", json=body).status_code == 200
     again = house["machine"].post("/api/inject", json=body)
-    # INT-1 (BUILD-PLAN-v2 §1.7: inject returns `duplicate`): the retry into the same thread is
+    # Inject returns `duplicate`: the retry into the same thread is
     # flagged a duplicate, with no message - nothing of the User's thread is echoed.
     assert again.status_code == 200 and again.json()["duplicate"] is True
     assert again.json()["message"] is None and "SENTINEL-PRIVATE" not in again.text

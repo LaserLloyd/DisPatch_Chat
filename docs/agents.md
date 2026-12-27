@@ -225,7 +225,7 @@ sockets whose profile may see the task (its dispatcher's); a client that sees a 
 `event.seq` refetches `…/events?after_seq=`.
 
 For the support bundle, `agents_store.redacted_summary()` returns counts and configuration shape
-only — never a prompt, instruction, event, path or secret name. W5's `/api/support-bundle`
+only — never a prompt, instruction, event, path or secret name. `/api/support-bundle`
 embeds it under `agents`.
 
 ## Default limits and approvals (4.3)

@@ -1,4 +1,4 @@
-"""RV-auth: 4.3 A14 moved the local file viewer to the host tier (the Owner only), but
+"""RV-auth: 4.3 moved the local file viewer to the host tier (the Owner only), but
 PUT /api/tools (manage_plugins, every Admin) still lets a second Admin add a `static` panel
 rooted at ANY host directory and read its files through /tools/<id>/<file> - the same
 "arbitrary bytes off the host" power, one route over."""

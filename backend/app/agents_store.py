@@ -162,7 +162,7 @@ SETTING_DEFAULTS: dict[str, Any] = {
     "agents.retention_days": 30,
     "agents.max_concurrent": 4,
     "agents.claude.auth_route": "api_key",
-    # 4.3 (Phase 0 contract; read by WP-A6 / WP-A8, nothing reads them before that)
+    # 4.3 (agent limits and approvals)
     "agents.default_max_usd": 2.0,
     "agents.default_max_turns": 60,
     "agents.default_max_usd_per_day": 10.0,
@@ -779,7 +779,7 @@ def redacted_summary() -> dict[str, Any]:
     """What a support bundle may say about agents: counts and configuration shape, NEVER a
     prompt, an instruction, a result, an event, a path, a secret name or a person's name.
 
-    (W5 owns ``/api/support-bundle``; it embeds this under the ``agents`` key.)
+    (``/api/support-bundle`` embeds this under the ``agents`` key.)
     """
     with connect() as con:
         by_state = {r["state"]: r["n"] for r in con.execute(

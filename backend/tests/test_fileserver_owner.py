@@ -1,4 +1,4 @@
-"""The File Server and chat attachments per owner (4.0, BUILD-PLAN-v2 §1.11 / WP-DEL).
+"""The File Server and chat attachments per owner (4.0).
 
 * upload: ``files_upload`` (every role); a chat attachment: ``attach_files``;
 * list / download / delete a File Server file: ``files_read`` (User, Admin) and the owner -
@@ -159,7 +159,7 @@ def test_reset_deletes_the_profiles_files_and_counts_them(house):
 
 
 def test_a_file_a_machine_attaches_into_a_users_thread_is_that_users_to_download(house):
-    """Lead decision (INT-2): an agent uploads a document (owned by the protected Admin, the
+    """An agent uploads a document (owned by the protected Admin, the
     machine's sphere) and posts ``[[doc:<id>]]`` into a User's thread. The thread's owner can
     download it (a copy in their own store); nobody else can, and the original stays the
     protected Admin's."""

@@ -1,5 +1,5 @@
 """Migration 011_scale: additive, idempotent, an exact dry run, media_refs backfilled,
-auto_vacuum made INCREMENTAL (BUILD-PLAN-v2 §1.13.1)."""
+auto_vacuum made INCREMENTAL."""
 from __future__ import annotations
 
 import asyncio

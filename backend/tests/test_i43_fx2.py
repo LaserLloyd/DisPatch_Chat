@@ -1,4 +1,4 @@
-"""INT-3 #33 promptness (4.3, WP-FX2): a default-profile write locks an idle tab at once.
+"""#33 promptness (4.3): a default-profile write locks an idle tab at once.
 
 A2 made a token-less default-profile socket lapse at the NEXT broadcast. In the headless
 matrix an idle tab stayed usable for 15-20 s after the Owner disabled the default profile,
@@ -72,7 +72,7 @@ def test_disable_locks_an_idle_default_tab_with_no_other_traffic(lobby):
 
 
 def test_a_refused_pin_on_the_default_profile_keeps_the_idle_tab(lobby):
-    """4.3 Fable: the default profile never gets a PIN (409 default_profile_no_credential), so
+    """4.3: the default profile never gets a PIN (409 default_profile_no_credential), so
     the old "a PIN ends the landing" path is gone: the refusal changes nothing and sends nothing."""
     with lobby["guest"].websocket_connect("/ws") as ws:
         hello = ws.receive_json()

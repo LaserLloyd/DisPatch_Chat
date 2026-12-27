@@ -223,7 +223,7 @@ def owner_only_features(spec: AgentSpec) -> set[str]:
             out.add("secret_to_remote_server:" + _fp(name, srv.url, dict(srv.header_secrets)))
     for tool in spec.approval_policy.unattended_allow:
         out.add("unattended_allow:" + tool)
-    # 4.3 (#8, INT-1): a Bash command matching a bash_allow pattern skips always_ask and runs
+    # 4.3 (#8): a Bash command matching a bash_allow pattern skips always_ask and runs
     # unattended, so each pattern is a host-level grant of its own (compared pattern by pattern).
     for pattern in spec.approval_policy.bash_allow:
         out.add("bash_allow:" + pattern)
@@ -233,7 +233,7 @@ def owner_only_features(spec: AgentSpec) -> set[str]:
             out.add("shell_tool:" + tool)
     if spec.approval_policy.mode == "interactive" and not spec.approval_policy.always_ask:
         out.add("interactive_empty_always_ask")
-    # 4.3 review: a CLI agent runs one of the Owner's saved command lines (cli-presets), and a
+    # 4.3: a CLI agent runs one of the Owner's saved command lines (cli-presets), and a
     # generic preset ignores tool_allowlist, always_ask and bash_allow - host code. Binding an
     # agent to a preset (or moving it to another) is a host-level grant of its own.
     if spec.backend == "cli":

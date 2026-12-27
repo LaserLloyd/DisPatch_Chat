@@ -1,6 +1,6 @@
 """A fake per-profile-clone voice add-on for the privacy matrix.
 
-It plays the add-on's side of BUILD-PLAN-v2 section 1.12 with a dict instead of a voice
+It plays the add-on's side of the host contract with a dict instead of a voice
 engine: clones have an owner (a profile id or ``household``), the routes enforce the table
 using ONLY the host's ``ctx.caller`` / ``ctx.bots_visible`` and the sentinel lives in a clone's
 name and its reference recording. What the matrix tests is the HOST half: that the caller it

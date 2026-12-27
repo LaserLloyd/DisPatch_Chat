@@ -1,4 +1,4 @@
-"""characters.may_use / visible_to / may_use_id (4.0, BUILD-PLAN-v2 §1.2), cell by cell.
+"""characters.may_use / visible_to / may_use_id (4.0), cell by cell.
 
 Run: cd backend && uv run pytest tests/test_may_use.py
 """

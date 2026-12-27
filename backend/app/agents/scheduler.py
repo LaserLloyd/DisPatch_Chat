@@ -2,7 +2,7 @@
 
 A schedule (``schedule_store``) says: every so often, run agent X as profile P with prompt Y,
 and (optionally) post the card and the result into P's own chat T. The loop
-(:func:`run_loop`, started in the app's lifespan by WP-INT) calls :meth:`Scheduler.tick` every
+(:func:`run_loop`, started in the app's lifespan) calls :meth:`Scheduler.tick` every
 30 s. A tick fires every enabled row whose ``next_run`` is due, at most
 ``agents.max_concurrent`` new tasks per tick (the rest stay due for the next tick).
 
@@ -302,7 +302,7 @@ class Scheduler:
                 self._advance(row, now, status="skipped",
                               status_detail="The previous run was still going.")
                 return {"id": sid, "outcome": "skipped", "why": "previous_running"}
-        # Claim the slot BEFORE the task exists (4.3 Fable): a crash between the dispatch and a
+        # Claim the slot BEFORE the task exists (4.3): a crash between the dispatch and a
         # later next_run write would fire this occurrence again on restart. A crash right here
         # loses one occurrence instead - at most once, never twice.
         still_on = self._advance(row, now)
@@ -370,7 +370,7 @@ class Scheduler:
 
 
 # --------------------------------------------------------------------------- #
-# The loop (started by the app's lifespan - WP-INT wires it)
+# The loop (started by the app's lifespan)
 # --------------------------------------------------------------------------- #
 
 _scheduler: Scheduler | None = None

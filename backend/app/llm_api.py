@@ -1042,8 +1042,7 @@ def _ensure_trailing_user(history: list[dict], text: str) -> list[dict]:
         # read (_compose_agent_text may have prepended a quote or appended a
         # feedback note). The composed text already contains the message, so
         # it REPLACES the row — appending sent the family's message to the
-        # provider twice whenever a quote or a pending vote was attached
-        # (review 2026-09-24).
+        # provider twice whenever a quote or a pending vote was attached.
         return [*history[:-1], {"role": "user", "content": text}]
     return [*history, {"role": "user", "content": text}]
 
@@ -2007,8 +2006,7 @@ async def cancel_direct_turn(task: asyncio.Task, thread_id: str, *,
 
     Idempotent per turn: a second call while the first cancel is still winding
     the turn down (barge-in, then hang-up a moment later) does NOT cancel the
-    task again — that would land inside its cleanup and skip it (review T2
-    #1). It waits for the same outcome and keeps the FIRST call's
+    task again — that would land inside its cleanup and skip it. It waits for the same outcome and keeps the FIRST call's
     ``keep_partial``: a later ``False`` cannot un-persist what an earlier
     ``True`` is persisting, nor a later ``True`` revive what ``False`` dropped.
 
@@ -2040,7 +2038,7 @@ async def finish_uncancellable(coro: Awaitable[Any], *,
     ``contextlib.suppress(Exception)`` does not stop a second
     ``CancelledError``, and one landing inside the keep-partial delivery or
     ``set_status("idle")`` left the thread in "thinking" with a half-painted
-    bubble (review T2 #1). The wind-down runs in its own task; further cancels
+    bubble. The wind-down runs in its own task; further cancels
     of the caller are absorbed while it finishes, for at most `limit` seconds
     (after that it carries on in the background). A cancel absorbed here is
     re-raised once the wind-down is over, so the task still ends cancelled.
@@ -2083,7 +2081,7 @@ async def settle_landed_reply(hooks: Any, thread_id: str, bot_id: str,
     the cancel policy and — for a keep-partial interruption — stamp it
     ``voice_heard {interrupted: true}`` and broadcast a ``message_update``, so
     connected screens learn about the interruption even when no ``note_heard``
-    follows (review T2 #4). `hooks` is either backend's Hooks (both carry
+    follows. `hooks` is either backend's Hooks (both carry
     ``merge_metadata`` and ``broadcast``). Returns the row id or None.
     """
     try:
@@ -2248,7 +2246,7 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
         # An interruption (voice chat) or shutdown. Don't leave the thread
         # stuck in 'thinking' for the next boot to clean up, but don't pretend
         # it was an error either. Uncancellable: a second abort landing in
-        # here must not skip the status reset (review T2 #1).
+        # here must not skip the status reset.
         async def wind_down() -> None:
             # A voice abort (not shutdown) waits for a reply that was already
             # being delivered, whatever keep_partial says: it is in the thread

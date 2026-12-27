@@ -192,7 +192,7 @@ test('the agent form round-trips and keeps what the form does not show', async (
   const b2 = A.formToBody(f);
   assert.deepEqual(b2.published_to, ['*']);
   assert.equal(b2.spec.budget.max_wall_clock_s, 300);
-  // 4.3 review: options belong to one backend, so a switch starts from none
+  // 4.3: options belong to one backend, so a switch starts from none
   assert.deepEqual(b2.spec.backend_options, { agent_id: 'lead' });
   // ...and a field cleared on the same backend is dropped, not kept from before
   const oc = A.specToForm({ id: 'ag_2', name: 'Seat', published_to: [],
@@ -748,9 +748,9 @@ test('no UI string uses a forbidden product label; the verbs are Assign task / S
   assert.doesNotMatch(JSON.stringify(EN.agents), /subscription login/i);
 });
 
-// ------------------------------------------------------------------ 4.3 Fable review (chat agent)
+// ------------------------------------------------------------------ 4.3 chat fixes
 
-test('Fable 12: an empty Tasks page says how to start; "No tasks match." only when a filter is set', { skip: dom.skip }, async () => {
+test('An empty Tasks page says how to start; "No tasks match." only when a filter is set', { skip: dom.skip }, async () => {
   const { win, Tasks } = await loadTasks();
   const api = fakeApi({ tasks: async (q) => { api.calls.push(['tasks', q]); return { tasks: [] }; } });
   const ui = Tasks.createTasksUi({ api, navButton: win.document.getElementById('tasks-btn'), isDecoy: () => false, toast() {}, confirm: async () => true });
@@ -769,7 +769,7 @@ test('Fable 12: an empty Tasks page says how to start; "No tasks match." only wh
   assert.equal(EN.tasks.assign_none, 'No agent is shared with you yet. Ask an Admin.');
 });
 
-test('Fable 12: the Schedules dialog points back to the agent limits in Settings', { skip: dom.skip }, async () => {
+test('The Schedules dialog points back to the agent limits in Settings', { skip: dom.skip }, async () => {
   const { win, Tasks } = await loadTasks();
   const calls = [];
   const rec = (name, ret) => async (...a) => { calls.push([name, ...a]); return ret; };

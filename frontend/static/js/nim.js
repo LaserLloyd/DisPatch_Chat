@@ -123,7 +123,7 @@ export function initNim() {
  *  stop a determined adult, and the UI copy must never imply otherwise.
  */
 export function canDisableNim(locked) {   // eslint-disable-line no-unused-vars
-  // 4.0 (maintainer, 2026-10-24): "allow any user to change modes". The ratchet stopped
+  // 4.0: any user may change modes. The ratchet stopped
   // the shared PIN-less profile (and a signed-out lock screen) from ever turning
   // NIM back off, which stranded the household tile with no pictures. Anyone may
   // switch it either way now; the parameter stays so the callers read the same.

@@ -223,7 +223,7 @@ def test_no_client_payload_carries_an_owner_id(world, people):
     blob = "\n".join(bodies)
     assert "threads_list" in blob and "thread_created" in blob
     assert "owner_profile_id" not in blob
-    # (``backends`` - connection ids only - is in the Admin's People rows since INT-2.)
+    # (``backends`` - connection ids only - is in the Admin's People rows.)
     # The Member's own id is legitimately in /api/auth/me and /api/people; the Owner's
     # threads must not carry it, and nothing above carries a key named for ownership.
     assert ids["Olive"] not in t.text and ids["Olive"] not in up.text

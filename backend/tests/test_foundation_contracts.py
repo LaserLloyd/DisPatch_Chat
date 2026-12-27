@@ -1,4 +1,4 @@
-"""Foundation contracts for the 4.0 wave packages (BUILD-PLAN-v2 §2.2).
+"""Foundation contracts for the 4.0 wave packages.
 
 Pins what the parallel packages build against: module and function NAMES and SIGNATURES
 (not stub behaviour, which the packages replace), the one-time wiring in main.py, the
@@ -59,7 +59,7 @@ def test_backends_and_maintenance_signatures():
     assert _params(maintenance.start) == ["app"]
     assert _params(maintenance.stop) == ["app"]
     assert inspect.iscoroutinefunction(maintenance.stop)
-    # Foundation's two keyword parameters stay first; WP-SCALE-OPS added the rest.
+    # Foundation's two keyword parameters stay first; the maintenance work added the rest.
     assert _params(maintenance.run_nightly)[:2] == ["now", "steps"]
     maintenance.start(object())                     # a no-op today, and it must never raise
 
@@ -192,7 +192,7 @@ def test_an_unsigned_device_is_never_an_admin_and_never_skips_a_pin():
     assert policy.unsigned() is None
     accounts.update_profile(pg.id, role=Role.USER)
     assert policy.unsigned() is not None
-    # 4.3 Fable: no writer stores a PIN on the default profile any more (409); a hand edit
+    # 4.3: no writer stores a PIN on the default profile any more (409); a hand edit
     # of the row (a restored backup) still gives the sign-in screen.
     with pytest.raises(accounts.AccountError):
         auth.set_profile_pin(pg.id, "2468")

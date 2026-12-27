@@ -9,7 +9,7 @@ What it measures, on the real model, through DisPatch's OWN placement code:
 * gateway agents — the ``[voice chat]`` trailer is appended to the user turn
   (``f"{composed}\\n\\n{trailer}"``, what ``main._compose_agent_text`` does),
   with the agent's own persona as the system prompt;
-* the two interruption cases (experience review M6): after a reply cut off
+* the two interruption cases: after a reply cut off
   mid-way, the model answers the new message without narrating the cut-off,
   and repeats only the unheard part when asked.
 

@@ -266,7 +266,7 @@ def subscribe(key: str, sub: Any, *, ua: str = "", profile_id: str | None = None
 
 def rebind(old_key: str | None, new_key: str | None, profile_id: str | None) -> str:
     """A device switched profile (or re-signed in): its subscription follows the device
-    only as the NEW profile (4.0, BUILD-PLAN-v2 §1.9). ``new_key`` None (the new session
+    only as the NEW profile (4.0). ``new_key`` None (the new session
     is not a remembered one, so it cannot receive pushes) or no ``profile_id`` -> the old
     subscription is dropped; otherwise it moves to ``new_key`` with the new ``profile_id``.
     Returns ``"moved"``, ``"dropped"`` or ``""`` (nothing was subscribed)."""

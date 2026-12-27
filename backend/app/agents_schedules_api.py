@@ -15,9 +15,9 @@
 ``/api/agents/cli-presets`` (``manage_agents`` + host tier: the PROTECTED Admin only)
     The command lines the generic CLI backend may run (``cli_adapter.validate_presets``). A
     preset is host code, so the handler checks ``is_protected`` itself as well: that holds
-    before WP-A14 makes the gate enforce ``host=True``.
+    until the gate enforces ``host=True``.
 
-The router is mounted by WP-INT (``app.include_router(agents_schedules_api.router)``).
+The router is mounted by main.py (``app.include_router(agents_schedules_api.router)``).
 """
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def _visible(pr: policy.Principal, sid: str) -> tuple[dict[str, Any], bool]:
     if not own and not pr.can(Permission.MANAGE_AGENTS):
         raise _not_found()
     if not own and not pr.is_protected and row["owner_profile"] == ownership.protected_admin_id():
-        # Admin = every Owner permission except acting on THE Owner profile (4.3 review): another
+        # Admin = every Owner permission except acting on THE Owner profile (4.3): another
         # Admin may not switch off or delete the Owner's schedules.
         raise _not_found()
     return row, own

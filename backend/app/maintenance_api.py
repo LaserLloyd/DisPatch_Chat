@@ -1,7 +1,7 @@
-"""Maintenance, storage and retention routes (4.0 scale and retention, BUILD-PLAN-v2 §1.13).
+"""Maintenance, storage and retention routes (4.0 scale and retention).
 
 All Admin-only (permission ``admin_system``; Users and Basic profiles get 403). Declared in
-``route_policy.py``'s WP-SCALE-OPS section.
+``route_policy.py``'s maintenance section.
 
 * ``GET  /api/maintenance/status``             schedule, next run, whether one is running or blocked,
                                                the last run with every step's rows/bytes/ms/error

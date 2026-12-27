@@ -180,7 +180,7 @@ def test_voice_install_command_matches_the_frontend_constants():
 
 
 def test_a_switch_never_overwrites_an_off_list_it_cannot_read(ext_env):
-    """Review 2.3.0 LOW-4: a hand-edit typo in extensions.yaml must not be turned
+    """A hand-edit typo in extensions.yaml must not be turned
     into a file that re-enables every other add-on."""
     c, _ = ext_env
     install()

@@ -1,7 +1,7 @@
 """4.3 (#9, #12): Claude Agent provider routes and the availability message/order.
 
 Nothing here touches a real cloud: every route is checked against a FAKE environment
-(the cloud routes are unverified live, see ~/.cache/cfp/42/i43/notes-a7.md).
+(the cloud routes are unverified live).
 """
 from __future__ import annotations
 
@@ -214,7 +214,7 @@ def routes_app(aw):
     app = aw.world.main.app
     have = any(getattr(r, "path", None) == "/api/agents/claude/routes" for r in app.router.routes)
     before = list(app.router.routes)
-    if not have:                                   # WP-INT adds the include line to main.py
+    if not have:                                   # main.py gets the include line
         app.include_router(agents_routes_api.router)
     yield aw
     if not have:

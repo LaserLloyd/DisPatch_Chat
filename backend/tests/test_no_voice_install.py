@@ -3,7 +3,7 @@ fully without it). Voice chat left this repository in 2.2.0 and is the
 separate DisPatch Voice package; these tests prove the app imports, boots and
 serves with nothing voice-shaped installed, that a stale voice setting in
 config.yaml or tools.yaml costs nothing, and that the pre-2.2 unit line
-(`uv run --group voice`) still boots (hardening H1).
+(`uv run --group voice`) still boots.
 """
 from __future__ import annotations
 

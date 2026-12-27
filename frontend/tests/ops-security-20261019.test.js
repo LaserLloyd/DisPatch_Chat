@@ -69,7 +69,7 @@ test('main.js imports the fixed dashboard at a new ?v=', () => {
 
 test('main.js: since 2026-10-19 Health is an Admin\'s tab too (Admins hold admin_system)', () => {
   assert.match(MAIN, /const OWNER_TABS = \[\];/);
-  // 4.3 A14: isHostRole is the protected Admin's (host tier); Health is not gated on it.
+  // 4.3: isHostRole is the protected Admin's (host tier); Health is not gated on it.
   assert.match(MAIN, /const isHostRole = \(\) => canAdmin\(\) && !!state\.auth\.protected;/);
   assert.match(MAIN, /if \(!canAdmin\(\)\) unmountDashboard\(\);/);
 });
@@ -91,7 +91,7 @@ test('main.js: Settings opens for a Member without the character list, on a tab 
 
 // S-5 ---------------------------------------------------------------------------
 
-test('main.js: the local viewer section is built for the host tier only (4.3 A14: the protected Admin)', () => {
+test('main.js: the local viewer section is built for the host tier only (4.3: the protected Admin)', () => {
   assert.match(MAIN, /if \(isHostRole\(\) && filesBody\) filesBody\.append\(viewerSection\(\)\);/);
   assert.match(MAIN, /if \(filesGroup\) filesGroup\.hidden = !isHostRole\(\);/);
 });

@@ -11,7 +11,7 @@ Do not edit it by hand: change the code, regenerate, commit both.
 | `routes.json` | For every route and WebSocket action: who may call it (permission, machine scopes, `scoped`, `public` + why) | `backend/app/route_policy.py` |
 | `errors.json` (+ [`../errors.md`](../errors.md)) | Every error code: HTTP status, message, fix, docs anchor | `backend/app/contracts/error_catalog.json` |
 | `capabilities.json` | What DisPatch can do and where: HTTP route, WebSocket action, UI entry point, CLI/MCP (all `null` today) | `backend/app/contracts/capabilities.py` |
-| `manifests/*.schema.json` | JSON Schemas for the Connection, Tool plugin, Voice provider and Character manifests (schema only; W5/W6 populate them) | `backend/app/contracts/manifests.py` |
+| `manifests/*.schema.json` | JSON Schemas for the Connection, Tool plugin, Voice provider and Character manifests (schema only; the app and the voice add-on populate them) | `backend/app/contracts/manifests.py` |
 
 ## Rules
 

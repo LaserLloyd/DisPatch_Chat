@@ -37,7 +37,7 @@ from .contracts.permissions import Role, normalise_role
 log = logging.getLogger("local-chat.accounts")
 
 # --------------------------------------------------------------------------- #
-# Stored role strings (4.0, BUILD-PLAN-v2 §1.1)
+# Stored role strings (4.0)
 #
 # The ``profiles.role`` column keeps the 3.x words - ``owner/admin/member/restricted`` - so
 # 4.0 needs no table rebuild (its CHECK constraint and the one-owner unique index stay).
@@ -598,7 +598,7 @@ DEFAULT_PROFILE_NO_CREDENTIAL = ("The shared default profile cannot have a PIN o
 
 
 def _refuse_credential_on_default(cur: Profile, fields: dict) -> None:
-    """4.3 Fable (the owner's decision): the shared default profile every unsigned device and every lock lands
+    """4.3: the shared default profile every unsigned device and every lock lands
     on never gets a PIN or password. THE guard for every writer of ``pin_hash`` /
     ``password_hash`` (people routes, the profile's own routes, recovery, the wizard, the CLI):
     setting one on the current default profile is a 409 ``default_profile_no_credential``.

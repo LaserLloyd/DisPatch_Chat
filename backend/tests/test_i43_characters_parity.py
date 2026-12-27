@@ -1,4 +1,4 @@
-"""4.3 WP-F1a: Characters parity, server side (legacy D.1 + H-2).
+"""4.3a: Characters parity, server side (legacy D.1 + H-2).
 
 The manage row carries ``order``, ``voice``, ``voice_rp`` and ``badges.avatar_pool``; ``actions``
 gains ``reactions``, ``avatar_pool``, ``reorder`` and ``voice_extras``; ``PUT

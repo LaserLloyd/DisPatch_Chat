@@ -1,4 +1,4 @@
-"""WP-ADV: the knowledge corpus belongs to ONE profile (BUILD-PLAN-v2 1.8).
+"""The knowledge corpus belongs to ONE profile.
 
 A household advisor turn in a thread owned by anyone but ``advisor.corpus_profile``
 (default: the protected Admin) must carry none of the Admin's corpus: not

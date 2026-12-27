@@ -1,4 +1,4 @@
-// 4.0 chat-first profiles, Foundation scaffolding (BUILD-PLAN-v2 §2.2 step 10): the
+// 4.0 chat-first profiles, Foundation scaffolding: the
 // shapes the frontend packages build on. ICON_MAP names a ThemeForge icon for every
 // RAIL_ICONS key; uiIcon() draws today's icon (no behaviour change); the four new
 // modules are inert and wired once; SECTION_HOOKS survives a failing hook.
@@ -60,7 +60,7 @@ test('main.js wires the four modules once and index.html loads profiles.css', ()
   const html = readFileSync(join(STATIC, 'index.html'), 'utf8');
   assert.match(html, /<link rel="stylesheet" href="\/static\/profiles\.css\?v=\d+" \/>/);
   const css = readFileSync(join(STATIC, 'profiles.css'), 'utf8');
-  for (const pkg of ['WP-FE-CORE', 'WP-FE-YOU', 'WP-FE-PEOPLE', 'WP-UIREV', 'WP-SCALE-FE']) {
+  for (const pkg of ['Core', 'You', 'People', 'Fixes', 'Scale']) {
     assert.ok(css.includes(`===== ${pkg}:`), pkg);
   }
   const sw = readFileSync(join(STATIC, 'sw.js'), 'utf8');

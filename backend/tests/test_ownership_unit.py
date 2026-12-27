@@ -1,7 +1,7 @@
-"""4.0 ownership enforcement, the parts that need no running app (WP-CORE).
+"""4.0 ownership enforcement, the parts that need no running app.
 
 * the frame scoper (``main.scope_frame_for_principal``): no Admin short-circuit, a missing
-  principal drops thread / roster / character / operator frames (Fable amendment 15), and
+  principal drops thread / roster / character / operator frames, and
   roster frames go through ``characters.visible_to`` for everyone;
 * push routing to the thread owner's devices and the re-bind on a profile switch;
 * ``agents_ws.may_see_task``: a task is its dispatcher's, Admins included.

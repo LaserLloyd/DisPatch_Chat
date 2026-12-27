@@ -1,4 +1,4 @@
-// The owner's permission orders of 2026-10-19, frontend half.
+// The permission changes of 2026-10-19, frontend half.
 //
 //   P-2  "Members should have voice": a Member sees Settings -> Voice once the add-on owns the
 //        pane, the shell offers can(permission), and a Member collects no 403s for the

@@ -563,7 +563,7 @@ export const RAIL_ICONS = {
   ],
 };
 
-/** RAIL_ICONS key -> ThemeForge 2.0.1 icon name (BUILD-PLAN-v2 §9). 67 keys, one per
+/** RAIL_ICONS key -> ThemeForge 2.0.1 icon name (the 4.0 icon set). 67 keys, one per
  *  RAIL_ICONS entry; every value exists in ui-theme/icons.json of ThemeForge v2.0.1.
  *  railIcon()/uiIcon() draw the icon from the vendored sprite
  *  (`<use href="/static/ui-theme/icons.svg#<name>">`) through this map. */

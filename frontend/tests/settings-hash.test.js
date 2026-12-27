@@ -283,7 +283,7 @@ test('route: a failing open() never throws out of the hash handler', () => {
 // ------------------------------------------------------------------ 4.3 FX1: the phone's pushed entry
 // A stack history that behaves like the browser: pushState copies nothing but what it
 // is given, back() moves to the older entry and fires hashchange when the URL's
-// fragment differs. This is the phone sequence the INT-1 proof caught: boot's
+// fragment differs. This is the phone sequence an end-to-end run caught: boot's
 // replaceState({view:'bots'}) leaves the deep-link entry unmarked, the section pushes
 // a 'settings-pane' entry, the closer pops it with history.back().
 function stackWin(hash) {

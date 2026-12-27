@@ -1,4 +1,4 @@
-// 4.3 WP-A13 (issue #24): outside sign-in (OIDC) in the front end.
+// 4.3 (issue #24): outside sign-in (OIDC) in the front end.
 //   js/oidc-settings.js  the Owner's settings card, linkButtonFor(profile) for People
 //   js/signin.js         "Sign in with <provider>" under the tiles when it is on
 

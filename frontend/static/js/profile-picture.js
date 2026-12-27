@@ -1,4 +1,4 @@
-// Profile pictures: upload / remove a picture for a profile (WP-AVATAR).
+// Profile pictures: upload / remove a picture for a profile.
 //
 //   POST   /api/me/avatar               multipart "file"   your own picture
 //   DELETE /api/me/avatar                                  back to the initial / emoji
@@ -10,7 +10,7 @@
 // The server decodes, crops to a square, resizes to 256 px and re-encodes (metadata dropped);
 // a GIF or a short video becomes a small looping WebP (6 s at most, no sound). The checks here
 // only save a round trip. Your OWN picture is yours on any profile, the shared one included
-// (maintainer, 2026-10-24). Nothing runs at import time.
+// Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=24';

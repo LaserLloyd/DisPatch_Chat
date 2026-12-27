@@ -1,5 +1,5 @@
 // Settings → Voice while the voice add-on is not running (js/voice-absent.js,
-// SPEC §7.2): which state the page is in, what it says in each, that the
+// Which state the page is in, what it says in each, that the
 // install commands follow the moving `v1` tag of the add-on's repository, and
 // that every string it needs exists in all eight locales.
 
@@ -200,7 +200,7 @@ test('incompatible: which side to update', dom, withDom(async (win, root) => {
   assert.match(root.textContent, /Update DisPatch to its latest release/);
   assert.equal(root.querySelectorAll('pre.ext-cmd').length, 0);
   // A browser-side handshake mismatch (server ok, JS EXT.api excludes the
-  // shell) gets the same which-side copy, not "could not load" (review L5).
+  // shell) gets the same which-side copy, not "could not load".
   const ok = { id: 'voice', name: 'DisPatch Voice', version: '1.0.0', state: 'ok' };
   const cf = { state: 'incompatible',
     detail: 'DisPatch Voice 1.0.0 needs DisPatch extension API 0..0; this DisPatch has 1. Update the add-on.' };

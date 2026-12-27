@@ -1,4 +1,4 @@
-"""The synthetic install the scale benchmark runs against (BUILD-PLAN-v2 §1.13.2).
+"""The synthetic install the scale benchmark runs against.
 
 ``build(root, profiles, per_profile)`` makes a complete DisPatch data directory under ``root``:
 a claimed install (one protected Admin plus Users), four household direct-API bots, and

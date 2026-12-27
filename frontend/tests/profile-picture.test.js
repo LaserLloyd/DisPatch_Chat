@@ -1,4 +1,4 @@
-// WP-AVATAR: uploading a profile picture (js/profile-picture.js), rendering a picture
+// Uploading a profile picture (js/profile-picture.js), rendering a picture
 // (profiles.js avatarSpec, No-Image Mode) and the People editor not clearing it by accident.
 
 import test from 'node:test';

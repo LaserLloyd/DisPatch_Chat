@@ -1,4 +1,4 @@
-"""4.3 WP-A1: one credential throttle (#3), IPv6 /64 buckets, credential-less picks and
+"""4.3: one credential throttle (#3), IPv6 /64 buckets, credential-less picks and
 session caps (#4).
 
 The security-critical case is (j): at the global ceiling an UNKNOWN device is refused

@@ -1,4 +1,4 @@
-"""The prune, archive, orphan and SQLite steps of the daily maintenance task (BUILD-PLAN-v2 1.13.3).
+"""The prune, archive, orphan and SQLite steps of the daily maintenance task.
 
 Every prune removes only rows older than its window (checked one day inside and one day outside),
 and a second run changes nothing. Neutral fixtures, scratch folders only.

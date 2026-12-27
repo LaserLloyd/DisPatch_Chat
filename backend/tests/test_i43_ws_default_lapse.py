@@ -1,9 +1,9 @@
-"""#33 (4.3, WP-A2): a socket on the lock-target default profile lapses at the NEXT broadcast.
+"""#33 (4.3): a socket on the lock-target default profile lapses at the NEXT broadcast.
 
 An unsigned device that landed on the default profile holds no session, so the manager
 never saw it lapse: the /ws loop re-resolved ``policy.unsigned()`` only when the client sent
 something, and a tab that only listens kept receiving the profile's frames after the Owner
-disabled it, moved the lock target or changed its role (a PIN on it is refused since 4.3 Fable).
+disabled it, moved the lock target or changed its role (a PIN on it is refused since 4.3).
 
 4.3: every broadcast computes a generation key (``account_rev``, ``security.yaml`` mtime);
 when it moved, ``policy.unsigned()`` is resolved once and every token-less profile socket
@@ -104,7 +104,7 @@ def test_disabling_through_the_people_api_locks_a_listening_socket(lobby):
 
 
 def test_a_pin_on_the_default_profile_is_refused_and_the_landing_stays(lobby):
-    """4.3 Fable: the default profile never gets a PIN (409 default_profile_no_credential); the
+    """4.3: the default profile never gets a PIN (409 default_profile_no_credential); the
     landing it would have ended stays exactly as it was."""
     before = policy.unsigned()
     r = lobby["owner"].post(f"/api/people/{lobby['pid']}/pin", json={"pin": "8642"})

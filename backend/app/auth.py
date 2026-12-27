@@ -273,7 +273,7 @@ session_timeout_basic: {timeout_restricted}
 """
 
 
-#: 4.3 Fable: security.yaml ``host_check`` values (``policy.host_check_mode``).
+#: 4.3: security.yaml ``host_check`` values (``policy.host_check_mode``).
 HOST_CHECK_MODES = ("log", "enforce")
 
 
@@ -307,7 +307,7 @@ class SecurityConfig:
     #: 4.3 (#5): addresses / CIDR ranges of reverse proxies whose forwarding headers are
     #: believed (besides loopback and ``DISPATCH_TRUSTED_PROXIES``).
     trusted_proxies: list[str] = field(default_factory=list)
-    #: 4.3 Fable: extra Host names this install answers to (``policy.host_allowed``), and
+    #: 4.3: extra Host names this install answers to (``policy.host_allowed``), and
     #: what a stranger gets: ``log`` (default) or ``enforce`` (421).
     allowed_hosts: list[str] = field(default_factory=list)
     host_check: str = "log"
@@ -1111,7 +1111,7 @@ def check_lock_target(target: str, default_profile: str | None = None):
 
 
 def set_lock_target(target: str, default_profile: str | None = None) -> SecurityConfig:
-    """Set where a lock and an unsigned device land (4.0, BUILD-PLAN-v2 §1.4): the default
+    """Set where a lock and an unsigned device land (4.0): the default
     profile (``"default_profile"`` + its id) or the profile list. The default profile must
     exist, be enabled and not be an Admin (it opens with no credential). Re-checks the
     lock-target fence: stored grants of agents / voice cloning on the new target are removed
@@ -1130,7 +1130,7 @@ def set_lock_target(target: str, default_profile: str | None = None) -> Security
         cfg.default_profile = pid
         _write(cfg)
         _bust_cache()
-    # 4.3 FX2 (#33): an idle default-profile tab re-checks now, not at the next broadcast.
+    # 4.3 (#33): an idle default-profile tab re-checks now, not at the next broadcast.
     from .ws import manager as _ws_manager
     _ws_manager.nudge()
     return load()
@@ -1187,7 +1187,7 @@ def _session_timeout(s: _Session, cfg: SecurityConfig) -> int:
 
 
 def idle_timeout_seconds(s: _Session | None) -> int:
-    """The idle sign-out this session's tab should arm (4.3 Fable): the profile's own
+    """The idle sign-out this session's tab should arm (4.3): the profile's own
     override, else its role's ``session_timeout_*``, else the Admin ``lock_timeout``. 0 when
     there is no idle clock: no session (the shared landing) or a remembered device."""
     if s is None or _exempt(s):
@@ -1279,7 +1279,7 @@ def _dead(s: _Session, cfg: SecurityConfig, now: float) -> bool:
 
 
 def _db_retry(fn, *args, **kw) -> bool:
-    """4.4 review: session rows now decide what a restart brings back, so a write that ends
+    """4.4: session rows now decide what a restart brings back, so a write that ends
     or locks a session must not be lost silently. Three tries; False (logged) if all fail."""
     for i in range(3):
         try:
@@ -1513,7 +1513,7 @@ def _remint(token: str, cfg: SecurityConfig) -> _Session | None:
         if row is not None and row.get("epoch") is not None and prof is not None \
                 and int(row["epoch"]) != prof.epoch:
             return None
-        # The idle clock carries over from the row (4.4 review): a restart is not use.
+        # The idle clock carries over from the row (4.4): a restart is not use.
         seen = _wall(row.get("last_seen")) if row is not None else None
         idle = max(0.0, now_wall - seen) if seen is not None else 0.0
         s = _Session(token=token, last_seen=time.monotonic() - idle, persistent=True,
@@ -1605,7 +1605,7 @@ def _dummy_hash() -> str:
 
 def verify_any(profile: accounts.Profile | None, secret: str) -> bool:
     """The resume check: the profile's PIN (the install PIN for the protected Admin) or its
-    password. One call = one attempt for the throttle. 4.4 review: it always does the SAME
+    password. One call = one attempt for the throttle. 4.4: it always does the SAME
     work (one PBKDF2 and two argon2id derivations, against dummies where the profile has
     no such secret), so the time it takes says nothing about whose session is held."""
     secret = str(secret or "")[:256]
@@ -1719,7 +1719,7 @@ def revoke_profile(profile_id: str) -> int:
             with contextlib.suppress(OSError):
                 _save_trusted()
         _db_retry(accounts.drop_profile_sessions, profile_id)
-        # 4.4 review: also move the epoch, so a row the delete missed can never be re-minted.
+        # 4.4: also move the epoch, so a row the delete missed can never be re-minted.
         _db_retry(accounts.bump_epoch, profile_id)
     return n
 
@@ -2108,7 +2108,7 @@ def set_profile_pin(profile_id: str, pin: str) -> None:
     p = accounts.get_profile(profile_id)
     if p is None:
         raise accounts.AccountError("profile_not_found", "No such profile.", 404)
-    accounts.refuse_credential_on_default(p)    # 4.3 Fable: never a PIN on the default profile
+    accounts.refuse_credential_on_default(p)    # 4.3: never a PIN on the default profile
     err = credentials.check_pin(pin)
     if err:
         raise accounts.AccountError("pin_invalid", err)
@@ -2134,7 +2134,7 @@ def set_profile_password(profile_id: str, password: str) -> None:
     p = accounts.get_profile(profile_id)
     if p is None:
         raise accounts.AccountError("profile_not_found", "No such profile.", 404)
-    accounts.refuse_credential_on_default(p)    # 4.3 Fable: never a password on it either
+    accounts.refuse_credential_on_default(p)    # 4.3: never a password on it either
     err = credentials.check_password(password)
     if err:
         raise accounts.AccountError("password_invalid", err)

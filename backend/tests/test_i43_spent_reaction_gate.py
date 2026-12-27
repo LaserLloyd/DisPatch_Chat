@@ -1,4 +1,4 @@
-"""4.3 WP-A14 (H-3, OPUS-CODE-REVIEW L-6): a fired (spent) reaction picture belongs to the bot
+"""4.3 (H-3): a fired (spent) reaction picture belongs to the bot
 that fired it.
 
 A ready shelf image (``moods-<bot>/``) was already served only to whoever may see its bot. Once

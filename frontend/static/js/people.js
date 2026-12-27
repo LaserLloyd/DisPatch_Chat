@@ -166,7 +166,7 @@ function indicators(p) {
     out.push(hintLine(p.has_password ? t('people.password_set') : t('people.password_none'), 'people-ind'));
   }
   if (p.disabled) out.push(hintLine(t('people.disabled_tag'), 'people-ind people-disabled'));
-  // 4.3 Fable: the shared default profile never has a PIN or password (the server refuses one).
+  // 4.3: the shared default profile never has a PIN or password (the server refuses one).
   if (p.lock_target) out.push(hintLine(t('people.default_no_pin'), 'people-ind people-default-nopin'));
   return out;
 }
@@ -211,7 +211,7 @@ function oidcButton(p, ctx) {
   });
 }
 
-/** 4.3 Fable: the list order. The Owner, then Admins, Users, Basic profiles; the shared default
+/** 4.3: the list order. The Owner, then Admins, Users, Basic profiles; the shared default
  *  profile last in its group; the server's order otherwise. */
 const TYPE_RANK = { admin: 1, user: 2, basic: 3 };
 export function sortPeople(people) {
@@ -256,7 +256,7 @@ async function resetProfile(ctx, person, showErr) {
   if (!pv) return;
   const c = pv.counts || {};
   const notes = [t(pv.outcome === 'household' ? 'people.reset_outcome_household' : 'people.reset_outcome_atlas', { name: person.name })];
-  // 4.3 Fable: another profile's voices, by name; the counts are the tiles, not a second sentence.
+  // 4.3: another profile's voices, by name; the counts are the tiles, not a second sentence.
   const own = person.id === ctx.data.me;
   if (pv.keeps_voices !== false) notes.push(own ? t('reset.voices_kept') : t('reset.voices_kept_name', { name: person.name }));
   if (person.lock_target) notes.push(t('reset.shared_warning'));
@@ -304,7 +304,7 @@ function editorPanel(ctx, person) {
   const creating = !person;
   const mine = !creating && person.id === ctx.data.me;
   const limited = mine || (!creating && person.protected);          // own profile: name, picture, reset
-  // 4.3 Fable: the shared default profile never gets a PIN or password: no field, no Save PIN.
+  // 4.3: the shared default profile never gets a PIN or password: no field, no Save PIN.
   const noCredential = !creating && !!person.lock_target;
   const title = creating ? t('people.new_title') : t('people.edit_title', { name: person.name });
 
@@ -463,7 +463,7 @@ function editorPanel(ctx, person) {
       } else {
         const { patch, errors } = patchBody(person, f);
         if (Object.keys(errors).length) { showErr(formError(errors)); return; }
-        // 4.3 Fable: a PIN or password typed into the form is saved by the main Save too (it
+        // 4.3: a PIN or password typed into the form is saved by the main Save too (it
         // used to be dropped unless "Save PIN" was pressed first).
         const typedPin = !pinField.hidden && f.pin ? String(f.pin) : '';
         const typedPw = !pwField.hidden && f.password ? String(f.password) : '';

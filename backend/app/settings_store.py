@@ -459,7 +459,7 @@ def set_many(changes: dict[str, Any], *, actor: str = "", reset: list[str] | Non
         except accounts.AccountError as e:
             for k in lock_keys:
                 res.errors[k] = str(e)
-    # 4.3 Fable: every allowed_hosts entry must be a name, an address or *.name (a bare "*"
+    # 4.3: every allowed_hosts entry must be a name, an address or *.name (a bare "*"
     # would switch the Host guard off), checked before anything is written.
     if "people.allowed_hosts" in coerced:
         from . import policy
@@ -549,7 +549,7 @@ def _apply(d: SettingDef, value: Any, actor: str, *, reset: bool = False) -> Non
 def writer(namespace: str) -> Callable[[str, Any], None]:
     """``(key, value) -> None`` that stores values under ``namespace.`` for an add-on.
 
-    W6b's ``migrate_voice_yaml(store_writer)`` calls this with fully qualified keys
+    The voice add-on's ``migrate_voice_yaml(store_writer)`` calls this with fully qualified keys
     (``voice.speed``). A key without the prefix gets it (``speed`` -> ``voice.speed``). A key the
     schema defines is validated like a PATCH (and refused while an environment variable sets
     it); a key it does not define is stored as given - the add-on owns that namespace. Raises

@@ -1,4 +1,4 @@
-"""Backups (3.0, W5): encrypted archives, staged restore, the support bundle and per-user data.
+"""Backups (3.0): encrypted archives, staged restore, the support bundle and per-user data.
 
 The crypto is checked the way it matters: a wrong key, a flipped bit, a cut-short file and an
 archive that tries to write outside the data directory must all be refused, and the plain bytes of

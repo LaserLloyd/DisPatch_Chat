@@ -1,4 +1,4 @@
-"""Container packaging (4.3 WP-A9: issues #12, #15, #16, #18, #28, #38).
+"""Container packaging (4.3: issues #12, #15, #16, #18, #28, #38).
 
 These tests parse the shipped Dockerfile, compose files and entrypoint; they build
 nothing. The image itself is checked by hand with podman (see the WP report).

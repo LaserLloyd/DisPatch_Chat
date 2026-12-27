@@ -137,7 +137,7 @@ def test_lookup_runs_the_real_runner_with_a_fixed_argv(tmp_path):
 
 
 def test_a_quick_action_turn_searches_the_typed_words_not_the_template(adv_env, monkeypatch):
-    """Review 2.3.0 LOW-5: `query` names the words to look up when `text` is an
+    """`query` names the words to look up when `text` is an
     expanded quick-action prompt."""
     tmp_path, _ = adv_env
     _with_lookup()

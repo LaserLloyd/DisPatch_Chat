@@ -1,5 +1,5 @@
 // "Make my own copy" of a household bot (the chat header menu, through copyMenuItem) and the
-// pure rules behind it. 4.0 chat-first profiles, BUILD-PLAN-v2 §1.3; the profile's own bots are
+// pure rules behind it. 4.0 chat-first profiles; the profile's own bots are
 // listed and edited on the Characters page (js/characters-page.js, Mine tab) since 4.2.
 //
 //   POST   /api/characters/{id}/clone           -> {bot, voice_cleared}   (agent bots: 422 not_copyable)

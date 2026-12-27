@@ -38,7 +38,7 @@ export function normalizeModelOptions(models) {
 // real rows in the family app's database: `estimatedPromptTokens` and
 // `contextTokenBudget`. (The first version of this file pinned
 // `contextWindow`, a name the gateway never sends, so the meter only ever
-// showed the used count — review 2026-09-24.) The rest are defensive so a
+// showed the used count.) The rest are defensive so a
 // gateway revision that renames the field does not blank the meter outright.
 const USED_KEYS = ['estimatedPromptTokens', 'usedTokens', 'used', 'promptTokens'];
 const WINDOW_KEYS = ['contextTokenBudget', 'contextWindow', 'windowTokens', 'window', 'maxTokens', 'limit'];

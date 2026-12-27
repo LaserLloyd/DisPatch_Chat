@@ -1,4 +1,4 @@
-"""4.3 WP-A14 (H-1): the host tier.
+"""4.3 (H-1): the host tier.
 
 Since 3.0 every Admin holds ``admin_system``, so a gate on it admits a second Admin too -
 including the routes whose own notes say "code execution on the host". 4.3 adds
@@ -65,7 +65,7 @@ CLASSIFIED: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", "/api/harness/sessions/{sid}"): (HOST, _HARNESS),
     ("POST", "/api/harness/sessions/{sid}/stop"): (HOST, _HARNESS),
     ("POST", "/api/harness/sessions/{sid}/dismiss"): (HOST, _HARNESS),
-    ("POST", "/api/wizard/network"): (ADMIN, "network exposure is household control (maintainer 2026-10-19)"),
+    ("POST", "/api/wizard/network"): (ADMIN, "network exposure is household control"),
     ("GET", "/api/backups"): (ADMIN, _BACKUP),
     ("POST", "/api/backups"): (ADMIN, _BACKUP),
     ("GET", "/api/backups/pending"): (ADMIN, _BACKUP),
@@ -204,7 +204,7 @@ def test_authorize_host_never_admits_a_machine_or_a_scoped_non_holder(people):
 
 
 def test_harness_frames_reach_host_principals_only(people):
-    """INT-1: the coding harness's live frames (jobs, services, sessions on this computer) follow
+    """The coding harness's live frames (jobs, services, sessions on this computer) follow
     the host tier: the Owner and an open install get them, a second Admin and a machine do not."""
     every = [s.value for s in MachineScope]
     for t in ("harness_state", "harness_sessions"):

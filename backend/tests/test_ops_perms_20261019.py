@@ -1,4 +1,4 @@
-"""Permission changes the owner ordered on 2026-10-19, one block per order.
+"""Permission changes of 2026-10-19, one block per change.
 
 P-1  "Admin should have full permissions": an Admin holds every permission the Owner has
      (host control included). The single structural exception: an Admin may not delete,
@@ -35,14 +35,14 @@ def test_admin_reaches_every_owner_surface(world):
     # Health (the dashboard), backups, the API key, host-control settings, the network step.
     assert admin.get("/api/dashboard").status_code == 200
     assert admin.get("/api/backups").status_code == 200
-    # 4.3 Fable: a second Admin reads the API-key settings; rotating it is the Owner's (host tier)
+    # 4.3: a second Admin reads the API-key settings; rotating it is the Owner's (host tier)
     r = admin.post("/api/auth/api-token", json={"rotate": True})
     assert r.status_code == 403 and r.json()["error"]["code"] == "host_owner_only", r.text
     assert owner.post("/api/auth/api-token", json={"rotate": True}).status_code == 200
     assert admin.get("/api/auth/api-token").json()["has_token"] is True
     r = admin.patch("/api/settings", json={"set": {"system.backup_keep": 7}})
     assert r.status_code == 200, r.text
-    # 4.3 host tier (A14, maintainer decision 1): host-level settings are the Owner's only
+    # 4.3 host tier: host-level settings are the Owner's only
     r = admin.patch("/api/settings", json={"set": {"connections.image_cli": "/usr/bin/true"}})
     assert r.status_code == 403 and r.json()["error"]["code"] == "host_owner_only", r.text
     assert admin.get("/api/export").status_code == 200

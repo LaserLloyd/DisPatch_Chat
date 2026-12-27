@@ -1,4 +1,4 @@
-"""Small helpers the W5 routers (settings, connections, characters, backups, wizard) share.
+"""Small helpers the routers (settings, connections, characters, backups, wizard) share.
 
 ``fail`` builds an HTTPException that carries a catalogued ``error.code`` (the handler in
 ``main.py`` turns ``exc.code`` into the ``error`` envelope), ``problem`` returns the same

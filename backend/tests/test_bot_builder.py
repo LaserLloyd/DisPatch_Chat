@@ -1,4 +1,4 @@
-"""AI build (WP-AIB): the meta-prompt, JSON validation with one repair retry, the route.
+"""AI build: the meta-prompt, JSON validation with one repair retry, the route.
 
 A fake provider only: ``llm_api.complete`` is replaced, so nothing here opens a socket."""
 from __future__ import annotations

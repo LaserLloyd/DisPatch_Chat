@@ -1,4 +1,4 @@
-// 4.0 People & Access (WP-FE-PEOPLE): types Admin / User / Basic, the permission toggles, the
+// 4.0 People & Access: types Admin / User / Basic, the permission toggles, the
 // lock-target fence, household bots, backends, "When locked, show", the dialogs with counts
 // (downgrade, reset, delete) and the household Characters panel (Hide, Copy to a profile).
 //
@@ -576,7 +576,7 @@ test('reset another profile: counts in the dialog, the outcome, then the token g
   await settle();
   const d = dialog();
   assert.match(d.querySelector('.pe-dialog-title').textContent, /Reset Riley\?/);
-  // 4.3 Fable: the numbers are the tiles; the sentence that repeated them is gone.
+  // 4.3: the numbers are the tiles; the sentence that repeated them is gone.
   assert.deepEqual([...d.querySelectorAll('.pe-tally-n')].map((n) => n.textContent), ['1', '4', '2', '5']);
   assert.doesNotMatch(d.textContent, /bots 1, chats 4/);
   assert.match(d.textContent, /Riley gets a fresh Atlas afterwards/);

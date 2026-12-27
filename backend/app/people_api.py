@@ -9,7 +9,7 @@
   sign a profile out, list / forget devices, the activity summary and the admin audit
   log. Declared ``manage_users`` (or ``view_activity``) in ``route_policy.py``; the rank
   rules (every Admin manages every profile but the protected Admin) and the lock-target
-  fence (BUILD-PLAN-v2 §1.1) are enforced here.
+  fence are enforced here.
 
 Every mutation writes an ``audit`` row (who, what, to whom) - the baseline's "audit log
 of admin actions".
@@ -256,7 +256,7 @@ def session_response(request: Request, body: dict, profile: accounts.Profile | N
 
 def _rebind_push(old_token: str | None, new_token: str | None,
                  profile: accounts.Profile | None) -> None:
-    """4.0 (BUILD-PLAN-v2 §1.9): the push subscription of the session this device signed in
+    """4.0: the push subscription of the session this device signed in
     over follows it to the new session as the NEW profile, or is dropped when the new
     session cannot receive pushes - so a device switched to someone else never keeps
     getting the previous profile's pings."""
@@ -524,8 +524,8 @@ async def auth_own_pin(request: Request, payload: OwnPinIn):
     Confirmed with the current PIN (an Admin without a PIN yet confirms with the password; a
     profile with no credential at all sets its first PIN). The first Admin's PIN is the install
     PIN and changes through ``/api/auth/setup``; the default profile is shared by everyone who
-    uses the device and never has a PIN at all (409 ``default_profile_no_credential``, 4.3
-    Fable). Throttled like every other credential check."""
+    uses the device and never has a PIN at all (409 ``default_profile_no_credential``, 4.3).
+    Throttled like every other credential check."""
     pr = _caller(request)
     prof = pr.profile
     if prof is None:
@@ -533,7 +533,7 @@ async def auth_own_pin(request: Request, payload: OwnPinIn):
     if prof.protected:
         return _problem(409, "owner_immutable", "The Owner changes their own PIN in Settings → Account.")
     if policy.is_lock_target(prof):
-        # 4.3 Fable (the owner's decision): the shared default profile never has a PIN, whoever asks.
+        # 4.3: the shared default profile never has a PIN, whoever asks.
         return _problem(409, "default_profile_no_credential", accounts.DEFAULT_PROFILE_NO_CREDENTIAL)
     def _confirm() -> bool:
         if prof.has_pin:
@@ -624,7 +624,7 @@ async def api_token_set(request: Request, payload: MachineIn):
 
 def clean_permissions(role: Role | str, items: Any, field_name: str, *,
                       lock_target: bool = False) -> list[str]:
-    """Validate a grants/denies list for a profile of ``role`` (BUILD-PLAN-v2 §1.1).
+    """Validate a grants/denies list for a profile of ``role``.
 
     A grant must be in the role's grantable column (``ROLE_GRANTABLE``): a permission the
     role can never hold (``ROLE_NEVER``, every ``use_tools:<id>`` panel for non-Admins
@@ -818,7 +818,7 @@ def _person_out(prof: accounts.Profile) -> dict:
 
 def profile_created(prof: accounts.Profile, *, first_admin: bool = False,
                     ticked: list[str] | None = None) -> None:
-    """WP-PROF's hook (an own Atlas for Admin and User profiles; none for the first Admin of a
+    """Profile hook (an own Atlas for Admin and User profiles; none for the first Admin of a
     fresh install, ``first_admin``). Never fails the create."""
     from . import profiles_service
     try:
@@ -917,7 +917,7 @@ async def people_patch(request: Request, profile_id: str, payload: PersonPatch):
     if "avatar" in fields:
         profile_avatars.drop_replaced(prof.avatar, updated.avatar)
     if {"disabled", "grants", "denies"} & set(fields):
-        ws_manager.nudge()          # 4.3 FX2 (#33): an idle default-profile tab locks now
+        ws_manager.nudge()          # 4.3 (#33): an idle default-profile tab locks now
     _audit(request, "profile_updated", profile_id, ",".join(sorted(fields)))
     return _person_out(updated)
 
@@ -951,14 +951,14 @@ async def people_set_pin(request: Request, profile_id: str, payload: SecretIn):
         auth.set_profile_pin(profile_id, payload.pin)
     except accounts.AccountError as e:
         return _account_error(e)
-    ws_manager.nudge()              # 4.3 FX2 (#33); a default profile never gets here (409 above)
+    ws_manager.nudge()              # 4.3 (#33); a default profile never gets here (409 above)
     _audit(request, "pin_set", profile_id, prof.name)
     _note_reset(request, prof)
     return {"ok": True}
 
 
 def _note_reset(request: Request, prof: accounts.Profile) -> None:
-    """Tamper-evident credential reset (BUILD-PLAN-v2 §1.4): audited (the caller's row),
+    """Tamper-evident credential reset: audited (the caller's row),
     the profile signed out everywhere (the epoch moved with the credential), and a notice
     the profile is shown once in its next sign-in popup."""
     caller = _caller(request)
@@ -1055,7 +1055,7 @@ async def people_audit(request: Request):
 def _avatar_fence(request: Request, prof: accounts.Profile, own: bool = False) -> JSONResponse | None:
     """Through the People routes, the shared default profile's picture is an Admin's (as its
     name). Your OWN picture (``/api/me/avatar``) is yours to change on any profile, the shared
-    one included (maintainer 2026-10-24: "allow any user to change their profile image")."""
+    one included (any user may change their profile image)."""
     if own:
         return None
     if policy.is_lock_target(prof) and not _caller(request).is_admin:

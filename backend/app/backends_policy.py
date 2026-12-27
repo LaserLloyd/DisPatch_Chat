@@ -1,4 +1,4 @@
-"""Which household connections a profile's PERSONAL bots may run on (BUILD-PLAN-v2 §1.10).
+"""Which household connections a profile's PERSONAL bots may run on.
 
 ``profiles.backends`` holds ``{"allowed": [<connection id>, ...]}`` and nothing else in 4.0
 (no per-profile default or model map; household bots ignore it entirely). Keys stay

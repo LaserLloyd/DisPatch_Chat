@@ -493,7 +493,7 @@ class Run:
             self.shot(pg, f"{tag}-{w}x{h}-options")
             pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
             self.check(self.state(pg) is None, f"{tag}: Esc twice closes")
-            # Closed and reopened in one task (review L1): the close's own Back must not close the new one.
+            # Closed and reopened in one task: the close's own Back must not close the new one.
             imgs.nth(0).click(); pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(300)
             pg.evaluate("""() => { document.querySelector('.ui-viewer .ui-viewer-close').click();
                 document.querySelectorAll('#messages .msg img[data-full], #messages .bubble img')[2].click(); }""")
@@ -508,7 +508,7 @@ class Run:
             ctx.close()
 
     def data_use(self, rows, *, w=1440, h=900, tag="data"):
-        """Only the picture on screen is downloaded (review M1), and a picture that does not load
+        """Only the picture on screen is downloaded, and a picture that does not load
         says so with Retry (L2). The list loads pictures 1-6; 7-12 are refused while the page
         loads, so their tiles have no copy, and picture 8 stays refused throughout."""
         from urllib.parse import urlparse
@@ -546,7 +546,7 @@ class Run:
             self.check(pg.locator(".ui-viewer-slide-cur .ui-viewer-error").count() == 1 and seen.count(broken) >= 2, f"{tag}: Retry asks again ({seen.count(broken)})")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(700)
             self.check(self.state(pg)["src"] == rows[8]["url"], f"{tag}: the arrows still move on")
-            # Closed and reopened in one task (review L1), in Studio's own window.
+            # Closed and reopened in one task, in Studio's own window.
             pg.evaluate("""() => { document.querySelector('.ui-viewer .ui-viewer-close').click();
                 document.querySelectorAll('.st-tile .st-open')[1].click(); }""")
             pg.wait_for_timeout(700)

@@ -35,7 +35,7 @@ def _stored(env, bot_id="atlas"):
 WANTED = {"default", "sleek", "catgirl", "challenger", "contrarian",
           "warm-friend", "tutor", "critic", "storyteller"}
 
-#: Presets are pure character (owner, 2026-10-14): no ethics, limitation or
+#: Presets are pure character: no ethics, limitation or
 #: disclaimer phrasing, nothing that talks about rules or tools. The tier rules
 #: are appended by the code (RULES / NO_DISPATCH_RULES), never by a preset.
 BANNED = [r"\bas an ai\b", r"\bai (language )?model\b", r"\bi can'?t\b", r"\bi cannot\b",
@@ -286,7 +286,7 @@ def test_connect_direct_truncates_at_the_same_ceiling():
 
 
 # --------------------------------------------------------------------------- #
-# Review 2.3.6 (2026-10-14): legacy bots, odd text, concurrent saves
+# Legacy bots, odd text, concurrent saves
 # --------------------------------------------------------------------------- #
 
 

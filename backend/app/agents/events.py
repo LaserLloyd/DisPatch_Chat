@@ -12,7 +12,7 @@ Run/stream contract (asserted by tests/agents/contract for every adapter):
 * ``seq`` starts at 0 for a task and increases by exactly 1 per event, across
   runs (a run = ``start_task`` / ``resume`` / follow-up ``send``). It is the
   replay cursor: ``events(task_id, after_seq=n)`` continues where a consumer
-  stopped, so a reconnecting UI or the W11b persistence layer loses nothing.
+  stopped, so a reconnecting UI or the persistence layer loses nothing.
 * A run ends with exactly ONE ``result`` event, and the stream iterator ends
   after yielding it. ``result.state`` is succeeded, failed or cancelled.
 * ``failed`` is always preceded by an ``error`` event carrying a catalogued
@@ -239,7 +239,7 @@ class EventLog:
 
     Assigns ``seq`` and ``ts``; applies the redactor to every string in every
     event before it is stored or delivered (RESEARCH.md section 5 item 5: keys
-    never in events). Not persistent: W11b mirrors it into the task-event table
+    never in events). Not persistent: the app mirrors it into the task-event table
     and can re-seed a restored task with ``start_seq``.
     """
 

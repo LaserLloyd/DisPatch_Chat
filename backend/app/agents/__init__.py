@@ -2,7 +2,7 @@
 
 A self-contained library. Importing this package imports NOTHING heavy: no
 ``app.main``, no backend SDK, no websocket client - adapters import what they
-need when they are used. W11b wires it into the app (routes, DB, UI).
+need when they are used. The agents service wires it into the app (routes, DB, UI).
 
 Design notes live in docs/agents/backends.md and docs/agents/security.md; every
 decision there cites RESEARCH.md by item id.

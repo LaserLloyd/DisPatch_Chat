@@ -1,4 +1,4 @@
-"""Every generated-image source, the in-use set, and the expiry plan (BUILD-PLAN-v2 1.13.6).
+"""Every generated-image source, the in-use set, and the expiry plan.
 
 One place answers three questions for the image-retention rule and the orphan sweep:
 
@@ -171,7 +171,7 @@ def _walk_files(root: Path) -> Iterator[os.DirEntry]:
 # --------------------------------------------------------------------------- #
 
 #: ``generated_media`` (which /media files DisPatch generated) is part of
-#: ``database.SCALE_SCHEMA`` since INT-3a, so migration 011 creates it and reconciles an early
+#: ``database.SCALE_SCHEMA`` so migration 011 creates it and reconciles an early
 #: copy like the other 011 tables. Kept as a name for callers.
 GENERATED_DDL = ""
 

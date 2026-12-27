@@ -152,7 +152,7 @@ export function mountBackups(host, deps = {}) {
   revealBtn.classList.add('bkp-reveal-btn');
   revealBtn.hidden = true;
   const revealHost = el('div', { class: 'bkp-reveal-host' });
-  // 4.3 Fable: a second Admin sees the button, switched off, with the reason (not nothing).
+  // 4.3: a second Admin sees the button, switched off, with the reason (not nothing).
   const revealNote = el('p', { class: 'ui-setting__desc bkp-reveal-note', hidden: '', text: t('bkp.reveal_owner_only') });
   revealBtn.addEventListener('click', () => openReveal());
 

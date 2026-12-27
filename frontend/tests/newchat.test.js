@@ -111,7 +111,7 @@ test('wiring: index.html tab is an action, main.js routes and hides it', () => {
   assert.match(main, /syncNewChatTab\(\);/);
   assert.match(main, /from '\.\/newchat\.js\?v=4'/);
   assert.ok(read('sw.js').includes("'/static/js/newchat.js'"));
-  // review fixes: usability from the roster, the rail only for the fallback; the
+  // usability from the roster, the rail only for the fallback; the
   // last-used key is wiped by privacy mode. An open chat marks Chats as current,
   // never the New chat action (a lit New chat read as "you are in a new chat").
   assert.match(main, /usableIds = state\.bots\.filter/);

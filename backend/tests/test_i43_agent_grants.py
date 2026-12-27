@@ -1,4 +1,4 @@
-"""4.3 WP-A5 (#30, #37): host-level agent grants are the protected Admin's (Owner's) alone.
+"""4.3 (#30, #37): host-level agent grants are the protected Admin's (Owner's) alone.
 
 Since 3.0 every Admin holds ``admin_system``, so the old "owner-only" gate in
 ``agents_api._check_spec`` admitted any Admin. A host-level grant now needs
@@ -196,7 +196,7 @@ def test_a_machine_key_is_refused_on_agent_routes_as_before(aw):
     assert not {"M", "M2"} & names
 
 
-# INT-1: approval_policy.bash_allow is a host-level grant ----------------------------------- #
+# approval_policy.bash_allow is a host-level grant ----------------------------------- #
 
 def test_bash_allow_needs_the_owner_and_an_admin_may_still_edit_the_approved_agent(aw, ada):
     """A matching Bash command skips always_ask and runs unattended, so each bash_allow entry the

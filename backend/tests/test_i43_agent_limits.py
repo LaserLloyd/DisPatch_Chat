@@ -1,4 +1,4 @@
-"""4.3 WP-A6 (#10, #11): default limits for agent tasks, the approval timeout, the slot an
+"""4.3 (#10, #11): default limits for agent tasks, the approval timeout, the slot an
 approval wait frees, and per-day reservations.
 
 An install may run its agent bots through OpenClaw with ``agents.unified_dispatch`` on, so
@@ -354,7 +354,7 @@ def test_a_member_cannot_change_the_limits(aw):
 
 
 # --------------------------------------------------------------------------- #
-# INT-1: the CLI backend reports money only for a Claude preset
+# The CLI backend reports money only for a Claude preset
 # --------------------------------------------------------------------------- #
 
 

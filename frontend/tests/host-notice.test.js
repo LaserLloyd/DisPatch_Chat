@@ -31,10 +31,10 @@ const LOC = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(read(`locales/${l
 const EN = LOC.en;
 const KEYS = ['title', 'files_body', 'chats_body', 'card_title', 'card_files', 'card_chats', 'card_more', 'card_ok',
   'shared', 'pin_reset', 'shared_switch', 'shared_switch_menu', 'shared_switch_drawer'];
-// Added in English in all eight locales (Foundation); WP-LOC translates them, then they leave this set.
-// 4.0: card_chats was reworded at INT-1 and files_body / chats_body at INT-2 (chats and files are
-// private to each profile now); WP-LOC translates them with the other two.
-// 4.3 Fable: shared_switch (the shared-profile card says where Switch profile is).
+// Added in English in all eight locales (Foundation); once translated, then they leave this set.
+// 4.0: card_chats was reworded and so were files_body / chats_body (chats and files are
+// private to each profile now); they are translated with the other two.
+// 4.3: shared_switch (the shared-profile card says where Switch profile is).
 const PENDING_TRANSLATION = new Set(['shared', 'pin_reset', 'card_chats', 'files_body', 'chats_body', 'shared_switch']);
 
 const require = createRequire(import.meta.url);

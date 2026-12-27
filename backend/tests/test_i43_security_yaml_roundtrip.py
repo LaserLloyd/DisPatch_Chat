@@ -1,4 +1,4 @@
-"""4.3 WP-A1 (H-4, #7): every SecurityConfig field survives a write and a reload, and a
+"""4.3 (H-4, #7): every SecurityConfig field survives a write and a reload, and a
 fresh install starts without loopback trust.
 
 Parametrised over ``dataclasses.fields(SecurityConfig)``: a field added later and not wired
@@ -39,7 +39,7 @@ NON_DEFAULT = {
     "lock_target": "default_profile",
     "default_profile": "p-123",
     "trusted_proxies": ["198.51.100.0/24", "192.0.2.10"],
-    # 4.3 Fable: the Host allow-list (policy.host_allowed) and its mode.
+    # 4.3: the Host allow-list (policy.host_allowed) and its mode.
     "allowed_hosts": ["chat.example.net", "*.example.org"],
     "host_check": "enforce",
     "resume_hold_hours": 72,

@@ -1,4 +1,4 @@
-"""4.0 ownership enforcement through the real routes and sockets (WP-CORE, the R2 port).
+"""4.0 ownership enforcement through the real routes and sockets (the R2 port).
 
 A chat is its owner's for every role: nobody else - Admins included, the protected one too -
 lists, opens, edits, searches, exports or hears it. A thread you may not read is a 404, word

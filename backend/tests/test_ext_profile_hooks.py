@@ -1,5 +1,4 @@
-"""The voice host contract, host side (4.0, BUILD-PLAN-v2 §1.12, ~/.cache/cfp/voice-host-
-contract.md): a fake add-on exercising every hook, and the legacy behaviour when an add-on
+"""The voice host contract, host side (4.0): a fake add-on exercising every hook, and the legacy behaviour when an add-on
 has not declared per-profile clones.
 
 Run: cd backend && uv run pytest tests/test_ext_profile_hooks.py

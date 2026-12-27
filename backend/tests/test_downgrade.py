@@ -1,4 +1,4 @@
-"""Role changes (4.0 chat-first profiles, BUILD-PLAN-v2 §1.3): User <-> Basic, service level.
+"""Role changes (4.0 chat-first profiles): User <-> Basic, service level.
 
 User -> Basic is the one change that deletes: every private bot and every chat, and the cloned
 voices. Basic -> User deletes nothing. The protected Admin never changes.

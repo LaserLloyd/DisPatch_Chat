@@ -2,7 +2,7 @@
 the one the route table enforces.
 
 ``cli`` and ``mcp`` are ``None`` on every capability today (DisPatch has no capability CLI or MCP
-server yet - audit P11; `python -m app` is the host-access accounts tool, not a capability surface); this test pins that so the day one appears the registry has to
+server yet; `python -m app` is the host-access accounts tool, not a capability surface); this test pins that so the day one appears the registry has to
 say so.
 """
 from __future__ import annotations
@@ -96,7 +96,7 @@ def test_no_cli_or_mcp_surface_exists_yet():
 
 
 def test_host_capabilities_match_the_route_tables_host_flag():
-    """4.3 host tier (INT-1): a capability is marked host (Owner only) exactly when one of its
+    """4.3 host tier: a capability is marked host (Owner only) exactly when one of its
     routes is a host row in route_policy, and then every one of its routes is."""
     wrong = []
     for c in capabilities.CAPABILITIES:

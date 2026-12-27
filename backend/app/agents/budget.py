@@ -7,7 +7,7 @@ token cap. Hard stop plus a notification at the limit. Costs are labeled
 What this module owns: the :class:`Budget` model, the per-task
 :class:`BudgetTracker` (pure, injectable clock) and the arithmetic for turning a
 budget into the cap an SDK is given. What it does NOT own: the per-day ledger -
-spend history needs the DB, so W11b passes ``spent_today_usd`` in.
+spend history needs the DB, so the caller passes ``spent_today_usd`` in.
 
 Design points, all from RESEARCH.md:
 
@@ -41,7 +41,7 @@ class Budget(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     max_usd: float | None = Field(default=None, gt=0)            # per task
-    max_usd_per_day: float | None = Field(default=None, gt=0)    # per agent/profile; ledger is W11b's
+    max_usd_per_day: float | None = Field(default=None, gt=0)    # per agent/profile; ledger is the app's
     max_turns: int | None = Field(default=None, gt=0)
     max_wall_clock_s: float | None = Field(default=None, gt=0)
     max_tokens: int | None = Field(default=None, gt=0)

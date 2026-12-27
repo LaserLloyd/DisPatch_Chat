@@ -273,7 +273,7 @@ def test_the_servers_own_anthropic_headers_and_token_stay_here(pair, sdk_wire, m
     assert "host-only" not in repr(seen)
 
 
-# INT-1: the image-generation provider (PUT /api/llm/image, POST /api/llm/image/test) --------- #
+# The image-generation provider (PUT /api/llm/image, POST /api/llm/image/test) --------- #
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 

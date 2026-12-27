@@ -1098,7 +1098,7 @@ class TaskManager:
 
     def _drop_appr_lock(self, request_id: str) -> None:
         """Forget a request's lock once nobody holds or waits for it (an answer to an unknown id
-        must not grow the table for ever - 4.3 review)."""
+        must not grow the table for ever)."""
         lock = self._appr_locks.get(request_id)
         if lock is not None and not lock.locked() and not getattr(lock, "_waiters", None):
             self._appr_locks.pop(request_id, None)
@@ -1137,7 +1137,7 @@ class TaskManager:
         took_slot = False
         try:
             if tid in self._waiting and tid not in self._held:
-                # Take the slot under the kick lock (4.3 Fable): ``_kick`` counts the free slots,
+                # Take the slot under the kick lock (4.3): ``_kick`` counts the free slots,
                 # then awaits the reservation before ``_start`` adds its task, so an answer
                 # slipping into that gap would run one task over ``max_concurrent``.
                 async with self._kick_lock:
@@ -1155,7 +1155,7 @@ class TaskManager:
                 await be.respond_approval(rid, decision, scope)          # type: ignore[arg-type]
         except AgentBackendError as e:
             if e.code != ErrorCode.invalid_request:
-                # A passing failure (4.3 review): the backend is still waiting for an answer, so
+                # A passing failure (4.3): the backend is still waiting for an answer, so
                 # recording "expired" would strand the task in awaiting_approval with its slot and
                 # no timer. Undo the claim instead: the request is pending again, the task gives
                 # the slot back, the timeout is re-armed, and the person may answer again.
@@ -1304,7 +1304,7 @@ class TaskManager:
         active = be.is_active(tid)
         try:
             if not active:
-                # Inside the try (4.3 Fable): _refresh_budget reserves money first and can still
+                # Inside the try (4.3): _refresh_budget reserves money first and can still
                 # raise after that; the reservation must not wait for the next boot sweep.
                 self._refresh_budget(row, be)
                 self._live.add(tid)

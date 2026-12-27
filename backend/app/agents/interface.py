@@ -18,7 +18,7 @@ How a task lives (see events.py for the stream contract):
 
 Imports here are deliberately light (pydantic + stdlib + sibling modules): the
 whole package imports without ``app.main`` (which is not importable on Windows
-until W4 lands) and without any backend SDK.
+until the real ones land) and without any backend SDK.
 """
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ class ApprovalPolicy(BaseModel):
     unattended_allow: list[str] = Field(default_factory=list)
     timeout_s: float | None = Field(default=None, gt=0)       # None: wait indefinitely
     # 4.3 (#8): command-prefix patterns a Bash call must match to run without asking;
-    # empty = every Bash call asks (interactive) or is denied (unattended). Enforced by WP-A7.
+    # empty = every Bash call asks (interactive) or is denied (unattended). Enforced by the adapter.
     bash_allow: list[str] = Field(default_factory=list)
 
 
@@ -163,7 +163,7 @@ class AgentSpec(BaseModel):
     workspace_policy: WorkspacePolicy = Field(default_factory=WorkspacePolicy)
     approval_policy: ApprovalPolicy = Field(default_factory=ApprovalPolicy)
     budget: Budget = Field(default_factory=Budget)
-    required_permission: str = "dispatch_agents"   # checked by W11b's policy engine
+    required_permission: str = "dispatch_agents"   # checked by the app's policy engine
     reads_untrusted_content: bool = False
     high_privilege_tools: list[str] = Field(default_factory=list)   # extra patterns
     max_subagent_depth: int = Field(default=2, ge=0, le=5)
@@ -196,7 +196,7 @@ class TaskContext:
     """Per-dispatch facts that are not part of the agent's definition."""
 
     data_dir: Path
-    task_id: str | None = None             # caller-assigned id (W11b's DB row id)
+    task_id: str | None = None             # caller-assigned id (the app's DB row id)
     owner: str | None = None               # profile id, for audit only
     origin_thread_id: str | None = None
     repo_path: Path | None = None          # the repo this task targets, if any
@@ -270,7 +270,7 @@ Scope = Literal["once", "task"]
 
 @runtime_checkable
 class AgentBackend(Protocol):
-    """What W11b (and the contract suite) may rely on from every adapter."""
+    """What the app (and the contract suite) may rely on from every adapter."""
 
     name: str
 
@@ -405,7 +405,7 @@ class BaseBackend:
                      tokens_so_far: int = 0, turns_so_far: int = 0, elapsed_s_so_far: float = 0.0) -> None:
         """Re-register a task after a restart so ``resume`` works on it.
 
-        W11b calls this for every non-terminal task row at startup (and lazily for
+        The app calls this for every non-terminal task row at startup (and lazily for
         a finished task a person asks to continue). The task comes back idle and
         resumable iff it has a backend session id; its lifetime totals are restored
         so the budget keeps counting where it left off.
@@ -456,7 +456,7 @@ class BaseBackend:
         self._rt(task_id).tracker.reset_clock(0.0)
 
     def update_budget(self, task_id: str, budget: Budget, spent_today_usd: float = 0.0) -> None:
-        """Swap in the budget a (re)start should be held to (W11b recomputes it from the
+        """Swap in the budget a (re)start should be held to (the app recomputes it from the
         spend ledger before every run: the per-day caps move as other tasks spend)."""
         self.patch_spec(task_id, budget=budget)
         self._rt(task_id).tracker.spent_today_usd = spent_today_usd

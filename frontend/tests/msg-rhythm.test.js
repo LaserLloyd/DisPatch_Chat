@@ -83,7 +83,7 @@ test('one time per run, still read by screen readers', () => {
 
 test('touch: actions on demand, the newest reply keeps them, focus still shows them', () => {
   const block = hoverNoneBlockWith('.msg-actions .msg-act-btn { opacity: 0; }');
-  assert.doesNotMatch(block, /pointer-events: none/, 'quiet actions stay operable (code review M3)');
+  assert.doesNotMatch(block, /pointer-events: none/, 'quiet actions stay operable');
   assert.match(block, /\.msg-actions \.msg-more-btn \{ opacity: \.45; \}/);
   // the tap, focus and open-notice rule has no :has(), so an engine without it keeps it
   const plain = /\.msg\.acts-open \.msg-act-btn, \.msg-actions:focus-within \.msg-act-btn,\s*\.notice-details\[open\] \.msg-act-btn \{ opacity: \.75; \}/.exec(block);
@@ -114,7 +114,7 @@ test('a reply keeps a readable measure on wide screens', () => {
   assert.match(CSS, /@media \(min-width: 900px\) \{ \.msg\.assistant \.bubble \{ max-width: 72ch; \} \}/);
 });
 
-test('review fixes: a reply arriving does not scroll away an open menu, the pager clears the line', () => {
+test('a reply arriving does not scroll away an open menu, the pager clears the line', () => {
   assert.match(fn('scrollToBottom'), /if \(menuOpen\(\)\) \{ afterMenu\(\(\) => scrollToBottom\(instant\)\); return; \}/);
   const pager = readFileSync(join(STATIC, 'js', 'thread-pager.js'), 'utf8');
   assert.match(pager, /n\.classList\.contains\('unread-sep'\)/);

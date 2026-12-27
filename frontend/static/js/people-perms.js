@@ -1,4 +1,4 @@
-// People & Access -> what a profile can do. Owned by WP-FE-PEOPLE.
+// People & Access -> what a profile can do.
 //
 // Everything in Settings -> People that is about permissions and reach lives here, so
 // people.js (the list and the editor) and characters-page.js (Settings -> Characters) stay small:
@@ -444,11 +444,11 @@ export function lockTargetGroup(deps) {
   const pick = el('select', { class: 'ui-select pe-lock-pick', id: pickId },
     cands.map((p) => el('option', { value: p.id, text: p.name })));
   pick.value = pid;
-  // 4.3 Fable: one profile that qualifies is named in the option, not offered as a one-item list.
+  // 4.3: one profile that qualifies is named in the option, not offered as a one-item list.
   pick.hidden = cands.length <= 1;
   const pickLine = el('div', { class: 'set-actions' }, [el('label', { for: pickId, text: t('people.lock_default_pick') }), pick]);
   pickLine.hidden = pick.hidden;
-  // 4.3 Fable: the first thing the group says is where a device that has not signed in lands.
+  // 4.3: the first thing the group says is where a device that has not signed in lands.
   const lead = el('p', { class: 'dev-group-hint pe-lock-lead', role: 'status' });
   const note = (cls, text) => el('small', { class: `ui-check__hint ${cls}`, role: 'note', text });
   const fence = note('pe-fence', '');

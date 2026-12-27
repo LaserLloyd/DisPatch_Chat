@@ -220,7 +220,7 @@ test('the hard-coded colours the sweep replaced keep their core values', () => {
     assert.equal(r['--code-card-chrome'], canon(imp['--code-card-chrome']), `${slug} --code-card-chrome`);
     // The fill inks no longer keep the fixture's literals on purpose: white on
     // the #f87171 error fill was 2.77:1 and #1a1a1a on LaserLloyd Light's
-    // warning fill 3.44:1 (review 2026-09-24). They follow the contract's own
+    // warning fill 3.44:1. They follow the contract's own
     // on-fill inks now, and the assertion is the property the comment used
     // to claim — AA text contrast on the plate they sit on.
     const fills = resolveAll(slug, ['--error', '--warning']);

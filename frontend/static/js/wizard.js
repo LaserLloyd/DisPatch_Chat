@@ -106,7 +106,7 @@ export async function maybeStartWizard(ctx = {}) {
   let state;
   try { state = await api.wizard(); } catch { return null; }
   // The server sends the steps only to a caller who can manage settings: anyone else (the shared
-  // default profile on a new device, a User) is never shown a wizard they cannot finish (4.3 review).
+  // default profile on a new device, a User) is never shown a wizard they cannot finish (4.3).
   if (!ctx.force && (!state.needed || !Array.isArray(state.steps))) return null;
   return openWizard(state, ctx);
 }

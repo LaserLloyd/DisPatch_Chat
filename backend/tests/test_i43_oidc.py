@@ -1,4 +1,4 @@
-"""4.3 WP-A13 (issue #24): OIDC sign-in against an in-process fake identity provider.
+"""4.3 (issue #24): OIDC sign-in against an in-process fake identity provider.
 
 The provider is an ``httpx.MockTransport`` (discovery, JWKS, token endpoint) with a real RSA
 key, so the whole path runs: the start redirect, the Lax ``__Host-`` state cookie, PKCE, the
@@ -552,7 +552,7 @@ def test_owner_cannot_remove_the_last_pin_while_linked(app_with_oidc, idp):
 
 
 def test_recovery_cannot_remove_the_last_pin_while_linked(app_with_oidc, idp):
-    """INT-1: /api/auth/recover without a new PIN asks the same guard before clear_pin."""
+    """/api/auth/recover without a new PIN asks the same guard before clear_pin."""
     import re
     world = app_with_oidc
     c = _client(world)
@@ -567,7 +567,7 @@ def test_recovery_cannot_remove_the_last_pin_while_linked(app_with_oidc, idp):
 
 
 def test_reset_owner_drops_the_owners_outside_sign_ins(app_with_oidc, enabled, idp):
-    """INT-1: a full credential reset removes the Owner's OIDC links (I11 stays quiet)."""
+    """A full credential reset removes the Owner's OIDC links (I11 stays quiet)."""
     from app import recovery
     owner_id = accounts.get_owner().id
     _link(app_with_oidc, enabled, owner_id, idp, "olive-sub")
@@ -578,7 +578,7 @@ def test_reset_owner_drops_the_owners_outside_sign_ins(app_with_oidc, enabled, i
 
 
 def test_auth_status_carries_the_public_oidc_info(app_with_oidc, enabled):
-    """INT-1: the signed-out sign-in screen learns {enabled, label}, never the secret."""
+    """The signed-out sign-in screen learns {enabled, label}, never the secret."""
     r = _client(app_with_oidc).get("/api/auth/status")
     assert r.status_code == 200
     assert r.json()["oidc"] == {"enabled": True, "label": "Example ID"}
@@ -608,8 +608,8 @@ def test_i11_reads_live_links(app_with_oidc, enabled, idp):
     assert [v.subject for v in invariants.check() if v.code == "I11"] == ["ghost"]
 
 
-def test_rv43_a_refused_session_is_not_reported_as_signed_in(app_with_oidc, enabled, idp, monkeypatch):
-    """4.3 review: when session_response refuses (429 too_many_sessions) the callback must not
+def test_a_refused_session_is_not_reported_as_signed_in(app_with_oidc, enabled, idp, monkeypatch):
+    """4.3: when session_response refuses (429 too_many_sessions) the callback must not
     answer "Signed in" with a refresh to the app."""
     from fastapi.responses import JSONResponse
 

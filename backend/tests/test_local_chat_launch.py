@@ -1,6 +1,6 @@
 """scripts/local-chat-launch: start DisPatch with the add-on overlay, or WITHOUT it
 when the overlay cannot be resolved, imported, or crashes on import — never a
-restart loop that keeps the family app down (hardening H2, FR-hardening L4)."""
+restart loop that keeps the family app down."""
 from __future__ import annotations
 
 import os

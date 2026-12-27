@@ -32,7 +32,7 @@ import { section, card, row as setRow, more, band } from './settings-ui.js?v=1';
 import { SOURCE_URL, VOICE_REPO_URL } from './about.js?v=28';
 
 export { VOICE_REPO_URL };
-/** The moving tag that always names the latest 1.x release (SPEC §3.4). */
+/** The moving tag that always names the latest 1.x release. */
 export const VOICE_TAG = 'v1';
 /** The install guide: DisPatch's docs/extensions.md, "Voice" section. */
 export const VOICE_GUIDE_URL = `${SOURCE_URL}/blob/main/docs/extensions.md#voice`;
@@ -62,7 +62,7 @@ export function voiceState(list, mode, clientFail = null) {
   if (ok && clientFail && clientFail.state === 'incompatible'
       && /extension API/.test(clientFail.detail || '')) {
     // The add-on's JS handshake disagreed with this shell: the same
-    // which-side-to-update copy as a server-side mismatch (review T1 L5).
+    // which-side-to-update copy as a server-side mismatch.
     return { state: 'incompatible', ext: { ...ok, detail: clientFail.detail }, mode };
   }
   if (ok) return { state: clientFail ? 'client_failed' : 'ok', ext: ok, mode };

@@ -46,7 +46,7 @@ def test_every_backend_module_is_on_the_allowlist():
 
 def test_voice_rows_left_the_allowlist_with_voice():
     """2.2.0: voice chat is the DisPatch Voice add-on. Its 2.1 files must not be
-    on the allowlist — a 2.1 ghost tree left in an install (SPEC §11 step 6b)
+    on the allowlist — a 2.1 ghost tree left in an install
     would otherwise sync straight back into the repo — while the shell's new
     extension modules travel like every other js/ module."""
     allow = _allow()
@@ -102,7 +102,7 @@ def test_every_runtime_data_file_is_on_the_allowlist():
 
 
 def test_the_profiles_stylesheet_and_the_ai_build_templates_ride_the_allowlist():
-    """4.0 (Fable amendment 19): frontend/static/profiles.css and backend/app/bot_templates/*.md
+    """4.0: frontend/static/profiles.css and backend/app/bot_templates/*.md
     are runtime files no glob covered (CSS and templates are not *.py / js/*.js)."""
     allow = _allow()
     assert (REPO / "frontend" / "static" / "profiles.css").is_file()
@@ -143,7 +143,7 @@ def test_the_deploy_tool_carries_the_same_new_rows():
 
 
 def test_the_scale_benchmark_rides_the_allowlist():
-    """4.0 (INT-3a): the opt-in benchmark lives in backend/tests/scale/, a directory the
+    """4.0: the opt-in benchmark lives in backend/tests/scale/, a directory the
     non-recursive backend/tests row does not reach."""
     allow = _allow()
     files = sorted((REPO / "backend" / "tests" / "scale").glob("*.py"))

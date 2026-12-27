@@ -1,4 +1,4 @@
-"""Privacy matrix, voice clones through a fake add-on (BUILD-PLAN-v2 section 1.12).
+"""Privacy matrix, voice clones through a fake add-on.
 
 The fake add-on (tests/privacy_fake_addon.py) enforces the ownership table with ONLY what the host
 hands it, so this judges the host half: the Caller it supplies, the coarse route gate, the thread

@@ -1,4 +1,4 @@
-"""Tamper-evident credential reset (4.0, BUILD-PLAN-v2 §1.4): when an Admin sets or clears
+"""Tamper-evident credential reset (4.0): when an Admin sets or clears
 somebody else's PIN (or password), the profile is signed out, the reset is audited, and its
 next sign-in carries a notice ``{kind: "pin_reset", by, at}`` on /api/auth/me and
 /api/auth/status - for that session only.

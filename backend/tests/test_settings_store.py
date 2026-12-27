@@ -1,4 +1,4 @@
-"""The settings schema and store (3.0, W5): one description of every setting, one store.
+"""The settings schema and store (3.0): one description of every setting, one store.
 
 Covers the schema's own invariants, validation, the store (defaults, env override, restart
 tracking, secrets, file-bound adapters), the import of today's files (idempotent, dry-run that
@@ -268,7 +268,7 @@ def test_the_dry_run_writes_nothing(tmp_path, monkeypatch):
 def test_writer_accepts_qualified_and_bare_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     w = settings_store.writer("voice")
-    w("voice.speed", 1.25)                       # the form W6b's migration uses
+    w("voice.speed", 1.25)                       # the form the voice migration uses
     w("rt.power_hold", True)                     # bare: the namespace is added
     assert settings_store.get("voice.speed") == 1.25
     assert settings_store.get("voice.rt.power_hold") is True
@@ -403,7 +403,7 @@ def test_a_manage_settings_grant_is_not_host_control(world, owner):
     world.login(admin, profile_id=boss["id"], password="boss-password-1")  # scrub-ok: throwaway test fixture
     r = admin.patch("/api/settings", json={"set": {"system.backup_keep": 7}})
     assert r.status_code == 200, r.text
-    # 4.3 host tier (A14): a setting that names a program the host runs is the Owner's only
+    # 4.3 host tier: a setting that names a program the host runs is the Owner's only
     r = admin.patch("/api/settings", json={"set": {"connections.image_cli": "/bin/fine"}})
     assert r.status_code == 403 and r.json()["error"]["code"] == "host_owner_only", r.text
     # 4.0: a Member (User) can no longer be granted manage_settings, and a grant forged into

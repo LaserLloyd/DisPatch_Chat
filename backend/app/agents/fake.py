@@ -1,7 +1,7 @@
 """A scriptable fake AgentBackend.
 
 It is both the reference implementation of the interface contract and the
-backend W11b's route/UI tests drive (no model, no network, no processes). A
+backend the route/UI tests drive (no model, no network, no processes). A
 script is a list of steps; ``start_task`` picks one by the prompt
 (``"scenario:<name>"``), so the contract suite can send the SAME prompt to every
 adapter and each one answers in its own protocol (see tests/agents/contract).

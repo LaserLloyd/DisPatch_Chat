@@ -1,4 +1,4 @@
-"""The host half of the voice consolidation (W6b): the models folder, owner-only state, the
+"""The host half of the voice consolidation: the models folder, owner-only state, the
 extension credential store, the settings-store seam, the provider listing, the one-time moves.
 
 The add-on is never installed here; tests/_extfake.py plays its part (see test_extensions.py).
@@ -265,7 +265,7 @@ def test_the_secret_store_is_usable_after_setup_has_sealed_the_context(ext_env):
 # --------------------------------------------------------------------------- #
 
 def _no_store(monkeypatch):
-    """Hide app.settings_store (it ships with W5 now), to test the host as it behaves without one."""
+    """Hide app.settings_store (it ships now), to test the host as it behaves without one."""
     real = extensions.importlib.util.find_spec
     monkeypatch.setattr(extensions.importlib.util, "find_spec",
                         lambda name, *a, **k: None if str(name).endswith(".settings_store") else real(name, *a, **k))

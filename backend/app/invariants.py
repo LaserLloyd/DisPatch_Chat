@@ -383,7 +383,7 @@ def _i11(w: World) -> list[Violation]:
 # ---- 4.3 A13 I11 end
 
 
-# ---- 4.3 Fable I12 begin
+# ---- 4.3 I12 begin
 def _i12(w: World) -> list[Violation]:
     """The shared default profile every unsigned device and every lock lands on: it must exist,
     be enabled, not be an Admin and hold no PIN or password (``auth.check_lock_target`` and the
@@ -412,7 +412,7 @@ def _i12(w: World) -> list[Violation]:
     if prof.has_pin or prof.has_password:
         out.append(Violation("I12", pid, "the default profile has a PIN or password"))
     return out
-# ---- 4.3 Fable I12 end
+# ---- 4.3 I12 end
 
 
 # ---- Civitai I13 begin

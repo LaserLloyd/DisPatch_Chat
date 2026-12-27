@@ -1,4 +1,4 @@
-"""The paged route shapes of 4.0 scale (BUILD-PLAN-v2 §1.13.1) and the expired-image answer
+"""The paged route shapes of 4.0 scale and the expired-image answer
 (§1.13.6), through the real app: thread pages and cursors, the hello first page, message
 pages, 410 for an expired image, the owner-scoped search index, write-time media_refs, and the
 thread-cache prune. A profile only ever reaches its own pages, cursors and hits."""

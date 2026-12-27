@@ -1,4 +1,4 @@
-// DisPatch Chat 3.0 (W5) -- the frontend half of settings-from-schema, Connections, character
+// DisPatch Chat 3.0 -- the frontend half of settings-from-schema, Connections, character
 // details + starter packs, the first-run wizard and backups.
 //
 //   1. w5-api.js: the calls post the contract's bodies, failures carry error.code / fix / errors,
@@ -615,7 +615,7 @@ test('main.js: hooks the new modules, registers the locked handler and starts th
   assert.match(MAIN, /function mountSchemaHosts\(pane/);
 });
 
-test('the W5 strings exist in every locale with the same keys', () => {
+test('the settings and character strings exist in every locale with the same keys', () => {
   for (const lang of ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh']) {
     const L = JSON.parse(read(`locales/${lang}.json`));
     for (const ns of ['schema', 'cxn', 'chars', 'wiz', 'bkp']) {
@@ -675,7 +675,7 @@ test('schema rows: a host-tier key (4.3 HOST_KEYS) is locked with "Owner only" f
     return h.querySelector('[data-key="system.backup_keep"]');
   })();
   assert.equal(plain.querySelector('input').disabled, false);
-  // the frontend list mirrors backend settings_api.HOST_SETTING_KEYS exactly (4.3 review: the
+  // the frontend list mirrors backend settings_api.HOST_SETTING_KEYS exactly (4.3: the
   // practice/mail addresses the secrets go to were missing on both sides)
   const PY = readFileSync(join(HERE, '..', '..', 'backend', 'app', 'settings_api.py'), 'utf8');
   const block = PY.slice(PY.indexOf('HOST_SETTING_KEYS'), PY.indexOf('})', PY.indexOf('HOST_SETTING_KEYS')));

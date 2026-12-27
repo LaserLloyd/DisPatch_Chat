@@ -1,5 +1,5 @@
-"""An unsigned device is the lock-target default profile, or nobody (4.0, BUILD-PLAN-v2
-§1.4) - at all five sites: the HTTP gate, /ws (handshake and while it stays open), the
+"""An unsigned device is the lock-target default profile, or nobody (4.0
+) - at all five sites: the HTTP gate, /ws (handshake and while it stays open), the
 add-on thread socket and its session_live check. Device binding is gone: a device
 row that still names a default profile signs nobody in.
 

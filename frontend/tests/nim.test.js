@@ -86,7 +86,7 @@ test('canDisableNim: a signed-in profile may turn NIM off', () => {
 });
 
 test('canDisableNim: anyone may switch it back off (the ratchet is gone, 2026-10-24)', () => {
-  // maintainer: "allow any user to change modes" - the shared PIN-less profile and the
+  // Any user may change modes: the shared PIN-less profile and the
   // lock screen were stranded with no pictures.
   assert.equal(canDisableNim(true), true);
 });

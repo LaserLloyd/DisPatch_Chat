@@ -1,4 +1,4 @@
-"""Per-profile hooks the host offers add-ons (4.0 chat-first profiles, BUILD-PLAN-v2 §1.12).
+"""Per-profile hooks the host offers add-ons (4.0 chat-first profiles).
 
 An add-on that keeps per-person data (the voice add-on's cloned voices) needs three things
 from DisPatch: *who is calling* (:func:`caller`), *which bots that caller may see*
@@ -18,8 +18,7 @@ add-on 1.5.0) keeps the old behaviour: every clone route is Admin-only.
 ``ctx.register_profile_data(count=..., purge=...)`` as thin delegates to this module, and
 every thread socket carries ``sock.profile_id``.
 
-Every body here is real (WP-CORE). ``~/.cache/cfp/voice-host-contract.md`` is the add-on
-side of the contract.
+Every body here is real. The add-on holds the other side of the contract.
 """
 
 from __future__ import annotations
@@ -153,7 +152,7 @@ def caller(request: Any) -> Caller | None:
 
 
 # --------------------------------------------------------------------------- #
-# The host-side consumers (WP-CORE)
+# The host-side consumers
 # --------------------------------------------------------------------------- #
 
 

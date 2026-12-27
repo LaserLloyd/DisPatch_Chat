@@ -151,7 +151,7 @@ def test_a_restricted_profile_can_never_be_granted_management(world, owner):
 
 
 def test_budgets_are_gone(world, owner):
-    """4.0 (SPEC section 5): no daily limits or budgets of any kind - the field is refused."""
+    """4.0: no daily limits or budgets of any kind - the field is refused."""
     r = owner.post("/api/people", json={"name": "Mia", "role": "basic", "budgets": {"turns": 40}})
     assert r.status_code == 422
     mia = world.person(owner, "Mia", "basic")

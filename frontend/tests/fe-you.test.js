@@ -1,6 +1,6 @@
-// WP-FE-YOU: My bots, the bot editor, AI build, "Make my own copy" and Reset to default
+// My bots, the bot editor, AI build, "Make my own copy" and Reset to default
 // (js/my-bots.js, js/bot-editor.js, js/account-reset.js). Real modules and real English
-// strings against a stubbed fetch; the live routes are in the WP-PROF / WP-AIB reports.
+// strings against a stubbed fetch; the live routes are covered by the backend tests.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

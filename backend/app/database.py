@@ -329,7 +329,7 @@ ATTENTION_INDEX_DDL = ("CREATE INDEX IF NOT EXISTS idx_messages_attention "
 
 
 # --------------------------------------------------------------------------- #
-# 4.0 scale and retention (migration 011_scale, BUILD-PLAN-v2 §1.13): the design target is
+# 4.0 scale and retention (migration 011_scale): the design target is
 # 20 profiles x 3 years (about 1-2M messages) with no slowdowns. One source of truth for the
 # tables and indexes: migration 011 builds them on an existing database (inside its backup),
 # and Database.connect / accounts.connect re-assert them with IF NOT EXISTS (cheap no-ops) so
@@ -570,7 +570,7 @@ def ensure_trigger(con: sqlite3.Connection, name: str, ddl: str) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# Owner-scoped full-text search (011_scale, strategy B of BUILD-PLAN-v2 §1.13.1)
+# Owner-scoped full-text search (011_scale, external-content index)
 #
 # One shared FTS index with an owner post-filter costs time proportional to ALL matches in ALL
 # profiles: bm25 is computed for every match before the owner join can drop it, so searching a
@@ -868,7 +868,7 @@ class Database:
         # cost is irrelevant at human/agent write rates (one writer, low volume).
         await self._db.execute("PRAGMA synchronous=FULL;")
         await self._db.executescript(SCHEMA)
-        # Agents, tasks, task events, approvals, the spend ledger (3.0, W11b). Additive:
+        # Agents, tasks, task events, approvals, the spend ledger (3.0). Additive:
         # `CREATE TABLE IF NOT EXISTS` only, defined next to their only reader/writer.
         await self._db.executescript(AGENTS_SCHEMA)
         await self._db.commit()
@@ -1607,7 +1607,7 @@ class Database:
         owner_ids: set[str | None] | None = None,
         allow_bot: Any = None,
     ) -> tuple[list[ThreadOut], str | None]:
-        """One page of the caller's OWN threads (4.0 scale, BUILD-PLAN-v2 §1.13.1): page one
+        """One page of the caller's OWN threads (4.0 scale): page one
         (no ``cursor``) is every pinned thread, then the ``limit`` most recently updated
         unpinned ones; ``next_cursor`` (None at the end) continues the unpinned list in
         ``(updated_at, id)`` keyset order. ``bot_id``: one character's threads, else every

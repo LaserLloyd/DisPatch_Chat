@@ -1,5 +1,5 @@
 """Generated-image retention ("Keep images N months (default 1 yr)"), applying to ALL
-generated images, with a shipped default of forever (BUILD-PLAN-v2 1.13.6).
+generated images, with a shipped default of forever.
 
 One fixture install holds a picture of every kind the rule covers, plus every picture the rule must
 never touch. The assertions are the category matrix, the in-use set, the age basis, preview == job,

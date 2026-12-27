@@ -1,4 +1,4 @@
-"""The scale benchmark is registered and opt-in (BUILD-PLAN-v2 §1.13.2): a plain run must stay
+"""The scale benchmark is registered and opt-in: a plain run must stay
 fast, and `-m scale` must select it."""
 from __future__ import annotations
 

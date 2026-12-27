@@ -87,8 +87,8 @@ def test_the_agents_package_and_its_docs_use_no_forbidden_label():
 _BAD = FORBIDDEN_LABELS[0]
 
 # Repository-relative paths that carried a forbidden label when this lint was
-# widened and that this WP does not own (see ~/.cache/cfp/42/i43/branding-hits.txt).
-# Each stays xfail(strict=True) until WP-D1 / WP-INT fix the file and delete the
+# widened and that this WP does not own (an internal list of hits).
+# Each stays xfail(strict=True) until a later change fixes the file and delete the
 # path here: a fixed file then XPASSes and the strict xfail turns the run red.
 KNOWN_HITS: frozenset[str] = frozenset()
 

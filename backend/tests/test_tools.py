@@ -979,7 +979,7 @@ def _sf_on(monkeypatch, **extra):
 def test_open_field_validation(tools_env):
     ok = tools.validate_tools([
         {"id": "web", "title": "W", "kind": "url", "url": "https://example.org/", "open": "window"},
-        {"id": "web2", "title": "W2", "kind": "url", "url": "https://example.org/"},
+        {"id": "web2", "title": "Web two", "kind": "url", "url": "https://example.org/"},
         {"id": "studioforge-panel", "kind": "builtin"},
         {"id": "deepseek-harness", "kind": "builtin", "open": "window"},
         {"id": "mail-panel", "kind": "builtin", "open": "frame"},

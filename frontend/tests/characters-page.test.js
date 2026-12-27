@@ -591,7 +591,7 @@ test('deleting your own copy warns that the household copy can be fetched again'
   assert.match(asks[0].body, /Get my copy/);
 });
 
-// ------------------------------------------------------------------ Fable fix pass (frontend)
+// ------------------------------------------------------------------ Fix pass (frontend)
 
 test('M1: leaving "everyone" always asks and says new profiles will no longer get the bot', { skip: dom.skip }, async () => {
   await boot();
@@ -758,9 +758,9 @@ test('M3: What\'s new 4.2 uses the labels the UI really has', () => {
   assert.doesNotMatch(md, /detach|Give to|Reset to default/i);
 });
 
-// ------------------------------------------------------------------ 4.3 Fable review (chat agent)
+// ------------------------------------------------------------------ 4.3 chat fixes
 
-test('Fable 11a: on the shared default profile the lead and the copy note say everyone on it can chat', { skip: dom.skip }, async () => {
+test('On the shared default profile the lead and the copy note say everyone on it can chat', { skip: dom.skip }, async () => {
   const data = manage({
     me: { id: 'd1', role: 'user', protected: false, can_manage_household: false, can_create: true },
     household: [], profiles: [],
@@ -785,7 +785,7 @@ test('Fable 11a: on the shared default profile the lead and the copy note say ev
   assert.doesNotMatch(txt, /Nobody else sees it/);
 });
 
-test('Fable 11b: a Basic profile is told what it can and cannot do here', { skip: dom.skip }, async () => {
+test('A Basic profile is told what it can and cannot do here', { skip: dom.skip }, async () => {
   const data = manage({
     me: { id: 'b1', role: 'basic', protected: false, can_manage_household: false, can_create: false },
     household: [], profiles: [],
@@ -800,7 +800,7 @@ test('Fable 11b: a Basic profile is told what it can and cannot do here', { skip
   assert.ok(!h2.querySelector('.cp-basic-note') || h2.querySelector('.cp-basic-note').hidden);
 });
 
-test('Fable 11c/11e: the Household Add reads "New household bot"; the summary for a non-Admin is "Your bots"', () => {
+test('The Household Add reads "New household bot"; the summary for a non-Admin is "Your bots"', () => {
   assert.equal(EN.chars.add, 'New household bot');
   assert.match(HTML, /data-i18n="chars\.add">New household bot</);
   assert.equal(EN.cpage.sum_mine, 'Your bots');
@@ -808,7 +808,7 @@ test('Fable 11c/11e: the Household Add reads "New household bot"; the summary fo
   assert.match(MAIN, /const key = state\.role === 'admin' \? 'cpage\.sum' : 'cpage\.sum_mine';/);
 });
 
-test('Fable 11d: an Admin without a copy of a household bot gets "Get my copy" in its menu', { skip: dom.skip }, async () => {
+test('An Admin without a copy of a household bot gets "Get my copy" in its menu', { skip: dom.skip }, async () => {
   const data = manage({ profiles: [...PROFILES, { id: 'a1', name: 'Jo', role: 'admin', avatar: '', default_picture: null }] });
   const { host } = await mount(data, {
     [`GET /api/characters/atlas/give-to/preview?give_to=${encodeURIComponent(JSON.stringify(['p1', 'a1']))}`]: () => [200, { add: ['a1'], remove: [], detach: [], token: 'T1' }],

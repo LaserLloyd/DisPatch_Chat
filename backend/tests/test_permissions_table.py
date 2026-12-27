@@ -1,4 +1,4 @@
-"""4.0 role table, cell by cell (SPEC section 5; BUILD-PLAN-v2 §1.1).
+"""4.0 role table, cell by cell.
 
 Every (role, permission) pair is pinned to exactly one of: on by default, off but
 grantable by an Admin, or never. A change to the table is a product decision; it must
@@ -25,7 +25,7 @@ from app.contracts.permissions import (
 P = Permission
 ON, GRANT, NEVER = "on", "grantable", "never"
 
-#: SPEC section 5, word for word. Admin = everything (no overrides).
+#: The role table, word for word. Admin = everything (no overrides).
 TABLE: dict[Permission, tuple[str, str]] = {   # (User, Basic)
     P.USE_CHAT: (ON, ON),
     P.USE_VOICE: (ON, ON),
@@ -68,7 +68,7 @@ def test_cell(role, perm):
     want = TABLE[perm][0 if role is Role.USER else 1]
     got = (ON if perm in ROLE_DEFAULTS[role] else GRANT if perm in ROLE_GRANTABLE[role]
            else NEVER if perm in ROLE_NEVER[role] else "missing")
-    assert got == want, f"{role.value}/{perm.value}: {got}, SPEC says {want}"
+    assert got == want, f"{role.value}/{perm.value}: {got}, the table says {want}"
 
 
 @pytest.mark.parametrize("role", list(Role), ids=lambda r: r.value)

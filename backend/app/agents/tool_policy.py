@@ -66,7 +66,7 @@ _UNSAFE_COMMAND = re.compile(r"[;&|`<>\n\r\x00]|\$\(|\$\{")
 _GLOB_CHARS = re.compile(r"[*?\[{]")
 # A brace or bracket group ("{a,b}", "[ab]"). The fixed-prefix check below stops at the first
 # wildcard, so a group that names a directory of its own ("{/etc,src}", "[/]etc", "{..,x}")
-# would slip past it: such a group is refused outright (4.3 Fable, a precaution - whether the
+# would slip past it: such a group is refused outright (4.3, a precaution - whether the
 # SDK's glob expands it is not verified). An unclosed group runs to the end of the pattern.
 _GROUP = re.compile(r"\{[^}]*\}?|\[[^\]]*\]?")
 

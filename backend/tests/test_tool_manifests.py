@@ -1,4 +1,4 @@
-"""Tools as manifests (3.0, W5): the back-compat shim over extensions, apps and tools.yaml rows,
+"""Tools as manifests (3.0): the back-compat shim over extensions, apps and tools.yaml rows,
 the approval gate on enabling a plugin, and settings fragments under ``tools.<id>.``."""
 from __future__ import annotations
 

@@ -452,7 +452,7 @@ def _foreign_holder(c, tid, *, persist_partial: str | None = None):
 
 @pytestmark_cancel
 def test_interrupt_stops_a_direct_turn_the_extension_did_not_start(ext_env):
-    """Review T1 L1: the session speaks a typed turn's reply (frames are per
+    """The session speaks a typed turn's reply (frames are per
     thread); "stop" must stop the model too and return the heard row."""
     c, _ = ext_env
     add_bots()
@@ -530,7 +530,7 @@ def test_interrupt_aborts_a_foreign_gateway_turn(ext_env, monkeypatch):
 
 
 def test_gateway_abort_answers_within_its_bound(ext_env, monkeypatch):
-    """Review T1 L6: a gateway turn slow to wind down costs the caller at most
+    """A gateway turn slow to wind down costs the caller at most
     _ABORT_GATEWAY_SETTLE_S, not 5 s."""
     import time
     c, _ = ext_env

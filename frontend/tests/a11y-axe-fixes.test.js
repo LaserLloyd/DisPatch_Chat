@@ -1,5 +1,5 @@
 // Static guards for the axe findings the role-matrix e2e (tests/e2e/roles_axe.py) reported
-// before 4.3 (WP-AX). Each test pins the source shape of one fix, so a revert fails here
+// before 4.3. Each test pins the source shape of one fix, so a revert fails here
 // without a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';

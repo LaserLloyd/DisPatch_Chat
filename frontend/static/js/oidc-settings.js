@@ -146,7 +146,7 @@ export function renderOidcCard(host, deps) {
 }
 
 /**
- * The per-profile "Link sign-in" / "Unlink sign-in" button for People (WP-INT wires it).
+ * The per-profile "Link sign-in" / "Unlink sign-in" button for People.
  *   profile   the row's profile ({id, name, ...})
  *   ctx       {me, enabled, links, t, el, request?, navigate?, toast?, onChange?}
  *             me = /api/auth/me; enabled + links = GET /api/oidc/links
@@ -161,7 +161,7 @@ export function linkButtonFor(profile, ctx) {
   const navigate = ctx.navigate || ((url) => window.location.assign(url));
   const linked = links.find((l) => l.profile_id === profile.id);
   // The server refuses a link for the shared default profile and a disabled one (403
-  // oidc_link_forbidden): never offer a button that lands on an error page (4.3 review).
+  // oidc_link_forbidden): never offer a button that lands on an error page (4.3).
   if (!linked && (profile.lock_target || profile.shared || profile.disabled)) return null;
   if (!linked) {
     const b = el('button', { type: 'button', class: 'btn-secondary oidc-link', 'data-profile': profile.id, text: t('oidc.link') });

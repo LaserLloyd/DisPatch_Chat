@@ -8,8 +8,8 @@
 //   * Settings -> Account: the full notice, permanent (static markup in
 //     index.html, data-i18n host_notice.*);
 //   * a sign-in notice: a popup that comes up after a sign-in, a switch or on
-//     the first normal page, AT MOST ONCE A DAY ON A DEVICE (the owner, 2026-10-31:
-//     once per sign-in was too much -- a remembered device switching profiles
+//     the first normal page, AT MOST ONCE A DAY ON A DEVICE (once per
+//     sign-in was too much: a remembered device switching profiles
 //     saw it on every switch). It is never shown over the lock screen, the setup
 //     screen or the first-run wizard. There is no permanent strip.
 //
@@ -73,7 +73,7 @@ const resetKey = (n) => `${n.by || ''}|${n.at || ''}`;
  *  previous session. It does NOT re-arm the popup: that is once a day per device. */
 export function armSignInNotice() {
   if (current) current.dismiss();
-  dismissLandingBanner();   // 4.3 Fable: "why am I here" is answered once somebody signs in or out
+  dismissLandingBanner();   // 4.3: "why am I here" is answered once somebody signs in or out
 }
 
 /** Show the sign-in popup if this device has not shown it today (or has a PIN reset to tell). `ready()` says whether the app
@@ -115,7 +115,7 @@ export function maybeShowSignInNotice({
   const told = shared ? '' : disclosureText(disclosure);
   if (told) parts[2].append(el('li', { class: 'privacy-card-disclosure', text: told }));
   if (shared) parts.push(el('p', { class: 'privacy-card-shared', text: t('host_notice.shared') }));
-  // 4.3 Fable: a fresh device on the shared profile is told how to get to its own profile
+  // 4.3: a fresh device on the shared profile is told how to get to its own profile
   // (the desktop chip alone is a small logo). Only where Switch profile is on the bar.
   // switchHint: true (the phone's bar), or the key for where the layout puts Switch profile (S9:
   // the desktop's profile menu, the tablet's rail drawer).
@@ -187,7 +187,7 @@ export function durationText(seconds) {
   return unit(s, 'second');
 }
 
-/** Why this device just landed where it did, as one plain sentence (4.3 Fable).
+/** Why this device just landed where it did, as one plain sentence (4.3).
  *  reason: 'idle' (no use for {seconds}), 'manual' (Sign out to <default>), 'lapsed' (the
  *  session ended on the server for another reason), 'default_disabled' (an Admin turned the
  *  shared profile off), 'default_changed' (the shared profile got a PIN or stopped being the

@@ -215,7 +215,7 @@ _GATEWAY_DOWN_RE = re.compile(
 # was billed — into a retryable outage and re-run it up to five times, which is
 # exactly what GatewayRunFailed exists to prevent on the socket path. So the
 # widened pattern is scoped to the refusal branch and the CLI keeps the narrow
-# one (review 2026-09-24).
+# one.
 _GATEWAY_REFUSAL_DOWN_RE = re.compile(
     r"GatewayDrainingError|Gateway is draining|\bdraining\b"
     r"|ECONNREFUSED|ECONNRESET before hello"

@@ -1,4 +1,4 @@
-"""Profile pictures (WP-AVATAR): upload, replace, remove, the fences, the public file route."""
+"""Profile pictures: upload, replace, remove, the fences, the public file route."""
 from __future__ import annotations
 
 import io
@@ -161,7 +161,7 @@ def test_the_protected_admin_picture_is_its_own_only(world, owner):
 
 
 def test_anyone_on_the_shared_default_profile_changes_its_picture(world, owner):
-    """maintainer 2026-10-24: "allow any user to change their profile image" — the shared default
+    """Any user may change their profile image: the shared default
     profile included (it was Admin-only, lock_target_fence). The People route stays an Admin's."""
     lobby = owner.post("/api/people", json={"name": "Lobby", "role": "user"}).json()
     auth.set_lock_target("default_profile", lobby["id"])
@@ -340,7 +340,7 @@ def test_a_broken_face_square_is_refused_and_nothing_is_stored(world, owner, q):
 
 
 def test_the_default_profile_wears_the_app_mark_until_it_has_a_picture(world, owner):
-    """maintainer 2026-10-25: the DisPatch mark is the shared default profile's picture while it
+    """The DisPatch mark is the shared default profile's picture while it
     has none of its own. The server names it (``default_picture: "mark"``); the client draws
     the mark inline (no download, so No-Image Mode keeps it). Every other profile: none."""
     lobby = owner.post("/api/people", json={"name": "Lobby", "role": "user"}).json()

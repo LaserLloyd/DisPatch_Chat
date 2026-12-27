@@ -1,4 +1,4 @@
-"""The Restricted tier is gone (4.0, SPEC section 6 / BUILD-PLAN-v2 §1.11): no turn-time safety
+"""The Restricted tier is gone (4.0): no turn-time safety
 layer, no quiet hours or daily budgets, no decoy view, no locked voice socket - and nothing in
 the shipped files is made for a restricted audience. A Basic profile is an ordinary profile
 whose role holds fewer permissions; every refusal it meets is a named permission or ownership
@@ -66,7 +66,7 @@ def test_no_restricted_tier_symbol_is_left_in_the_app():
 
 def test_the_limits_module_and_the_restricted_pack_are_deleted():
     assert not (APP / "limits.py").exists()
-    # 4.3 brought an Animal Friends pack back on the maintainer's order, as an ordinary pack: no
+    # 4.3 brought an Animal Friends pack back as an ordinary pack: no
     # audience, no safe flag, none of the 3.x restricted bots (otto, hazel, hoot, pip, maple,
     # bruno). Who uses its bots is each profile's household list, like any other pack.
     for f in sorted((APP / "starter_packs").glob("*.yaml")):

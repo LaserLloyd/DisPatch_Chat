@@ -1,4 +1,4 @@
-"""The protected first Admin (4.0, SPEC §1): it cannot be demoted, disabled or deleted, and no
+"""The protected first Admin (4.0): it cannot be demoted, disabled or deleted, and no
 other Admin changes its credentials, so the install can never be locked out.
 
 Run: cd backend && uv run pytest tests/test_protected_admin.py

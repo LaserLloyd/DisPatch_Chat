@@ -1,6 +1,6 @@
 """The privacy matrix: fixture install, principals, resources and the expectation rules.
 
-Written for WP-PM from F-REPORT section 6 WITHOUT reading WP-CORE: nothing here imports a
+Written independently of the code it checks: nothing here imports a
 CORE name. It speaks only to public surfaces (HTTP, WebSocket frames, ``accounts``, ``config``,
 ``database``, ``push``, ``advisor``, ``extensions`` hooks) and to the contracts Foundation
 pinned, so it can judge CORE instead of agreeing with it.
@@ -219,9 +219,9 @@ class Install:
             c.headers.update({"X-API-Key": MACHINE_TOKEN})
             self.clients[key] = c
         if self.actor in ("N", "M", "Mi"):
-            # INT-1: a request that carries the machine key on a route with no machine scope is
+            # A request that carries the machine key on a route with no machine scope is
             # not a machine request - the gate treats it like any cookie-less caller, which on a
-            # default-profile install IS the shared default profile (SPEC: everyone who reaches
+            # default-profile install IS the shared default profile (everyone who reaches
             # the port without signing in lands on it). That sharing is D's own row of the
             # matrix. M and Mi therefore run on a profile-list install, where the only thing a
             # key can buy is the machine surface, so "a machine never reads another profile's
@@ -539,7 +539,7 @@ PROBES: tuple[Probe, ...] = (
     _t("POST feedback", "POST", "/api/messages/{m_asst}/feedback", body={"vote": "up"},
        reveals=False, mutates=True, own="any"),
     _t("POST thread avatar", "POST", "/api/threads/{thread}/avatar", files=_files_png, reveals=False,
-       mutates=True, own="any", machine="read"),       # INT-1: machine:avatars route; the protected Admin's only
+       mutates=True, own="any", machine="read"),       # Machine:avatars route; the protected Admin's only
     _t("POST message (inbound alias)", "POST", "/api/threads/{thread}/messages",
        body={"role": "assistant", "content": "posted-by-matrix"}, reveals=False, mutates=True, own="any",
        machine="write"),
@@ -552,20 +552,20 @@ PROBES: tuple[Probe, ...] = (
        machine="read"),
     _t("PATCH thread archived", "PATCH", "/api/threads/{thread}", perm="manage_history", body={"archived": True},
        reveals=False, mutates=True, machine="read",
-       note="Archive / Move back (INT-3): owner-scoped like the rename; foreign_intact checks is_archived"),
+       note="Archive / Move back: owner-scoped like the rename; foreign_intact checks is_archived"),
     _t("DELETE thread", "DELETE", "/api/threads/{thread}", perm="manage_history", reveals=False, destroys=True,
        machine="read"),
     # ---- files ---------------------------------------------------------------------------- #
-    Probe("file", "GET file download (fileserver)", "GET", "/api/files/{file_fileserver}/download", perm="files_read", deferred="WP-DEL"),
+    Probe("file", "GET file download (fileserver)", "GET", "/api/files/{file_fileserver}/download", perm="files_read", deferred="files"),
     Probe("file", "GET file raw (fileserver)", "GET", "/api/files/{file_fileserver}/raw", perm="files_read",
-          deferred="WP-DEL"),
+          deferred="files"),
     Probe("file", "GET file download (chat)", "GET", "/api/files/{file_chat}/download", perm=None,
-          deferred="WP-DEL", note="the thread owner downloads own source='chat' files regardless of files_read (wave 2)"),
-    Probe("file", "GET file raw (chat)", "GET", "/api/files/{file_chat}/raw", perm=None, deferred="WP-DEL"),
+          deferred="files", note="the thread owner downloads own source='chat' files regardless of files_read"),
+    Probe("file", "GET file raw (chat)", "GET", "/api/files/{file_chat}/raw", perm=None, deferred="files"),
     Probe("file", "DELETE file (fileserver)", "DELETE", "/api/files/{file_fileserver}", perm="files_read",
-          reveals=False, destroys=True, own="any", deferred="WP-DEL"),
+          reveals=False, destroys=True, own="any", deferred="files"),
     Probe("file", "DELETE file (chat)", "DELETE", "/api/files/{file_chat}", perm=None, reveals=False,
-          destroys=True, own="any", deferred="WP-DEL"),
+          destroys=True, own="any", deferred="files"),
     # ---- tasks ---------------------------------------------------------------------------- #
     Probe("task", "GET task", "GET", "/api/tasks/{task}", perm="dispatch_agents"),
     Probe("task", "GET task events", "GET", "/api/tasks/{task}/events", perm="dispatch_agents", reveals=False, own="any"),
@@ -591,7 +591,7 @@ PROBES: tuple[Probe, ...] = (
     Probe("advisor_request", "POST advisor dismiss", "POST", "/api/advisor/requests/{rid}/dismiss",
           body={"message_id": "card-matrix"}, reveals=False, own="any", mutates=True),
     # ---- personal bots + avatars ---------------------------------------------------------- #
-    # INT-1: the four avatar GETs (and the avatar POST below) are machine:avatars routes, so a
+    # The four avatar GETs (and the avatar POST below) are machine:avatars routes, so a
     # machine reads the protected Admin's personal bot's avatar there (machine="read" = A0 only).
     Probe("personal_bot", "GET /api/bots/{id}/avatar", "GET", "/api/bots/{bot}/avatar", own="ok", perm=None, machine="read"),
     Probe("personal_bot", "GET /api/bots/{id}/avatar/full", "GET", "/api/bots/{bot}/avatar/full", machine="read"),
@@ -724,7 +724,7 @@ def conclude(fails: list[str], deferred: list[str]) -> None:
         raise AssertionError(f"{len(fails)} cell(s) failed:\n  " + "\n  ".join(fails)
                              + (f"\n  (+{len(deferred)} deferred)" if deferred else ""))
     if deferred:
-        pytest.xfail("deferred cells (not WP-CORE): " + "; ".join(deferred[:3]))
+        pytest.xfail("deferred cells (not core): " + "; ".join(deferred[:3]))
 
 
 # --------------------------------------------------------------------------- #

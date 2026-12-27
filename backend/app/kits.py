@@ -437,7 +437,7 @@ def _migrate(doc: dict) -> None:
                 chat.id, {"rev": chat.rev, "source": f"guide:{b.id}:{chat.file}"})
     # Nobody is marked as having removed Atlas: every Admin/User profile without a copy gets one
     # on the first 4.1 start ("Atlas is cloned every time"; a profile that deleted its copy
-    # under 4.0 gets it back once - maintainer 2026-10-25, profiles are expendable in development).
+    # under 4.0 gets it back once - profiles are expendable in development).
     with contextlib.suppress(OSError):
         (Path(config.DATA_DIR) / firstrun.PENDING_NAME).unlink()
     doc["migrated"] = True

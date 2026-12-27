@@ -308,7 +308,7 @@ export const HOST_KEYS = new Set([
   'tools.openclaw_bin', 'connections.image_cli', 'connections.gpu_cli', 'tools.harness_unit',
   'system.log_file', 'tools.mail_data_dir', 'tools.practice_pin_file', 'tools.practice_url', 'tools.mail_remote_url',
   'people.host_check', 'people.allowed_hosts',
-  'people.machine_loopback_trust',   // who reaches DisPatch without a key (4.3 Fable)
+  'people.machine_loopback_trust',   // who reaches DisPatch without a key (4.3)
   // Civitai round: who may make pictures, and the Civitai key (Civitai bills the Owner's Buzz)
   'connections.image_access.standard_admin', 'connections.image_access.standard_user',
   'connections.image_access.standard_basic', 'connections.image_access.civitai_admin',
@@ -386,7 +386,7 @@ function controlFor(row, ctx) {
   return input;
 }
 
-// ---- 4.3 Fable: the Host guard's card (Settings > System > Network, under "Unknown addresses")
+// ---- 4.3: the Host guard's card (Settings > System > Network, under "Unknown addresses")
 
 /** GET /api/system/host-check (the Owner's): the mode, the addresses DisPatch always answers to,
  *  and the unknown ones seen since it started. `api.hostCheck` when the caller passes one. */
@@ -619,7 +619,7 @@ export async function mountSchemaRows(host, opts = {}) {
     paintRestart();
   }
 
-  /** 4.3 Fable: under the "Unknown addresses" row, the Owner's card (host tier: nobody else is
+  /** 4.3: under the "Unknown addresses" row, the Owner's card (host tier: nobody else is
    *  sent the report, so nobody else fetches it). */
   async function drawHostCheck() {
     const modeRow = host.querySelector('[data-key="people.host_check"]');

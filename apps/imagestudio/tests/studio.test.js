@@ -911,9 +911,9 @@ test('sending a picture to a chat carries its prompt, model and seed so Details 
   });
 });
 
-// ---- 4.3 Fable review (chat agent)
+// ---- 4.3 chat fixes
 
-test('Fable: a failed job shows its reason once (on its tile), not again in the status line', { skip: dom.skip }, async () => {
+test('A failed job shows its reason once (on its tile), not again in the status line', { skip: dom.skip }, async () => {
   const h = holdGenerate();
   const env = await page({ generate: h.fn });
   const { doc } = env;
@@ -926,13 +926,13 @@ test('Fable: a failed job shows its reason once (on its tile), not again in the 
   assert.equal(hits, 1);
 });
 
-test('Fable: a provider with no price note gets no "metered provider" note', { skip: dom.skip }, async () => {
+test('A provider with no price note gets no "metered provider" note', { skip: dom.skip }, async () => {
   const custom = { id: 'custom', label: 'Custom (OpenAI-compatible)', shape: 'openai-images', configured: true, model: 'x', models: [], price_note: '', supports: { reference: false, optimizer: false, seed: false, max_n: 4 } };
   const env = await page({ state: { ...STATE, providers: [custom], default: 'custom' } });
   assert.doesNotMatch(env.doc.body.textContent, /metered/);
 });
 
-test('Fable: "no bots" points to Settings → Characters', () => {
+test('"no bots" points to Settings → Characters', () => {
   assert.match(EN['avatar.no_bots'], /Settings → Characters/);
   assert.doesNotMatch(EN['avatar.no_bots'], /My bots/);
 });
@@ -1877,7 +1877,7 @@ test('the workflow names never land on another provider (the list can arrive lat
   assert.equal(doc.getElementById('st-model-select').hidden, false, 'and its own dropdown');
 });
 
-// ------------------------------------------- fix round 1: the reviewer's punch-list
+// ------------------------------------------- follow-up fixes
 
 test('the header follows a name typed by hand: a closed card never names another workflow', { skip: dom.skip }, async () => {
   const env = await wpage();

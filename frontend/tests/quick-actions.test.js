@@ -324,7 +324,7 @@ test('"Upload a file" heads the ⚡ menu and opens the attach flow; the papercli
   let opened = 0;
   m.setUpload(() => { opened++; });
   assert.equal($('quick-btn').hidden, false);
-  assert.equal($('attach-btn').classList.contains('qa-folded'), false, 'the paperclip stays visible (4.3 Fable)');
+  assert.equal($('attach-btn').classList.contains('qa-folded'), false, 'the paperclip stays visible (4.3)');
   m.openQuickMenu();
   const items = menuRows(document, '#quick-menu');
   assert.equal(items[0].dataset.upload, '1', 'upload is the first item');

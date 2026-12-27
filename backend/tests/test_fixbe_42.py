@@ -1,4 +1,4 @@
-"""4.2 backend fix pass (Opus code review): H-1 kit switch, H-2 ticked bots, H-3 open install,
+"""4.2 backend fix pass: H-1 kit switch, H-2 ticked bots, H-3 open install,
 H-4 voice, and the MEDIUMs. Uses the Characters-page ``hh`` fixture."""
 from __future__ import annotations
 

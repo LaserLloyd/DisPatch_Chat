@@ -1,4 +1,4 @@
-"""4.3 WP-A6 (#34): two answers to the same approval request.
+"""4.3 (#34): two answers to the same approval request.
 
 A backend that accepts an answer idempotently (it does not refuse the second one) used to let
 both answers succeed, the second overwriting the first in the audit trail. Now exactly one

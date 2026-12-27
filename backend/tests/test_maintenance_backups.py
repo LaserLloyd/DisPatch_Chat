@@ -250,7 +250,7 @@ def test_a_hard_linked_keeper_is_counted_once(snaps):
 
 
 def test_the_step_prunes_pre_restore_copies_to_the_newest_three(scratch):
-    """4.3 (#36, INT-1): the nightly backup_tiers step also keeps the newest three pre-restore
+    """4.3 (#36): the nightly backup_tiers step also keeps the newest three pre-restore
     copies (a restore never prunes) and counts what it frees; a dry run frees nothing."""
     d = config.BACKUP_DIR
     for i in range(5):

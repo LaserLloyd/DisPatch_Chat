@@ -1,7 +1,7 @@
 # Locale TODO
 
-Status after WP-LOC (4.0 wave 3b): `en` is the source; de, es, fr, pt, ja, zh and ar are translated for every key
-the 3.0 to 4.0 builds added or reworded, including all WP-SCALE-FE keys (`archive.*`, `storage.*` with
+Status after the 4.0 translation pass: `en` is the source; de, es, fr, pt, ja, zh and ar are translated for every key
+the 3.0 to 4.0 builds added or reworded, including all scale and retention keys (`archive.*`, `storage.*` with
 `storage.other` renamed `storage.rest`, `retention.*`, `bkp.tier_recent|daily|weekly`).
 No `[xx] ` placeholder values remain, and no retired wording (Safe Mode, Restricted, supervision, daily limits,
 Unlock) is left in the non-English locales. Terms: Admin / User / Basic, "Sign in", DisPatch and Atlas never
@@ -22,7 +22,7 @@ Added in all eight locales: `people.audit_*` labels for every audit kind the ser
 support bundle, add-on approval, main Admin reset); `people.audit_device_bound` stays as a label for 3.x history
 rows. `push.needs_remember` names the "Keep this device signed in" checkbox.
 
-## 4.3 (WP-LOC): needs native review
+## 4.3: needs native review
 
 **4.3 strings machine-drafted by an agent: needs native review.** Nothing in this round was checked by a native
 speaker. Drafted in ar, de, es, fr, ja, pt, zh:
@@ -59,9 +59,9 @@ Total, Version, Avatars, Incompatible, Attention, minutes, Assistant, Admin, Cli
 Bots, Chat(s), Emoji, Prompt(s), Total, App, Embeddings, Id, web, NO, Error; ja Web UI; seniority
 levels (Junior, Senior, Staff, Principal) where the language uses the English titles.
 
-## 4.3 Fable round (2026-10-31): needs native review
+## 4.3 round (2026-10-31): needs native review
 
-**Machine-drafted by an agent on 2026-10-31: needs native review.** The Fable review rewrote the English UI in
+**Machine-drafted by an agent on 2026-10-31: needs native review.** 4.3 rewrote the English UI in
 plain language (scrub of `en.json` plus the copy, icons, people, session, host-check, chat and PIN fixes). Every
 key whose English changed or was added since `e76f67e` was re-translated from the NEW English in ar, de, es, fr,
 ja, pt and zh: **510 keys per locale** in `frontend/static/locales/*.json` and **1 key per locale** in
@@ -84,7 +84,7 @@ ja ボット (キャラクター only where English says "character"), zh 机器
 "the DisPatch computer" = DisPatch-Rechner, el ordenador de DisPatch, computador do DisPatch, DisPatch のコンピューター,
 DisPatch 电脑, جهاز DisPatch.
 
-Reviewer notes: fr and pt still mix registers by namespace (see the 4.3 WP-LOC note above); new namespaces chose
+Reviewer notes: fr and pt still mix registers by namespace (see the 4.3 note above); new namespaces chose
 tu (fr: hostcheck, signin, threads, reset, host_notice) or vous (fr: sched). ja uses プロファイル (the file's majority
 form) except プロフィール画像 for profile pictures. ar.json mixes بوت (majority) and روبوت (older keys); Image Studio's
 ar file mostly says روبوت. A native pass should settle one word each.

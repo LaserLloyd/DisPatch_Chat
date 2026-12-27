@@ -58,7 +58,7 @@ class ConnectionManager:
         # files too, so a manager that outlives one data dir (tests) never reuses another's.
         self._unsigned_cache: tuple[object, object] | None = None
         self._rev_con: tuple[tuple, object] | None = None   # ((path, inode), read-only conn)
-        # 4.3 FX2 (#33 promptness): the loop the sockets live on (captured at connect) and the
+        # 4.3 (#33 promptness): the loop the sockets live on (captured at connect) and the
         # re-check tasks ``nudge`` started (kept so they are not garbage-collected mid-run).
         self._loop: asyncio.AbstractEventLoop | None = None
         self._nudges: set[asyncio.Task] = set()
@@ -233,7 +233,7 @@ class ConnectionManager:
 
         4.0: the scoper runs for EVERY live connection, including one with no principal
         yet (it then drops anything about a thread, a character or an operator surface:
-        Fable amendment 15 - the 3.x manager skipped the scoper for those)."""
+        the 3.x manager skipped the scoper for those)."""
         if self._lapsed(meta):
             # Scoped as nobody, whatever ``scoped`` says: frames about a thread, a character
             # or an operator surface are dropped (fail closed when there is no scoper).
@@ -307,7 +307,7 @@ class ConnectionManager:
         return self._send_or_reap(ws, meta, frame)
 
     def nudge(self) -> None:
-        """4.3 FX2 (#33): a write that can change who an unsigned device is (the default
+        """4.3 (#33): a write that can change who an unsigned device is (the default
         profile disabled, given a PIN, its permissions changed; the lock target moved) just
         happened. Re-check the default-profile sockets NOW instead of at the next unrelated
         broadcast (15-20 s+ on a quiet install). Callable from any thread and from sync code

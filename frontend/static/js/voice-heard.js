@@ -37,7 +37,7 @@ function count(s, needle) {
  * Move a split point back so neither half breaks a markdown construct that
  * would otherwise render as literal punctuation: an open code fence, an open
  * inline code span, an open `**bold**`, or an unclosed `[link](…)`. The add-on
- * already cuts at a word boundary of the STORED markdown (SPEC §4.8, hardening
+ * already cuts at a word boundary of the STORED markdown (hardening
  * M6); this only guards the rare case where that word sits inside markup.
  */
 export function safeSplit(content, upto) {

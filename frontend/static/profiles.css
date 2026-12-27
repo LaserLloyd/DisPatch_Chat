@@ -6,7 +6,7 @@
  * app.css. Foundation created the file with empty sections.
  */
 
-/* ===== WP-FE-CORE: rail Mine / Household, profile switch, sign-in tiles ===== */
+/* ===== Core: rail Mine / Household, profile switch, sign-in tiles ===== */
 
 /* The rail's two groups: a small label above each. On the phone bots grid the label spans the row. */
 .bot-list .ui-picker__group {
@@ -82,7 +82,7 @@
 /* Sign-in tiles: the protected / shared marks under the type. */
 .signin-badge { font-size: 0.6875rem; color: var(--text-secondary); }
 
-/* ===== WP-FE-YOU: My bots, bot editor, AI build, Reset to default ===== */
+/* ===== You: My bots, bot editor, AI build, Reset to default ===== */
 
 /* Body copy inside the three screens: the settings panes' bare <p> renders large. */
 .yo-editor p, [data-anchor="reset"] > p, [data-anchor="mydata"] > p { font-size: 0.8125rem; line-height: 1.5; margin: 0 0 10px; }
@@ -134,7 +134,7 @@
   .mb-actions { width: 100%; justify-content: flex-start; }
 }
 
-/* ===== WP-FE-PEOPLE: People & Access types, permissions, lock target ===== */
+/* ===== People: People & Access types, permissions, lock target ===== */
 
 /* The confirmation dialog with counts (downgrade, reset, delete). Sits above Settings. */
 .pe-backdrop { position: fixed; inset: 0; z-index: var(--dp-z-lock); display: flex; align-items: center; justify-content: center;
@@ -178,7 +178,7 @@
 .chr-kit .kit-form { display: flex; flex-direction: column; gap: 10px; padding: 0; }
 .chr-kit .kit-body { width: 100%; min-height: 120px; resize: vertical; box-sizing: border-box; }
 
-/* ===== WP-UIREV: review fixes (wave 3) ===== */
+/* ===== Fixes: layout and focus ===== */
 
 /* Buttons that hold a sprite icon and a label: one line, centred, a steady gap. */
 .btn-primary:has(> svg.rail-icon), .btn-secondary:has(> svg.rail-icon), .ui-btn:has(> svg.rail-icon) {
@@ -219,7 +219,7 @@
 /* Tools & more: the label column starts at the same place for tools, buttons and Arrange. */
 .tools-arrange { padding-inline-start: 46px; }
 
-/* ===== WP-SCALE-FE: thread pager, Archived view, load earlier, Storage and image cards ===== */
+/* ===== Scale: thread pager, Archived view, load earlier, Storage and image cards ===== */
 
 /* The rail's "Show more" row and the Archived view. */
 .thread-more { display: flex; justify-content: center; padding: 10px 6px 14px; }

@@ -1,4 +1,4 @@
-"""Image Studio per owner (4.0, BUILD-PLAN-v2 §1.11 / WP-DEL): every ledger row carries the
+"""Image Studio per owner (4.0): every ledger row carries the
 profile that made it, and ``/state``, ``/images``, ``/clear`` and a ``result`` reference read
 only the caller's own rows - Admins included. Recent prompts are ``prompts-<profile>.json``.
 A row from before rows had an owner is the protected Admin's. A Basic profile without
@@ -137,7 +137,7 @@ def test_basic_needs_use_images_and_then_sees_only_its_own(studio):
 
 
 def test_the_hard_line_guard_and_the_owner_ledger_both_hold(studio):
-    """INT-2: WP-DEL's per-owner ledger and WP-IMG's prompt guard sit on the same /generate
+    """The per-owner ledger and the prompt guard sit on the same /generate
     path. A refused prompt is a 422 that writes no ledger row and no recent prompt, for any
     profile; an allowed one is stamped with its maker and stays invisible to everyone else."""
     uma, uma_id = studio["Uma"]

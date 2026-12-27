@@ -552,7 +552,7 @@ def test_an_unknown_stored_choice_is_duckduckgo(world, monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-# Review fixes: the test route's cooldown; SearXNG connects to the address it checked
+# The test route's cooldown; SearXNG connects to the address it checked
 # --------------------------------------------------------------------------- #
 
 def test_the_test_route_runs_once_per_provider_per_ten_seconds(house, net, monkeypatch):

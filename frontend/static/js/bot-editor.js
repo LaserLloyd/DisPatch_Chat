@@ -1,7 +1,7 @@
 // The simple personal-bot editor and the AI build flow: name, picture (upload / pick /
 // generate when the profile may make images), personality preset or own text (at most
 // 4,000 characters), voice (household voices plus the caller's own clones), backend
-// (when more than one is allowed). Owned by WP-FE-YOU.
+// (when more than one is allowed).
 //
 //   POST   /api/me/characters            create          PATCH /api/me/characters/{id}  change
 //   POST   /api/me/characters/{id}/avatar  (multipart "file")   -- the caller's own bot

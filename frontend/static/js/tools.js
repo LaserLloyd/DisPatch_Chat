@@ -1782,7 +1782,7 @@ function onWindowMessage(ev) {
 //           only TRUSTED events (a real key or touch; a script's dispatchEvent is not use).
 //   static, url   sandboxed / someone else's: only focus moving into the frame and the
 //           pointer entering it, seen from the shell. Their messages are never trusted to
-//           keep a session unlocked (4.4 review: a setInterval posting "activity" would
+//           keep a session unlocked (4.4: a setInterval posting "activity" would
 //           hold off the idle lock forever, Basic's included).
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'wheel', 'input', 'touchstart', 'scroll'];
 

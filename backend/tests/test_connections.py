@@ -1,4 +1,4 @@
-"""Connections (3.0, W5): one record per model server.
+"""Connections (3.0): one record per model server.
 
 Create/update/delete without ever returning a key, the credential reference (secret store or an
 environment variable), the SSRF guard, an actionable Test (reachable? key accepted? models?

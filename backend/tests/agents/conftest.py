@@ -2,7 +2,7 @@
 
 This suite is HERMETIC and does not import ``app.main`` - it must run on Windows,
 where ``import fcntl`` in main.py stops the rest of the backend from importing
-(until W4 lands). The parent ``tests/conftest.py`` has autouse fixtures that
+(until the real backends land). The parent ``tests/conftest.py`` has autouse fixtures that
 import ``app.main`` and render avatars; they are overridden below with no-ops,
 which is allowed because a fixture of the same name in a nearer conftest wins.
 Nothing here reads or writes the real data dir: every path comes from tmp_path,

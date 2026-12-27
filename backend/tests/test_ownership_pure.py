@@ -1,6 +1,6 @@
-"""The pure half of 4.0 ownership (Foundation, Fable amendment 16): who may read a thread.
+"""The pure half of 4.0 ownership (Foundation): who may read a thread.
 
-The route wiring is WP-CORE's; these pin the decision functions it will call.
+The route wiring lives in main.py; these pin the decision functions it will call.
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Only accounts.py knows the stored role words (BUILD-PLAN-v2 §1.1, Fable amendment 1).
+"""Only accounts.py knows the stored role words.
 
 ``profiles.role`` still holds the 3.x words (``owner/admin/member/restricted``) so 4.0 needs no
 table rebuild. Everywhere else a profile has a ``Role`` (``admin/user/basic``) and a

@@ -122,7 +122,7 @@ def test_a_pin_only_2x_install_is_claimed_on_upgrade(world, strict):
 
 
 def test_an_open_socket_is_reconnected_not_locked_once_the_install_is_claimed(world):
-    """INT-1 (scratch E2E): the first-run wizard claims the install over a socket opened while
+    """The first-run wizard claims the install over a socket opened while
     it was open. That socket must be closed for a reconnect, never sent "locked": the client
     answers "locked" with POST /api/auth/lock, which signed the brand-new Admin out."""
     from starlette.websockets import WebSocketDisconnect

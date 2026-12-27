@@ -1,4 +1,4 @@
-"""Review fixes for the agent-rule round (security review of fix/voice-agent-gate, 2026-10-22).
+"""Review fixes for the agent-rule round (2026-10-22).
 
 1. ctx.dispatch_turn's caller is recorded by an ASYNC dependency on every app route (a
    plain ``def`` dependency runs in a worker thread and its ContextVar never reached the

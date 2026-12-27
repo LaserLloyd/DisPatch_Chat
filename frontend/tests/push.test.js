@@ -129,7 +129,7 @@ test('sw.js shows a title only and opens the thread on click', () => {
 
 test('main.js mounts the Notifications row for every profile', () => {
   const MAIN = readFileSync(join(HERE, '..', 'static', 'js', 'main.js'), 'utf8');
-  // 4.3 Fable: the card shows whenever the row is built (every profile that may use notifications).
+  // 4.3: the card shows whenever the row is built (every profile that may use notifications).
   assert.match(MAIN, /notifyGroup\.hidden = !pushEl/);
   assert.match(MAIN, /pushRow\(t, \{\s*onToast: toast,/);
 });

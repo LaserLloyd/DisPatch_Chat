@@ -724,7 +724,7 @@ class Hooks:
     # cancel path stamps `voice_heard {interrupted}` on a row that was already
     # being written when the turn was interrupted.
     merge_metadata: Callable[[str, dict], Awaitable[Any]] | None = None
-    # agents.unified_dispatch (W11b): a handoff card is mirrored as a task held in `queued`
+    # agents.unified_dispatch: a handoff card is mirrored as a task held in `queued`
     # until the owner presses Send, and a dismissed card cancels it. Both optional; None (or
     # the flag off) leaves the ledger and the card as the whole story, exactly as before.
     on_handoff: Callable[[dict], Awaitable[Any]] | None = None
@@ -1251,7 +1251,7 @@ def _advisor_config(bot_id: str) -> AdvisorConfig:
 
 
 # --------------------------------------------------------------------------- #
-# Per-owner corpus (BUILD-PLAN-v2 1.8)
+# Per-owner corpus
 # --------------------------------------------------------------------------- #
 # The knowledge corpus and `_profile.md` describe ONE person (`advisor.corpus_profile`,
 # default the protected Admin). Every entry point -- run_turn, speculate, the handoff
@@ -1425,7 +1425,7 @@ class _SpecSink:
     replay of the buffered text) and the SPECULATION (every later delta) — and
     ``_Emitter.flush`` awaits the broadcast. Unserialised, a slow client let
     the speculation's next delta overtake the replay, and the chat and the
-    voice session got the first sentence after the second (review T2 #2).
+    voice session got the first sentence after the second.
     ``_lock`` keeps the two pushers in order.
     """
 
@@ -1658,7 +1658,7 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
     except asyncio.CancelledError:
         # Uncancellable (llm_api.finish_uncancellable): a second abort landing
         # in here used to skip retire()/set_status and leave the thread in
-        # "thinking" with a half-painted bubble (review T2 #1).
+        # "thinking" with a half-painted bubble.
         async def wind_down() -> None:
             if llm_api.cancel_requested(thread_id):
                 with contextlib.suppress(Exception):

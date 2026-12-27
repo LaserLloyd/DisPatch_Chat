@@ -299,7 +299,7 @@ def test_the_route_reports_a_seeded_violation_without_names(hh):
 
 
 def test_i12_the_default_profile_has_no_credential_and_is_no_admin():
-    """4.3 Fable: I12 (more cases, and the live route, in test_fable_default_profile_credential.py)."""
+    """4.3: I12 (more cases, and the live route, in test_default_profile_credential.py)."""
     from types import SimpleNamespace as NS
 
     def run(**over):

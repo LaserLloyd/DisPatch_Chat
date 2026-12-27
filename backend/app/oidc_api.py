@@ -12,7 +12,7 @@
     DELETE /api/oidc/links/{profile_id}   unlink: the profile itself or the protected Admin
 
 Who may sign in is a host-level decision, so the config routes are the protected Admin's
-alone (``host=True`` in the policy row, and checked here until WP-A14 enforces ``host``).
+alone (``host=True`` in the policy row, and checked here until the gate enforces ``host``).
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ async def oidc_start(request: Request, link: str | None = None, remember: int = 
         return RedirectResponse(f"{base}/api/oidc/start" + (f"?{q}" if q else ""), status_code=303)
 
     # Public and secret-free, but each call fills a slot in the 512-entry state table:
-    # one address may start 30 sign-ins a minute (4.3 Fable). "This computer" is exempt.
+    # one address may start 30 sign-ins a minute (4.3). "This computer" is exempt.
     client = getattr(request, "client", None)
     if not policy.is_loopback_origin(client.host if client else "", policy.proxied_request(request)):
         wait = auth_attempts.rate_ok("oidc_start:" + policy.request_quota_ip(request))

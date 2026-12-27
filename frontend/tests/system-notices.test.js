@@ -191,7 +191,7 @@ test('the collapsed section rows are not rendered', () => {
   assert.match(MAIN, /state\._renderedIds = visibleOrder\(sections, sysOpen\)/);
 });
 
-// ===================== Review round =====================
+// ===================== Follow-up cases =====================
 
 test('a held or locked session forgets the System notices open state', () => {
   const src = readFileSync(join(HERE, '..', 'static', 'js', 'main.js'), 'utf8');

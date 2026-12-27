@@ -1,4 +1,4 @@
-"""Grep gate (4.0 ownership, BUILD-PLAN-v2 §1.5): every caller of the unscoped readers is
+"""Grep gate (4.0 ownership): every caller of the unscoped readers is
 listed here with the reason it may read across owners - or the reason its answer is scoped.
 
 ``db.all_threads(`` / ``db.list_threads(`` read every profile's chats unless they are given a

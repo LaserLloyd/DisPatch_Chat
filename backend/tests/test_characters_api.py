@@ -1,4 +1,4 @@
-"""Characters (3.0, W5): the new API, the /api/bots aliases, connection assignment, personality
+"""Characters (3.0): the new API, the /api/bots aliases, connection assignment, personality
 presets, per-profile visibility, and the starter packs.
 
 Everything goes through the real app (the ``world`` fixture): gate, policy engine, config.yaml.

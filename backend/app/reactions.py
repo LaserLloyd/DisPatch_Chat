@@ -2576,7 +2576,7 @@ def pool_consume(rid: str, *, bot_id: str | None = None) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# Who fired a spent image (4.3, OPUS L-6)
+# Who fired a spent image (4.3)
 # --------------------------------------------------------------------------- #
 # spent/ is shared by every bot, so a fired image's path no longer says whose it was. The
 # fire records it in an append-only ledger beside the mood folders: one JSON line

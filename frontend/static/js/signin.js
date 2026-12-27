@@ -264,7 +264,7 @@ export function renderSignIn(host, { profiles, currentId = null, onSubmit, remem
   };
 }
 
-/** What "Forgot PIN?" does (4.3 Fable). On the tile screen with no tile picked: ask for the
+/** What "Forgot PIN?" does (4.3). On the tile screen with no tile picked: ask for the
  *  profile first (it used to open the Owner's recovery-code form). A picked profile that is not
  *  the Owner: "ask an Admin". Otherwise (the Owner's tile, or the keypad, which is the Owner's
  *  PIN): the Owner's recovery-code form. */

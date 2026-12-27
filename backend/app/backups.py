@@ -718,7 +718,7 @@ def prune_archives(keep: int) -> int:
 
 
 # --------------------------------------------------------------------------- #
-# Snapshot tiers (4.0 scale and retention, BUILD-PLAN-v2 1.13.3)
+# Snapshot tiers (4.0 scale and retention)
 # --------------------------------------------------------------------------- #
 #
 # The rotating ``chats-<stamp>.db`` snapshots are written every 6 hours and trimmed by
