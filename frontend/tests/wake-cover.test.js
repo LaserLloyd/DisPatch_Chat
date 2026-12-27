@@ -19,7 +19,13 @@ test('the cover hides the top layer and everything outside #app, whatever it set
 test('keys are stopped first of all, and a lock is finished before the cover goes', () => {
   assert.match(MAIN, /if \(!covered\(\)\) return;[\s\S]{0,260}e\.stopImmediatePropagation\(\);[\s\S]{0,140}\}, true\);/);
   const check = MAIN.slice(MAIN.indexOf('const revalidate ='), MAIN.indexOf('revalTimer = setTimeout'));
-  const at = ['return signInRequired();', 'return handleLocked();', 'uncover();'].map((x) => check.indexOf(x));
+  const at = ['await signInRequired();', 'await handleLocked();', 'await sessionSettled();', 'window.location.reload();', 'uncover();'].map((x) => check.indexOf(x));
   assert.ok(at.every((n, i) => n > 0 && (!i || n > at[i - 1])), String(at));
   assert.match(MAIN, /function handleLocked\(\) \{[\s\S]*?return lockToTarget\(\{ reason: idleFor/);
+});
+
+test('a second caller gets the promise of the lock or the gate that is running', () => {
+  assert.match(MAIN, /lockRun \|\|= runLock\(options\)\.finally/);
+  assert.match(MAIN, /if \(gateBusy\) return gateRun;/);
+  assert.match(MAIN, /const sessionSettled = \(\) => Promise\.all\(\[lockRun, gateRun, reconcileRun\]\);/);
 });

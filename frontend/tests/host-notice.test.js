@@ -224,7 +224,7 @@ test('main.js arms the notice at every sign-in and at lock, and shows it through
   // 4.4: an idle lock the server refuses (the browser is in use elsewhere) changes nothing,
   // so the notice is armed right after that check, before anything is torn down.
   {
-    const lt = MAIN.slice(MAIN.indexOf('async function lockToTarget('), MAIN.indexOf('async function lockNow('));
+    const lt = MAIN.slice(MAIN.indexOf('async function runLock('), MAIN.indexOf('async function lockNow('));
     const armAt = lt.indexOf('armSignInNotice();');
     assert.ok(armAt > 0 && armAt < lt.indexOf('closeAllOverlays();'), 'armed before the teardown');
     assert.ok(lt.indexOf("r.body.active") < armAt, 'after the idle refusal');

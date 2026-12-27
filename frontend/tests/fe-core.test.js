@@ -49,7 +49,7 @@ test('a page load whose first status check failed still ends on the split lock s
 });
 
 test('lock lands on the lock target: sign out, re-read the status, reboot (gate or shared landing)', () => {
-  const fn = MAIN.slice(MAIN.indexOf('async function lockToTarget('), MAIN.indexOf('async function lockNow('));
+  const fn = MAIN.slice(MAIN.indexOf('async function runLock('), MAIN.indexOf('async function lockNow('));
   // 4.4: the lock HOLDS the session (resumable), it does not end it; an idle lock asks first.
   assert.match(fn, /await authPost\('\/api\/auth\/lock', \{ reason: reason \|\| 'manual' \}\)/);
   assert.match(fn, /if \(r\.ok && r\.body && r\.body\.ok === false && r\.body\.active\) \{/);
@@ -65,7 +65,7 @@ test('lock lands on the lock target: sign out, re-read the status, reboot (gate 
 
 test('a hello for a different profile re-reads the status; it never signs anybody out', () => {
   assert.match(MAIN, /sockProfile !== pageProfile\) \{ reconcileIdentity\(\); break; \}/);
-  const fn = MAIN.slice(MAIN.indexOf('async function reconcileIdentity('), MAIN.indexOf('async function lockToTarget('));
+  const fn = MAIN.slice(MAIN.indexOf('async function runReconcile('), MAIN.indexOf('async function runLock('));
   assert.doesNotMatch(fn, /api\.lock/);
 });
 

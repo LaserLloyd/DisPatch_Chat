@@ -151,7 +151,7 @@ test('the socket replay is wired to onOpen, not only to onReconnect', () => {
 });
 
 test('lockToTarget wipes the local store BEFORE it reboots', () => {
-  const lock = MAIN.slice(MAIN.indexOf('async function lockToTarget('));
+  const lock = MAIN.slice(MAIN.indexOf('async function runLock('));
   assert.ok(lock, 'main.js must define lockToTarget');
   const wipe = lock.indexOf('wipeTier(TIER_FULL)');
   const reboot = lock.indexOf('await reboot()');

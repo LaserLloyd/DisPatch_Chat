@@ -75,11 +75,11 @@ test('a person reading tells the server (an "active" frame, throttled); the time
 // ---- 2. landing ---------------------------------------------------------------------------
 
 test('every sign-out path lands on Home: no bot selected, so no chat opens and no composer waits', () => {
-  const lock = fn('lockToTarget');
+  const lock = fn('runLock');
   const reboot = lock.indexOf('await reboot()');
   const clear = lock.indexOf('landHome();');
   assert.ok(clear > 0 && clear < reboot, 'the selection is dropped before the rebuild');
-  const rec = fn('reconcileIdentity');
+  const rec = fn('runReconcile');
   assert.ok(rec.indexOf('landHome();') > 0
     && rec.indexOf('landHome();') < rec.indexOf('await reboot()'), 'a lapse seen on reconnect too');
   const home = fn('landHome');
@@ -96,7 +96,7 @@ test('each path names its reason: idle timer, the button, a server lapse, the de
   assert.match(hl, /'default'/);
   assert.match(hl, /'lapsed'/);
   assert.match(hl, /'idle'/);
-  const lock = fn('lockToTarget');
+  const lock = fn('runLock');
   for (const r of ['default_disabled', 'default_changed']) assert.ok(lock.includes(`'${r}'`), r);
 });
 

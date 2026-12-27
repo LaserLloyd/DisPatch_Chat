@@ -9269,6 +9269,7 @@ let lockMode = 'keypad';                           // 'keypad' | 'tiles'
 let lockCtx = { switching: false, gate: false };
 let signInCtl = null;
 let gateBusy = false;
+let gateRun = null;       // the work of signInRequired() while it lasts
 
 const gateOverlayOpen = () => lockCtx.gate && !dom['lock-screen'].classList.contains('hidden');
 
@@ -9317,15 +9318,17 @@ function enterGate() {
 /** A 401 "signin_required" from any call, or a /ws closed with 1008: there is no session and
  *  no profile to land on. Read who we are again and start over (the gate, or the landing). */
 function signInRequired() {
-  if (gateBusy || gateOverlayOpen()) return undefined;
+  if (gateBusy) return gateRun;                 // a second caller waits for the same work
+  if (gateOverlayOpen()) return undefined;      // done already
   gateBusy = true;
   cancelLocalWrites();
-  return (async () => {
+  gateRun = (async () => {
     try { await ensureLocalStore().wipeTier(TIER_FULL); } catch { /* best effort */ }
     wipeStudioKeys();
     if (!await refreshAuthQuiet()) { state.auth.claimed = true; state.auth.signedIn = false; state.auth.profile = null; }
     await reboot();
-  })().finally(() => { gateBusy = false; });
+  })().finally(() => { gateBusy = false; gateRun = null; });
+  return gateRun;
 }
 
 /** The /ws closed with 1008: confirm it is the sign-in gate before acting on
@@ -10041,7 +10044,12 @@ async function reboot({ resumed = false } = {}) {
  *  switched in another tab, or the first Admin was just created): read the status again and, if a
  *  different profile is in charge now, start over for it. Never signs anybody out. */
 let reconcileBusy = false;
-async function reconcileIdentity() {
+let reconcileRun = null;
+function reconcileIdentity() {
+  reconcileRun ||= runReconcile().finally(() => { reconcileRun = null; });
+  return reconcileRun;
+}
+async function runReconcile() {
   if (reconcileBusy) return;
   reconcileBusy = true;
   try {
@@ -10071,10 +10079,19 @@ async function reconcileIdentity() {
 // Sign out of this device and land on the lock target: the shared default profile, or the
 // sign-in screen. A manual lock, the idle auto-lock and a server-signalled expiry all end here.
 let lockBusy = false;
+let lockRun = null;
+/** An expiring session fires several triggers at once: one lock runs, and every caller gets its
+ *  promise, so nobody takes it for done before it is. */
+function lockToTarget(options) {
+  lockRun ||= runLock(options).finally(() => { lockRun = null; });
+  return lockRun;
+}
+/** Resolves when no lock, sign-in gate or change of profile is still taking the page down. */
+const sessionSettled = () => Promise.all([lockRun, gateRun, reconcileRun]);
 /** reason: 'idle' | 'manual' | 'lapsed' (a signed-in session ended) | 'default' (this device was
  *  on the shared profile and the server ended that) | '' (say nothing). */
-async function lockToTarget({ reason = '' } = {}) {
-  if (lockBusy) return;      // an expiring session fires several triggers at once; one is enough
+async function runLock({ reason = '' } = {}) {
+  if (lockBusy) return;
   lockBusy = true;
   try {
     // 4.4: the tab's own idle timer asks the server first. Another tab or window of this
@@ -10617,8 +10634,12 @@ function wireAuthEvents() {
   const uncover = () => {
     document.body.classList.remove('revalidating');
     // What was hidden lost the focus: the picture's keys, the voice chat, the PIN field.
+    const screen = dom['lock-screen'].classList.contains('hidden') ? null : dom['lock-screen'];
     if (splitCtl && splitCtl !== hadSplit) splitCtl.focus();
-    else if (hadFocus && hadFocus.isConnected && document.activeElement === document.body) hadFocus.focus({ preventScroll: true });
+    else if (document.activeElement === document.body) {
+      if (hadFocus && hadFocus.isConnected && (!screen || screen.contains(hadFocus))) hadFocus.focus({ preventScroll: true });
+      if (screen && document.activeElement === document.body) focusIntoModal(screen);   // a profile's tile
+    }
     hadFocus = null;
   };
   // No key acts on what the cover hides (an open picture steps, closes, downloads). Typing in the
@@ -10639,12 +10660,19 @@ function wireAuthEvents() {
     closeMenu();   // it lies above the cover
     cover();
     api.authStatus()
-      .then((s) => {
+      .then(async (s) => {
         if (seq !== revalSeq) return;
-        // Locked: the cover stays until the lock has taken the last person's things down.
-        if (s.claimed && !s.signed_in && !s.profile) return signInRequired();
-        if (state.auth.signedIn && !s.signed_in) return handleLocked();
-        return null;
+        // Locked: the cover stays until the last person's things are down, also when an earlier
+        // check or another trigger began that. If it cannot be done, the page starts over.
+        try {
+          if (s.claimed && !s.signed_in && !s.profile) await signInRequired();
+          else if (state.auth.signedIn && !s.signed_in) await handleLocked();
+          await sessionSettled();
+        } catch (e) {
+          console.warn('[lock]', e);
+          window.location.reload();
+          await new Promise(() => {});
+        }
       })
       .then(() => {
         if (seq === revalSeq) uncover();

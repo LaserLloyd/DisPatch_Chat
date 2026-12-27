@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v276';  // v276: the cover of a wake check also hides an open picture, the palette and the voice chat, and stays until a lock is done.
+const CACHE = 'local-chat-v277';  // v277: the cover also waits for a lock that another check began, and gives the sign-in tiles the focus.
+// v276: the cover of a wake check also hides an open picture, the palette and the voice chat, and stays until a lock is done.
 // v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
 // v274: a newer ThemeForge takes more over: the drop guard and the character package check; maker words in every language.
 // v273: menu rows and resizing are the kit's alone (menu.js keyboard wait and row walk are gone; app.css, locales cmdk.group_actions). The talking character is in the chat (new js/chat-character-gate.js and chat-character.js, on demand).
@@ -561,7 +562,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '238',
+  '/static/js/main.js': '239',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '3',

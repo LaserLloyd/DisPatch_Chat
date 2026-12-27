@@ -52,7 +52,7 @@ SEEN = """(sel) => [...document.querySelectorAll(sel)].some((n) => n.getClientRe
 HIT = """(sel) => { const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(at && at.closest(sel)); }"""
 
 
-def wake_cover(d: Dev, s: Scratch, w: str) -> None:
+def wake_cover(d: Dev, s: Scratch, w: str) -> str:
     """Things open on a page that comes back while the server cannot be asked, then can."""
     pg, api = d.page, s.api("User")
     bots = api.ok("GET", "/api/bots")
@@ -146,6 +146,56 @@ def wake_cover(d: Dev, s: Scratch, w: str) -> None:
           d.split_shown() and pg.evaluate("() => document.activeElement.id") == "lks-field", pg.evaluate("() => document.activeElement.id"))
     d.pad(d.seed["profiles"]["User"]["pin"])
     check(f"{w}: the PIN resumes after it", d.signed_in_as("User"))
+    return tid
+
+
+#: Frames in which the last person's picture or chat could be seen, from now on.
+PEEK = """() => { window.__peek = 0; const look = () => {
+  if (!document.body.classList.contains('revalidating') && !document.querySelector('#lock-screen:not(.hidden)')
+      && [...document.querySelectorAll('dialog[open], #messages img')].some((n) => n.getClientRects().length)) window.__peek += 1;
+  requestAnimationFrame(look); }; look(); }"""
+
+
+def second_check(d: Dev, w: str, gate: bool, tid: str) -> None:
+    """The session is gone when the page comes back. While the page is still being taken down (slowed),
+    a second check starts: it must not take the cover off. Then the sign-in tiles have the focus."""
+    pg = d.page
+    pg.goto(f"{d.base}/?thread={tid}")
+    pg.wait_for_selector("#messages .msg img[src*='/media/']", state="visible")
+    pg.wait_for_timeout(800)
+    pg.locator("#messages .msg img[src*='/media/']").first.click()
+    pg.wait_for_selector("dialog[open] img", state="visible")
+    # The first question is answered at once; then the lock, or the gate's own question, is slow.
+    pg.evaluate("""(status) => { const real = window.fetch; window.__asked = 0;
+      window.fetch = async (u, o) => { const at = String((u && u.url) || u); let ms = 0;
+        if (at.includes('/api/auth/lock')) ms = 1500;
+        if (at.includes('/api/auth/status')) ms = status[window.__asked++] || 0;
+        if (ms) await new Promise((r) => setTimeout(r, ms));
+        return real(u, o); }; }""", [0, 2000, 0] if gate else [])
+    d.ctx.clear_cookies()
+    pg.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+    pg.evaluate(PEEK)
+    pg.wait_for_timeout(500)
+    covered = pg.evaluate("() => document.body.classList.contains('revalidating')")
+    pg.evaluate("() => window.dispatchEvent(new Event('online'))")
+    pg.wait_for_timeout(400)
+    still = pg.evaluate("() => document.body.classList.contains('revalidating')")
+    pg.wait_for_function("() => !document.body.classList.contains('revalidating')", timeout=20000)
+    pg.wait_for_timeout(1200)
+    check(f"{w}: a second check during the lock leaves the cover on", covered and still, f"{covered} {still} asked={pg.evaluate('() => window.__asked')}")
+    check(f"{w}: ... and shows not one frame of the old chat or picture", pg.evaluate("() => window.__peek") == 0, f"frames={pg.evaluate('() => window.__peek')}")
+    check(f"{w}: ... which are gone afterwards", pg.locator("dialog[open], #messages img[src*='/media/']").count() == 0)
+    if gate:
+        # One check alone: the sign-in screen opens under the cover, where nothing can take the focus.
+        d.sign_in("User")
+        d.dismiss()
+        d.ctx.clear_cookies()
+        pg.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+        pg.wait_for_selector(".signin-tile", state="visible")
+        pg.wait_for_function("() => !document.body.classList.contains('revalidating')")
+        pg.wait_for_timeout(500)
+        check(f"{w}: the first sign-in tile has the focus after a covered check",
+              pg.evaluate("() => !!document.activeElement.closest('.signin-tile')"), pg.evaluate("() => document.activeElement.tagName"))
 
 
 def run(args) -> int:
@@ -173,7 +223,8 @@ def run(args) -> int:
                     d.pad(seed["profiles"]["User"]["pin"])
                     check(f"{w}: the PIN on that pad resumes the session", d.signed_in_as("User"))
                     d.dismiss()
-                    wake_cover(d, s, w)
+                    tid = wake_cover(d, s, w)
+                    second_check(d, w, target == "profile_list", tid)
                     d.close()
             browser.close()
     bad = [r for r in RESULTS if not r[1]]
