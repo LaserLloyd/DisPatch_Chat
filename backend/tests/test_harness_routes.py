@@ -162,11 +162,11 @@ def test_model_get_set_round_trip(route_client, fake_svc, tmp_path):
     r = route_client.get("/api/harness/models")
     assert r.status_code == 200
     assert r.json()["current"] is None
-    r = route_client.post("/api/harness/model", json={"provider": "deepseek-official", "model": "deepseek-v4-pro"})
+    r = route_client.post("/api/harness/model", json={"provider": "deepseek-official", "model": "deepseek-example-pro"})
     assert r.status_code == 200, r.text
-    assert r.json()["current"] == {"provider": "deepseek-official", "model": "deepseek-v4-pro"}
+    assert r.json()["current"] == {"provider": "deepseek-official", "model": "deepseek-example-pro"}
     assert (tmp_path / "dsh-home" / "settings.yaml").exists()
-    assert route_client.get("/api/harness/models").json()["current"]["model"] == "deepseek-v4-pro"
+    assert route_client.get("/api/harness/models").json()["current"]["model"] == "deepseek-example-pro"
     # Validation → 422, never a write.
     r = route_client.post("/api/harness/model", json={"provider": "x y", "model": "m"})
     assert r.status_code == 422

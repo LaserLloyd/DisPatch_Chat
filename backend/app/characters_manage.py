@@ -131,7 +131,7 @@ def actions_of(b: config.Bot, principal, *, copy_of_me: config.Bot | None = None
     direct = characters.backend_kind(b) == "direct"
     prof = _profile(principal)
     owner_edit = edit and characters.is_personal(b)
-    # An agent / app bot (and Sage) survives a wipe, but the Owner may delete it on purpose.
+    # An agent / app bot (and the advisor) survives a wipe, but the Owner may delete it on purpose.
     deliberate = edit and characters.is_protected_personal(b) \
         and _me(principal) == ownership.protected_admin_id() and bool(_me(principal))
     return {

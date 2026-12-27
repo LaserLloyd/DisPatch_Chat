@@ -198,7 +198,7 @@ _CORE: tuple[SettingDef, ...] = (
        "How much the File Server may hold before uploads are refused (20 GB by default).",
        "system", section="Limits", level="advanced", env="DISPATCH_FILES_TOTAL_MAX",
        restart_required=True, min=1024 ** 2, unit="bytes"),
-    # ---- Storage and retention (WP-SCALE-OPS, BUILD-PLAN-v2 1.13). Every default deletes no
+    # ---- Storage and retention. Every default deletes no
     # chat and no image: images are kept forever unless an Admin chooses "N months".
     _d("system.maintenance.enabled", "boolean", True, "Daily clean-up",
        "Run the daily clean-up: remove old records, tidy files and shrink the database.",
@@ -301,7 +301,7 @@ _CORE: tuple[SettingDef, ...] = (
        "Let programs on the DisPatch computer (agents, scheduled jobs) use DisPatch without a key. "
        "Turn off once every program sends the access key.", "people", section="Machines",
        level="advanced", binding="file:security"),
-    # 4.3 Fable: the DNS-rebinding guard (policy.host_allowed). Drawn under System > Network.
+    # 4.3: the DNS-rebinding guard (policy.host_allowed). Drawn under System > Network.
     _d("people.host_check", "choice", "log", "Unknown addresses",
        "What happens when someone opens DisPatch by an address that is not on its list below. "
        "'Allow and list them' lets them in and shows the address here so you can add it; "
@@ -539,7 +539,7 @@ _CORE: tuple[SettingDef, ...] = (
        "Where the client-pipeline service listens.", "tools", section="Clients pane", level="advanced",
        env="DISPATCH_PRACTICE_URL", restart_required=True),
     _d("tools.practice_pin_file", "path", "", "Clients service PIN file",
-       "A file holding the service's PIN. Empty uses ~/practice/keys/gui-pin.", "tools",
+       "A file holding the service's PIN. Empty uses the built-in default path.", "tools",
        section="Clients pane", level="advanced", env="DISPATCH_PRACTICE_PIN_FILE",
        restart_required=True),
 

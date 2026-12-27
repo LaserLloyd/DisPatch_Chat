@@ -31,14 +31,14 @@ def test_discover_models_missing_file_yields_shipped_defaults(tmp_path):
 def test_discover_models_reads_deepseek_and_pi_ai_routes(tmp_path):
     p = tmp_path / "settings.yaml"
     p.write_text(textwrap.dedent("""
-        agent-default-model: {provider: buildpc, model: local/foo}
+        agent-default-model: {provider: example-pc, model: local/foo}
         llm-deepseek:
           models:
-            - id: deepseek-v4-pro
+            - id: deepseek-example-pro
               name: Pro
         llm-pi-ai:
           providers:
-            buildpc:
+            example-pc:
               displayName: Acme Inference
               api: openai-completions
               baseURL: http://rig:1234/v1
@@ -47,11 +47,11 @@ def test_discover_models_reads_deepseek_and_pi_ai_routes(tmp_path):
                 - {id: local/bar, name: Bar}
     """))
     out = harness.discover_models(p)
-    assert out["current"] == {"provider": "buildpc", "model": "local/foo"}
+    assert out["current"] == {"provider": "example-pc", "model": "local/foo"}
     by_id = {pr["id"]: pr for pr in out["providers"]}
-    assert [m["id"] for m in by_id["deepseek-official"]["models"]] == ["deepseek-v4-pro"]
-    assert by_id["buildpc"]["name"] == "Acme Inference"
-    assert [(m["id"], m["name"]) for m in by_id["buildpc"]["models"]] == \
+    assert [m["id"] for m in by_id["deepseek-official"]["models"]] == ["deepseek-example-pro"]
+    assert by_id["example-pc"]["name"] == "Acme Inference"
+    assert [(m["id"], m["name"]) for m in by_id["example-pc"]["models"]] == \
         [("local/foo", "local/foo"), ("local/bar", "Bar")]
 
 
@@ -190,8 +190,8 @@ def test_set_default_model_round_trip_preserves_other_sections(tmp_path):
 
 def test_set_default_model_creates_file_when_absent(tmp_path):
     p = tmp_path / "sub" / "settings.yaml"
-    harness.set_default_model("deepseek-official", "deepseek-v4-pro", p)
-    assert yaml.safe_load(p.read_text())["agent-default-model"]["model"] == "deepseek-v4-pro"
+    harness.set_default_model("deepseek-official", "deepseek-example-pro", p)
+    assert yaml.safe_load(p.read_text())["agent-default-model"]["model"] == "deepseek-example-pro"
 
 
 @pytest.mark.parametrize("prov,model", [
@@ -408,11 +408,11 @@ agent-default-model:
   reasoningEffort: high
 llm-pi-ai:
   providers:
-    buildpc:
+    example-pc:
       displayName: Local LLM server
       models:
-        # Curated to the models actually wired into the agent fleet, not the
-        # rig's whole disk. JoyFox is deliberately absent: 0/5 on tool calls,
+        # Curated to the models actually wired up, not every
+        # file on disk. ExampleModel is deliberately absent: 0/5 on tool calls,
         # and dsh is a tool-using agent.
         - id: some/model
           name: Some Model
@@ -429,13 +429,13 @@ def test_set_default_model_preserves_comments(tmp_path):
     """A model switch must not delete the file's documentation.
 
     Regression: the PyYAML round-trip erased the curated-catalog note and the
-    'JoyFox is deliberately absent' warning — knowledge written down to stop
+    'ExampleModel is deliberately absent' warning — knowledge written down to stop
     someone repeating a known mistake.
     """
     p = _write_settings(tmp_path)
     harness.set_default_model("deepseek-official", "deepseek-v4-flash", path=p)
     out = p.read_text(encoding="utf-8")
-    assert "JoyFox is deliberately absent" in out
+    assert "ExampleModel is deliberately absent" in out
     assert "Curated to the models actually wired" in out
     assert "Hot-reloads: model/provider changes apply" in out
     data = yaml.safe_load(out)
@@ -445,11 +445,11 @@ def test_set_default_model_preserves_comments(tmp_path):
 
 def test_set_default_model_keeps_sibling_keys_in_the_block(tmp_path):
     p = _write_settings(tmp_path)
-    harness.set_default_model("deepseek-official", "deepseek-v4-pro", path=p)
+    harness.set_default_model("deepseek-official", "deepseek-example-pro", path=p)
     data = yaml.safe_load(p.read_text(encoding="utf-8"))
     assert data["agent-default-model"]["reasoningEffort"] == "high"
     # and the rest of the document is untouched
-    assert data["llm-pi-ai"]["providers"]["buildpc"]["displayName"] == "Local LLM server"
+    assert data["llm-pi-ai"]["providers"]["example-pc"]["displayName"] == "Local LLM server"
 
 
 def test_set_default_model_appends_when_block_absent(tmp_path):
@@ -494,7 +494,7 @@ def test_set_default_model_concurrent_writes_never_corrupt(tmp_path):
     data = yaml.safe_load(p.read_text(encoding="utf-8"))
     assert data["agent-default-model"]["model"] in models
     assert data["agent-default-model"]["reasoningEffort"] == "high"
-    assert "JoyFox is deliberately absent" in p.read_text(encoding="utf-8")
+    assert "ExampleModel is deliberately absent" in p.read_text(encoding="utf-8")
     assert not list(tmp_path.glob("*.tmp")), "temp files left behind"
 
 
@@ -504,4 +504,4 @@ def test_set_default_model_still_validates(tmp_path):
         harness.set_default_model("bad provider!", "m", path=p)
     with pytest.raises(harness.ValidationError):
         harness.set_default_model("ok", "bad model!", path=p)
-    assert "JoyFox is deliberately absent" in p.read_text(encoding="utf-8")
+    assert "ExampleModel is deliberately absent" in p.read_text(encoding="utf-8")

@@ -88,7 +88,7 @@ def _unlocked(make_client, pin="4321"):
 
 def _fake_pool_item(suffix=".png", category="default", stem=None, bot_id=None):
     """Drop a real blob into one bot's moods-<bot>/<category>/ without touching
-    the image rig.
+    the image server.
 
     The folder IS the manifest, so this is now exactly what a hand-drop is:
     copy an image into the mood's directory and it is stock. ``bot_id`` picks

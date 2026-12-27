@@ -214,15 +214,15 @@ test('tool tiles are bot-shaped themed tiles, not hard-coded hue blocks', () => 
 const SW = read('sw.js');
 const REPO = join(STATIC, '..', '..');
 
-test('the sw.js CACHE is local-chat-v281 (ThemeForge 2.4.4)', () => {
+test('the sw.js CACHE is local-chat-v280 (neutral wording)', () => {
   const m = /const CACHE = '([^']+)'/.exec(SW);
   assert.ok(m, 'sw.js must declare CACHE');
   // v181: round-3 fixes (a later deep link wins over one still mounting; backups-card notes).
-  // v180: re-review fixes (one deep-link follow at a time, a re-rendered row followed, narrower note-size rule).
-  // v179: review fixes (viewer Open settings -> system#viewer, undo by character id, missing default connection).
+  // v180: fixes (one deep-link follow at a time, a re-rendered row followed, narrower note-size rule).
+  // v179: fixes (viewer Open settings -> system#viewer, undo by character id, missing default connection).
   // v178: 3.2 Settings — seven sections with a side nav / phone list, search, settings-nav.js joins
   // SHELL, tabstrip.js leaves it; everything applies when changed.
-  // v176: review fixes on the v175 round (phone sheet + profile menu, drag MIME, card timing, wording).
+  // v176: fixes on the v175 round (phone sheet + profile menu, drag MIME, card timing, wording).
   // v175: Image Studio sort/clear, the Settings host-storage notice + first-load card,
   // Tools & more (railmenu.js), upload in the quick-actions menu, drop files on a chat.
   // v154: 2.3.1 review — llm.js 9→10 (Test sends target + api_key_env),
@@ -236,7 +236,7 @@ test('the sw.js CACHE is local-chat-v281 (ThemeForge 2.4.4)', () => {
   // handlers (main.js 127→128, index.html, locales).
   // v150: password fields wrapped in <form data-no-submit>; advisor bots hide
   // the thinking row (main.js 126→127, index.html).
-  // v149: 2.2.0 final review — js/voice-heard.js joins SHELL (the "not heard in
+  // v149: 2.2.0 — js/voice-heard.js joins SHELL (the "not heard in
   // voice chat" marker), ext-sdk.js 1→2 (shell.activity), main.js 125→126,
   // app.css 98→99, index.html, locales.
   // v148: 2.2.0 — voice chat left the shell for the DisPatch Voice add-on:
@@ -269,7 +269,7 @@ test('the sw.js CACHE is local-chat-v281 (ThemeForge 2.4.4)', () => {
   // index.html.
   // v138: public-repo scrub — notice.js 3→4, about.js 2→3, main.js 113→114,
   // index.html.
-  // v137: review round — tool fallback-card/menu/Settings CSS, three dead
+  // v137: tool fallback-card/menu/Settings CSS, three dead
   // locale keys dropped (main.js 112→113, app.css 92→93, index.html, locales).
   // v136: tools open:window + fallback card, clients site links, Device-tab
   // groups, pin pills (main.js 111→112, app.css 91→92, api.js 30→31, tools.js
@@ -287,11 +287,11 @@ test('the sw.js CACHE is local-chat-v281 (ThemeForge 2.4.4)', () => {
   // v130: themed tool tiles + the first app as a builtin tool. v131: apps —
   // js/app-sdk.js joins SHELL, js/jobs.js + js/job-thread.js leave it, api.js
   // and every importer, main.js, app.css, index.html and every locale moved.
-  // v169: W5 - settings schema page, Connections, character details, wizard, backups.
+  // v169: settings schema page, Connections, character details, wizard, backups.
   // v168: ForgeUI 1.2.0 vendored whole (ui-components + locales join SHELL; dispatch-extra.css).
   // The shell is cached by PATH, so an installed client keeps all of the old
   // shell without this bump. If you bump again, bump here too.
-  assert.equal(m[1], 'local-chat-v281');
+  assert.equal(m[1], 'local-chat-v280');
 });
 
 test('js/app-sdk.js is precached; the old in-shell app modules are not', () => {
@@ -386,7 +386,7 @@ test('the app tests are collected by npm test', () => {
 });
 
 // -----------------------------------------------------------------------------
-// Review round (v133): openThreadFromApp, run for real. Its three functions
+// v133: openThreadFromApp, run for real. Its three functions
 // are lifted out of main.js verbatim and evaluated against stubs — the whole
 // of main.js cannot be imported here (see the header), but these are pure
 // enough that the behaviour, not just the text, can be pinned.

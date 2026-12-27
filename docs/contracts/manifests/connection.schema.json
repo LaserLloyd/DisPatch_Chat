@@ -92,7 +92,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A model/service endpoint DisPatch talks to (an LLM provider, an image rig, a\nspeech server). The Settings > Connections section is generated from these.",
+  "description": "A model/service endpoint DisPatch talks to (an LLM provider, an image server, a\nspeech server). The Settings > Connections section is generated from these.",
   "properties": {
     "api_key_env": {
       "anyOf": [

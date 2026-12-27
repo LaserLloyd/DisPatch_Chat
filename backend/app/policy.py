@@ -13,7 +13,7 @@ Principals (4.0)
 ``profile``    a signed-in person: an Admin (the first one is *protected*), a User or a
                Basic profile - or, on an unsigned device, the lock-target default profile
                (:func:`unsigned`, ``via="default"``)
-``machine``    an agent, cron or the image rig, holding named :class:`MachineScope`s.
+``machine``    an agent, cron or the image server, holding named :class:`MachineScope`s.
                Identity is a *credential* (the install's ``api_token``). Network
                position - being on loopback - only counts while the owner leaves
                ``machine_loopback_trust`` on (the default for installs upgraded from
@@ -211,7 +211,7 @@ class Principal:
     @property
     def is_host(self) -> bool:
         """May run host-level things (4.3 host tier: the coding harness, the local file viewer,
-        the MailForge/practice proxies, copying a host file into a chat): the protected Admin
+        the MailForge/Clients proxies, copying a host file into a chat): the protected Admin
         or an open install. Never a machine, never a second Admin."""
         return self.is_protected
 
@@ -286,7 +286,7 @@ def for_session(sess: Any, device_id: str | None = None) -> Principal | None:
 
 
 def unsigned(cfg: auth.SecurityConfig | None = None) -> Principal | None:
-    """Who an unsigned device is (4.0, BUILD-PLAN-v2 §1.4): the lock-target default profile,
+    """Who an unsigned device is (4.0): the lock-target default profile,
     or nobody.
 
     With ``lock_target: default_profile`` and a ``default_profile`` that exists and is
@@ -658,7 +658,7 @@ def proxied_request(request: Request) -> bool:
 
 def ip_is_loopback(host: str) -> bool:
     """Is ``host`` a loopback ADDRESS (127.0.0.0/8, ::1, an IPv4-mapped 127.x)? Parsed, never
-    prefix-matched: a DNS name such as ``127.0.0.1.nip.io`` is a name, not loopback (4.3 INT-3:
+    prefix-matched: a DNS name such as ``127.0.0.1.nip.io`` is a name, not loopback (4.3:
     the prefix test let a rebinding page claim an unclaimed install)."""
     import ipaddress
     if not host:
@@ -745,7 +745,7 @@ def request_quota_ip(request: Request) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Host allow-list (4.3 Fable): DNS rebinding against a CLAIMED install
+# Host allow-list (4.3): DNS rebinding against a CLAIMED install
 # --------------------------------------------------------------------------- #
 #
 # A rebinding page (``evil.example`` re-pointed at this machine's LAN, tailnet or loopback

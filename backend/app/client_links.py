@@ -1,17 +1,17 @@
 """Clients tab: DisPatch-local "site links" overlay.
 
-The practice box (proxied at ``/api/practice/*``, see ``practice_bridge.py``)
+The clients service (proxied at ``/api/practice/*``, see ``practice_bridge.py``)
 already hands back a live preview URL once one has been issued — it's the
 ``url`` field on each entry of ``client["previews"]["tokens"]`` in the
 ``GET /api/practice/clients/{id}`` response, and ``clients.js`` renders those
-directly. What the practice box does NOT keep is a durable "this client's
+directly. What the service does NOT keep is a durable "this client's
 real site is now live at X" fact: once the operator hands a build off (their own
-domain, a client's own host, a shared-hosting account, whatever), the practice
-box's job for that client is basically done, and nothing upstream tracks
+domain, a client's own host, a shared-hosting account, whatever), the service's
+job for that client is basically done, and nothing upstream tracks
 where it ended up.
 
 This module is that missing fact, kept entirely on the DisPatch side so it
-outlives the practice box's own state: one small JSON file in the DisPatch
+outlives the service's own state: one small JSON file in the DisPatch
 data dir, keyed by client id, holding a live URL, a repo/notes free-text
 field (a local path or a remote, this box has both — never assumed to be a
 clickable link), and free-text notes. Same shape as ``main._media_origins*``:

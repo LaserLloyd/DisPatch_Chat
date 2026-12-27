@@ -181,7 +181,7 @@ def test_include_router_with_a_websocket_route_is_a_value_error(ext_env):
 
 
 def test_include_router_refuses_a_mount_or_plain_route(ext_env, tmp_path):
-    """Review T1 L3: a Mount / starlette Route takes no `dependencies`, so the
+    """A Mount / starlette Route takes no `dependencies`, so the
     operator gate would never run on it — refused like a websocket route."""
     from fastapi import APIRouter
     from starlette.responses import PlainTextResponse
@@ -633,13 +633,13 @@ def test_the_thread_websocket_and_unclaimed_routes_exist_without_extensions():
 
 
 # --------------------------------------------------------------------------- #
-# Final review (2.2.0): Origin rule on extension routes, a hung setup, the
+# 2.2.0: Origin rule on extension routes, a hung setup, the
 # crash-loop breaker, persona facts on BotView
 # --------------------------------------------------------------------------- #
 
 
 def test_unsafe_extension_requests_must_come_from_dispatch_itself(ext_env):
-    """FR-hardening L1: a raw-body / no-body POST is a CORS "simple" request: a page
+    """A raw-body / no-body POST is a CORS "simple" request: a page
     on another port of the same host name sent it with the unlocked cookie and no
     preflight (a cross-origin POST /api/voice/lab/test loaded the speech models)."""
     c, _ = ext_env
@@ -661,7 +661,7 @@ def test_unsafe_extension_requests_must_come_from_dispatch_itself(ext_env):
 
 
 def test_a_setup_that_never_returns_is_abandoned_and_boot_goes_on(ext_env, monkeypatch):
-    """FR-hardening L4: load_one had no timeout — a hung setup would never bind the port."""
+    """load_one had no timeout — a hung setup would never bind the port."""
     import time as _time
     c, _ = ext_env
     monkeypatch.setattr(extensions, "SETUP_TIMEOUT_S", 0.3)
@@ -680,7 +680,7 @@ def test_a_setup_that_never_returns_is_abandoned_and_boot_goes_on(ext_env, monke
 
 
 def test_crash_loop_breaker_starts_without_extensions_after_two_unsettled_starts(ext_env, monkeypatch):
-    """FR-hardening L4: a native crash in an add-on (import, setup or the start-up
+    """A native crash in an add-on (import, setup or the start-up
     prewarm) left a restart loop. Each start that never settled is counted in
     <data>/ext/.booting; at two the next start mounts nothing and says why."""
     import dataclasses
@@ -741,7 +741,7 @@ def test_settling_clears_the_boot_marker(ext_env, monkeypatch):
 
 
 def test_bot_views_carry_the_persona_facts_and_nothing_else(ext_env):
-    """FR-works 12: the add-on names an advisor's owner and gives a persona-less API
+    """The add-on names an advisor's owner and gives a persona-less API
     bot the conversational default; no prompt text or provider block crosses over."""
     from types import SimpleNamespace
     adv = SimpleNamespace(id="sage", name="Sage", safe=False, voice="", voice_rp="",

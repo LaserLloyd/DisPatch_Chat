@@ -184,7 +184,7 @@ def character_out(b: Bot) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# Who may use a character (4.0, BUILD-PLAN-v2 §1.2; WP-CORE owns this region)
+# Who may use a character (4.0)
 # --------------------------------------------------------------------------- #
 
 
@@ -208,7 +208,7 @@ def is_agent_backed(b: Bot) -> bool:
 
 def is_protected_personal(b: Bot) -> bool:
     """A personal bot that a wipe (Reset profile) never removes: an agent or app bot (4.2), and
-    the Owner's hand-built own bots named in ``migrate.OWNER_OWN_BOTS`` (Sage). It keeps its
+    the Owner's hand-built own bots named in ``migrate.OWNER_OWN_BOTS`` (the advisor). It keeps its
     config entry, pictures, pools and voice-acks; only its chats can go. Protection from a wipe
     is not a ban on a deliberate delete: the Owner may delete one with an explicit confirmation
     (:func:`profiles_service.delete_personal` with ``deliberate=True``)."""
@@ -713,7 +713,7 @@ def remove(bot_id: str) -> None:
 # ``owner_profile: <profile id>``. Its id is opaque (``p`` + 12 hex digits) because ids reach logs
 # and add-ons and must say nothing about the bot or its owner. Direct backend only: a personal
 # bot never reaches an agent runtime, runs no image jobs, keeps no reaction pool and reads no
-# knowledge folder. Who may SEE one is decided by ``may_use`` (WP-CORE); everything here is
+# knowledge folder. Who may SEE one is decided by ``may_use``; everything here is
 # the owner's own surface and answers 404 for anybody else's bot, Admins included.
 
 #: The editor's "own text" limit (the global ceiling, personas.MAX_CHARS, is larger).
@@ -773,7 +773,7 @@ def _personal_text(persona: str | None, personality: str | None) -> str | None:
 
 def _check_personal_voice(voice: str, bot_id: str, owner: str) -> str:
     """The voice to store: it must pass the add-on's validator AND be one this owner may use
-    (a household voice or one of the owner's own clones; BUILD-PLAN-v2 §1.12)."""
+    (a household voice or one of the owner's own clones)."""
     v = str(voice or "").strip()[:80]
     if not v:
         return ""
@@ -987,7 +987,7 @@ def _drop_voice_ack_entries(bot_ids: list[str], names: list[str]) -> None:
 def remove_personal(bot_id: str, profile_id: str, *, deliberate: bool = False) -> Bot:
     """Remove one of ``profile_id``'s own characters (config entry, avatars, voice-acks entry).
     Its chats are NOT touched here - ``profiles_service.delete_personal`` deletes them first so
-    nothing is left pointing at a bot that is gone. A protected bot (agent / app / Sage) goes
+    nothing is left pointing at a bot that is gone. A protected bot (agent / app / advisor) goes
     only with ``deliberate=True``. Returns the removed bot."""
     bot = get_personal(bot_id, profile_id)
     if is_protected_personal(bot) and not deliberate:

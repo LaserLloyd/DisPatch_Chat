@@ -66,7 +66,7 @@ entries:
     guide: true
 
   - id: speechforge
-    name: SpeechForge
+    name: GPU speech server
     summary: A GPU speech server the voice add-on can hand recognition and voices to, for faster and better speech.
     repo_note: Not public yet. The voice add-on works without it.
     connects: "Configured inside the voice add-on (Settings → Voice)."

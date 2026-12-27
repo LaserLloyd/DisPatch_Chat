@@ -405,7 +405,7 @@ def test_models_route_for_a_gateway_bot_uses_and_caches_models_list(env, monkeyp
     auth.set_pin("1234")
     _unlock(client)
     fake = _FakeGatewayClient([
-        {"id": "deepseek/deepseek-v4-pro", "label": "DeepSeek v4 Pro"},
+        {"id": "deepseek/deepseek-example-pro", "label": "DeepSeek Example Pro"},
         {"id": "deepseek/deepseek-v4-flash"},
         {"not": "usable"},
         "",
@@ -417,7 +417,7 @@ def test_models_route_for_a_gateway_bot_uses_and_caches_models_list(env, monkeyp
     body = r.json()
     assert body["source"] == "gateway"
     assert body["models"] == [
-        {"id": "deepseek/deepseek-v4-pro", "label": "DeepSeek v4 Pro"},
+        {"id": "deepseek/deepseek-example-pro", "label": "DeepSeek Example Pro"},
         {"id": "deepseek/deepseek-v4-flash", "label": "deepseek/deepseek-v4-flash"},
     ], "a malformed entry (no id) must be dropped, not offered as a choice"
 

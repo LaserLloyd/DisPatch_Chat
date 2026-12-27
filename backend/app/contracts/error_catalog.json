@@ -2166,11 +2166,11 @@
   {
    "code": "practice_unreachable",
    "status": 502,
-   "message": "Clients backend (practice box) is unreachable",
+   "message": "Clients service is unreachable",
    "fix": "An upstream service failed; check that it is running.",
    "docs": "practice_unreachable",
    "patterns": [
-    "Clients backend (practice box) is unreachable"
+    "Clients service is unreachable"
    ],
    "seeded": true
   },

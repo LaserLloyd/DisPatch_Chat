@@ -16,6 +16,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Coming back to DisPatch could show what lay above the cover.** An open picture, the command palette or the voice chat
   stayed readable while the page checked whether you are still signed in, and the last chat could show for a moment
   before a lock was finished.
+- **Plainer wording.** The Clients page heads its links "Preview links", the Agents setting names "the advisor's
+  hand-offs", and comments, test names and notes in the source say what the code does.
+
 - **The clean-up could bin files that were still in use.** A picture whose name had a space, a bracket, a `+` or non-Latin letters looked unused, to the nightly clean-up and to the backup mirror's guard; so did a file dropped into a File Server sub-folder, or dropped since the last restart. Names are now read in full, a doubtful one keeps the file, and dropped files are added to the File Server list instead of being binned.
 
 ### Added
@@ -67,7 +70,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the connection card) suggests `MiniMax-M3.1-Flash`, `MiniMax-M4` and `DeepSeek-Flash` (DeepSeek V4.1-Flash-1214 on
   the same subscription) instead of the old `MiniMax-M3`. It no longer sends `thinking: disabled`, which M3.1-Flash
   and M4 refuse with a 400; the reasoning comes back separately (`reasoning_split`) and is never shown in a reply.
-  DeepSeek suggests `deepseek-flash` (the id its model list shows; `deepseek-v4-pro` is no longer suggested) and
+  DeepSeek suggests `deepseek-flash` (the id its model list shows; the older Pro id is no longer suggested) and
   Anthropic the 5.5 generation (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`).
 - **An app or tool page opened in its own tab lands in the page, at any address.** DisPatch's session cookie
   belongs to one exact address, so a link to `/apps/<id>/` under another name of the same install (the tailnet
@@ -600,7 +603,7 @@ second Admin or an unattended agent can do.
   `Requirement.host` flag in `route_policy.py` (`"host": true` in `docs/contracts/routes.json`) is enforced by
   `policy.authorize` (`Principal.is_host` = the protected Admin, or an install nobody has claimed; never a machine).
   A second Admin now gets 403 `host_owner_only` on the coding harness (`/api/harness/*`), the local file viewer
-  (`/api/local/*`, `/local/file/*`), the MailForge status/launch route (`/api/mail/status`), the practice proxy
+  (`/api/local/*`, `/local/file/*`), the MailForge status/launch route (`/api/mail/status`), the Clients proxy
   (`/api/practice/*`, `/api/practice-links/*`), transcript recovery (`/api/recover/transcript`) and the OpenClaw
   session list, transcript and import (`/api/openclaw/sessions`, `/api/openclaw/transcript`,
   `/api/openclaw/import`: they read session stores outside the data folder; before, any profile holding
@@ -655,8 +658,8 @@ second Admin or an unattended agent can do.
   `fsperm.ensure_private` after every write (an owner-only ACL on Windows).
 - **Sockets (#33).** A tab on the shared default profile that only listens is signed out at the next server event
   when the Owner disables that profile, sets a PIN on it, changes its role or moves the lock target.
-- **Fired reaction pictures belong to the bot that fired them.** A picture fired from Bits' pool is served only to
-  whoever may see Bits, no longer to any signed-in profile that has its id. Pictures fired before 4.3 are served as
+- **Fired reaction pictures belong to the bot that fired them.** A picture fired from a bot's pool is served only to
+  whoever may see that bot, no longer to any signed-in profile that has its id. Pictures fired before 4.3 are served as
   before.
 - **Give-to and Stop sharing previews** are bound to the Admin who previewed them and to the exact profile lists.
   Another Admin spending the token gets 409 `give_to_stale` / `stop_sharing_stale`.
@@ -692,7 +695,7 @@ second Admin or an unattended agent can do.
 - **Default limits for agent tasks (#10).** $2.00 and 60 turns per task, $10.00 per agent per day, when the agent
   sets none. Admins change them in Settings → AI & Connections → Agents → Default limits for tasks
   (`agents.default_max_usd`, `agents.default_max_turns`, `agents.default_max_usd_per_day`). They apply to agent
-  tasks only: chat turns with Bits and the others, and the advisor's hand-off and research runs, are never limited
+  tasks only: chat turns with agent bots, and the advisor's hand-off and research runs, are never limited
   by them. Money limits apply only to backends that report money (Claude); OpenClaw tasks get the turn limit only.
 - **Approval timeout (#11).** An approval nobody answers within `agents.approval_timeout_s` (default 30 minutes) is
   denied, recorded `expired`, and the task's chat says so. Task cards show "Waiting for your OK (n min left)".
@@ -797,7 +800,7 @@ second Admin or an unattended agent can do.
 ### Upgrade notes
 
 - **A second Admin loses host-level things:** the coding harness, the local file viewer, MailForge and the
-  practice proxy, transcript recovery, the host settings listed above, agent shell and file tools, connection
+  Clients proxy, transcript recovery, the host settings listed above, agent shell and file tools, connection
   environment keys, outside sign-in and the backup-key reveal. The Owner keeps all of them. An install with one
   Admin sees no change.
 - **Unattended agents that use Bash lose Bash** until the Owner fills their "Shell commands that may run without
@@ -817,8 +820,8 @@ backup is taken first); see the rollback line at the end of this entry.
 
 ### Added
 
-- **One owner per bot (R1-R4).** Every bot has exactly one owner profile. Agent, app and legacy-API bots (Bits
-  and the other agent bots) are the protected Admin's personal bots (same ids, so crons and machine callers keep working);
+- **One owner per bot (R1-R4).** Every bot has exactly one owner profile. Agent, app and legacy-API bots
+  are the protected Admin's personal bots (same ids, so crons and machine callers keep working);
   a household bot is a **template** (`give_to`: `"everyone"` or a list of profiles) that nobody chats with, and
   every profile it is given to has one linked **copy**. A turn, a thread and a machine call on a template resolve
   to its owner's copy or answer 403/409 (`template_not_chattable`, `template_has_no_copy`).
@@ -832,9 +835,9 @@ backup is taken first); see the rollback line at the end of this entry.
 - **Detach keeps lineage:** a copy detached from its template (unticked while it has chats, Stop sharing, template
   delete) stores `detached_from: <template id>` (never a kit link). Ticking the profile again re-links that bot, its
   chats and its changes (stored as overrides) instead of making a second copy.
-- **Owner deliberate delete:** the Owner can delete his own agent / app bots and Sage from Mine
+- **Owner deliberate delete:** the Owner can delete his own agent / app bots and the advisor from Mine
   (`GET /api/me/characters/{id}/delete-preview`, `DELETE /api/me/characters/{id}?confirm=true`; without `confirm`
-  409 `confirm_required`). Reset profile still keeps them (Sage is named in the Reset preview as kept).
+  409 `confirm_required`). Reset profile still keeps them (the advisor is named in the Reset preview as kept).
 - `everyone_to_list` on the give-to preview; `actions.details` on a manage row; `overridden` on
   `/api/me/characters/{id}`.
 - **Reactions are scoped to the profile that owns the chat** (frames, pools and push), never every device in the
@@ -863,7 +866,7 @@ backup is taken first); see the rollback line at the end of this entry.
 
 - Untick a profile that has chats, tick it again: two identical bots on its rail (see "detach keeps lineage").
 - A second Admin creating an agent-backed character made a bot nobody could see or delete: now 403 `agent_create_owner_only`.
-- Reset profile / Delete in Mine could remove Sage (`advisor`) and silently stop its nightly digest.
+- Reset profile / Delete in Mine could remove the advisor (`advisor`) and silently stop its nightly digest.
 - The "Get my copy" row a User sees: its picture was a 403, it read "Given to 0 profiles" and its Details failed.
 - The Owner got a second "Meet Atlas" at the first start after 012 (his own thread is adopted by title).
 - `/api/me/characters/{id}` and the manage row disagreed about which fields a copy overrides.
@@ -1234,7 +1237,7 @@ machine. Reference and copy-paste commands for every install: [docs/accounts.md]
   `tests/test_login_recovery.py`.
 - Frontend: `APP_VERSION` 3.1.0, service worker cache v174.
 
-### Permissions (owner's order, 2026-10-19)
+### Permissions (2026-10-19)
 
 - **Admins have full permissions.** An Admin now holds every permission the Owner has, host control
   (`admin_system`) included: Health (the dashboard), backups and restore, the machine API key, every
@@ -1680,7 +1683,7 @@ exist for tests only.
   (`test: false` makes no calls).
 - **Works with DisPatch.** Settings → Plugins opens with a card per companion
   (AI providers, image API, MCP image server, StudioForge, OpenClaw, DisPatch
-  Voice, SpeechForge, InfoForge, MailForge, lookups, CrucibleForge, ThemeForge):
+  Voice, a GPU speech server, InfoForge, MailForge, lookups, CrucibleForge, ThemeForge):
   what it adds, how it connects, a public repository link where there is one,
   and its live status. Data in `backend/app/catalog.yaml`;
   `GET /api/plugins/catalog`.
@@ -1803,7 +1806,7 @@ exist for tests only.
 
 ## [2.3.2] — 2026-10-14
 
-A review pass over 2.3.0/2.3.1.
+A second pass over 2.3.0/2.3.1.
 
 ### Fixed
 
@@ -2007,7 +2010,7 @@ Guide: [docs/extensions.md](docs/extensions.md).
   names its user, and whether a bot has a persona of its own — names and a flag,
   never prompt text.
 
-### Security and robustness (final review)
+### Security and robustness
 
 - An extension route that can change something (any method but GET, HEAD,
   OPTIONS) refuses a cross-origin browser request: a present `Origin` must equal
@@ -2099,7 +2102,7 @@ code; they are kept here as history.
   is now only the override for a local checkout and wins over an installed
   copy. Every setup step in the app and the docs uses that command; the Kokoro
   plugin stays a separately distributed optional GPL-3.0 plugin.
-- **Review fixes (voice).** Undo is refused once the answer has started
+- **Fixes (voice).** Undo is refused once the answer has started
   (it used to delete the question and orphan a fast API/advisor reply), and
   the Drive screen hides it on the first reply audio. A cloned or stock voice
   no longer renders a second set of acknowledgements on every start-up (up to
@@ -2271,7 +2274,7 @@ by palettes (a stored `data-theme` choice is not carried over).
 - **StudioForge control panel** as a builtin tool when the LLM rig is present.
 - **Inline `[[pic:prompt|caption]]` marker** — a bot's reply can fire an image
   job that lands in place of a placeholder.
-- **Clients site links** (practice integration): editable live/repo/notes links
+- **Clients site links** (Clients tab): editable live/repo/notes links
   per client, stored in the data directory.
 - **Live reply streaming.** A reply paints as the gateway produces it: the
   OpenClaw `chat` delta events (per-session `sessions.messages.subscribe`)
@@ -2292,7 +2295,7 @@ by palettes (a stored `data-theme` choice is not carried over).
 
 - **Health → "Live transport" card.** The host dashboard shows the gateway
   socket state, replies delivered live vs backfilled, unrepaired truncation,
-  `messageSeq` gaps, turns sent over the socket vs the CLI, image-rig
+  `messageSeq` gaps, turns sent over the socket vs the CLI, image-server
   reachability and 24 h image-job failures — the `/api/health` counters the
   socket turn transport exposes, so "which path did that reply take" is
   answerable from the app.
@@ -2306,7 +2309,7 @@ by palettes (a stored `data-theme` choice is not carried over).
   state persisted on the message so it survives a reload and syncs across
   devices.
 - **Image jobs: the placeholder says when the image server is unreachable.**
-  A job whose rig cannot be reached shows "🖼️ Waiting for the image rig
+  A job whose server cannot be reached shows "🖼️ Waiting for the image server
   (ConnectError)…" and reverts to the normal placeholder when the rig answers
   again; `/api/health` gains `image_rig` (`reachable`, `unreachable_for_s`,
   `last_error`).

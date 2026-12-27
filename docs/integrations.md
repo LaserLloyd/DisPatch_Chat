@@ -12,7 +12,7 @@ Contents: [quickest start](#quickest-start-one-key) ·
 [AI providers](#ai-provider) · [image generation](#image-api) ·
 [MCP image server](#image-server) · [StudioForge](#studioforge) ·
 [OpenClaw](#openclaw) · [DisPatch Voice](#dispatch-voice) ·
-[SpeechForge](#speechforge) · [InfoForge](#infoforge) · [MailForge](#mailforge) ·
+[GPU speech server](#speechforge) · [InfoForge](#infoforge) · [MailForge](#mailforge) ·
 [built-in lookups](#lookups) · [CrucibleForge](#crucibleforge) ·
 [ThemeForge](#themeforge) · [feature matrix](#feature-matrix) ·
 [adding an alternative](#adding-an-alternative) · [cost](#cost)
@@ -194,7 +194,7 @@ Tools → Add-ons. See [extensions.md](extensions.md#voice).
 
 <a id="speechforge"></a>
 
-## SpeechForge
+## GPU speech server
 
 A GPU speech server the voice add-on can hand recognition and voices to. It is not
 public yet; the voice add-on works fully without it. When you have one, it is
@@ -310,7 +310,7 @@ What each feature needs, and what a fresh install shows without it.
 | Agent bots | OpenClaw | — | `openclaw` on PATH or `DISPATCH_GATEWAY_WS=1` | Health shows "No agent backend"; an agent turn says OpenClaw is not available |
 | Research / hand-off markers | OpenClaw agents in `advisor.agents` | — | `config.yaml` | Not offered to the model |
 | Voice chat | DisPatch Voice add-on | — | install, restart, Settings → Voice | Settings → Voice shows how to install |
-| GPU speech | SpeechForge (not public) | the add-on's on-machine speech | inside the add-on | the add-on uses this machine |
+| GPU speech | a GPU speech server (not public) | the add-on's on-machine speech | inside the add-on | the add-on uses this machine |
 | Offline Wikipedia lookup | InfoForge + kiwix | `lookup: {kind: wikipedia}` | `config.yaml` | no lookup notes |
 | Emails tab | MailForge | — | run MailForge | tab hidden |
 | StudioForge panel | `DISPATCH_STUDIOFORGE=1` + URL | — | env vars | tab hidden |

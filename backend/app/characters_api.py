@@ -197,7 +197,7 @@ async def list_characters(request: Request):
 
 def _household(bots: list[config.Bot]) -> list[config.Bot]:
     """The Admin's surface lists household characters only: a profile's own bots are private
-    to it, Admins included (BUILD-PLAN-v2 §1.2)."""
+    to it, Admins included."""
     return [b for b in bots if b.scope == "household"]
 
 
@@ -391,7 +391,7 @@ async def share_character(request: Request, bot_id: str, payload: ShareIn | None
 @router.delete("/api/characters/{character_id}", dependencies=[_MANAGE])
 async def delete_character(request: Request, character_id: str):
     """Delete a template (copies detach), or - the Owner only - one of his own protected bots
-    (agent / app bot, Sage) on purpose, with its chats. The call itself is the confirmation
+    (agent / app bot, the advisor) on purpose, with its chats. The call itself is the confirmation
     (the page asks first); anyone else's personal bot is 404."""
     pid = getattr(caller(request), "profile_id", None)
     b = await asyncio.to_thread(config.get_bot, character_id)

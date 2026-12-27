@@ -2609,9 +2609,9 @@
       "code": "practice_unreachable",
       "docs": "practice_unreachable",
       "fix": "An upstream service failed; check that it is running.",
-      "message": "Clients backend (practice box) is unreachable",
+      "message": "Clients service is unreachable",
       "patterns": [
-        "Clients backend (practice box) is unreachable"
+        "Clients service is unreachable"
       ],
       "status": 502
     },

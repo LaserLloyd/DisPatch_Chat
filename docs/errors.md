@@ -279,7 +279,7 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`pool_source_refused`](#pool_source_refused) | 403 | This picture service cannot be used for this set. |
 | [`pool_spend_limit`](#pool_spend_limit) | 429 | Today's picture limit is reached for the profile that pays or for the household. |
 | [`pool_test_busy`](#pool_test_busy) | 429 | A test picture cannot be made right now. |
-| [`practice_unreachable`](#practice_unreachable) | 502 | Clients backend (practice box) is unreachable |
+| [`practice_unreachable`](#practice_unreachable) | 502 | Clients service is unreachable |
 | [`pref_identifier_invalid`](#pref_identifier_invalid) | 400 | prefs.{} must be a short identifier (letters, digits, . _ : / @ -; not starting with -) |
 | [`pref_model_invalid`](#pref_model_invalid) | 400 | prefs.model must be one of this advisor's models: {} |
 | [`pref_not_string`](#pref_not_string) | 400 | prefs.{} must be a string or null |
@@ -2486,7 +2486,7 @@ HTTP **429** - A test picture cannot be made right now.
 
 <a id="practice_unreachable"></a>
 
-HTTP **502** - Clients backend (practice box) is unreachable
+HTTP **502** - Clients service is unreachable
 
 **Fix:** An upstream service failed; check that it is running.
 

@@ -1,7 +1,7 @@
-// clients.js — the "Clients" tab (WebBuilder concept): a native DisPatch UI
-// against the practice box's client-pipeline API, proxied server-side through
-// /api/practice/* (see backend/app/practice_bridge.py). Ported from
-// practice/gui/static/app.js's Overview/Clients/stepper logic onto DisPatch's
+// clients.js — the "Clients" tab: a native DisPatch UI
+// against a client-pipeline service on this computer, proxied server-side through
+// /api/practice/* (see backend/app/practice_bridge.py). The
+// Overview/Clients/stepper logic sits on DisPatch's
 // own api.js client, i18n and CSS tokens (app.css `.clients-*` rules).
 //
 // Full-session only: main.js only ever calls openClientsView() when
@@ -67,7 +67,7 @@ function healthGlyph(health) {
  *  pollJob() reschedules ITSELF, and closing the pane only hid the view — so
  *  the timer kept firing GET /api/practice/jobs/<id> for the rest of the
  *  session. On a signed-out device those requests are refused, which is the gate doing its
- *  job, but a background loop talking to the practice box from a device
+ *  job, but a background loop talking to the clients service from a device
  *  somebody has just locked is not something to leave running. The pane is
  *  also the only thing that would ever show the answer.
  */
@@ -142,9 +142,9 @@ async function renderOverview(root) {
   const view = el('<div class="view clients-view-overview"></div>');
 
   const doctor = ov.doctor || {};
-  // The practice doctor's real status vocabulary is OK/WARN/HUMAN/FIXED
-  // (practice/gui/doctor.py::summarize) — not "healthy"/"warn"/"needs_human"
-  // as the practice GUI's own app.js checks for (a pre-existing bug there:
+  // The service doctor's real status vocabulary is OK/WARN/HUMAN/FIXED
+  // not "healthy"/"warn"/"needs_human"
+  // as the service's own web page checks for (a pre-existing bug there:
   // its health card renders the RIGHT text but the WRONG colour/glyph for
   // every status, always falling through to the "needs attention" class).
   // Fixed here rather than carried over, since it costs nothing.
@@ -373,8 +373,7 @@ async function wireOpenThreadButton(btn, clientMeta) {
 }
 
 // --------------------------------------------------------------------------
-// Site links: the practice box's own preview tokens (read-only, auto — see
-// practice/framework's previews.json) plus a DisPatch-local "where this
+// Site links: the clients service's own preview tokens (read-only, auto) plus a DisPatch-local "where this
 // client's build actually ended up" overlay (editable; see
 // backend/app/client_links.py). Both open in a NEW TAB — these are external
 // sites/panels that generally refuse to be iframed, and this pane has no
@@ -412,17 +411,17 @@ async function renderSiteLinks(slot, client) {
   card.appendChild(body);
   slot.appendChild(card);
 
-  // Auto: preview tokens straight off the client payload the practice box
+  // Auto: preview tokens straight off the client payload the service
   // already sent us — no extra round trip, never editable here.
   const tokens = (client.previews && Array.isArray(client.previews.tokens)) ? client.previews.tokens : [];
-  const previewSect = el(`<div class="site-links-group"><h4>${escapeHtml(t('clients.preview_heading') || 'Practice preview')}</h4></div>`);
+  const previewSect = el(`<div class="site-links-group"><h4>${escapeHtml(t('clients.preview_heading') || 'Preview links')}</h4></div>`);
   if (!tokens.length) {
     previewSect.appendChild(el(`<p class="empty-note">${escapeHtml(t('clients.no_preview') || 'No live preview issued yet.')}</p>`));
   } else {
     const now = Date.now();
     const list = el('<ul class="site-links-preview-list"></ul>');
     // Newest-expiry first, so a live token always surfaces above an expired
-    // one regardless of what order the practice box happened to write them.
+    // one regardless of what order the service happened to write them.
     const sorted = tokens.slice().sort((a, b) => {
       const ea = a && a.expires_at ? new Date(a.expires_at).getTime() : -Infinity;
       const eb = b && b.expires_at ? new Date(b.expires_at).getTime() : -Infinity;
@@ -779,7 +778,7 @@ function closeModal() {
 }
 
 // --------------------------------------------------------------------------
-// Jobs: sticky strip + polling, same verdict vocabulary as the practice GUI
+// Jobs: sticky strip + polling, same verdict vocabulary as the service's own page
 // --------------------------------------------------------------------------
 
 function startJob(jobId, label) {

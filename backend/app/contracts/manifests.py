@@ -1,7 +1,7 @@
 """Manifest schemas for the four things DisPatch loads from outside its own code.
 
-W5 (Connections, Characters, Tools) populates and loads three of these (``connections.py``,
-``characters.py`` / ``starter_packs.py``, ``tool_manifests.py``); W6 does the Voice provider one; W0 freezes the shape so the two workstreams and the Tool plugin API agree. Each
+Connections, Characters and Tools populate and load three of these (``connections.py``,
+``characters.py`` / ``starter_packs.py``, ``tool_manifests.py``); the voice add-on does the Voice provider one; the shape is fixed here so they and the Tool plugin API agree. Each
 model forbids unknown keys (a typo must never silently mean "default"), carries
 ``schema: 1``, and is dumped to ``docs/contracts/manifests/<name>.schema.json`` by
 ``scripts/gen_contracts.py``.
@@ -37,7 +37,7 @@ class SettingField(BaseModel):
 
 
 class ConnectionManifest(_Manifest):
-    """A model/service endpoint DisPatch talks to (an LLM provider, an image rig, a
+    """A model/service endpoint DisPatch talks to (an LLM provider, an image server, a
     speech server). The Settings > Connections section is generated from these."""
     id: str = Field(pattern=ID_PATTERN)
     name: str = Field(max_length=80)
@@ -71,7 +71,7 @@ class ToolPluginManifest(_Manifest):
     network: list[str] = Field(default_factory=list)   # hosts it may call, declared up front
     license: str = Field(default="MIT", max_length=40)
     settings: list[SettingField] = Field(default_factory=list)
-    # Added in 3.0 (W5), all optional so a 3.0.0 manifest stays valid:
+    # Added in 3.0, all optional so a 3.0.0 manifest stays valid:
     publisher: str = Field(default="", max_length=80)
     #: What the plugin asks to be allowed to do, as shown to the person who enables it. Plain
     #: ids: http_routes, websocket, ui, live_tools, panes, character_fields, background_work,

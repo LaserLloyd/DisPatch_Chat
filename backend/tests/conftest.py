@@ -603,9 +603,8 @@ def _fresh_ws_manager():
     _reset()
 
 
-#: The fixed ports of the owner's live services (StudioForge gateway / panel / MCP, SpeechForge,
-#: ClawChat, the image server, DisPatch itself). A test must never reach one: a wizard or connection
-#: discovery that is not stubbed would probe the real gateway on 1234.
+#: Ports common local services use by default. A test must never reach one: a wizard or connection
+#: discovery that is not stubbed would probe a real service on 1234.
 LIVE_SERVICE_PORTS = frozenset({1234, 1235, 1236, 7865, 8080, 8288, 8700, 8765})
 
 

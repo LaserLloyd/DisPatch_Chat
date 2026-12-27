@@ -25,7 +25,7 @@ test('warning run reports and box-smoke alerts are warn notices', () => {
   const smoke = classifyNotice(a('**⚠️ NEW FAIL: mailforge_mail**\n\n```\nNEWLY FAILING:\n```', { origin: 'inject' }));
   assert.equal(smoke.level, 'warn');
   assert.equal(smoke.headline, 'NEW FAIL: mailforge_mail');
-  assert.equal(classifyNotice(a('⚠️ practice: practice-doctor.service failed', { origin: 'inject' })).level, 'warn');
+  assert.equal(classifyNotice(a('⚠️ backup: backup-check.service failed', { origin: 'inject' })).level, 'warn');
 });
 
 test('a RECOVERED alert is an ok notice', () => {
@@ -59,7 +59,7 @@ test('ordinary replies, successes and user messages are left alone', () => {
 
 test('an injected message that only OPENS with a warning glyph keeps its bubble', () => {
   // Agents deliver proactive replies through /api/inject too; the glyph
-  // alone must not collapse them (review 2026-09-24).
+  // alone must not collapse them.
   assert.equal(classifyNotice(a('⚠️ Just so you know, I moved your dentist appointment to Tuesday at 10, '
     + 'since the Monday slot clashed with the school run.', { origin: 'inject' })), null);
   // …while the real machine alerts, which all carry a failure word, still do.

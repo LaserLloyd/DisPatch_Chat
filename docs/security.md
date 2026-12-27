@@ -177,7 +177,7 @@ On an install with one Admin nothing changes.
 |---|---|
 | The coding harness (it runs code on this computer) | People, profiles, PINs and roles |
 | The local file viewer (it reads files on this computer) | Characters: household bots, templates and copies |
-| The MailForge and Clients panes, and the practice proxy (they open other services on this computer) | Backups, the support bundle, storage, maintenance and retention |
+| The MailForge and Clients panes, and the Clients proxy (they open other services on this computer) | Backups, the support bundle, storage, maintenance and retention |
 | Recovering a chat from an agent's transcript files, and listing, reading or importing OpenClaw sessions (`/api/openclaw/sessions`, `/transcript`, `/import`) | Network exposure and the network wizard |
 | Typing a local file path (`[[media:/path]]`) into a chat and having it copied in | Plugins, the dashboard and the data invariants |
 | Settings that name a program or a file on this computer (`tools.openclaw_bin`, `connections.image_cli`, `connections.gpu_cli`, `tools.harness_unit`, `system.log_file`, `tools.mail_data_dir`, `tools.practice_pin_file`) | Every other setting an Admin could change before |

@@ -44,7 +44,7 @@ def test_every_catalog_entry_is_well_formed_and_links_only_public_repos():
     # The image server is described generically, never named, linked or addressed.
     assert not re.search("cl" + r"aw[-_ ]?forge", raw, re.I)
     assert not re.search(r"\b\d{1,3}(\.\d{1,3}){3}\b", raw)
-    entry = next(e for e in entries if e["name"] == "SpeechForge")
+    entry = next(e for e in entries if e["name"] == "GPU speech server")
     assert not entry["repo"] and entry["repo_note"]
     info = next(e for e in entries if e["name"] == "InfoForge")
     assert info["repo"] == "https://github.com/LaserLloyd/InfoForge" and not info["repo_note"]
@@ -255,7 +255,7 @@ def test_picture_rules_reach_the_prompt_only_when_they_can_work(monkeypatch):
     assert advisor.PICTURE_RULES not in prompt(cfg)
     monkeypatch.setattr(advisor, "pictures_available", lambda: True)
     assert advisor.PICTURE_RULES in prompt(cfg)
-    # (the 3.x locked_down() view is gone with Safe Mode, WP-ADV; pictures are gated per owner)
+    # (the 3.x locked_down() view is gone with Safe Mode; pictures are gated per owner)
     assert advisor.PICTURE_RULES not in prompt(replace(cfg, pictures=False))
     own = replace(cfg, persona="I draw with [[pic:…]] when asked.")
     assert advisor.PICTURE_RULES not in prompt(own)

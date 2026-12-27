@@ -549,9 +549,9 @@ def test_plain_text_tool_call_blocks_are_stripped():
     harmony = ('Let me look.\n'
                '<|channel|>commentary to=read code<|message|>'
                '{"path": "/opt/example-agent/.openclaw/openclaw.json"}<|call|>\n'
-               'Scout is on deepseek-v4-pro.')
+               'Scout is on deepseek-example-pro.')
     assert ot.sanitize_assistant_visible_text(harmony) == (
-        "Let me look.\nScout is on deepseek-v4-pro.")
+        "Let me look.\nScout is on deepseek-example-pro.")
 
     xmlish = ('Checking.\n'
               '[tool:exec]\n<parameter=cmd>df -h /</parameter>\n'

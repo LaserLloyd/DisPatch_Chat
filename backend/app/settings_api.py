@@ -37,11 +37,11 @@ HOST_SETTING_KEYS: frozenset[str] = frozenset({
     "system.log_file",             # a file DisPatch writes
     "tools.mail_data_dir",         # MailForge's folder (its one-time key is read from it)
     "tools.practice_pin_file",     # a secret file the practice proxy reads
-    "tools.practice_url",          # where the practice proxy sends that PIN (4.3 review)
-    "tools.mail_remote_url",       # where the Owner's browser takes MailForge's one-time key (4.3 review)
-    "people.host_check",           # whether strangers' Host names are refused (4.3 Fable)
-    "people.allowed_hosts",        # the names this install answers to (4.3 Fable)
-    "people.machine_loopback_trust",  # who reaches DisPatch without a key (4.3 Fable; = POST /api/auth/api-token)
+    "tools.practice_url",          # where the practice proxy sends that PIN (4.3)
+    "tools.mail_remote_url",       # where the Owner's browser takes MailForge's one-time key (4.3)
+    "people.host_check",           # whether strangers' Host names are refused (4.3)
+    "people.allowed_hosts",        # the names this install answers to (4.3)
+    "people.machine_loopback_trust",  # who reaches DisPatch without a key (4.3; = POST /api/auth/api-token)
     # Civitai round: who may make pictures (Civitai bills the Owner's Buzz with no limit) and
     # the Civitai key are the Owner's alone, so a second Admin cannot switch on its own row.
     "connections.image_access.standard_admin",

@@ -1,6 +1,6 @@
 """A turn error's ``detail`` (the provider's address and what it said, llm_api.ApiError) is the
 Admin's to read: the frame scoper drops it for every other profile, the shared landing
-included, and keeps the short message (SPEC §5: connections and keys are the Admin's)."""
+included, and keeps the short message (connections and keys are the Admin's)."""
 from __future__ import annotations
 
 import re

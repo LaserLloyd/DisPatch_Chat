@@ -3,8 +3,8 @@
 // privacy.js deletes the database while the tab is open. IndexedDB holds
 // that delete as "blocked" until every open connection closes, so a
 // connection with no onversionchange handler kept the wipe waiting until the
-// tab died — and every draft/message write in between still landed
-// (review 2026-09-24). The fake factory hands out the same FakeDatabase
+// tab died — and every draft/message write in between still landed.
+// The fake factory hands out the same FakeDatabase
 // object the store opened, so the handler the store installed is inspectable.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

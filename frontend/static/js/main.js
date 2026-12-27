@@ -24,7 +24,7 @@ import {
   reactionMessageEl,
 } from './reactions.js?v=38';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=15';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=20';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=21';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
@@ -64,7 +64,7 @@ import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArra
 import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=26';
 import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=35';
 import { addBotRow } from './bots-edit.js?v=11';
-// 3.0 (W5): connections, the schema-driven settings page, character details + starter packs, the
+// 3.0: connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
 // modules to extend without a cascade).
 import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=7';
@@ -114,8 +114,8 @@ import {
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
-// 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
-// WP-FE-PEOPLE in their own modules).
+// 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by the My bots and People
+// modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=3';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
@@ -231,7 +231,7 @@ const HARNESS_ID = 'deepseek-harness';
 const STUDIOFORGE_ID = 'studioforge-panel';
 // Emails tab (MailForge dashboard, embedded via its own launch URL).
 const MAIL_ID = 'mail-panel';
-// Clients tab ("WebBuilder" — the practice box's client pipeline, native UI).
+// Clients tab (a client pipeline on this computer, native UI).
 const CLIENTS_ID = 'clients-panel';
 // Which bots a profile sees is decided SERVER-side (its own bots, plus the household bots it may
 // use): /api/bots and the WS hello already carry exactly that list, so state.bots is the right one.
@@ -785,7 +785,7 @@ function toast(msg, isError = false, { undo = null, ms = 0 } = {}) {
     dom.toast.classList.add('has-action');
   }
   clearTimeout(toastTimer);
-  // ms: a shorter life for a toast that only confirms (4.3 Fable: "Signed in as ..." sat over
+  // ms: a shorter life for a toast that only confirms (4.3: "Signed in as ..." sat over
   // the phone's Settings rows for 4 s).
   toastTimer = setTimeout(() => dom.toast.classList.add('hidden'), ms > 0 ? ms : (typeof undo === 'function' ? 6000 : 4000));
   // Toasts carry nearly every failure in the app (upload, delete, rename,
@@ -2330,7 +2330,7 @@ function messageEl(msg) {
       // read is exactly what Send approves.
       const handoffMd = handoffBodyMarkdown(msg);
       // A reply the listener talked over in a voice chat shows what they never
-      // heard, muted behind a mic-off mark (js/voice-heard.js, SPEC §4.8).
+      // heard, muted behind a mic-off mark (js/voice-heard.js).
       const drewVoice = handoffMd == null && renderVoiceHeard(bubble, msg.content || '', msg.metadata, {
         render: (md) => renderMarkdown(md, mdOpts),
         enhance: (node) => enhanceContent(node, { noLocal: noLocalPaths() }),
@@ -4636,7 +4636,7 @@ function mountLanguagePicker(section = null) {
     // Notifications (Web Push).
     document.getElementById('push-row')?.remove();
     const notifyGroup = document.getElementById('dev-group-notify');
-    // 4.3 Fable: ask the server only when it can answer yes (the profile may use notifications
+    // 4.3: ask the server only when it can answer yes (the profile may use notifications
     // and this device is a remembered one); otherwise say why, or hide the card quietly.
     const pushEl = pushRow(t, {
       onToast: toast,
@@ -4902,7 +4902,7 @@ const OWNER_TABS = [];
 let settingsTab = 'appearance';
 // Phone: true while the section LIST is on screen (no pane open).
 let settingsListView = false;
-/** The host tier (4.3 A14): the protected Admin, or anyone on an open install (the server reports
+/** The host tier (4.3): the protected Admin, or anyone on an open install (the server reports
  *  `protected: true` there). The local viewer, the harness and the Owner-only agent controls are
  *  theirs; a second Admin gets 403 host_owner_only from those routes, so it is never offered. */
 const isHostRole = () => canAdmin() && !!state.auth.protected;
@@ -7095,8 +7095,8 @@ function wireMailView() {
   dom['mail-back'].addEventListener('click', () => leaveToolPanes());
 }
 
-// ===================== Clients tab ("WebBuilder") =====================
-// Native DisPatch UI against the practice box's client-pipeline API, proxied
+// ===================== Clients tab =====================
+// Native DisPatch UI against the clients service's API, proxied
 // through /api/practice/*. All rendering lives in js/clients.js.
 let clientsOpen = false;
 
@@ -7149,7 +7149,7 @@ function closeClientsView() {
   if (!winPanes.delete('practice')) document.body.classList.remove('tool-full');
   dom['clients-view'].classList.add('hidden');
   // Hiding the view is not stopping it: the job poll reschedules itself, so
-  // without this it kept polling the practice box for the rest of the session
+  // without this it kept polling the clients service for the rest of the session
   // — including after a lock or a profile switch, where the pane it would report
   // into no longer exists.
   stopClientsPolling();
@@ -8432,7 +8432,7 @@ function applyAuthChrome() {
     setToolProfile(state.auth.profile ? state.auth.profile.id : null);
     resetReactions();
   }
-  paintLockButton();         // also Settings -> Account's button (4.3 Fable: same name, same rule)
+  paintLockButton();         // also Settings -> Account's button (4.3: same name, same rule)
   dom['attach-btn'].classList.remove('hidden');
   // The File Server button follows the File Server permissions: upload for everyone, listing and
   // download of your own files for a User or Admin (the server decides what it answers).
@@ -9133,7 +9133,7 @@ function showSignInNoticeWhenReady() {
       && !document.querySelector('.wizard-backdrop'),
     who: `${state.role || 'none'}:${(p && p.id) || ''}`,
     shared: !!(p && p.shared),
-    // 4.3 Fable: the shared-profile card also says where Switch profile is (when it is on the bar).
+    // 4.3: the shared-profile card also says where Switch profile is (when it is on the bar).
     switchHint: (!!(p && p.shared) && !!dom['switch-profile'] && !dom['switch-profile'].classList.contains('hidden'))
       && switchHintWhere(),
     notices: state.auth.notices,
@@ -9141,7 +9141,7 @@ function showSignInNoticeWhenReady() {
   });
 }
 
-/** 4.3 Fable: the Owner signed in with the install PIN and has no password. Once per device, a
+/** 4.3: the Owner signed in with the install PIN and has no password. Once per device, a
  *  card with a "Set password" button (Settings -> Account) -- it was a toast on every sign-in that
  *  covered the phone's bottom rows and could not be acted on. Never over the sign-in screen. */
 function showPasswordCardWhenReady() {
@@ -9159,7 +9159,7 @@ function applyAuthStatus(s, { keepFeatures = false } = {}) {
   state.auth = {
     pinSet: !!s.pin_set,
     lockTimeout: s.lock_timeout_seconds || 600,
-    // 4.3 Fable: the idle sign-out THIS profile's tab arms (its own override, else its role's
+    // 4.3: the idle sign-out THIS profile's tab arms (its own override, else its role's
     // session length, else the Admin lock_timeout); 0 = none (no session, remembered device).
     idleTimeout: s.idle_timeout_seconds || 0,
     minPin: s.min_pin_length || 4,
@@ -9513,7 +9513,7 @@ function paintProfileChrome() {
     chip.classList.toggle('hidden', !showChip);
     if (showChip) {
       paintChip(chip, p, state.role);
-      // 4.3 Fable: on the shared default profile the chip says so (on a desktop it is only a logo).
+      // 4.3: on the shared default profile the chip says so (on a desktop it is only a logo).
       if (p.shared) { const tip = t('chip.shared_title', { name: p.name }); chip.title = tip; chip.setAttribute('aria-label', tip); }
     }
     else if (chipMenuCtl) chipMenuCtl.close();
@@ -9525,7 +9525,7 @@ function paintProfileChrome() {
 }
 
 // ---- Idle auto-lock (a signed-in profile only → lands on the lock target) ----
-// 4.3 Fable: the timer is THIS profile's own (status idle_timeout_seconds: a User gets the User
+// 4.3: the timer is THIS profile's own (status idle_timeout_seconds: a User gets the User
 // session length, not the Admin's lock_timeout). The tab is the authority while it is open: it
 // re-arms on a person's input, and tells the server about input that sends nothing (reading,
 // scrolling) with an "active" frame, at most once a minute; the server never counts the tab's
@@ -10014,7 +10014,7 @@ async function runReconcile() {
     wipeStudioKeys();
     armSignInNotice();
     // Another profile is in charge now: start on Home. A kept selection "vanished" from the new
-    // roster and the first bot's newest chat opened with the composer ready (4.3 Fable).
+    // roster and the first bot's newest chat opened with the composer ready (4.3).
     landHome();
     await reboot();
     // The session lapsed while the socket was down (a reconnect's hello names the shared profile).
@@ -10078,7 +10078,7 @@ async function runLock({ reason = '' } = {}) {
     state.auth.remembered = false;
     // Land on Home: nothing selected, so no chat opens and no composer waits on the shared
     // profile. A kept selection "vanished" from the new roster and selectBot() opened the first
-    // bot's newest chat (4.3 Fable: a User's next message went into the shared profile's chat).
+    // bot's newest chat (4.3: a User's next message went into the shared profile's chat).
     landHome();
     await reboot();
     // 4.4: this browser holds a session a credential can resume: the split lock screen.
@@ -10170,7 +10170,7 @@ async function submitPin() {
 
 function showRecover() {
   // The recovery code resets the MAIN Admin's (install) PIN. Someone on another profile's
-  // tile is told who can help instead, with no code fields to fill in. 4.3 Fable: with the
+  // tile is told who can help instead, with no code fields to fill in. 4.3: with the
   // tiles up and none picked, ask for the profile first (it opened the Owner's form before).
   const p = signInCtl && signInCtl.picked ? signInCtl.picked() : null;
   const plan = recoverPlan({ tiles: lockMode === 'tiles', picked: p });
@@ -10339,7 +10339,7 @@ function paintAccountChoices() {
     el('option', { value: '', text: t('acct.change_choose') }),
     ...choices.map((c) => el('option', { value: c, text: optText(c) })));
   sel.value = accountChoice;
-  // 4.3 Fable: one thing to change is a plain button ("Change my PIN"), not a one-item list.
+  // 4.3: one thing to change is a plain button ("Change my PIN"), not a one-item list.
   let one = document.getElementById('acct-change-one');
   if (!one) {
     one = el('button', { type: 'button', class: 'btn-secondary acct-change-one', id: 'acct-change-one' });
@@ -11498,7 +11498,7 @@ async function init() {
     try { init(deps); } catch (e) { console.warn('profiles module init failed', e); }
   }
   await refreshAuthAndBoot();
-  // 3.0 (W5): the server's default theme / language / avatar style for a device that has none of its
+  // 3.0: the server's default theme / language / avatar style for a device that has none of its
   // own, and - on an install that is not set up - the first-run wizard (it can be put off for the session).
   applyDeviceDefaults();
   // Fetched only where setup is not finished (the server sends the steps to whoever may finish it).

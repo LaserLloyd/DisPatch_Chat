@@ -87,7 +87,7 @@ Plugins, agent runtimes and the optional panes.
 | `tools.mail_remote_url` | url |  | advanced | yes | `DISPATCH_MAIL_REMOTE_URL` / `LOCAL_CHAT_MAIL_REMOTE_URL` | Plugins & Apps → Apps & tools → ⚙ mail | The address a browser elsewhere can open for MailForge. *(Owner only)* |
 | `tools.practice` | choice | `auto` | advanced | yes | `DISPATCH_PRACTICE` / `LOCAL_CHAT_PRACTICE` | Plugins & Apps → Apps & tools → ⚙ practice | A client dashboard from another program on the DisPatch computer. Automatic turns it on when its PIN file exists. One of: `auto`, `on`, `off`. *(Owner only)* |
 | `tools.practice_url` | url | `http://127.0.0.1:8793` | advanced | yes | `DISPATCH_PRACTICE_URL` / `LOCAL_CHAT_PRACTICE_URL` | Plugins & Apps → Apps & tools → ⚙ practice | Where the client-pipeline service listens. *(Owner only)* |
-| `tools.practice_pin_file` | path |  | advanced | yes | `DISPATCH_PRACTICE_PIN_FILE` / `LOCAL_CHAT_PRACTICE_PIN_FILE` | Plugins & Apps → Apps & tools → ⚙ practice | A file holding the service's PIN. Empty uses ~/practice/keys/gui-pin. *(Owner only)* |
+| `tools.practice_pin_file` | path |  | advanced | yes | `DISPATCH_PRACTICE_PIN_FILE` / `LOCAL_CHAT_PRACTICE_PIN_FILE` | Plugins & Apps → Apps & tools → ⚙ practice | A file holding the service's PIN. Empty uses the built-in default path. *(Owner only)* |
 
 ## People & Profiles
 

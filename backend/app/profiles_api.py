@@ -1,6 +1,6 @@
-"""Profile lifecycle routes (4.0 chat-first profiles, BUILD-PLAN-v2 §1.3).
+"""Profile lifecycle routes (4.0 chat-first profiles).
 
-``main.py`` includes this router once. Every route is declared in ``route_policy.py`` (the WP-PROF
+``main.py`` includes this router once. Every route is declared in ``route_policy.py`` (the profile
 section); the checks that cannot be a permission (this bot is yours, that profile is not the
 protected Admin) are made here and answer exactly like a thing that does not exist.
 
@@ -383,7 +383,7 @@ async def my_character_delete_preview(request: Request, bot_id: str):
 @router.delete("/api/me/characters/{bot_id}", dependencies=[_CREATE])
 async def my_character_delete(request: Request, bot_id: str, confirm: bool = False):
     """Delete one of your own bots and your chats with it. A bot Reset profile keeps (an agent
-    or app bot, Sage) is the Owner's to delete on purpose: it needs ``?confirm=true`` (409
+    or app bot, the advisor) is the Owner's to delete on purpose: it needs ``?confirm=true`` (409
     ``confirm_required`` without it, nothing changes); anyone else gets 409
     ``agent_bot_protected``."""
     pid = _my_id(request)

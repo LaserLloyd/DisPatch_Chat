@@ -2,7 +2,7 @@
 
 WHY THIS EXISTS
 ---------------
-``image_jobs`` drives an MCP image server (a ComfyUI-style rig). Most people
+``image_jobs`` drives an MCP image server (a ComfyUI-style server). Most people
 who install DisPatch do not have one; they have an API key. This module is the
 second backend for the same worker: it answers the five calls the worker makes
 on the MCP client (``readiness``, ``enqueue``, ``poll``, ``fetch``, ``cancel``,

@@ -52,7 +52,7 @@ How: install it into DisPatch's environment and restart, then switch it on in **
 uv pip install --python .venv/bin/python "dispatch-voice @ git+https://github.com/LaserLloyd/DisPatch_Voice@v1"
 ```
 
-For faster and better voices the add-on can hand speech to a GPU machine running SpeechForge. SpeechForge is not public yet; the add-on works fully without it.
+For faster and better voices the add-on can hand speech to a GPU speech server. That server is not public yet; the add-on works fully without it.
 
 ## 6. InfoForge, for offline Wikipedia
 

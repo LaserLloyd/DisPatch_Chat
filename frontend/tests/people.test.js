@@ -451,7 +451,7 @@ test('sign-in: a 429 disables submit and counts down', { skip: dom.skip }, async
   const go = host.querySelector('.signin-go');
   assert.equal(go.disabled, true, 'submit is disabled while throttled');
   assert.match(host.querySelector('.signin-wait').textContent, /1:30/);
-  // 4.3 Fable: one visible line (the countdown); the seconds sentence is for screen readers only.
+  // 4.3: one visible line (the countdown); the seconds sentence is for screen readers only.
   assert.match(host.querySelector('.signin-wait-announce').textContent, /90 seconds/);
   assert.ok(host.querySelector('.signin-wait-announce').classList.contains('sr-only'));
   assert.equal(host.querySelector('#signin-cred-error').hidden, true);
@@ -637,7 +637,7 @@ test('ws.js: a 1008 close is not retried in a loop', async () => {
 
 test('sw.js: the three new modules are precached and the cache name moved on', () => {
   for (const f of ['profiles', 'signin', 'people']) assert.ok(SW.includes(`'/static/js/${f}.js'`), f);
-  assert.match(SW, /const CACHE = 'local-chat-v281'/);
+  assert.match(SW, /const CACHE = 'local-chat-v280'/);
 });
 
 test('the retired terms are gone from the strings a user reads', () => {
@@ -665,7 +665,7 @@ test('sign-in: picked() names the tile whose PIN form is up, so "Forgot PIN?" ca
   assert.match(fn, /t\('lock\.recover_ask_admin'\)/);
 });
 
-// ------------------------------------------------------------------ 4.3 outside sign-in (INT-1 wiring)
+// ------------------------------------------------------------------ 4.3 outside sign-in (wiring)
 
 test('People tab: the Owner gets Link / Unlink sign-in per row when outside sign-in is on', { skip: dom.skip }, async () => {
   const { pane } = await mountPeople('admin', { routes: {

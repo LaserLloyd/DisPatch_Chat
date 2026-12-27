@@ -1,4 +1,4 @@
-"""Synthetic-load benchmark: 20 profiles x 50,000 messages, p95 budgets (BUILD-PLAN-v2 §1.13.2).
+"""Synthetic-load benchmark: 20 profiles x 50,000 messages, p95 budgets.
 
 Opt-in (marker ``scale``, deselected by default)::
 
@@ -48,7 +48,7 @@ BUDGET_MS = {
     "search (common word)": 300,
     "send (persist + FTS + broadcast)": 60,
 }
-#: The nightly maintenance run (WP-SCALE-OPS) on the full dataset, and the longest write stall
+#: The nightly maintenance run on the full dataset, and the longest write stall
 #: it may cause a concurrent writer.
 MAINTENANCE_BUDGET_S = 600
 MAINTENANCE_STALL_MS = 250
@@ -349,7 +349,7 @@ def test_scale_budgets(monkeypatch):
             ws.receive_json()
             tm.time("send (persist + FTS + broadcast)", send)
 
-        # -- the nightly maintenance run (WP-SCALE-OPS) ---------------------- #
+        # -- the nightly maintenance run ---------------------- #
         maint_failed = _maintenance(tm, run)
     finally:
         base.__exit__(None, None, None)
@@ -390,7 +390,7 @@ def _maintenance(tm: Timings, run: Path) -> list[str]:
     try:
         maintenance.run_nightly()
     except NotImplementedError:
-        tm.notes.append("  maintenance.run_nightly: not implemented on this branch (WP-SCALE-OPS)")
+        tm.notes.append("  maintenance.run_nightly: not implemented on this branch")
         return []
     finally:
         stop.set()

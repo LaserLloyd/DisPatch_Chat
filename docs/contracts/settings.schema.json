@@ -3056,7 +3056,7 @@
       "choices": [],
       "choices_from": "",
       "default": "",
-      "description": "A file holding the service's PIN. Empty uses ~/practice/keys/gui-pin.",
+      "description": "A file holding the service's PIN. Empty uses the built-in default path.",
       "env": "DISPATCH_PRACTICE_PIN_FILE",
       "env_names": [
         "DISPATCH_PRACTICE_PIN_FILE",

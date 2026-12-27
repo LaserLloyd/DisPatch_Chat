@@ -544,7 +544,7 @@ def set_default_model(provider: str, model: str, path: Path | None = None) -> di
 
     * **Comments survive.** The old implementation round-tripped the whole file
       through PyYAML, which drops every comment. One model switch from the
-      DisPatch pane erased the curated buildpc catalog note and the "JoyFox is
+      DisPatch pane erased the curated catalog note and the "ExampleModel is
       deliberately absent: 0/5 on tool calls" warning — knowledge written down
       precisely so nobody repeats a known mistake. Now only the two scalars
       inside the `agent-default-model:` block are rewritten, in place.

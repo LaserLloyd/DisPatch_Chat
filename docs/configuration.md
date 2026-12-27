@@ -383,7 +383,7 @@ on the rig produces the same thing. That is its own visible ending ("✋ The
 image was cancelled on the rig."), not counted as a failure in `/api/health`.
 
 **When the image server cannot be reached**, the placeholder says so —
-"🖼️ Waiting for the image rig (ConnectError)…" — and goes back to the plain
+"🖼️ Waiting for the image server (ConnectError)…" — and goes back to the plain
 placeholder the moment the server answers again; the job itself keeps its
 ten-minute deadline. DisPatch keeps one MCP session open to the server and
 reuses it (a server that forgets the session gets one fresh handshake and the

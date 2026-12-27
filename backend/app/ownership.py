@@ -24,7 +24,7 @@ thread route, message route, WebSocket action and outgoing thread frame asks it:
   ``owner_profile_id`` is NULL reads as the protected Admin's (the 009 rule).
 * **Machines** (the API key) READ only the protected Admin's chats (a cron posting to a
   daily thread, runs-deliver, the advisor digest). Writing (inject) into any existing
-  thread is decided by the route, not here (BUILD-PLAN-v2 §1.7).
+  thread is decided by the route, not here.
 * **An open install** (nobody owns it yet) is everyone-is-the-Owner: everything.
 * **An unsigned device** is either the lock-target default profile (an ordinary ``profile``
   principal: it reads that profile's chats) or nobody (nothing).
@@ -67,9 +67,9 @@ def owner_id() -> str | None:
 
 
 def corpus_profile_id(advisor_cfg: Any = None) -> str | None:
-    """Whose knowledge corpus an advisor bot reads (BUILD-PLAN-v2 §1.8): the profile named by
+    """Whose knowledge corpus an advisor bot reads: the profile named by
     the bot's ``advisor.corpus_profile`` when that profile exists, else the protected Admin.
-    A turn in a thread owned by anyone else runs without the corpus (WP-ADV)."""
+    A turn in a thread owned by anyone else runs without the corpus."""
     want = ""
     if isinstance(advisor_cfg, dict):
         want = str(advisor_cfg.get("corpus_profile") or "").strip()
@@ -280,7 +280,7 @@ async def prime_for_frame(db: Any, frame: dict) -> None:
         lookup = getattr(db, "thread_owner_lookup", None)
         if lookup is not None:
             exists, owner = await lookup(tid)
-        else:                               # a Database without WP-CORE's helper yet
+        else:                               # a Database without that helper
             thread = await db.get_thread(tid)
             exists, owner = thread is not None, getattr(thread, "owner_profile_id", None)
     except Exception:

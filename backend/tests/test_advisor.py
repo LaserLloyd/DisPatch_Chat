@@ -438,7 +438,7 @@ def test_unknown_request_is_404_for_an_unlocked_session(llm_env, monkeypatch, tm
 
 
 # --------------------------------------------------------------------------- #
-# Review findings 2026-10-09 — one regression test (or more) per finding
+# One regression test (or more) per finding
 # --------------------------------------------------------------------------- #
 
 
@@ -1485,7 +1485,7 @@ async def test_two_advisor_turns_with_the_same_reply_both_land(funnel):
         "Sure, done.", "Sure, done."]
 
 
-# -- review T2 fixes ----------------------------------------------------------- #
+# -- abort and replay fixes ----------------------------------------------------------- #
 
 
 def _slow_frames(monkeypatch, frames, *, kinds, delay):
@@ -1502,7 +1502,7 @@ def _slow_frames(monkeypatch, frames, *, kinds, delay):
                                              (False, 0.005), (False, 0.02)])
 async def test_a_second_abort_during_the_keep_partial_wind_down(
         funnel, monkeypatch, via_ext, second_keep, gap):
-    """review T2 #1: barge-in, then hang-up / another abort while the partial
+    """Barge-in, then hang-up / another abort while the partial
     row is being written. The thread ends idle with the bubble closed, exactly
     one row and one stream_done, whatever the second call asked for."""
     db, frames, stub = funnel.db, funnel.frames, funnel.stub
@@ -1540,7 +1540,7 @@ async def test_a_second_abort_during_the_keep_partial_wind_down(
 @pytest.mark.parametrize("delay", [0.0, 0.08, 0.2])
 async def test_adoption_under_a_slow_broadcast_keeps_the_chunks_in_order(
         funnel, monkeypatch, delay):
-    """review T2 #2: the replay of the buffered text and the speculation's
+    """The replay of the buffered text and the speculation's
     live deltas share one emitter; with a broadcast slower than the emit
     interval they must still arrive in reply order (the voice session speaks
     `stream_chunk` deltas in arrival order)."""
@@ -1566,7 +1566,7 @@ async def test_adoption_under_a_slow_broadcast_keeps_the_chunks_in_order(
 
 
 async def test_a_merge_after_a_short_advisor_reply_landed_leaves_no_orphan(funnel):
-    """review T2 #3 for the advisor: a short reply finished inside the merge
+    """For the advisor: a short reply finished inside the merge
     window; the merge (abort keep_partial=False + retract of the first user
     row) leaves nothing answering the deleted question."""
     db, frames, stub = funnel.db, funnel.frames, funnel.stub

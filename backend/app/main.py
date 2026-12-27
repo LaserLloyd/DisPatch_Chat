@@ -239,7 +239,7 @@ _TEXT_MIMES = {
 UPLOAD_MAX_IMAGE = 25 * 1024 * 1024    # 25MB
 UPLOAD_MAX_VIDEO = 200 * 1024 * 1024   # 200MB
 UPLOAD_MAX_DOC = 50 * 1024 * 1024      # 50MB for documents
-# Machine upload guard (plumbing, not a per-profile limit - SPEC section 5): an agent or cron
+# Machine upload guard (plumbing, not a per-profile limit - the role table gives profiles none): an agent or cron
 # holding machine:upload may store at most this many bytes a day through /api/upload, so a
 # looping agent cannot fill the disk. Counted in chats.db (accounts.usage_daily) under the
 # subject "machine". People have no daily limits of any kind. Env override is for tests.
@@ -606,7 +606,7 @@ async def _lifespan_startup(app: FastAPI) -> None:
     # Backstop for answers every live path missed (see _gap_sweep_loop).
     _track(asyncio.create_task(_gap_sweep_loop()))
     # 4.0: the daily maintenance task (pruning, archiving, image retention, FTS and
-    # SQLite upkeep; app/maintenance.py, WP-SCALE-OPS). This one call is all the wiring:
+    # SQLite upkeep; app/maintenance.py). This one call is all the wiring:
     # start() schedules its own loop and must never stop the server.
     with contextlib.suppress(Exception):
         maintenance.start(app)
@@ -801,7 +801,7 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
     # FastAPI's own handler, minus one failure mode: it echoes the offending
     # `input`, and a lone surrogate in it (a JSON "\ud800" escape in any str
     # field) made the 422 response itself fail to encode -- a 500 with no
-    # message instead of the validation error (review 2.3.6).
+    # message instead of the validation error.
     return JSONResponse({"detail": errs, "error": envelope}, status_code=422)
 
 
@@ -978,7 +978,7 @@ async def media_security_headers(request: Request, call_next):
     """
     response = await call_next(request)
     path = _path_of(request)
-    # /api/practice/ too: the box it proxies also serves files its clients uploaded.
+    # /api/practice/ too: the service it proxies also serves files its clients uploaded.
     if path.startswith(("/media/", "/api/media", "/api/files", "/api/reactions/", "/api/practice/")):
         response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -1170,7 +1170,7 @@ async def limit_upload_body(request: Request, call_next):
     return await call_next(request)
 
 
-#: What an image the retention rule deleted answers (BUILD-PLAN-v2 §1.13.6): 410 Gone, not
+#: What an image the retention rule deleted answers: 410 Gone, not
 #: 404, with ``X-Image-Expired: 1`` so the client draws its "image expired" placeholder.
 EXPIRED_MEDIA_HEADER = "X-Image-Expired"
 
@@ -1284,7 +1284,7 @@ async def auth_gate(request: Request, call_next):
     elif req is not None and not _browser_request(request) and (
             req.machine or _keyed_write_off_the_machine_surface(request, req, method)):
         if req.public and method == "POST":
-            # The image rig's completion callback carries its own credential - the
+            # The image server's completion callback carries its own credential - the
             # per-job token DisPatch handed it at submit time - and arrives from
             # another machine; the handler verifies the token and DISCARDS the body.
             principal = policy.machine_principal("callback", {MachineScope.IMAGE_JOB_CALLBACK.value})
@@ -1297,7 +1297,7 @@ async def auth_gate(request: Request, call_next):
             if early is not None:
                 return early
     if principal is None:
-        # 4.0 (BUILD-PLAN-v2 §1.4): an unsigned device is the lock-target default profile,
+        # 4.0: an unsigned device is the lock-target default profile,
         # or nobody. No device binding is consulted any more.
         principal = policy.unsigned(cfg) or policy.nobody(device_id)
 
@@ -1358,7 +1358,7 @@ async def auth_gate(request: Request, call_next):
 
 
 #: Requests an open tab makes on its own (polls, "who am I" checks): they are not a person
-#: using the app, so they never slide the idle window (4.3 Fable). The page marks any other
+#: using the app, so they never slide the idle window (4.3). The page marks any other
 #: background fetch with the ``X-DisPatch-Background: 1`` header. Skipping a touch can only
 #: make a session end sooner, never later.
 _NOT_USE = frozenset({("GET", "/api/auth/status"), ("GET", "/api/auth/me")})
@@ -1373,7 +1373,7 @@ def _is_use(request: Request) -> bool:
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
-# ---- 4.3 fable host begin
+# ---- 4.3 host guard begin
 HOST_NOT_ALLOWED_STATUS = 421
 
 
@@ -1385,7 +1385,7 @@ def _host_refusal_text(name: str) -> str:
 
 
 class _HostAllowList:
-    """4.3 Fable: the DNS-rebinding guard, BEFORE auth (added after ``auth_gate``, so it runs
+    """4.3: the DNS-rebinding guard, BEFORE auth (added after ``auth_gate``, so it runs
     outside it) and for WebSockets too (a plain ASGI middleware sees both).
 
     A request whose Host does not name this machine (``policy.host_allowed``) is counted and
@@ -1440,7 +1440,7 @@ async def host_check_status():
     since the server started (name, count, last seen) - what Settings > System > Network shows
     so the Owner can add names before switching to ``enforce``."""
     return JSONResponse(policy.host_check_report(), headers={"Cache-Control": "no-store"})
-# ---- 4.3 fable host end
+# ---- 4.3 host guard end
 
 
 def _attach_principal(request: Request, principal: policy.Principal,
@@ -2253,7 +2253,7 @@ _FRAME_PERMISSION = {
     **dict.fromkeys(agents_ws.FRAME_TYPES, Permission.DISPATCH_AGENTS),
 }
 
-#: 4.3 host tier (A14): frames about host-level things (the coding harness's jobs, services and
+#: 4.3 host tier: frames about host-level things (the coding harness's jobs, services and
 #: live sessions on this computer) reach only a principal that may run them (``is_host``: the
 #: protected Admin or an open install; never a second Admin, never a machine socket).
 _HOST_FRAMES = frozenset({"harness_state", "harness_sessions"})
@@ -2365,7 +2365,7 @@ def scope_frame_for_principal(frame: dict, principal, targeted: bool = False) ->
     """Per-profile visibility on EVERY outgoing frame (4.0 ownership + characters).
 
     Installed as ``manager.scoper`` and run for every live connection.
-    There is no Admin short-circuit anywhere in here (Fable amendment 15):
+    There is no Admin short-circuit anywhere in here:
 
     - **no principal** (a socket that has not finished its handshake, an observer that
       did not say who it serves): only frames about nothing in particular pass - a thread
@@ -2417,7 +2417,7 @@ def scope_frame_for_principal(frame: dict, principal, targeted: bool = False) ->
 def _error_detail_for(frame: dict, principal) -> dict:
     """A turn error's ``detail`` names the provider's address and what it said (llm_api
     ApiError.detail): for the Admin role to read, never a User's, a Basic profile's or the
-    shared landing's (SPEC §5: connections are the Admin's). This only ever REMOVES a field
+    shared landing's (connections are the Admin's). This only ever REMOVES a field
     (it lets nothing through that the ownership rule dropped); the short message stays, in the
     words of llm_api.PLAIN_MESSAGES where it was written for whoever holds the key."""
     if getattr(principal, "kind", "") == "open" or getattr(principal, "role", "") == Role.ADMIN.value:
@@ -2478,7 +2478,7 @@ _PROXY_MARKER_HEADERS = (
 
 def _ip_is_loopback(host: str) -> bool:
     """Is this a loopback address? Parsed (policy.ip_is_loopback), never prefix-matched, so a
-    DNS name like ``127.0.0.1.nip.io`` is not mistaken for this machine (4.3 INT-3)."""
+    DNS name like ``127.0.0.1.nip.io`` is not mistaken for this machine (4.3)."""
     return policy.ip_is_loopback(host)
 
 
@@ -3156,7 +3156,7 @@ async def _prepare_persist(
         # been read.
         if "[[pic:" in content.lower() and not await _thread_owner_can(
                 thread_id, Permission.USE_IMAGES):
-            # 4.0 (BUILD-PLAN-v2 §1.2): no pictures in the chat of a profile without
+            # 4.0: no pictures in the chat of a profile without
             # use_images (Basic by default) - the marker is dropped, nothing is rendered.
             content = image_jobs.strip_pic_markers(content)
         content, pic_specs, pic_drops = await _pic_specs_from_markers(
@@ -3876,23 +3876,23 @@ def _image_job_waiting_text(spec: image_jobs.ImageSpec, why: str,
     Three different waits, three different sentences, because they are three
     different things to a reader: the rig is down, the rig is BOOKED by
     somebody else, or our own renders are queued behind each other. "Waiting
-    for the image rig (gpu_leased)" would technically be true and would tell a
+    for the image server (gpu_leased)" would technically be true and would tell a
     human nothing they could act on.
     """
     what = spec.caption or spec.prompt
     tail = f" — {what[:80]}" if what else ""
     if kind == "reserved":
-        return (f"🖼️ The image rig is reserved by {why} — waiting for it to "
+        return (f"🖼️ The image server is reserved by {why} — waiting for it to "
                 f"free up…{tail}")
     if kind == "quota":
-        return f"🖼️ Waiting for a free slot on the image rig…{tail}"
-    return f"🖼️ Waiting for the image rig ({why})…{tail}"
+        return f"🖼️ Waiting for a free slot on the image server…{tail}"
+    return f"🖼️ Waiting for the image server ({why})…{tail}"
 
 
 #: A short human phrase per coded refusal, for the pending line. Without one,
 #: the placeholder took the rig's own sentence and normalised it to the text
 #: after its last colon — which on a live staging run produced
-#: "🖼️ Waiting for the image rig (llama-server.exe)…", a process name on a
+#: "🖼️ Waiting for the image server (llama-server.exe)…", a process name on a
 #: Windows box, in a family chat, as the explanation for a missing picture.
 _WAITING_WORDS = {
     "insufficient_vram": "the GPUs are busy",
@@ -3917,7 +3917,7 @@ def _image_job_reserved_text(reservation: str) -> str:
     ComfyUI URL, and this line lands in a family thread. The rig's wording
     goes to the journal.
     """
-    return (f"🗓️ The image rig is reserved by {reservation or 'another job'} "
+    return (f"🗓️ The image server is reserved by {reservation or 'another job'} "
             f"— no picture this time; ask again once it is free.")
 
 
@@ -3944,9 +3944,9 @@ def _image_job_backend_shape_text() -> str:
     the wrong shape is a setup problem somebody should see, not contention that
     clears on its own.
     """
-    return ("⚠️ That picture needs the image rig set up differently than it is "
+    return ("⚠️ That picture needs the image server set up differently than it is "
             "right now, so it could not be made. Nothing you can change on "
-            "this end — worth flagging to whoever looks after the image rig.")
+            "this end — worth flagging to whoever looks after the image server.")
 
 
 def _image_job_pending_text(spec: image_jobs.ImageSpec) -> str:
@@ -7870,7 +7870,7 @@ async def _compose_agent_text(thread_id: str, text: str,
                 composed = f'[Replying to {who}: "{excerpt}"]\n{composed}'
     # A turn that adopts a speculation sends the speculation's prompt, which
     # was built without these notes: marking them delivered here would drop
-    # them unsent (review T2 #5). They stay pending for the next turn. (If the
+    # them unsent. They stay pending for the next turn. (If the
     # backend refuses the run after all, its fresh call goes without them and
     # they still stay pending — never lost, at worst one turn late.)
     adopting = opts is not None and getattr(opts, "prefetched", None) is not None
@@ -8064,7 +8064,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
         if opts.action:
             kw["query"] = text          # lookups search the typed words, not the template
         # 4.0: whose thread this is (advisor.run_turn resolves the owner from thread_id
-        # itself, WP-ADV; this is the same answer as the caller saw it). Only passed to a
+        # itself; this is the same answer as the caller saw it). Only passed to a
         # run_turn that takes it (a test double may not).
         if _accepts(advisor.run_turn, "owner_profile_id"):
             th = None
@@ -8499,7 +8499,7 @@ advisor.bind(advisor.Hooks(
     track=_track,
     data_dir=config.DATA_DIR,
     merge_metadata=lambda mid, patch: db.merge_message_metadata(mid, patch),
-    # 4.0 (WP-ADV): the thread owner is resolved inside advisor from the thread id.
+    # 4.0: the thread owner is resolved inside advisor from the thread id.
     get_thread=lambda tid: db.get_thread(tid),
 ))
 
@@ -8990,7 +8990,7 @@ async def _auth_status_doc(request: Request) -> dict:
         "disclosure_code": (people_api.DISCLOSURE_CODE if claimed and pr.kind == "profile"
                             and not pr.can(Permission.VIEW_ACTIVITY) else None),
         "lock_timeout_seconds": cfg.lock_timeout,
-        # 4.3 Fable: the idle sign-out THIS caller's tab arms (its profile's override, else its
+        # 4.3: the idle sign-out THIS caller's tab arms (its profile's override, else its
         # role's session_timeout_*, else the Admin lock_timeout); 0 = no idle clock (no session,
         # or a remembered device). lock_timeout_seconds stays the Admin setting.
         "idle_timeout_seconds": auth.idle_timeout_seconds(sess),
@@ -9083,7 +9083,7 @@ async def auth_unlock(request: Request, payload: dict = Body(...)):
 
 @app.post("/api/auth/lock")
 async def auth_lock(request: Request):
-    """Lock this device and land on the lock target (4.0, BUILD-PLAN-v2 §1.4): the default
+    """Lock this device and land on the lock target (4.0): the default
     profile (``lock_target: default_profile``) or the profile list.
 
     4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody
@@ -9190,7 +9190,7 @@ async def auth_keep_unlocked(request: Request):
                              "error": errors.envelope("permission_denied",
                                                       message="This profile cannot keep a device unlocked.")},
                             status_code=403)
-    # 4.4 review: turning it ON needs the credential whenever this is not the moment right
+    # 4.4: turning it ON needs the credential whenever this is not the moment right
     # after a sign-in, remembered device or not (an unlocked phone found on a table must not
     # be switchable to "never lock"). Asking without a secret is not a failed attempt.
     if on and not sess.keep_unlocked and auth.has_credential(prof) and not auth.fresh_signin(sess):
@@ -9654,7 +9654,7 @@ async def llm_image_get(request: Request):
 
 
 def _image_key_rules_refusal(request: Request, payload: dict, cfg: dict) -> JSONResponse | None:
-    """4.3 (#31, INT-1): the image form may not bind a server variable or carry a saved key to
+    """4.3 (#31): the image form may not bind a server variable or carry a saved key to
     another server unless the caller is the protected Admin. The 403 envelope, or None."""
     try:
         image_providers.require_key_rules(policy.of(request).principal, payload, cfg,
@@ -11949,7 +11949,7 @@ async def file_list(request: Request):
 
 
 async def _file_access(request: Request, file_id: str, *, delete: bool = False) -> dict:
-    """The file record, after the 4.0 File Server rules, or the refusal (BUILD-PLAN-v2 §1.11):
+    """The file record, after the 4.0 File Server rules, or the refusal:
 
     * **ownership**: another profile's file is a 404 for everyone, Admins included (its
       existence is private) - ``ownership.may_see_thread`` semantics: a file with no owner is
@@ -13044,7 +13044,7 @@ async def inject_message(request: Request, payload: InjectIn):
         # paths must too.
         canonical = await db.resolve_thread_id(payload.thread_id)
         thread = await db.get_thread(canonical) if canonical else None
-        # 4.0 (BUILD-PLAN-v2 §1.7): a machine WRITES into any existing thread (a run's
+        # 4.0: a machine WRITES into any existing thread (a run's
         # result lands in the chat that asked for it) but READS only the protected Admin's;
         # anyone else only into a thread they own. The reply echoes nothing of the thread.
         if not thread or (not pr.is_machine and not ownership.may_see_thread(
@@ -13506,7 +13506,7 @@ async def export_all(
     if thread_id:
         threads = [t for t in threads if t.id == thread_id]
         if not threads:
-            # INT-1: one named thread that is not the caller's answers like a missing one (404),
+            # One named thread that is not the caller's answers like a missing one (404),
             # the same as every other by-id thread route.
             raise HTTPException(404, "Thread not found")
     elif bot_id:
@@ -14635,8 +14635,8 @@ async def mail_status(request: Request):
 
 
 # --------------------------------------------------------------------------- #
-# Clients tab ("WebBuilder"): proxy onto the practice box's client-pipeline
-# GUI API. See practice_bridge.py.
+# Clients tab: proxy onto a client-pipeline service on this computer.
+# See practice_bridge.py.
 # --------------------------------------------------------------------------- #
 
 
@@ -14656,7 +14656,7 @@ _PRACTICE_PATH_RE = re.compile(r"\A[A-Za-z0-9._/-]{0,256}\Z")
 @app.post("/api/practice/{path:path}", operation_id="practice_proxy_post")
 async def practice_proxy(path: str, request: Request):
     _require_practice(request)
-    # ".." as well: the HTTP client folds it away, and the request would leave the box's /api/.
+    # ".." as well: the HTTP client folds it away, and the request would leave the service's /api/.
     if not _PRACTICE_PATH_RE.match(path) or ".." in path.split("/"):
         raise HTTPException(400, "invalid path")
     body = await request.body()
@@ -14668,7 +14668,7 @@ async def practice_proxy(path: str, request: Request):
             content_type=request.headers.get("content-type"),
         )
     except practice_bridge.UpstreamError:
-        raise HTTPException(502, "Clients backend (practice box) is unreachable")
+        raise HTTPException(502, "Clients service is unreachable")
     return Response(content=resp.content, status_code=resp.status_code,
                      media_type=resp.content_type)
 
@@ -14679,7 +14679,7 @@ _CLIENT_ID_RE = re.compile(r"\A[A-Za-z0-9_-]{1,64}\Z")
 @app.get("/api/practice-links/{client_id}", operation_id="practice_links_get")
 def practice_links_get(client_id: str, request: Request):
     """DisPatch-local "site links" for one client — separate from, and never
-    proxied to, the practice box (see client_links.py). Same gate as the rest
+    proxied to, the clients service (see client_links.py). Same gate as the rest
     of the Clients tab."""
     _require_practice(request)
     if not _CLIENT_ID_RE.match(client_id):
@@ -15714,7 +15714,7 @@ async def websocket_endpoint(ws: WebSocket):
             elif principal.kind == "open" and policy.claimed():
                 # A token-less open connection (opened before the install was
                 # claimed) and an owner exists now - make the client reconnect.
-                # INT-1: NOT with a "locked" frame: the tab that just claimed the
+                # NOT with a "locked" frame: the tab that just claimed the
                 # install holds the new Admin's cookie, and the client answers
                 # "locked" by POSTing /api/auth/lock - which signed the first Admin
                 # out at the first ping after setup. A plain close (1012) makes the
@@ -15739,7 +15739,7 @@ async def websocket_endpoint(ws: WebSocket):
                 await manager.send(ws, {"type": "pong"})
                 continue
             if mtype == "active":
-                # 4.3 Fable: the page says a person is using it (reading, scrolling) without
+                # 4.3: the page says a person is using it (reading, scrolling) without
                 # sending anything. The touch above (any non-ping frame) is the whole point.
                 continue
             handler = WS_HANDLERS.get(mtype)
@@ -15815,7 +15815,7 @@ _ext_counters: dict[str, int] = defaultdict(int)
 #: How long abort_turn waits for a cancelled turn to finish persisting the
 #: spoken prefix before it answers without a row id.
 _ABORT_SETTLE_S = 5.0
-#: The gateway path's bound (review T1 L6): the add-on awaits abort_turn before
+#: The gateway path's bound: the add-on awaits abort_turn before
 #: note_heard, and its "heard ≤ 1.5 s after barge_in" budget needs a short
 #: answer; past it the row id is None and the add-on defers to stream_done.
 _ABORT_GATEWAY_SETTLE_S = 1.5
@@ -15876,7 +15876,7 @@ async def _ext_submit_turn(ext_id: str, thread_id: str, text: str, *,
     if not thread:
         raise ValueError("thread not found")
     if not _thread_owner_may_use(thread):
-        # 4.0 (BUILD-PLAN-v2 §1.2): every turn entry point asks characters.may_use for the
+        # 4.0: every turn entry point asks characters.may_use for the
         # thread's owner (the socket's person by construction).
         if prefetched is not None:
             await _discard_run(prefetched)
@@ -16024,7 +16024,7 @@ async def _ext_abort_turn(thread_id: str, *, keep_partial: bool = True) -> str |
     ``keep_partial=False`` (a merge / addendum): nothing is persisted, None.
 
     A turn the extension did NOT start (someone typed into the same thread)
-    is stopped only on an interruption (``keep_partial=True``, review T1 L1):
+    is stopped only on an interruption (``keep_partial=True``):
     the voice session is speaking its reply, so "stop" means it too. A merge
     never touches a turn it does not own."""
     run = _speculations.pop(thread_id, None)
@@ -16256,7 +16256,7 @@ app.include_router(localview.router)
 app.include_router(tools.router)
 app.include_router(plugins_api.router)   # Settings -> Plugins (operator only)
 
-# W5: settings store, connections, characters, starter packs, first-run wizard, backups.
+# settings store, connections, characters, starter packs, first-run wizard, backups.
 from . import (  # noqa: E402  (one line per router)
     backup_api,
     characters_api,
@@ -16277,8 +16277,8 @@ app.include_router(invariants_api.router)  # 4.2 data invariants (GET /api/healt
 app.include_router(wizard_api.router)
 app.include_router(backup_api.router)
 
-# 4.0 chat-first profiles: profile lifecycle (WP-PROF), AI build (WP-AIB) and maintenance
-# (WP-SCALE-OPS). Foundation included each router once, empty; the packages add routes to
+# 4.0 chat-first profiles: profile lifecycle, AI build and maintenance
+#. Foundation included each router once, empty; the packages add routes to
 # them (and declare each in route_policy.py) without editing this file.
 from . import (  # noqa: E402  (one line per router)
     bot_builder_api,
@@ -16311,7 +16311,7 @@ app.include_router(bot_rigs_api.router)         # a bot's talking character (...
 
 def _probe_chat(_: str) -> tuple[str, str]:
     # Household bots only: the catalog names them to Admins, and a profile's own bots are
-    # nobody else's business (INT-1, privacy matrix).
+    # nobody else's business (privacy matrix).
     bots = [b for b in config.load_bots() if not characters.is_personal(b)]
     direct = [b for b in bots if config.is_direct(b) and config.direct_connected(b)]
     legacy = [b for b in bots if b.api]

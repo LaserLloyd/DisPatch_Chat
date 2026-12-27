@@ -22,11 +22,11 @@ test('THINKING_LEVELS is a plain, non-empty list of level strings', () => {
 
 test('normalizeModelOptions passes through well-formed entries', () => {
   const out = normalizeModelOptions([
-    { id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek v4 Pro' },
+    { id: 'deepseek/deepseek-example-pro', label: 'DeepSeek Example Pro' },
     { id: 'deepseek/deepseek-v4-flash' },
   ]);
   assert.deepEqual(out, [
-    { id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek v4 Pro' },
+    { id: 'deepseek/deepseek-example-pro', label: 'DeepSeek Example Pro' },
     { id: 'deepseek/deepseek-v4-flash', label: 'deepseek/deepseek-v4-flash' },
   ]);
 });

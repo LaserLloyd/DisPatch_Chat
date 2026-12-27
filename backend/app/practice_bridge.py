@@ -1,16 +1,15 @@
-"""Clients tab ("WebBuilder"): a same-origin JSON proxy onto the practice
-box's client-pipeline GUI API (``practice/gui/app.py``, docs/GUI-PLAN.md §2),
-127.0.0.1:8793, PIN-gated.
+"""Clients tab: a same-origin JSON proxy onto a client-pipeline service on
+this computer (its own JSON API, 127.0.0.1:8793 by default, PIN-gated).
 
 Unlike MailForge's NiceGUI dashboard (see ``mailforge_bridge.py``), the
-practice GUI backend is a plain FastAPI JSON API with no server-rendered HTML
+clients service is a plain FastAPI JSON API with no server-rendered HTML
 assets to rewrite — DisPatch builds its OWN native UI (``frontend/static/js/
-clients.js``, ported from ``practice/gui/static/app.js``) against this proxy,
+clients.js``) against this proxy,
 so there is nothing but ``/api/*`` JSON (plus a couple of file/multipart
 uploads) to forward. That makes a real reverse proxy the natural shape here,
 unlike the Emails tab.
 
-The proxy holds ONE practice-GUI session cookie server-side (module-level,
+The proxy holds ONE service session cookie server-side (module-level,
 process-wide — this box has a single operator) obtained by POSTing the PIN
 from ``practice_pin_file`` to ``/api/login``, and re-logs-in once on a 401.
 The PIN itself is read fresh off disk on each login attempt and never sent

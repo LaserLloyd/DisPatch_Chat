@@ -1,6 +1,6 @@
 """Profile lifecycle: counts, Reset to default, User <-> Basic, personal bots, copies, Atlas.
 
-4.0 chat-first profiles (BUILD-PLAN-v2 §1.3). One synchronous module behind one lock
+4.0 chat-first profiles. One synchronous module behind one lock
 (:data:`LOCK`): every operation here changes several stores at once (chats.db threads and
 files, config.yaml personal bots, avatar files, voice-acks entries, the Image Studio
 ledger, the advisor ledger, agent tasks, voice cursors), and two of them racing for the
@@ -10,7 +10,7 @@ Counts are numbers only, never names or content: an Admin sees "3 bots, 41 chats
 profile whose chats they can never open.
 
 The three functions that delete for good - :func:`wipe_profile_content`, :func:`change_role`
-and :func:`reset_profile` - are small on purpose and are what the final review reads first.
+and :func:`reset_profile` - are small on purpose and are worth reading first.
 
 What a wipe removes, and what it keeps
 --------------------------------------
@@ -22,7 +22,7 @@ Removes (everything keyed by the profile or by its threads):
   those threads used, each deleted only when no surviving message / thread still names it;
 * its personal bots: the config.yaml entry, the avatar files, the ``voice-acks.yaml`` entry;
 * its files, both ``source='chat'`` attachments and ``source='fileserver'`` File Server
-  files (rows and blobs) - 4.0 WP-DEL: a File Server file is the profile's private content
+  files (rows and blobs) - 4.0: a File Server file is the profile's private content
   like a chat (only its owner may list or download it), so "start again" and "this profile
   becomes Basic, which cannot read files" both take it; the confirmation counts it (``files``);
 * its Image Studio ledger rows and their pictures, and ``prompts-<profile>.json`` (for the
@@ -522,7 +522,7 @@ def _delete_profile_files(con: sqlite3.Connection, profile_id: str) -> int:
 def _advisor_db_paths() -> list[Path]:
     """Every advisor ledger file to clean: ``<data>/advisor.db`` and the file
     ``advisor.ledger()`` opens (the data dir the advisor was bound with). In production the two
-    are the same file; INT-1: reconstructing the path from ``config.DATA_DIR`` alone missed
+    are the same file; reconstructing the path from ``config.DATA_DIR`` alone missed
     the ledger whenever they differ, so both are cleaned."""
     paths = [Path(config.DATA_DIR) / "advisor.db"]
     try:
@@ -1392,7 +1392,7 @@ def change_role(profile_id: str, new_role: str, *, confirm_token: str | None = N
 
 
 def _nudge_default_tabs() -> None:
-    """4.3 FX2 (#33), extended by the Fable review: a role change can change who an unsigned
+    """4.3 (#33): a role change can change who an unsigned
     device is (the default profile's permissions), so idle default-profile tabs re-check now
     instead of at the next broadcast. Thread-safe (``change_role`` runs in a worker thread)."""
     with contextlib.suppress(Exception):
@@ -1690,7 +1690,7 @@ def personal_delete_usage(profile_id: str, bot_id: str) -> dict[str, Any]:
 def delete_personal(profile_id: str, bot_id: str, *, deliberate: bool = False) -> dict[str, int]:
     """Delete one of the profile's own bots and the chats with it (the editor's confirmation
     says "also deletes your N chats with <name>"). Returns ``{"chats", "pictures"}``. A bot Reset
-    keeps (agent / app / Sage) is deleted only when ``deliberate`` and the caller is the protected
+    keeps (agent / app / advisor) is deleted only when ``deliberate`` and the caller is the protected
     Admin: the Owner retiring one of his own agent bots on purpose."""
     _safe_pid(profile_id)
     with LOCK:

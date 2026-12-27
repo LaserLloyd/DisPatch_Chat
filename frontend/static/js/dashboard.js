@@ -336,7 +336,7 @@ async function refresh() {
   paintUpdated();
   try {
     // /api/health rides along: the transport card reads the process-local
-    // counters (gateway socket, turn path, image rig) that live there and
+    // counters (gateway socket, turn path, image server) that live there and
     // nowhere else. It is cached server-side and cheap; a failure of that
     // call alone must not blank the whole page, so it degrades to "no card".
     const [data, health] = await Promise.all([
@@ -608,7 +608,7 @@ function paintCards() {
 }
 
 // The live transport card: how replies and turns actually travel, and
-// whether the image rig is there. Sourced from /api/health because those
+// whether the image server is there. Sourced from /api/health because those
 // counters are process-local (they reset on restart — hence the `since`
 // note) and the dashboard summary deliberately does not duplicate them.
 // Only shown once the gateway socket has ever been configured or the image

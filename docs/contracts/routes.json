@@ -1643,8 +1643,8 @@
         "machine": [
           "machine:image_job_callback"
         ],
-        "note": "the image rig's per-job callback token is the credential; the body is discarded",
-        "owner_scoped": "none: the rig's per-job token is the credential and nothing is returned",
+        "note": "the image server's per-job callback token is the credential; the body is discarded",
+        "owner_scoped": "none: the image server's per-job token is the credential and nothing is returned",
         "public": true
       }
     },
@@ -2108,7 +2108,7 @@
       "path": "/api/oidc/config",
       "requirement": {
         "host": true,
-        "note": "who may sign in is host-level: the protected Admin only (checked in the handler until A14); the client secret goes to the secret store and is never returned",
+        "note": "who may sign in is host-level: the protected Admin only (checked in the handler too); the client secret goes to the secret store and is never returned",
         "permission": "admin_system"
       }
     },
@@ -2117,7 +2117,7 @@
       "path": "/api/oidc/config",
       "requirement": {
         "host": true,
-        "note": "who may sign in is host-level: the protected Admin only (checked in the handler until A14); the client secret goes to the secret store and is never returned",
+        "note": "who may sign in is host-level: the protected Admin only (checked in the handler too); the client secret goes to the secret store and is never returned",
         "permission": "admin_system"
       }
     },
@@ -2432,7 +2432,7 @@
       "path": "/api/practice-links/{client_id}",
       "requirement": {
         "host": true,
-        "note": "the practice box's client links",
+        "note": "the clients service's client links",
         "owner_scoped": "none: host control (admin_system)",
         "permission": "admin_system"
       }
@@ -2442,7 +2442,7 @@
       "path": "/api/practice-links/{client_id}",
       "requirement": {
         "host": true,
-        "note": "the practice box's client links",
+        "note": "the clients service's client links",
         "owner_scoped": "none: host control (admin_system)",
         "permission": "admin_system"
       }
@@ -2452,7 +2452,7 @@
       "path": "/api/practice/{path:path}",
       "requirement": {
         "host": true,
-        "note": "same-origin proxy onto the practice box",
+        "note": "same-origin proxy onto the clients service",
         "owner_scoped": "none: host control (admin_system proxy)",
         "permission": "admin_system"
       }
@@ -2462,7 +2462,7 @@
       "path": "/api/practice/{path:path}",
       "requirement": {
         "host": true,
-        "note": "same-origin proxy onto the practice box",
+        "note": "same-origin proxy onto the clients service",
         "owner_scoped": "none: host control (admin_system proxy)",
         "permission": "admin_system"
       }
@@ -3044,7 +3044,7 @@
       "path": "/api/users/{profile_id}/export",
       "requirement": {
         "note": "Admins may export anyone; the main Admin's own export is the main Admin's",
-        "owner_scoped": "none: account metadata only (no chats), manage_users; the own-data export is /api/me/export (WP-PROF)",
+        "owner_scoped": "none: account metadata only (no chats), manage_users; the own-data export is /api/me/export",
         "permission": "manage_users"
       }
     },

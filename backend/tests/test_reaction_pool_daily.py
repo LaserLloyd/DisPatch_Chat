@@ -12,7 +12,7 @@
   count comes from a ledger written by pool_consume — retirements land in
   spent/ too and must never be counted as fires.
 
-Hermetic: a throwaway data dir and a fake generator, never the image rig.
+Hermetic: a throwaway data dir and a fake generator, never the image server.
 Run: cd backend && uv run pytest tests/test_reaction_pool_daily.py
 """
 from __future__ import annotations

@@ -384,7 +384,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .bubble pre { background: var(--code-card-bg); color: var(--code-block-text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px 12px 12px; overflow-x: auto; margin: 8px 0; position: relative; }
 .bubble pre code { background: none; padding: 0; font-size: 0.8125rem; line-height: 1.45; }
 /* Quotes, and the emphasis ladder.
-   Borrowed from the ClawChat formatting pack, trimmed to the parts that earn
+   Borrowed from a chat formatting pack, trimmed to the parts that earn
    their keep in a chat everyone in the house reads. Three ideas:
 
    1. A QUOTE looks quoted. It used to be grey text behind the app's own purple
@@ -420,7 +420,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 /* Quoted speech — the SAME colour as a block quote, deliberately. Both are
    "someone else's words", so they get one colour and the app gains a reading
    rule instead of a sixth hue: teal means quoted, wherever it appears.
-   (A warm cream was tried first, the way the ClawChat pack does it — but that
+   (A warm cream was tried first, the way that formatting pack does it — but that
    pack's body text is dimmer than ours, and against near-white body text a
    cream is invisible, which is the whole complaint it was meant to fix.)
    Not underlined and not purple, so it is never mistaken for a link. */
@@ -1768,7 +1768,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .app .tools-menu .gear-btn.rail-menu-item > .switch-glyphs .rail-icon { margin: 0; }
 .switch-glyphs .rail-icon { margin: 0; }
 .switch-shuffle { flex: none; }
-/* Desktop rail, 2026-10-31 (maintainer): the Tools tile keeps its size; the small buttons under it
+/* Desktop rail, 2026-10-31: the Tools tile keeps its size; the small buttons under it
    (profile, Lock / Go home, Settings, pins, links, Switch profile) are half-height bars as
    wide as a bot tile; Switch profile sits at the very foot. */
 @media (min-width: 600px) {
@@ -2015,7 +2015,7 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
   .copy-btn { opacity: 1; padding: 6px 12px; }
 }
 
-/* Copy and ⋯ are the only way to act on a message on a phone: real tap targets (4.3 Fable;
+/* Copy and ⋯ are the only way to act on a message on a phone: real tap targets (4.3;
    they measured 36x30 at 390 px). */
 @media (hover: none), (max-width: 599px) {
   .msg-icon-btn { width: 44px; height: 40px; }
@@ -3098,7 +3098,7 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
 .msg.reaction-trace-row { justify-content: center; padding: 2px 0; }
 
 /* ---------------------------------------------------------------------------
-   Touch sizing + narrow-screen fixes (review pass 2026-08-03)
+   Touch sizing + narrow-screen fixes
 
    Four controls sat well under the 44px minimum on touch, and each is the ONLY
    way to perform its action on a phone — there is no hover fallback to fall
@@ -3213,7 +3213,7 @@ a.markdown-file-link > code,
 .lang-select:focus { outline: none; border-color: var(--accent); }
 /* The accent border alone was fainter than the resting one on the default dark
    palette (2.83:1 vs 4.13:1): keyboard focus gets the app's ring like every
-   other control (FR-ux M4). */
+   other control. */
 .lang-select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* The mobile tab bar sizes ALL descendant spans at 19px for the glyph (see the
@@ -3950,8 +3950,8 @@ body.tools-sheet-open::after {
 :root[data-avatar-style="minimal"] .tools-item .bot-status-dot { transform: none; }
 
 /* ============================================================================
-   Clients tab ("WebBuilder") — Overview / Active / Completed / 12-step
-   detail, ported from practice/gui/static/style.css onto DisPatch's own
+   Clients tab — Overview / Active / Completed / 12-step
+   detail, on DisPatch's own
    tokens. Scoped under .clients-view / .clients-modal so nothing here
    collides with an existing (differently-styled) `.primary`/`.secondary`
    elsewhere in the app.
@@ -4040,7 +4040,7 @@ body.tools-sheet-open::after {
 .clients-view .compact-table { display: block; overflow-x: auto; }
 .clients-view-detail .clients-detail-sub { color: var(--text-muted); font-size: var(--step--1); font-weight: 400; }
 
-/* Site links: practice-box preview tokens (auto, read-only) + the
+/* Site links: clients-service preview tokens (auto, read-only) + the
    DisPatch-local live-URL/repo/notes overlay (editable). Both kinds of link
    open in a new tab — see clients.js renderSiteLinks / openLinkAnchor. */
 .site-links-card { margin-bottom: 12px; }
@@ -4797,7 +4797,7 @@ body.tools-sheet-open::after {
   .privacy-card { top: calc(12px + env(safe-area-inset-top)); width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
-/* 4.3 Fable: the top stack (js/host-notice.js noticeStack): the sign-in card, the landing
+/* 4.3: the top stack (js/host-notice.js noticeStack): the sign-in card, the landing
    banner ("You were signed out ...") and the password card in one column at the top, so they
    never cover each other or the phone's bottom row. Above the sign-in screen (400): a device
    whose shared profile was turned off lands there and the banner says why. */
@@ -4870,7 +4870,7 @@ body.tools-sheet-open::after {
 .rail-arrange-name { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
 .rail-arrange-btn { padding: 4px 10px; min-height: 32px; }
 
-/* 4.3 Fable: the paperclip no longer folds into ⚡ (first-timers looked for it); ⚡ keeps its
+/* 4.3: the paperclip no longer folds into ⚡ (first-timers looked for it); ⚡ keeps its
    Upload entry as a second way in. */
 .qa-chip.qa-upload { border-style: dashed; }
 
@@ -5024,7 +5024,7 @@ body.tools-sheet-open::after {
 #botmanager .settings-pane .sys-backups-host p.muted { font-size: 0.8125rem; line-height: 1.45; }
 #botmanager .settings-pane .sys-backups-host > p.muted { margin: 4px 2px 8px; }
 
-/* ---- Profile picture (WP-AVATAR): Settings -> Account and the People editor ---- */
+/* ---- Profile picture: Settings -> Account and the People editor ---- */
 .pp-row { display: flex; flex-direction: column; gap: 8px; }
 .pp-main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .pp-preview { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; background: var(--bg-hover); }
@@ -5053,7 +5053,7 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .oidc-warn { color: var(--warning-text, var(--error-text)); font-weight: 600; margin: 4px 0; }
 .oidc-warn[hidden] { display: none; }
 
-/* 4.3 Fable (touch targets): small icon-only controls keep their look, but on a phone or a
+/* 4.3 (touch targets): small icon-only controls keep their look, but on a phone or a
    touch screen an invisible ::after takes the taps around them, so each has at least a
    44px-tall (and, where the neighbours allow it, 44px-wide) hit area. A tooltip cannot help
    a finger; a bigger target does. Desktop with a mouse is unchanged. */
@@ -5074,7 +5074,7 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 }
 
 /* Settings -> System -> Network: the Unknown addresses card (js/settings_schema.js hostCheckCard,
-   4.3 Fable). A .ui-setting's row spacing without being a control row. */
+   4.3). A .ui-setting's row spacing without being a control row. */
 .schema-host-check { padding: var(--space-3, .75rem) var(--space-4, 1rem); border-top: 1px solid var(--divider, transparent); }
 
 /* ---- 4.4: the split lock screen (js/lock-split.js, docs/design/lock-resume.md) ----

@@ -1,11 +1,11 @@
 """Pool identity, pool-yaml concurrency and the edges around them.
 
-These pin the review findings of 2026-08-29: one id must mean exactly one
+These pin that one id must mean exactly one
 picture (and keep meaning it after a fire), a refill round must not write back
 a stale config, a spent blob must not inherit some other bot's `safe` flag, and
 a pool must never offer a file it cannot serve.
 
-Hermetic like the rest of tests/: a throwaway data dir, no image rig.
+Hermetic like the rest of tests/: a throwaway data dir, no image server.
 Run: cd backend && uv run pytest tests/test_pool_identity.py
 """
 from __future__ import annotations

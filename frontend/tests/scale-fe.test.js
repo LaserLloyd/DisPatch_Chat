@@ -1,4 +1,4 @@
-// WP-SCALE-FE: the rail pager, the windowed message list, the Storage and image cards, the archive
+// The rail pager, the windowed message list, the Storage and image cards, the archive
 // control and the "image expired" placeholder. Real modules; fetch and layout are stubbed (jsdom has
 // no layout, so a tiny model gives every node a height and the box a scroll position).
 

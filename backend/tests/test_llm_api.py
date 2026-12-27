@@ -1474,7 +1474,7 @@ def test_an_api_turn_after_an_interruption_sees_only_what_was_heard(db_env, monk
     assert turns[1] == {"role": "assistant", "content": "You have two things this afternoon. —"}
 
 
-# -- review T2 fixes: repeated aborts, merge after landing, the stamp frame -- #
+# -- repeated aborts, merge after landing, the stamp frame -- #
 
 
 def _wait_for(frames, kind, n=300):
@@ -1490,7 +1490,7 @@ def _wait_for(frames, kind, n=300):
 @pytest.mark.parametrize("second_keep", [True, False])
 def test_a_second_cancel_waits_for_the_first_instead_of_cancelling_again(
         db_env, monkeypatch, second_keep):
-    """Barge-in then hang-up a moment later (review T2 #1): the second call must
+    """Barge-in then hang-up a moment later: the second call must
     not cancel the turn again (that landed inside its cleanup and stranded the
     thread in 'thinking'); it waits for the same outcome, keeps the first
     call's flag, and the turn task is cancelled exactly once."""
@@ -1537,7 +1537,7 @@ def test_a_second_cancel_waits_for_the_first_instead_of_cancelling_again(
 
 
 def test_the_interrupted_stamp_reaches_every_screen(db_env, monkeypatch):
-    """review T2 #4: the `voice_heard {interrupted}` stamp on a landed API row
+    """The `voice_heard {interrupted}` stamp on a landed API row
     goes out as a message_update, not only into the database."""
     db = db_env
     _api_bot()
@@ -1602,7 +1602,7 @@ def _ext_env(monkeypatch, db, frames):
 @pytest.mark.parametrize("phase", ["landing", "landed"])
 def test_retracting_a_merged_question_takes_its_api_answer_with_it(
         db_env, monkeypatch, phase):
-    """review T2 #3 end to end through the extension seam: the voice session's
+    """End to end through the extension seam: the voice session's
     merge (abort keep_partial=False, then retract the first user row) leaves
     no assistant row answering the deleted question — whether the reply was
     still being simulated-streamed or had fully landed and the turn ended."""
@@ -1698,7 +1698,7 @@ def test_retract_of_a_typed_row_deletes_nothing(db_env, monkeypatch):
 
 def test_a_speculation_is_tracked_and_its_failure_is_not_a_dead_task(
         db_env, monkeypatch, caplog):
-    """review T2 #6: the provider call joins the app's task set (shutdown
+    """The provider call joins the app's task set (shutdown
     order) through a shepherd, and a failed call — the adopting turn's to
     report — is never logged as a background task dying."""
     db = db_env
@@ -1748,7 +1748,7 @@ def test_shutdown_cancels_a_tracked_speculation_in_order(db_env, monkeypatch):
 
 
 def test_an_adopting_turn_leaves_feedback_notes_pending(db_env, monkeypatch):
-    """review T2 #5: the adopted prompt never carried the notes, so they must
+    """The adopted prompt never carried the notes, so they must
     not be marked delivered by the turn that adopts it."""
     db = db_env
     _api_bot()
@@ -1807,7 +1807,7 @@ def test_a_stored_old_deepseek_id_is_sent_under_the_current_name(monkeypatch):
     {"provider": "custom", "base_url": "http://127.0.0.1:9/v1", "model": "deepseek-v4-flash"},
     # A current id and an unrelated one pass through unchanged.
     {"provider": "deepseek", "model": "deepseek-flash", "api_key": "sk-test-0000000000"},
-    {"provider": "deepseek", "model": "deepseek-v4-pro", "api_key": "sk-test-0000000000"},
+    {"provider": "deepseek", "model": "deepseek-example-pro", "api_key": "sk-test-0000000000"},
 ])
 def test_only_deepseeks_own_api_renames_the_old_id(block):
     assert llm_api.resolve_api(block, "X").model == block["model"]

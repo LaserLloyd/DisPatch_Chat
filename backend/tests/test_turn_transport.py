@@ -105,7 +105,7 @@ def _final_ok(text="pong"):
         "result": {
             "payloads": [{"text": text, "mediaUrl": None}],
             "meta": {"durationMs": 4471,
-                     "agentMeta": {"provider": "buildpc", "model": "m",
+                     "agentMeta": {"provider": "example-pc", "model": "m",
                                    "sessionId": "s1", "usage": {"total": 9}}},
         },
     }

@@ -452,15 +452,15 @@ export const api = {
   // backend/app/mailforge_bridge.py.
   mailStatus: () => j('/api/mail/status'),
 
-  // Clients tab (full-session only): thin passthrough onto the practice box's
-  // client-pipeline API (docs/GUI-PLAN.md §2), proxied server-side. `path` is
-  // the practice-side path with no leading slash, e.g. "board",
+  // Clients tab (full-session only): thin passthrough onto the clients service's
+  // API, proxied server-side. `path` is
+  // the service-side path with no leading slash, e.g. "board",
   // "clients/c1/actions/build". See backend/app/practice_bridge.py.
   practiceGet: (path) => j(`/api/practice/${path}`),
   practicePost: (path, body) => j(`/api/practice/${path}`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body || {}) }),
 
   // Clients tab "site links": a DisPatch-local overlay (never proxied to the
-  // practice box, and NOT under /api/practice/*) that records where a
+  // clients service, and NOT under /api/practice/*) that records where a
   // client's build actually ended up once handed off — live URL, repo/notes
   // free text. See backend/app/client_links.py.
   practiceLinksGet: (clientId) => j(`/api/practice-links/${encodeURIComponent(clientId)}`),

@@ -4,7 +4,7 @@ Every HTTP route and WebSocket action declares exactly one :class:`Requirement` 
 ``app/route_policy.py``; the policy engine answers "may this principal do that?" from the
 tables below and nowhere else. The client never decides access.
 
-4.0 (chat-first profiles, BUILD-PLAN-v2 §1.1): three roles.
+4.0 (chat-first profiles): three roles.
 
 * **Admin** runs the install and holds every permission; it takes no overrides. The FIRST
   Admin is *protected* (it cannot be demoted, disabled or deleted). Protection is a fact
@@ -14,7 +14,7 @@ tables below and nowhere else. The client never decides access.
 * **Basic**: chat, voice, lookups and the household bots an Admin picked; images and voice
   cloning only when an Admin switches them on.
 
-One table, three columns per role (SPEC section 5): :data:`ROLE_DEFAULTS` (on),
+One table, three columns per role: :data:`ROLE_DEFAULTS` (on),
 :data:`ROLE_GRANTABLE` (off, an Admin may switch it on) and :data:`ROLE_NEVER` (the ceiling:
 no grant reaches it). The three are disjoint and together cover every :class:`Permission`,
 for every role; ``tests/test_permissions_table.py`` checks them cell by cell.
@@ -85,7 +85,7 @@ LEGACY_ROLE: dict[str, Role] = {
 _ALL = frozenset(Permission)
 P = Permission
 
-#: SPEC section 5, "on": what a role holds with no overrides.
+#: Role table, "on": what a role holds with no overrides.
 ROLE_DEFAULTS: dict[Role, frozenset[Permission]] = {
     Role.ADMIN: _ALL,
     Role.USER: frozenset({
@@ -99,7 +99,7 @@ ROLE_DEFAULTS: dict[Role, frozenset[Permission]] = {
     }),
 }
 
-#: SPEC section 5, "off, switchable": what an Admin may grant per profile. Agent bots carry a
+#: Role table, "off, switchable": what an Admin may grant per profile. Agent bots carry a
 #: warning in the UI (they can run commands on the host and read anyone's chats).
 ROLE_GRANTABLE: dict[Role, frozenset[Permission]] = {
     Role.ADMIN: frozenset(),                 # Admin = everything, no overrides
@@ -107,7 +107,7 @@ ROLE_GRANTABLE: dict[Role, frozenset[Permission]] = {
     Role.BASIC: frozenset({P.USE_IMAGES, P.VOICE_LAB, P.DISPATCH_AGENTS, P.APPROVE_AGENT_ACTIONS}),
 }
 
-#: SPEC section 5, "never" / "-": the ceiling. No grant reaches these; ``use_tools`` (and so
+#: Role table, "never" / "-": the ceiling. No grant reaches these; ``use_tools`` (and so
 #: every ``use_tools:<id>`` panel: Benchmark, StudioForge, Mail, Clients) is
 #: Admin-only.
 ROLE_NEVER: dict[Role, frozenset[Permission]] = {
@@ -200,7 +200,7 @@ def effective_permissions(role: Role | str, grants: Iterable[str] = (), denies: 
 
 
 class MachineScope(StrEnum):
-    """What a *machine* principal (an agent, a cron, the image rig) may do.
+    """What a *machine* principal (an agent, a cron, the image server) may do.
 
     A machine is identified by a credential - the install's ``api_token`` - or, while
     ``machine_loopback_trust`` is on, by being an on-box process. Either way it receives
@@ -219,7 +219,7 @@ class MachineScope(StrEnum):
     AVATARS = "machine:avatars"                # one bot's / one thread's avatar
     AVATAR_POOL = "machine:avatar_pool"
     IMAGE_JOBS = "machine:image_jobs"          # create / read an image job
-    IMAGE_JOB_CALLBACK = "machine:image_job_callback"   # the rig's per-job-token poke
+    IMAGE_JOB_CALLBACK = "machine:image_job_callback"   # the image server's per-job-token poke
     ADVISOR = "machine:advisor"                # status + nightly digest
     APPS = "machine:apps"                      # a mounted app's API
     EXTENSIONS_READ = "machine:extensions_read"

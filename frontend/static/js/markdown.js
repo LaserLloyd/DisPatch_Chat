@@ -753,7 +753,7 @@ export function retargetLinks(container) {
 }
 
 // --- quoted speech ----------------------------------------------------------
-// Text between double quotes gets its own colour. Borrowed from the ClawChat
+// Text between double quotes gets its own colour. Borrowed from a chat formatting
 // pack, where it is the treatment that does the most work: in a long reply,
 // the quoted bit is almost always the part being pointed AT — a line from a
 // log, a phrase someone said, the exact wording of an error — and it used to

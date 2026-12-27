@@ -6201,7 +6201,7 @@
     },
     "/api/auth/lock": {
       "post": {
-        "description": "Lock this device and land on the lock target (4.0, BUILD-PLAN-v2 §1.4): the default\nprofile (``lock_target: default_profile``) or the profile list.\n\n4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody\non every route, and only POST /api/auth/resume with its profile's credential brings it\nback (for auth.hold_seconds(), the resume_hold_hours setting). The cookie stays so the browser can resume. The push\nsubscription goes (a locked device pings nobody). ``{\"reason\": \"idle\"}`` (a tab's idle\ntimer) is refused while the session was used inside its idle window, by another tab or\nwindow of the same browser for instance, or keeps this device unlocked; a manual lock is\nnever refused.",
+        "description": "Lock this device and land on the lock target (4.0): the default\nprofile (``lock_target: default_profile``) or the profile list.\n\n4.4 (docs/design/lock-resume.md): the session is HELD, not ended: from now on it is nobody\non every route, and only POST /api/auth/resume with its profile's credential brings it\nback (for auth.hold_seconds(), the resume_hold_hours setting). The cookie stays so the browser can resume. The push\nsubscription goes (a locked device pings nobody). ``{\"reason\": \"idle\"}`` (a tab's idle\ntimer) is refused while the session was used inside its idle window, by another tab or\nwindow of the same browser for instance, or keeps this device unlocked; a manual lock is\nnever refused.",
         "operationId": "auth_lock_api_auth_lock_post",
         "responses": {
           "200": {
@@ -6307,7 +6307,7 @@
     },
     "/api/auth/pin": {
       "post": {
-        "description": "Change YOUR OWN PIN: any signed-in Admin, User or Basic profile.\n\nConfirmed with the current PIN (an Admin without a PIN yet confirms with the password; a\nprofile with no credential at all sets its first PIN). The first Admin's PIN is the install\nPIN and changes through ``/api/auth/setup``; the default profile is shared by everyone who\nuses the device and never has a PIN at all (409 ``default_profile_no_credential``, 4.3\nFable). Throttled like every other credential check.",
+        "description": "Change YOUR OWN PIN: any signed-in Admin, User or Basic profile.\n\nConfirmed with the current PIN (an Admin without a PIN yet confirms with the password; a\nprofile with no credential at all sets its first PIN). The first Admin's PIN is the install\nPIN and changes through ``/api/auth/setup``; the default profile is shared by everyone who\nuses the device and never has a PIN at all (409 ``default_profile_no_credential``, 4.3).\nThrottled like every other credential check.",
         "operationId": "auth_own_pin_api_auth_pin_post",
         "requestBody": {
           "content": {
@@ -9016,7 +9016,7 @@
     },
     "/api/characters/{character_id}": {
       "delete": {
-        "description": "Delete a template (copies detach), or - the Owner only - one of his own protected bots\n(agent / app bot, Sage) on purpose, with its chats. The call itself is the confirmation\n(the page asks first); anyone else's personal bot is 404.",
+        "description": "Delete a template (copies detach), or - the Owner only - one of his own protected bots\n(agent / app bot, the advisor) on purpose, with its chats. The call itself is the confirmation\n(the page asks first); anyone else's personal bot is 404.",
         "operationId": "delete_character_api_characters__character_id__delete",
         "parameters": [
           {
@@ -13260,7 +13260,7 @@
     },
     "/api/me/characters/{bot_id}": {
       "delete": {
-        "description": "Delete one of your own bots and your chats with it. A bot Reset profile keeps (an agent\nor app bot, Sage) is the Owner's to delete on purpose: it needs ``?confirm=true`` (409\n``confirm_required`` without it, nothing changes); anyone else gets 409\n``agent_bot_protected``.",
+        "description": "Delete one of your own bots and your chats with it. A bot Reset profile keeps (an agent\nor app bot, the advisor) is the Owner's to delete on purpose: it needs ``?confirm=true`` (409\n``confirm_required`` without it, nothing changes); anyone else gets 409\n``agent_bot_protected``.",
         "operationId": "my_character_delete_api_me_characters__bot_id__delete",
         "parameters": [
           {
@@ -16306,7 +16306,7 @@
     },
     "/api/practice-links/{client_id}": {
       "get": {
-        "description": "DisPatch-local \"site links\" for one client — separate from, and never\nproxied to, the practice box (see client_links.py). Same gate as the rest\nof the Clients tab.",
+        "description": "DisPatch-local \"site links\" for one client — separate from, and never\nproxied to, the clients service (see client_links.py). Same gate as the rest\nof the Clients tab.",
         "operationId": "practice_links_get",
         "parameters": [
           {

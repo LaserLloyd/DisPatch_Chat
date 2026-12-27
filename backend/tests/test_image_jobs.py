@@ -1695,7 +1695,7 @@ def test_a_retryable_refusal_waits_and_a_terminal_one_does_not(env, monkeypatch)
     assert row["metadata"]["status"] == "queued"
     # ...and the pending line says something a human can read. It used to take
     # the rig's sentence and keep the text after its last colon, which on a
-    # live run produced "Waiting for the image rig (llama-server.exe)".
+    # live run produced "Waiting for the image server (llama-server.exe)".
     assert "the GPUs are busy" in row["content"]
 
     missing = _fire(c, tid).json()
@@ -1767,7 +1767,7 @@ def test_an_unreachable_rig_is_named_on_the_placeholder_then_cleared(env, monkey
     asyncio.run(main._image_job_sweep())
     row = [m for m in _messages(c, tid) if m["id"] == mid][0]
     assert row["metadata"]["status"] == "queued"
-    assert "Waiting for the image rig" in row["content"]
+    assert "Waiting for the image server" in row["content"]
     assert "ConnectError" in row["content"]
     assert row["metadata"]["progress"]["waiting"] == "ConnectError"
 
@@ -2079,7 +2079,7 @@ def test_everything_else_submits_exactly_as_before(env, monkeypatch, reason):
 
 
 # --------------------------------------------------------------------------- #
-# Review round, 2026-09-04 — the endings that used to overwrite each other,
+# The endings that used to overwrite each other,
 # the caption that deleted its own picture, and the markers that vanished.
 # --------------------------------------------------------------------------- #
 

@@ -65,7 +65,7 @@ _r("POST", "/api/auth/recover", public("recovery-code check; throttled"))
 _r("POST", "/api/auth/setup", public("first-run owner creation (loopback or setup token) / PIN change (session + current PIN) - decided in the handler"))
 _r("POST", "/api/image-jobs/{job_id}/callback", Requirement(
     public=True, machine=(M.IMAGE_JOB_CALLBACK.value,),
-    note="the image rig's per-job callback token is the credential; the body is discarded"))
+    note="the image server's per-job callback token is the credential; the body is discarded"))
 _r("GET", "/local/view/{ticket}/{rel:path}", public("capability URL: the random, expiring, client-bound ticket is the credential"))
 _r("GET", "/tools/_t/{ticket}/{rel:path}", public("capability URL: the random, expiring ticket is the credential"))
 
@@ -230,14 +230,14 @@ _r("GET", "/api/advisor/status", _R(P.MANAGE_AGENTS, machine=[M.ADVISOR]))
 _r("POST", "/api/advisor/digest", _R(P.MANAGE_AGENTS, machine=[M.ADVISOR]))
 _r("POST", "/api/advisor/requests/{rid}/send", _R(P.APPROVE_AGENT_ACTIONS, note="the human Send button; a machine may never press it"))
 _r("POST", "/api/advisor/requests/{rid}/dismiss", _R(P.APPROVE_AGENT_ACTIONS))
-# 4.3 Fable (the owner's decision): these list / read the host's OpenClaw session stores outside the data
+# 4.3: these list / read the host's OpenClaw session stores outside the data
 # folder, exactly like /api/recover/transcript: the same host-tier row (the Owner only).
 for _m, _path in (("GET", "/api/openclaw/sessions"), ("GET", "/api/openclaw/transcript"),
                   ("POST", "/api/openclaw/import")):
     _r(_m, _path, _R(P.ADMIN_SYSTEM, host=True,
        note="reads OpenClaw session stores outside the data folder (the caller's own threads only)"))
 
-# Agents and tasks (W11b). dispatch_agents is Admin-only unless an Admin grants it to a User
+# Agents and tasks. dispatch_agents is Admin-only unless an Admin grants it to a User
 # or Basic profile (4.0 ROLE_GRANTABLE; never the lock-target profile), and none of these is
 # `scoped`, so every one answers 403 to anyone without it - listing included. A task or agent you may not see is a 404, decided in the handler.
 for _methods, _path in (
@@ -279,8 +279,8 @@ _r("GET", "/api/local/ls", _R(P.ADMIN_SYSTEM, host=True, note="the local file vi
 _r("PUT", "/api/local/config", _R(P.ADMIN_SYSTEM, host=True, note="names the host folders the viewer serves"))
 _r("GET", "/local/file/{path:path}", _R(P.ADMIN_SYSTEM, host=True, note="a file off the host"))
 _r("GET", "/api/mail/status", _R(P.ADMIN_SYSTEM, host=True, note="its launch URL carries MailForge's one-time key"))
-_r(("GET", "POST"), "/api/practice/{path:path}", _R(P.ADMIN_SYSTEM, host=True, note="same-origin proxy onto the practice box"))
-_r(("GET", "PUT"), "/api/practice-links/{client_id}", _R(P.ADMIN_SYSTEM, host=True, note="the practice box's client links"))
+_r(("GET", "POST"), "/api/practice/{path:path}", _R(P.ADMIN_SYSTEM, host=True, note="same-origin proxy onto the clients service"))
+_r(("GET", "PUT"), "/api/practice-links/{client_id}", _R(P.ADMIN_SYSTEM, host=True, note="the clients service's client links"))
 for _methods, _path in (
     ("GET", "/api/harness/status"), ("POST", "/api/harness/start"), ("POST", "/api/harness/stop"),
     ("POST", "/api/harness/restart"), ("GET", "/api/harness/models"), ("POST", "/api/harness/model"),
@@ -292,7 +292,7 @@ for _methods, _path in (
     _r(_methods, _path, _R(P.ADMIN_SYSTEM, host=True, note="code execution on the host"))
 
 # --------------------------------------------------------------------------- #
-# W5: settings store, connections, characters, packs, wizard, backups
+# settings store, connections, characters, packs, wizard, backups
 # --------------------------------------------------------------------------- #
 _r("GET", "/api/settings/schema", _R(P.MANAGE_SETTINGS))
 _r("GET", "/api/settings", _R(P.MANAGE_SETTINGS))
@@ -358,13 +358,13 @@ _r("POST", "/api/pool-pictures/preview", _R(P.MANAGE_CHARACTERS, note="example r
 _r("POST", "/api/pool-pictures/test", _R(P.MANAGE_CHARACTERS, note="one test picture through the pool's source (access and daily limits of the payer apply), never stored in a pool; no machine"))
 
 # --------------------------------------------------------------------------- #
-# 4.0 chat-first profiles (BUILD-PLAN-v2). One section per package, so wave packages
+# 4.0 chat-first profiles. One section per package, so wave packages
 # add their routes here with ``_r(...)`` without touching another package's lines.
 # A route taking a thread / message / bot / profile id must ALSO be listed in
-# OWNER_SCOPED once WP-CORE has ported it (tests/test_route_table.py).
+# OWNER_SCOPED once it has been ported (tests/test_route_table.py).
 # --------------------------------------------------------------------------- #
 
-# ---- WP-PROF: profile lifecycle (app/profiles_api.py): reset, my characters, export, copies
+# ---- Profile lifecycle (app/profiles_api.py): reset, my characters, export, copies
 _r(("GET",), "/api/me/reset/preview", _R(P.MANAGE_HISTORY, note="counts only, for the caller's own profile"))
 _r(("POST",), "/api/me/reset", _R(P.MANAGE_HISTORY, note="Reset to default for the caller's own profile; every role, the default profile included"))
 _r(("GET", "POST"), "/api/me/characters", _R(P.CREATE_CHARACTERS, note="the caller's own bots"))
@@ -390,16 +390,16 @@ _r(("PUT",), "/api/people/{profile_id}/backends", _R(P.MANAGE_USERS, note="which
 _r(("GET",), "/api/people/{profile_id}/delete/preview", _R(P.MANAGE_USERS, note="counts only"))
 _r(("POST",), "/api/people/{profile_id}/delete", _R(P.MANAGE_USERS, note="deletes the profile and its content after a confirm token"))
 
-# ---- WP-AVATAR: profile pictures (app/people_api.py)
+# ---- Profile pictures (app/people_api.py)
 _r(("POST", "DELETE"), "/api/me/avatar", _R(P.USE_CHAT, note="the caller's OWN profile picture, on any profile (the shared default one included, 2026-10-24); a GIF or short video is stored as a small looping WebP"))
 _r(("POST", "DELETE"), "/api/people/{profile_id}/avatar", _R(P.MANAGE_USERS, note="an Admin sets or removes a profile's picture; same rank and lock-target rules as PATCH"))
 _r("GET", "/api/profile-avatars/{name}", public("profile pictures are visible to everyone who uses this DisPatch, the sign-in screen included, by design; the name is a strict pattern with the content hash"))
 
-# ---- WP-AIB: AI build (app/bot_builder_api.py): POST /api/me/characters/draft
+# ---- AI build (app/bot_builder_api.py): POST /api/me/characters/draft
 _r("POST", "/api/me/characters/draft", _R(P.CREATE_CHARACTERS,
    note="AI build: a draft bot from a description; nothing is saved or logged"))
 
-# ---- WP-SCALE-OPS: maintenance, storage, retention (app/maintenance_api.py), all P.ADMIN_SYSTEM
+# ---- Maintenance, storage, retention (app/maintenance_api.py), all P.ADMIN_SYSTEM
 for _path, _m in (
     ("/api/maintenance/status", "GET"), ("/api/maintenance/storage", "GET"),
     ("/api/maintenance/storage/refresh", "POST"), ("/api/maintenance/run", "POST"),
@@ -448,20 +448,20 @@ _r(("GET", "PUT"), "/api/agents/cli-presets", _R(P.MANAGE_AGENTS, host=True,
 # credential, and only an existing link signs in.
 _r("GET", "/api/oidc/start", public("begins an outside sign-in (or, with link=, a link for the caller's own signed-in session - checked in the handler); off until the protected Admin configures it"))
 _r("GET", "/api/oidc/callback", public("the provider's redirect back: the single-use state record (Lax __Host- cookie), PKCE and nonce are the credential; only an existing link signs in; throttled like a PIN"))
-_r(("GET", "PUT"), "/api/oidc/config", _R(P.ADMIN_SYSTEM, host=True, note="who may sign in is host-level: the protected Admin only (checked in the handler until A14); the client secret goes to the secret store and is never returned"))
+_r(("GET", "PUT"), "/api/oidc/config", _R(P.ADMIN_SYSTEM, host=True, note="who may sign in is host-level: the protected Admin only (checked in the handler too); the client secret goes to the secret store and is never returned"))
 _r("GET", "/api/oidc/links", _R(P.USE_CHAT, note="the caller's own sign-in link; the protected Admin sees every profile's (signed-in session required)"))
 _r("DELETE", "/api/oidc/links/{profile_id}", _R(P.USE_CHAT, note="unlink: the profile itself or the protected Admin; anyone else gets 404"))
 # ---- 4.3 A13 end
 
-# ---- 4.3 A14 begin
-# ---- 4.3 A14 end
+# ---- 4.3 host tier begin
+# ---- 4.3 host tier end
 
 # ---- 4.3 F1a begin
 _r("PUT", "/api/me/characters/order", _R(P.USE_CHAT, scoped=True,
    note="the caller's own personal bots only, in the roster slots they already hold; anyone else's id (or a template) is 404; no machine scope"))
 # ---- 4.3 F1a end
 
-# ---- 4.3 fable host
+# ---- 4.3 host guard
 _r("GET", "/api/system/host-check", _R(P.ADMIN_SYSTEM, host=True,
    note="the Host guard's mode, this computer's names and addresses, and the unknown names seen; host tier like the settings that change it"))
 
@@ -547,7 +547,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/advisor/requests/{rid}/send": "thread",
     "/api/advisor/requests/{rid}/dismiss": "thread",
     "/api/image-jobs/{job_id}": "thread",
-    "/api/image-jobs/{job_id}/callback": "none: the rig's per-job token is the credential and nothing is returned",
+    "/api/image-jobs/{job_id}/callback": "none: the image server's per-job token is the credential and nothing is returned",
     "/api/messages/{message_id}": "message",
     "/api/messages/{message_id}/checklist": "message",
     "/api/messages/{message_id}/feedback": "message",
@@ -591,7 +591,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/people/{profile_id}/sign-out": _NONE_ADMIN,
     "/api/people/devices/{device_id}": _NONE_ADMIN,
     "/api/users/{profile_id}": _NONE_ADMIN,
-    "/api/users/{profile_id}/export": "none: account metadata only (no chats), manage_users; the own-data export is /api/me/export (WP-PROF)",
+    "/api/users/{profile_id}/export": "none: account metadata only (no chats), manage_users; the own-data export is /api/me/export",
     "/api/connections/{connection_id}": "none: household configuration (manage_connections)",
     "/api/connections/{connection_id}/test": "none: household configuration (manage_connections)",
     "/api/connections/{connection_id}/models/refresh": "none: household configuration (manage_connections)",
@@ -618,7 +618,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/tools/_t/{ticket}/{rel:path}": "none: a capability URL (the ticket is the credential)",
     "/local/view/{ticket}/{rel:path}": "none: a capability URL (the ticket is the credential)",
     "/local/file/{path:path}": "none: host control (admin_system: files off the host)",
-    # WP-PROF (profiles_api.py / characters_api.py), declared at INT-1.
+    # profiles_api.py / characters_api.py.
     "/api/me/characters/{bot_id}": "character",
     "/api/me/characters/{bot_id}/avatar": "character",
     "/api/me/characters/{bot_id}/reset": "character",
@@ -671,8 +671,8 @@ OWNER_SCOPED: dict[str, str] = {
     # ---- 4.3 A13 owner begin
     "/api/oidc/links/{profile_id}": "none: a profile's own sign-in link; the handler lets only that profile or the protected Admin through (404 otherwise)",
     # ---- 4.3 A13 owner end
-    # ---- 4.3 A14 owner begin
-    # ---- 4.3 A14 owner end
+    # ---- 4.3 host tier owner begin
+    # ---- 4.3 host tier owner end
     # ---- 4.3 F1a owner begin
     # ---- 4.3 F1a owner end
 }
@@ -727,7 +727,7 @@ for _ms, _p, _req in ROUTES:
 #: routers registered at runtime). They carry the plugin permission.
 _EXTENSION_REQ = _R(P.MANAGE_PLUGINS, note="an installed add-on's operator API (its own Origin check applies)")
 
-#: The add-on routes a USER of voice chat reads (2026-10-19, the owner: "Members should have
+#: The add-on routes a USER of voice chat reads ("Members should have
 #: voice"): what the call screen and Settings -> Voice draw from - the status (on/off, ready, the
 #: voice list), a voice's sample, the cloned-voice list. ``use_voice`` = every role by default
 #: (an Admin may switch it off per profile). Everything else under an add-on's prefix - the switch
@@ -743,7 +743,7 @@ EXTENSION_USE_ROUTES: frozenset[tuple[str, str]] = frozenset({
 })
 
 
-#: 4.0 per-profile voice clones (BUILD-PLAN-v2 §1.12): the add-on enforces ownership inside
+#: 4.0 per-profile voice clones: the add-on enforces ownership inside
 #: its routes; the host gate is coarse. Only while an add-on has declared owned clones
 #: (``ext_profile_hooks.voice_owned_clones_active``) - with an add-on that has not (1.5.0)
 #: the table above applies and every clone route stays Admin-only.

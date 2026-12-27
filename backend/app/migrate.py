@@ -42,7 +42,7 @@ Steps (each idempotent; ``schema_migrations`` in chats.db records what ran):
                        subscriptions record their device's profile; ones whose device is no
                        longer remembered (dead already) are dropped. Additive: a 3.x binary
                        ignores the new columns
-``010_profiles``       (4.0 chat-first profiles, BUILD-PLAN-v2 §1.6; minimal and additive, never
+``010_profiles``       (4.0 chat-first profiles; minimal and additive, never
                        raises, no table rebuild, no revert) profiles get ``household_bots``;
                        security.yaml gets ``lock_target`` / ``default_profile`` (exactly one
                        PIN-less Restricted profile with ``anonymous_access: restricted`` becomes
@@ -55,7 +55,7 @@ Steps (each idempotent; ``schema_migrations`` in chats.db records what ran):
                        same computed list. Members, Admins and the Owner keep ``"all"``. Roles and
                        lists are raw writes: nobody is signed out. Always recorded on its first
                        run, even with nothing to change, so the auto-run rule never fires later
-``011_scale``          (4.0 scale and retention, BUILD-PLAN-v2 §1.13; additive, idempotent)
+``011_scale``          (4.0 scale and retention; additive, idempotent)
                        the maintenance tables (``maintenance_runs``,
                        ``media_refs``, ``media_expired``, ``storage_stats``,
                        ``maintenance_state``, ``generated_media``), ``profiles.archive_after_months`` (NULL = off),
@@ -69,7 +69,7 @@ Steps (each idempotent; ``schema_migrations`` in chats.db records what ran):
 
 ``012_templates``      (4.2 one owner per bot, live templates; PLAN-v2 section 5) agent / app / legacy-api
                        bots become the protected Admin's personal bots (ids unchanged, so every cron
-                       and machine caller keeps working) and so does Sage (``advisor``, an own bot);
+                       and machine caller keeps working) and so does the advisor (``advisor``, an own bot);
                        every other household direct bot becomes a template with ``give_to``
                        derived from 4.1 (Atlas / a kit with auto_clone: everyone; else the profiles
                        whose explicit ``household_bots`` names it, that have chats on it or already
@@ -339,7 +339,7 @@ def plan(*, assign: dict[str, str] | None = None, all_to_owner: bool = False,
 
 
 # --------------------------------------------------------------------------- #
-# 010_profiles (4.0 chat-first profiles): WP-MIG implements both halves
+# 010_profiles (4.0 chat-first profiles)
 # --------------------------------------------------------------------------- #
 
 
@@ -647,7 +647,7 @@ def apply_profiles(*, default_profile: str | None = None) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# 011_scale (4.0 scale and retention, BUILD-PLAN-v2 §1.13)
+# 011_scale (4.0 scale and retention)
 # --------------------------------------------------------------------------- #
 
 #: maintenance_state key of the media_refs watermark: the highest messages.rowid already
@@ -1098,7 +1098,7 @@ def _apply_ownership(p9: OwnershipPlan) -> None:
 # 012_templates (4.2: one owner per bot, live templates; PLAN-v2 section 5)
 # --------------------------------------------------------------------------- #
 
-#: The one id that is Owner-personal AND direct: Sage's corpus and digest are keyed on it.
+#: The one id that is Owner-personal AND direct: the advisor's corpus and digest are keyed on it.
 OWNER_OWN_BOTS = ("advisor",)
 #: Manifest of what 012 creates (bot ids, avatar files, files that did not exist), next to the
 #: backup (or in the data dir with --no-backup); ``restore`` removes what it lists.
@@ -1607,7 +1607,7 @@ PUSH_SUBS_REL = "push-subscriptions.json"
 IMAGE_LEDGER_REL = "apps-data/imagestudio/images.jsonl"
 
 
-#: 010_profiles' additions to the set (BUILD-PLAN-v2 §1.6 step 4): files the 4.0 profile code
+#: 010_profiles' additions to the set: files the 4.0 profile code
 #: rewrites per profile, so the pre-upgrade copy is the one a hard rollback wants.
 QUICK_ACTIONS_REL = "quick-actions.yaml"
 VOICE_ACKS_REL = "voice-acks.yaml"

@@ -464,8 +464,8 @@ class Settings:
     image_server_control_token: str = field(
         default=env("IMAGE_SERVER_CONTROL_TOKEN", "").strip(), repr=False)
     # Origin the image server can POST a completion callback back to, e.g.
-    # "http://192.0.2.37:8765" — DisPatch's own address AS THE RIG SEES IT,
-    # which is why it cannot be derived: the rig is on another machine, so
+    # "http://192.0.2.37:8765" — DisPatch's own address AS THAT SERVER SEES IT,
+    # which is why it cannot be derived: the server is on another machine, so
     # neither the bind address nor a request's Host header is it. Empty (the
     # default) means the feature is off and the worker is pure polling; a
     # callback is only ever an optimisation over the sweep, never a
@@ -536,9 +536,9 @@ class Settings:
     mail_data_dir: Path = Path(env("MAIL_DATA_DIR",
                                    str(Path.home() / ".local" / "share" / "mailforge")))
     mail_enabled: bool = _mail_default(env("MAIL", "auto"), mail_data_dir)
-    # Clients tab ("WebBuilder"): proxies the practice box's client-pipeline
-    # GUI API (127.0.0.1:8793, PIN-gated) so DisPatch can offer a native
-    # Overview/Active/Completed/detail view against the same backend. "auto"
+    # Clients tab: proxies a client-pipeline service on this computer:
+    # its JSON API (127.0.0.1:8793, PIN-gated) so DisPatch can offer a native
+    # Overview/Active/Completed/detail view against it. "auto"
     # = on iff the PIN file exists. Full-session only (see _require_practice).
     practice_url: str = env("PRACTICE_URL", "http://127.0.0.1:8793").rstrip("/")
     practice_pin_file: Path = Path(env("PRACTICE_PIN_FILE",
@@ -1724,7 +1724,7 @@ def _save_bot_avatar(bot_id: str, avatar_filename: str) -> Bot | None:
 #: Roster writers read config.yaml, change one entry and write the whole file
 #: back. Two of them interleaving (a Bots-tab save in each of two tabs, or a
 #: persona save racing a Lookups toggle on the same row) lost whichever write
-#: landed first: review 2.3.6 measured 10 lost updates in 10 rounds. The lock
+#: landed first: a test measured 10 lost updates in 10 rounds. The lock
 #: serialises the read-modify-write; the file write itself is atomic already.
 _ROSTER_LOCK = threading.RLock()
 
