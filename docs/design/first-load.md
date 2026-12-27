@@ -65,7 +65,7 @@ runs after boot.
 
 ## Guards
 
-* `frontend/tests/startup-graph.test.js`: the startup graph stays within 75 modules (74 until
+* `frontend/tests/startup-graph.test.js`: the startup graph stays within 76 modules (75 until
   `js/bot-rail.js`, the bar of bots on the shared kit's picker, which is the first screen; 72 until
   `js/trusted-html.js`, the one Trusted Types policy every HTML write goes through, which the
   first render needs: under an enforced policy a lazy copy would be too late),

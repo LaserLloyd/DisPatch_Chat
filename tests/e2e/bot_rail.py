@@ -358,6 +358,11 @@ def actions(browser, s: Scratch, size: str, shots: Path | None) -> None:
         hidden = pg.evaluate("""() => { document.body.classList.add('revalidating');
           const v = getComputedStyle(document.querySelector('.ui-sort__ghost')).visibility; document.body.classList.remove('revalidating'); return v; }""")
         check(hidden == "hidden", f"{size}: the wake check's cover hides it")
+        under = pg.evaluate("""() => { const r = document.querySelector('#bot-list .bot-btn').getBoundingClientRect();
+          document.body.classList.add('revalidating');
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); document.body.classList.remove('revalidating');
+          return !hit?.closest('#bot-list'); }""")
+        check(under, f"{size}: the wake check's cover lies over the bar")
         pg.evaluate("() => (document.querySelector('#lock-now')).click()")
         pg.wait_for_timeout(1500)
         left = pg.evaluate("""() => ({ lock: !document.querySelector('#lock-screen').classList.contains('hidden'),
