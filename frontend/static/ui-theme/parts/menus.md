@@ -30,7 +30,7 @@ UIComponents.commands.add({ id: 'new', label: 'New note', group: 'Notes', icon: 
 
 **Beside:** `side: 'start'` or `'end'` puts the menu next to `at`, tops level (`start` is left, right in RTL): there, else the other side, else below or above.
 
-**Sheet:** `sheet: true` stands the menu at the bottom of the screen, full width, above a phone's keyboard, the page dimmed; `'phone'` does so only on a small touch screen (under 600px wide or 500px high). A press beside it or Escape closes it, and Back with the part `layers`. It stays when `at` moves or goes. With a sheet `side` does nothing.
+**Sheet:** `sheet: true` stands the menu at the bottom of the screen, full width, above a phone's keyboard, the page dimmed; `'phone'` does so only on a small touch screen (under 600px wide or 500px high). A press beside it or Escape closes it, and Back with the part `layers`. It stays when `at` moves or goes. With a sheet `side` does nothing. Say `download: true` on a line that gives a file.
 
 The first line of a second level has the class `ui-menu__back`.
 

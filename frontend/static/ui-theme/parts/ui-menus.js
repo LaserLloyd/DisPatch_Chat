@@ -1,7 +1,7 @@
 /* GENERATED part ui-menus.js: ThemeForge 2.4.4, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 65dba7b149e8cd76 */
+   body sha256: b8d532cb8a34706f */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -127,7 +127,7 @@
     const name = options.label || t('menu');
     const pop = node('div', { class: 'ui-menu ui-menu--made' + (sheet ? ' ui-menu--sheet' : ''), popover: anchor && !sheet ? 'auto' : 'manual', role: 'menu', 'aria-label': name });
     const put = () => (sheet ? stand(pop) : place(pop, at, options.side));
-    let release = null;              // takes the sheet's Back entry off
+    let release = null, left = false;              // takes the sheet's Back entry off; whether a link was followed out of it
     // What dims the page behind a sheet: a popover's own ::backdrop lets every press through. It closes on the click,
     // so that nothing under it gets one.
     const dim = sheet ? node('div', { class: 'ui-menu__dim', popover: 'manual', 'aria-hidden': 'true', on: { mousedown: (e) => e.preventDefault(), click: (e) => { e.stopPropagation(); close(); } } }) : null;
@@ -144,8 +144,9 @@
       if (dim) dim.remove();
       if (release) {
         const off = release; release = null;
-        // Going back now would call a navigation off. So afterwards, and only when the page stays (a router, or a #).
-        if (went && /^https?:/i.test(went.link || '')) global.setTimeout(() => { if (went.e.defaultPrevented || went.link.split('#')[0] === global.location.href.split('#')[0]) off(); }, 0);
+        // Going back now would call a navigation off. So afterwards, and only when the page stays (a router, or a #). Where
+        // the address turns out to be a download, the entry is still there: then Back steps over it.
+        if (went && /^https?:/i.test(went.link || '')) global.setTimeout(() => { if (went.e.defaultPrevented || went.link.split('#')[0] === global.location.href.split('#')[0]) off(); else left = true; }, 0);
         else off();
       }
       if (anchor && anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'false');
@@ -222,7 +223,7 @@
     current = me;
     if (pop.showPopover) pop.showPopover();
     put();
-    if (sheet && UI.back) release = UI.back(() => { release = null; close(); });
+    if (sheet && UI.back) release = UI.back(() => { release = null; if (left) global.history.back(); else close(); });
     if (anchor && anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'true');
     // Core focuses the first item when the browser says the menu is open; this is for the ones that never say.
     const first = [...pop.children].find((n) => n.matches('.ui-menu__item'));
