@@ -169,13 +169,15 @@
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-viewer.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-files.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-waits.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-lists.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-picker.css" />
   <link rel="stylesheet" href="/static/theme.css?v=12" />
-  <link rel="stylesheet" href="/static/app.css?v=161" />
+  <link rel="stylesheet" href="/static/app.css?v=162" />
   <link rel="stylesheet" href="/static/wake-cover.css?v=1" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=8" />
-  <link rel="stylesheet" href="/static/profiles.css?v=20" />
+  <link rel="stylesheet" href="/static/profiles.css?v=21" />
   <link rel="stylesheet" href="/static/settings.css?v=3" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
@@ -189,6 +191,8 @@
   <script src="/static/ui-theme/parts/ui-viewer.js" defer></script>
   <script src="/static/ui-theme/parts/ui-files.js" defer></script>
   <script src="/static/ui-theme/parts/ui-waits.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-lists.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-picker.js" defer></script>
   <script type="module" src="/static/js/theme.js?v=29"></script>
 </head>
 <body>
@@ -257,8 +261,7 @@
            layouts: a "Tools" rail button with a popup (#tools-menu) on the
            desktop, a quiet full-width row that opens the same menu as a
            bottom sheet on the phone's Bots page. Its own
-           container, not #bot-list, so renderSidebarInner's wipe of the roster
-           and the drag-reorder indices never touch it. Hidden while empty. -->
+           container, not #bot-list, which belongs to the kit's picker (js/bot-rail.js). Hidden while empty. -->
       <nav class="tool-list" id="tool-list" aria-label="Tools" data-i18n-attr="aria-label=nav.tools" hidden></nav>
       <!-- The rail buttons, grouped so a phone can lay them out as ONE ROW of
            icons instead of a stack of full-width bars. The wrapper is
@@ -1422,6 +1425,6 @@
        open a code block. -->
   <script defer src="/static/vendor/marked.min.js"></script>
   <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=240"></script>
+  <script type="module" src="/static/js/main.js?v=241"></script>
 </body>
 </html>

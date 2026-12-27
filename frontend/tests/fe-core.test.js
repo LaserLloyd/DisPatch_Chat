@@ -77,7 +77,7 @@ test('the wizard tells the app when the first Admin exists', () => {
 test('the rail draws Mine and Household groups from visibleBots()', () => {
   assert.match(MAIN, /const g = railGroups\(state\.bots\);\s+return \[\.\.\.g\.mine, \.\.\.g\.household\];/);
   assert.match(MAIN, /const showGroups = hasHousehold && \(hasMine \|\| offerMake\);/);
-  assert.match(MAIN, /draggable: railDragAllowed\(bot, railAuth\(\)\) \? 'true' : 'false'/);   // 4.3 (F1b): every signed-in profile orders its own bots
+  assert.match(MAIN, /const auth = railAuth\(\);[\s\S]*?movable: railDragAllowed\(bot, auth\),/);   // 4.3 (F1b): every signed-in profile orders its own bots
 });
 
 test('menu placements are kept per profile in the one storage key, and never pruned by another profile', async () => {

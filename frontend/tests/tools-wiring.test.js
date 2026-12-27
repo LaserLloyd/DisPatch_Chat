@@ -43,7 +43,7 @@ test('main.js imports tools.js at the version the rest of the app uses', () => {
 
 test('index.html has the #tool-list rail group directly after #bot-list', () => {
   assert.match(MARKUP, /id="bot-list"><\/div>\s*<nav class="tool-list" id="tool-list"/,
-    '#tool-list must be a <nav> right under #bot-list (and outside it — the roster repaint wipes #bot-list)');
+    '#tool-list must be a <nav> right under #bot-list (and outside it — #bot-list belongs to the picker of the kit)');
 });
 
 test('index.html has ONE tool-window template whose frame carries the strict sandbox', () => {

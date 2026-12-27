@@ -64,6 +64,16 @@ export function loadWaits(win) {
   return win.UIComponents;
 }
 
+const PICKER = ['parts/ui-layers.js', 'parts/ui-lists.js', 'parts/ui-picker.js'].map((f) => readFileSync(join(KIT, f), 'utf8'));
+
+/** The same, with the bar of characters. */
+export function loadPicker(win) {
+  const UI = loadKit(win);
+  const names = ['window', 'document', 'globalThis', 'self', 'CustomEvent'];
+  if (!UI.picker) for (const src of PICKER) new Function(...names, src)(win, win.document, win, win, win.CustomEvent);
+  return win.UIComponents;
+}
+
 /** The rows of the open menu `selector` (its class or #id). */
 export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector} .ui-menu__item`)];
 

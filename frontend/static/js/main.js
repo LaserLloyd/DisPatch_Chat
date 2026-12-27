@@ -120,6 +120,7 @@ import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=2';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
+import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=14';
 import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=22';
 import { packDialog } from './pack-dialog.js?v=3';
@@ -927,8 +928,6 @@ function leaveToolPanes({ navigateTo = 'bots' } = {}) {
 }
 
 // ===================== Sidebar =====================
-let sidebarDragIdx = null;
-
 /** Who the rail drag works for (characters-page.js decides): every signed-in profile moves its
  *  own bots; an install nobody has claimed keeps the household's Admin-only order. */
 const railAuth = () => ({ claimed: !!state.auth.claimed, signedIn: !!state.auth.signedIn, profile: state.auth.profile, admin: canAdmin() });
@@ -967,26 +966,19 @@ const MY_BOTS_SECTION = 'characters#mine';
 function canMakeBots() {
   return sessionCan('create_characters') && SECTION_IDS.includes('characters');
 }
-function railGroupLabel(group) {
-  return el('div', {
-    class: `bot-group-label bot-group-${group}`, role: 'heading', 'aria-level': '3',
-    text: t(group === 'mine' ? 'profiles.rail_mine' : 'profiles.rail_household'),
-  });
-}
-function railMakeBotButton(hasMine = false) {
-  const b = el('button', {
-    type: 'button', class: 'bot-make-btn', title: t('profiles.rail_make_bot'),
-    // "You haven't made any bots yet" only while that is true.
-    'aria-label': hasMine ? t('profiles.rail_make_bot') : `${t('profiles.rail_mine_empty')} ${t('profiles.rail_make_bot')}`,
-  }, [
-    // The icon sits in its own box so the phone can draw it as a tile (or a list row) and
-    // put the words beside it; the desktop rail hides the label and keeps the bare tile.
-    el('span', { class: 'bot-make-icon' }, [railIcon(RAIL_ICONS.plus)]),
-    el('span', { class: 'bot-make-label', text: t('profiles.rail_make_bot') }),
-  ]);
-  b.addEventListener('click', () => openSettingsTab(MY_BOTS_SECTION));
-  return b;
-}
+/** The bar itself: the kit's picker behind js/bot-rail.js. Made on the first draw. */
+let botRailCtl = null;
+const botRail = () => (botRailCtl ||= createBotRail(dom['bot-list'], {
+  UI: uiKit,
+  face: (bot) => avatarNode(bot, 'bot-avatar'),
+  dot: (cls) => el('span', { class: 'bot-status-dot' + cls }),
+  hue: nameHue,
+  makeIcon: () => el('span', { class: 'bot-make-icon' }, [railIcon(RAIL_ICONS.plus)]),
+  onPick: selectBot,
+  onMake: () => openSettingsTab(MY_BOTS_SECTION),
+  onOrder: (ids) => { state.bots = reorderRoster(state.bots, ids); renderSidebar(); persistSidebarOrder(); },
+  onIdle: () => renderSidebar(),
+}));
 
 // On a phone the "make a bot" tile is the LAST tile of the grid (of the Mine group when there
 // are two), not a lone button above it. The desktop rail keeps it at the top.
@@ -998,7 +990,7 @@ try {
 } catch { /* old engine */ }
 
 function renderSidebar() {
-  repaintPreserving(dom['bot-list'], '.bot-btn', () => renderSidebarInner());
+  renderSidebarInner();
   paintSwitchDot();
   syncAppBadge();
   refreshHome();
@@ -1027,8 +1019,6 @@ function syncAppBadge() {
   (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 function renderSidebarInner() {
-  const list = dom['bot-list'];
-  list.replaceChildren();
   const thinkingBots = new Set(
     Object.entries(state.thinking).filter(([, v]) => v).map(([tid]) => state.threadBot[tid])
   );
@@ -1048,86 +1038,32 @@ function renderSidebarInner() {
   const showGroups = hasHousehold && (hasMine || offerMake);
   // Mine first, so each label appears once.
   if (showGroups) bots = [...bots.filter(isMineBot), ...bots.filter((b) => !isMineBot(b))];
-  let lastGroup = null;
-  const phoneMake = offerMake && railPhoneLayout();
-  let makeAdded = false;
-  const addMake = () => { if (!makeAdded) { list.append(railMakeBotButton(hasMine)); makeAdded = true; } };
-  if (offerMake) {
-    if (phoneMake) { if (showGroups) { list.append(railGroupLabel('mine')); lastGroup = 'mine'; } }
-    else if (showGroups) { list.append(railGroupLabel('mine'), railMakeBotButton(hasMine)); lastGroup = 'mine'; }
-    else list.append(railMakeBotButton(hasMine));
-  }
-  bots.forEach((bot, idx) => {
-    if (showGroups) {
-      const g = isMineBot(bot) ? 'mine' : 'household';
-      if (g !== lastGroup) {
-        if (phoneMake && lastGroup === 'mine') addMake();
-        list.append(railGroupLabel(g)); lastGroup = g;
-      }
-    }
-    const btn = el('button', {
-      class: 'bot-btn' + (bot.id === state.selectedBotId ? ' active' : ''),
-      // ONE dataset key: a duplicate literal key silently overwrites the
-      // earlier one, which is how `id` went missing here for a while.
-      //   id  — lets repaintPreserving restore keyboard focus across a repaint
-      //   idx — the drag-reorder index
-      dataset: { id: bot.id, idx },
-      // The name, for a desktop rail of pictures without names: the native
-      // tooltip on hover. (A styled tip lived inside the button and was clipped
-      // by the rail's overflow: it never showed a single pixel, so it is gone.)
-      'aria-label': bot.name,
-      title: bot.name,
-      // 4.3: your own bots' order is yours (any signed-in profile); unclaimed = the Admin's.
-      draggable: railDragAllowed(bot, railAuth()) ? 'true' : 'false',
-      onclick: () => selectBot(bot.id),
-    });
-    btn.append(avatarNode(bot, 'bot-avatar'));
-    btn.append(nameSpan('bot-name-label', bot.name, bot));
-    const dotClass = thinkingBots.has(bot.id) ? ' thinking' : unreadDotClass(unreadBots[bot.id]);
-    const dot = el('span', { class: 'bot-status-dot' + dotClass });
-    btn.append(dot);
-
-    // Drag to reorder (desktop; your own bots, or the household's on an unclaimed install). Persists via the order API.
-    if (railDragAllowed(bot, railAuth())) {
-      btn.addEventListener('dragstart', () => { sidebarDragIdx = idx; btn.classList.add('dragging'); });
-      btn.addEventListener('dragend', () => {
-        sidebarDragIdx = null;
-        list.querySelectorAll('.bot-btn').forEach((b) => b.classList.remove('dragging', 'drop-above', 'drop-below'));
-      });
-      btn.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        if (sidebarDragIdx === null || sidebarDragIdx === idx) return;
-        const r = btn.getBoundingClientRect();
-        const below = e.clientY > r.top + r.height / 2;
-        btn.classList.toggle('drop-above', !below);
-        btn.classList.toggle('drop-below', below);
-      });
-      btn.addEventListener('dragleave', () => btn.classList.remove('drop-above', 'drop-below'));
-      btn.addEventListener('drop', (e) => {
-        e.preventDefault();
-        if (sidebarDragIdx === null || sidebarDragIdx === idx) return;
-        const r = btn.getBoundingClientRect();
-        // idx / sidebarDragIdx index the DRAWN rail, which leaves out parked
-        // and hidden bots — so move by id within state.bots (the whole roster),
-        // or a drop next to a hidden bot lands somewhere else entirely.
-        const below = e.clientY > r.top + r.height / 2;
-        const from = state.bots.findIndex((b) => b.id === bots[sidebarDragIdx]?.id);
-        if (from < 0) { sidebarDragIdx = null; return; }
-        const [moved] = state.bots.splice(from, 1);
-        let to = state.bots.findIndex((b) => b.id === bot.id);
-        if (to < 0) to = state.bots.length; else if (below) to += 1;
-        state.bots.splice(Math.max(0, Math.min(to, state.bots.length)), 0, moved);
-        sidebarDragIdx = null;
-        renderSidebar();
-        persistSidebarOrder();
-      });
-    }
-
-    list.append(btn);
+  const phone = railPhoneLayout();
+  const auth = railAuth();
+  const mineLabel = t('profiles.rail_mine');
+  const makeName = t('profiles.rail_make_bot');
+  botRail().draw({
+    label: t('nav.tab_bots'),
+    orientation: phone ? 'grid' : 'vertical',
+    value: state.selectedBotId,
+    noImages: nimEnabled(),
+    entries: bots.map((bot) => ({
+      bot,
+      group: !showGroups ? '' : isMineBot(bot) ? mineLabel : t('profiles.rail_household'),
+      state: thinkingBots.has(bot.id) ? ' thinking' : unreadDotClass(unreadBots[bot.id]),
+      // Your own bots' order is yours (any signed-in profile); unclaimed = the Admin's.
+      movable: railDragAllowed(bot, auth),
+    })),
+    make: offerMake ? {
+      name: makeName,
+      // "You haven't made any bots yet" only while that is true.
+      label: hasMine ? makeName : `${t('profiles.rail_mine_empty')} ${makeName}`,
+      group: showGroups ? mineLabel : '',
+      at: !phone ? 0 : showGroups ? bots.filter(isMineBot).length : bots.length,
+    } : null,
+    // A phone that never opened a chat: two tiles and an empty page say nothing about what to do.
+    hint: bots.length && phone && !readLastCharacter() ? t('threads.first_hint', { name: bots[0].name }) : '',
   });
-  if (phoneMake) addMake();
-  // A phone that never opened a chat: two tiles and an empty page say nothing about what to do.
-  if (bots.length && railPhoneLayout() && !readLastCharacter()) list.append(el('p', { class: 'rail-first-hint', text: t('threads.first_hint', { name: bots[0].name }) }));
 
   // Bots parked from Settings → Bots are rows in the Tools popup (js/tools.js
   // draws it: under the tools on the desktop, a "More bots" tile on the phone).
@@ -9439,7 +9375,7 @@ function plainRail(on) {
 async function loadRailDrawer() {
   if (railDrawer || !isTablet()) return;
   try {
-    const m = await (railTries ? import(`./rail-drawer.js?v=2&retry=${railTries}`) : import('./rail-drawer.js?v=2'));
+    const m = await (railTries ? import(`./rail-drawer.js?v=3&retry=${railTries}`) : import('./rail-drawer.js?v=3'));
     railDrawer ||= m.createRailDrawer({
       app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
       isTablet, mq: TABLET_MQ, historyPush, afterBacks, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
@@ -9931,6 +9867,7 @@ function closeAllOverlays() {
   try { chatCharacter.drop(); } catch (e) { console.warn('[lock]', e); }
   setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
   overlayGen += 1;   // a menu still being fetched is not opened after this
+  botRailCtl?.dropDrag();
   // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.
   // A part that did not load must not stop the lock: the rest of this function still runs.
   turnLine.drop();

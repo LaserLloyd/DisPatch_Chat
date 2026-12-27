@@ -33,7 +33,7 @@ export function createRailDrawer({ app, sidebar, scrim, btn, list, isTablet, mq,
       held.forEach((n) => n.setAttribute('inert', ''));
       pop = historyPush(null, 'rail', () => { pop = null; setOpen(false); });
       // after the slide starts: a visibility:hidden element cannot take focus
-      if (focus) win.requestAnimationFrame(() => (list.querySelector('.bot-btn.active') || list.querySelector('.bot-btn') || sidebar).focus());
+      if (focus) win.requestAnimationFrame(() => (list.querySelector('.bot-btn[aria-pressed="true"]') || list.querySelector('.bot-btn') || sidebar).focus());
       return;
     }
     held.forEach((n) => n.removeAttribute('inert'));

@@ -109,7 +109,7 @@ const dom = { skip: domSkip(jsdom ? false : 'jsdom is not installed') };
 async function drawer() {
   const { createRailDrawer } = await import('../static/js/rail-drawer.js');
   const { window: win } = new jsdom.JSDOM(`<div id="app">
-    <nav id="sidebar"><div id="bot-list"><button class="bot-btn active" id="b1"></button><button class="bot-btn" id="b2"></button></div>
+    <nav id="sidebar"><div id="bot-list"><button class="bot-btn" aria-pressed="true" id="b1"></button><button class="bot-btn" id="b2"></button></div>
       <button class="bot-btn tool-btn" id="tools-menu-btn"></button><button class="gear-btn" id="manage-bots"></button>
       <button class="gear-btn" id="profile-chip" aria-haspopup="menu"></button></nav>
     <div id="rail-scrim" hidden></div><div id="tools-menu" hidden><button role="menuitem" id="row"></button><button role="menuitem" id="tools-arrange"></button></div>

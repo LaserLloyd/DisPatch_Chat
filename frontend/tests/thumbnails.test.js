@@ -159,7 +159,7 @@ test('a thread wears its OWN face, in the header and against every message', () 
   // ...and the rail and the thread-list header deliberately do NOT.
   assert.match(MAIN, /paintHeaderAvatar\('tl-avatar', bot\);/,
     'the thread-list header should keep showing the CURRENT avatar');
-  assert.match(MAIN, /btn\.append\(avatarNode\(bot, 'bot-avatar'\)\)/,
+  assert.match(MAIN, /face: \(bot\) => avatarNode\(bot, 'bot-avatar'\)/,
     'the left rail should keep showing the CURRENT avatar');
 });
 

@@ -48,16 +48,17 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   padding: 14px 0;
   gap: 12px;
 }
-/* overflow-x is explicit because `overflow-y: auto` alone makes the x axis
-   compute to `auto` too: anything that pokes past the 71px rail (a hover tip
-   once did) would add a horizontal scrollbar under the avatars. A bot's name on
-   hover is the button's native title (main.js), which no overflow can clip. */
-.bot-list { display: flex; flex-direction: column; gap: 12px; flex: 1; align-items: center; overflow-y: auto; overflow-x: hidden; width: 100%; }
-/* NOT `overflow-x: clip`: paired with `overflow-y: auto` it is invalid and
-   computes back to `hidden` (verified live — computed overflowX stayed
-   "hidden"), so it would read as a stronger guarantee than it delivers.
-   `hidden` still permits programmatic scrollLeft, which is harmless here:
-   nothing in the rail scrolls itself, and no scrollbar is rendered. */
+/* A bot's name on hover is the button's native title, which no overflow can clip. */
+/* The roster is the shared kit's picker (js/bot-rail.js; ui-theme/parts/ui-picker.css): it lays out,
+   scrolls and moves the bots. A bot's tile keeps DisPatch's look, which the Tools tile wears too: the
+   kit's wrappers stand aside (contents) and picture, dot and name are laid out by the rules below. */
+.bot-list { flex: 1; width: 100%; }
+.bot-list .ui-picker__row { gap: 12px; padding: 0; }
+.bot-btn.ui-picker__item { width: auto; min-height: 0; gap: 0; background: none; cursor: pointer; }
+.ui-picker__item :is(.ui-picker__pic, .ui-picker__own, .ui-picker__dot) { display: contents; }
+.ui-picker__own > .bot-avatar { flex: none; max-width: none; max-height: none; }
+/* The copy under the pointer and the place mark lie on the page itself: under the lock screen. */
+.ui-sort__ghost, .ui-sort__marker { z-index: var(--dp-z-popover); }
 .bot-avatar {
   width: 56px; height: 56px;
   border-radius: 16px;
@@ -70,7 +71,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .bot-avatar:hover { transform: scale(1.07); opacity: 1; }
 .bot-btn { position: relative; background: none; border: none; padding: 0; line-height: 0; }
-.bot-btn.active .bot-avatar {
+.bot-btn:is(.active, [aria-pressed="true"]) .bot-avatar {
   opacity: 1; border: 2px solid var(--accent);
   box-shadow: 0 0 0 2px var(--accent-wash), 0 0 14px color-mix(in oklab, var(--accent) 50%, transparent);
 }
@@ -102,14 +103,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--notify) 55%, transparent),
               0 0 9px color-mix(in oklab, var(--notify) 70%, transparent);
 }
-/* Sidebar drag-to-reorder */
-.bot-btn.dragging { opacity: 0.4; }
-.bot-btn.drop-above::before, .bot-btn.drop-below::after {
-  content: ""; position: absolute; left: 4px; right: 4px; height: 3px;
-  background: var(--accent); border-radius: 2px; z-index: 5;
-}
-.bot-btn.drop-above::before { top: -8px; }
-.bot-btn.drop-below::after { bottom: -8px; }
 .bot-name-label { display: none; }
 .gear-btn {
   width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-strong);
@@ -1272,16 +1265,15 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
     width: 100vw; height: calc(100dvh - 56px - env(safe-area-inset-bottom));
     padding: 20px 16px; overflow-y: auto; border-inline-end: none;
   }
-  .app[data-view="bots"] .bot-list {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 18px 10px; align-content: start; width: 100%; flex: 1; overflow-y: auto;
+  .app[data-view="bots"] .bot-list .ui-picker__row {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 18px 10px;
   }
   .app[data-view="bots"] .bot-btn {
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     line-height: 1.2; padding: 6px 0;
   }
   .app[data-view="bots"] .bot-avatar { width: 84px; height: 84px; opacity: 1; border-radius: 20px; }
-  .app[data-view="bots"] .bot-btn.active .bot-avatar { border-width: 2px; }
+  .app[data-view="bots"] .bot-btn:is(.active, [aria-pressed="true"]) .bot-avatar { border-width: 2px; }
   .app[data-view="bots"] .bot-name-label {
     display: block; font-size: 0.8125rem; font-weight: 600; color: var(--text-primary);
     max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1421,7 +1413,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .msg-avatar.letter-avatar { font-size: 0.875rem; }
 .tl-avatar.letter-avatar, .ch-avatar.letter-avatar { font-size: 1rem; }
 .welcome-avatar.letter-avatar { font-size: 1.75rem; }
-.bot-btn.active .bot-avatar.letter-avatar { color: var(--text-primary); border-color: var(--accent); }
+.bot-btn:is(.active, [aria-pressed="true"]) .bot-avatar.letter-avatar { color: var(--text-primary); border-color: var(--accent); }
 
 .lock-now-btn:hover { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--error-text); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 
@@ -2665,17 +2657,17 @@ body.tool-full #collapse-threads { display: none; }
 }
 
 @media (min-width: 600px) {
-  :root[data-avatar-style="minimal"] .bot-list {
+  :root[data-avatar-style="minimal"] .bot-list .ui-picker__row {
     align-items: stretch; padding: 4px 8px; gap: 4px;
   }
   :root[data-avatar-style="minimal"] .bot-avatar { display: none; }
   :root[data-avatar-style="minimal"] .bot-btn {
-    display: flex; align-items: center; width: 100%;
+    display: flex; flex-direction: row; align-items: center; width: 100%;
     line-height: 1.2; padding: 10px 12px; border-radius: var(--radius-md);
     transition: background .1s ease;
   }
   :root[data-avatar-style="minimal"] .bot-btn:hover { background: var(--bg-hover); }
-  :root[data-avatar-style="minimal"] .bot-btn.active {
+  :root[data-avatar-style="minimal"] .bot-btn:is(.active, [aria-pressed="true"]) {
     background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent);
   }
   /* The hover tooltip is redundant once the name is always visible. */
@@ -2686,7 +2678,7 @@ body.tool-full #collapse-threads { display: none; }
     max-width: 100%; padding-inline-end: 16px;
   }
   /* Active row keeps the tint readable on the highlighted background. */
-  :root[data-avatar-style="minimal"] .bot-btn.active .bot-name-label {
+  :root[data-avatar-style="minimal"] .bot-btn:is(.active, [aria-pressed="true"]) .bot-name-label {
     color: light-dark(hsl(var(--name-hue, 265) 62% 30%), hsl(var(--name-hue, 265) 78% 76%));
   }
   /* Status dot moves from the avatar corner to the row's right edge. */
@@ -4258,7 +4250,7 @@ body.tools-sheet-open::after {
 :root[data-contrast-profile="night"] .hljs-deletion { color: var(--syn-deletion); background-color: var(--diff-remove-bg); }
 
 /* Per-bot name tints are hues from the whole wheel — blue included. */
-:root[data-contrast-profile="night"][data-avatar-style="minimal"] :is(.msg-name, .bot-name-label, .bot-btn.active .bot-name-label) {
+:root[data-contrast-profile="night"][data-avatar-style="minimal"] :is(.msg-name, .bot-name-label, .bot-btn:is(.active, [aria-pressed="true"]) .bot-name-label) {
   color: var(--text-secondary);
 }
 
@@ -5257,16 +5249,16 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   .tl-switch-dot.waiting { background: var(--warning-text); box-shadow: none; }   /* an approval waits, as on Tasks */
 
   /* The roster: a row per bot, picture and name. */
-  .sidebar .bot-list { align-items: stretch; gap: 4px; padding: 2px; }
+  .sidebar .bot-list .ui-picker__row { align-items: stretch; gap: 4px; padding: 2px; }
   .sidebar .bot-btn {
-    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
+    display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; min-height: 52px;
     padding: 4px 8px; border-radius: var(--radius-md); line-height: 1.25; text-align: start;
   }
   .sidebar .bot-btn:hover { background: var(--bg-hover); }
-  .sidebar .bot-btn.active { background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent); }
+  .sidebar .bot-btn:is(.active, [aria-pressed="true"]) { background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent); }
   .sidebar .bot-avatar { width: 44px; height: 44px; border-radius: 12px; flex: none; opacity: 1; }
   .sidebar .bot-avatar:hover { transform: none; }
-  .sidebar .bot-btn.active .bot-avatar { box-shadow: none; }
+  .sidebar .bot-btn:is(.active, [aria-pressed="true"]) .bot-avatar { box-shadow: none; }
   .sidebar .bot-name-label {
     display: block; flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600;
     color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

@@ -49,8 +49,7 @@ test('chat menu: "Model & thinking" and the picker only for a character manager;
 
 test('rail: the + tile says "no bots yet" only when there are none', () => {
   const main = read('js/main.js');
-  assert.match(main, /'aria-label': hasMine \? t\('profiles\.rail_make_bot'\) :/);
-  assert.match(main, /railMakeBotButton\(hasMine\)/);
+  assert.match(main, /label: hasMine \? makeName : `\$\{t\('profiles\.rail_mine_empty'\)\} \$\{makeName\}`,/);
 });
 
 test('Image Studio: Send is hidden where the server refuses it, and an own bot\'s avatar goes to its own route', () => {

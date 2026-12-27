@@ -130,8 +130,8 @@ test('the rail drag for a User calls PUT /api/me/characters/order with their own
 });
 
 test('main.js wiring: the rail uses railDragAllowed + saveRailOrder; the page gets the add-on slot and the park toggle', () => {
-  assert.match(MAIN, /draggable: railDragAllowed\(bot, railAuth\(\)\) \? 'true' : 'false'/);
-  assert.match(MAIN, /if \(railDragAllowed\(bot, railAuth\(\)\)\) \{\s+btn\.addEventListener\('dragstart'/);
+  assert.match(MAIN, /movable: railDragAllowed\(bot, auth\),/);
+  assert.match(MAIN, /onOrder: \(ids\) => \{ state\.bots = reorderRoster\(state\.bots, ids\); renderSidebar\(\); persistSidebarOrder\(\); \}/);
   const persist = MAIN.slice(MAIN.indexOf('async function persistSidebarOrder('), MAIN.indexOf('function repaintPreserving('));
   assert.match(persist, /saveRailOrder\(state\.bots, railAuth\(\)/);
   const code = persist.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');

@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v278';  // v278: the cover of a wake check is js/wake-cover.js + wake-cover.css, shared with an app's page in its own window (Image Studio).
+const CACHE = 'local-chat-v279';  // v279: the bar of bots is ThemeForge's picker (parts/ui-lists.*, ui-picker.* and new js/bot-rail.js join SHELL).
+// v278: the cover of a wake check is js/wake-cover.js + wake-cover.css, shared with an app's page in its own window (Image Studio).
 // v277: the cover also waits for a lock that another check began, and gives the sign-in tiles the focus.
 // v276: the cover of a wake check also hides an open picture, the palette and the voice chat, and stays until a lock is done.
 // v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
@@ -401,6 +402,8 @@ const SHELL = [
   '/static/ui-theme/parts/ui-files.css', '/static/ui-theme/parts/ui-files.js',
   '/static/ui-theme/parts/ui-waits.css', '/static/ui-theme/parts/ui-waits.js',
   '/static/js/turn-wait.js',
+  '/static/ui-theme/parts/ui-lists.css', '/static/ui-theme/parts/ui-lists.js',
+  '/static/ui-theme/parts/ui-picker.css', '/static/ui-theme/parts/ui-picker.js', '/static/js/bot-rail.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
   '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
@@ -521,7 +524,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '161',
+  '/static/app.css': '162',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -539,6 +542,7 @@ const VERSIONS = {
   '/static/js/bot-editor.js': '7',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '14',
+  '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '11',
   '/static/js/characters-page.js': '22',
   '/static/js/chat-character-gate.js': '1',
@@ -563,7 +567,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '240',
+  '/static/js/main.js': '241',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '3',
@@ -585,7 +589,7 @@ const VERSIONS = {
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '6',
   '/static/js/quick-actions.js': '11',
-  '/static/js/rail-drawer.js': '2',
+  '/static/js/rail-drawer.js': '3',
   '/static/js/railmenu.js': '8',
   '/static/js/reactions.js': '38',
   '/static/js/settings-head.js': '1',
@@ -612,7 +616,7 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '13',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '20',
+  '/static/profiles.css': '21',
   '/static/settings.css': '3',
   '/static/tasks.css': '5',
   '/static/theme.css': '12',
