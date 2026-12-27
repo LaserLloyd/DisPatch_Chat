@@ -1072,7 +1072,7 @@ def require_operator(request: Request) -> None:
     must equal the Host — the same rule as the websocket gate — and
     ``Sec-Fetch-Site`` must not say ``cross-site`` or ``same-site``. A raw-body or
     multipart POST is a CORS "simple" request that a page on another port of the
-    same host name sends with the session cookie and no preflight 
+    same host name sends with the session cookie and no preflight
     (a cross-origin ``POST /api/voice/lab/test`` loaded the speech models).
     Non-browser callers send neither header and are judged by the session alone."""
     if request.method not in SAFE_METHODS:
