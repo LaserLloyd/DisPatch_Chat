@@ -52,7 +52,7 @@ import {
   noticeStack,
 } from './host-notice.js?v=9';
 import { renderLockSplit } from './lock-split.js?v=3';
-import { createChatDrop, catchFiles } from './chatdrop.js?v=8';
+import { createChatDrop, catchFiles } from './chatdrop.js?v=9';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,

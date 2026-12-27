@@ -15,11 +15,14 @@
 // The other ways a file comes in (the paperclip, a picture pasted into the box, the File
 // Server's Upload button and its drop) are ThemeForge's (UIComponents.dropZone,
 // ui-theme/parts/ui-files.js): catchFiles() below; a drop nothing takes is stopped by its
-// dropGuard() (main.js). This overlay stays the app's own. The part's `targets` cannot yet:
-//   - be chosen when a drag starts (they are fixed when the zone is made, and it is one per element);
-//   - draw no overlay at all in a chat where neither is allowed;
-//   - show the hint line under the two areas;
-//   - be a named region a screen reader hears (theirs are hidden from it).
+// dropGuard() (main.js). This overlay stays the app's own. Since ThemeForge 2.4.4 the part's
+// `targets` can be a function asked when a drag starts, draws nothing when none applies, has a
+// hint line and says the overlay aloud. What differs from this one:
+//   - it is no named region: the areas are hidden from a screen reader and the words go through
+//     its announcer, the hint and the two titles once, a second line only while the pointer rests;
+//   - without app styles it also looks different: two panes filling the view with the hint above
+//     them (here two cards in the middle, the hint under), its own icons, and nothing that keeps
+//     clear of a docked tool (app.css .chat-drop).
 
 import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
 import { t } from './i18n.js?v=5';

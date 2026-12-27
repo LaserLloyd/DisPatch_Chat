@@ -547,7 +547,7 @@ const VERSIONS = {
   '/static/js/characters-page.js': '22',
   '/static/js/chat-character-gate.js': '1',
   '/static/js/chat-character.js': '2',
-  '/static/js/chatdrop.js': '8',
+  '/static/js/chatdrop.js': '9',
   '/static/js/checklist.js': '23',
   '/static/js/clients.js': '20',
   '/static/js/connections.js': '12',
