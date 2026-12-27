@@ -102,10 +102,12 @@ test('press and hold is the system\'s; a tap toggles a row; ⋯ on touch opens t
   assert.match(MAIN, /wireMessageTouch\(dom\['messages'\]\);/);
   assert.match(fn('moreMsgBtn'), /openMsgMenu\(b, row\._sheetItems\(\), \{ sheet: true \}\)/);
   assert.match(fn('openMsgMenu'), /openMenu\(made\(items\), \{ at: anchor/);
-  assert.match(fn('openMsgMenu'), /className: sheet \? 'msg-menu msg-sheet' : 'msg-menu'/);
+  assert.match(fn('openMsgMenu'), /sheet, className: sheet \? 'msg-menu msg-sheet' : 'msg-menu'/);
   assert.match(fn('openMsgMenu'), /\[\.\.\.list\.filter\(\(it\) => it\.quick\), \.\.\.list\.filter\(\(it\) => !it\.quick\)\]/, 'the quick pair on top of the sheet');
-  assert.match(CSS, /\.msg-sheet \{/);
-  assert.match(CSS, /\.msg-sheet > \[data-quick\] \{ grid-column: auto;/);
+  assert.match(CSS, /\.ui-menu--made\.msg-sheet \{/);
+  assert.doesNotMatch(CSS, /\.msg-sheet[^{]*\{[^}]*(top|bottom|left):/, 'the part places the sheet');
+  assert.match(CSS, /\.ui-menu--sheet > \[data-quick\] \{ grid-column: auto;/);
+  assert.match(CSS, /\.ui-menu--sheet:has\(> \[data-quick\]\):popover-open \{ display: grid;/, 'two columns before the part measures the sheet');
 });
 
 test('a reply keeps a readable measure on wide screens', () => {

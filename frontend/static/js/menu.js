@@ -1,7 +1,8 @@
 // The app's one door to ThemeForge's menus (ui-theme/parts/ui-menus.js, window.UIComponents.menu).
 // The part builds, places and drives the menu, its rows included, and keeps it at its button when
 // the window changes size (a phone putting its keyboard away). This adds when a menu may open, one
-// at a time, and what waits for it to close. A menu may carry an `id` and a `className`.
+// at a time, and what waits for it to close. A menu may carry an `id` and a `className`; `side`
+// and `sheet` are the part's own, `side` may also be a function, asked each time it is placed.
 
 let live = null;    // { handle, at }: the part shows one menu at a time
 let later = null;   // what waits for the menu to close (the chat's follow of a reply)
@@ -43,7 +44,7 @@ export function closeStaleMenu() {
  *  ({ node, close }), or null when this press closed the menu or when it may not open (mayOpen).
  *  `onOpen(node)` runs when it is up. */
 export function openMenu(items, options = {}) {
-  const { at, label, id, className, onOpen, onClose } = options;
+  const { at, label, id, className, side, sheet, onOpen, onClose } = options;
   if (!mayOpen(at)) return null;
   const UI = window.UIComponents;
   if (!UI || !UI.menu) return null;
@@ -59,7 +60,10 @@ export function openMenu(items, options = {}) {
     const fn = later; later = null;
     if (fn) fn();
   };
-  const handle = UI.menu(items, { at, label, onClose: closed });
+  const handle = UI.menu(items, {
+    at, label, sheet, onClose: closed,
+    get side() { return typeof side === 'function' ? side() : side; },
+  });
   const node = handle && handle.node;
   if (!node) return null;
   mine = live = { handle, at };

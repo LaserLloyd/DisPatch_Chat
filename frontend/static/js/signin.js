@@ -13,7 +13,7 @@
 // fetch: the provider's sign-in page takes over the tab and comes back to the app.)
 
 import { t } from './i18n.js?v=5';
-import { openMenu, closeMenu } from './menu.js?v=3';
+import { openMenu, closeMenu } from './menu.js?v=4';
 import { el } from './util.js?v=24';
 import { nimEnabled } from './nim.js?v=9';
 import {
@@ -383,56 +383,19 @@ export function paintChip(btn, profile, role) {
 
 // ---- Rail chip menu --------------------------------------------------------------------------
 
-/** Where the chip's menu opens: next to the chip, never on top of it. Pinned at the
- *  chip's own corner it covered the chip, the Switch and Sign out buttons beside it and,
- *  on a phone, ran into the tab bar. Phone: above the chip row (the tab bar is below
- *  it). Desktop: beside the rail, as the Tools menu opens. Both kept 8px inside the
- *  viewport. CSSOM writes, not a style="" attribute: the page's CSP blocks those. */
-function placeChipMenu(menu, btn) {
-  const r = btn.getBoundingClientRect();
-  const mw = menu.offsetWidth || 180;
-  const mh = menu.offsetHeight || 120;
-  const vw = window.innerWidth || 1024;
-  const vh = window.innerHeight || 768;
-  const rtl = document.documentElement.dir === 'rtl';
-  const clampX = (x) => Math.max(8, Math.min(x, vw - mw - 8));
-  const clampY = (y) => Math.max(8, Math.min(y, vh - mh - 8));
-  // Above the chip wherever the rail's buttons are a row (the phone's bots page, the tablet's
-  // drawer, S9): beside it would cover the next button. Beside it on the desktop's column.
-  const phone = !!(window.matchMedia && window.matchMedia('(max-width: 1023px)').matches);
-  const left = phone ? clampX(rtl ? r.right - mw : r.left) : clampX(rtl ? r.left - mw - 8 : r.right + 8);
-  const top = phone ? clampY(r.top - mh - 8) : clampY(r.top);
-  menu.style.insetInlineStart = '';
-  menu.style.left = `${Math.round(left)}px`;
-  menu.style.top = `${Math.round(top)}px`;
-}
+/** Where the chip's menu opens: beside the rail on a desktop, tops level, as the Tools menu does.
+ *  Wherever the rail's buttons are a row (the phone's bots page, the tablet's drawer, S9) beside
+ *  would cover the next button: there the part puts it over the chip, as nothing fits under it. */
+const chipMenuSide = () => (window.matchMedia?.('(max-width: 1023px)').matches ? undefined : 'end');
 
 /** The chip's menu: a heading (who), then `items`: [{label, onSelect, act}].
  *  Returns { open(), close(), isOpen() }. */
 export function attachChipMenu(btn, { header, items }) {
   const open = () => {
-    let again = null;
-    const vv = window.visualViewport;
     openMenu([
       { heading: header() },
       ...items().map((it) => ({ label: it.label, data: it.act ? { act: it.act } : {}, run: () => it.onSelect() })),
-    ], {
-      at: btn, id: 'profile-menu', className: 'profile-menu', label: t('chip.menu_aria'),
-      onClose: () => {
-        window.removeEventListener('resize', again);
-        vv?.removeEventListener('resize', again);
-        vv?.removeEventListener('scroll', again);
-      },
-      onOpen: (menu) => {
-        placeChipMenu(menu, btn);
-        // The part puts a menu back under (or over) its button when the window or what can be
-        // seen of it changes size: beside it again, after the part.
-        again = () => { if (menu.isConnected) placeChipMenu(menu, btn); };
-        window.addEventListener('resize', again);
-        vv?.addEventListener('resize', again);
-        vv?.addEventListener('scroll', again);
-      },
-    });
+    ], { at: btn, id: 'profile-menu', className: 'profile-menu', label: t('chip.menu_aria'), side: chipMenuSide });
   };
   const close = () => closeMenu(btn);
   btn.setAttribute('aria-haspopup', 'menu');

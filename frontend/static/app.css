@@ -1608,16 +1608,14 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .msg-more-btn[aria-expanded="true"] { color: var(--text-primary); background: var(--bg-hover); }
 .msg:has(.msg-more-btn[aria-expanded="true"]) .msg-actions { opacity: 1; }
 
-/* The ⋯ menu (the kit's ui-menus) as a sheet on touch: the bottom edge, full width, with the
-   👍 👎 pair as one row on top. The part places the menu by the button with inline styles. */
-.msg-sheet {
-  left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-  width: auto; max-width: 560px; margin-inline: auto; max-height: 70dvh; padding: 8px;
-}
-.msg-sheet:popover-open { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
-.msg-sheet > * { grid-column: 1 / -1; }
-.msg-sheet > .ui-menu__item { min-height: 44px; }
-.msg-sheet > [data-quick] { grid-column: auto; justify-content: center; }
+/* The ⋯ menu as a sheet on touch: the kit places it (ui-menus.js). Here: no wider than 560px and
+   in the middle (the part sets right: auto inline), and the 👍 👎 pair as one row on top. The two
+   columns go by the rows, not by .msg-sheet: the part measures its height before menu.js has
+   added that class. */
+.ui-menu--made.msg-sheet { right: 0 !important; max-width: 560px; margin-inline: auto; }
+.ui-menu--sheet:has(> [data-quick]):popover-open { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.ui-menu--sheet:has(> [data-quick]) > * { grid-column: 1 / -1; }
+.ui-menu--sheet > [data-quick] { grid-column: auto; justify-content: center; }
 .msg-menu [data-muted] { color: var(--text-muted); }
 
 /* ---- The bot's talking character in the chat (js/chat-character.js) ----

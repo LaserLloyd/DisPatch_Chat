@@ -35,7 +35,7 @@ import {
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=11';
+} from './quick-actions.js?v=12';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=9';
 import { renderPinnedRail, pinToggle } from './pins.js?v=38';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
@@ -93,7 +93,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=43';
+} from './tools.js?v=44';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=15';
@@ -110,7 +110,7 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=20';
+} from './signin.js?v=21';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=9';
@@ -119,10 +119,10 @@ import { createTasksUi } from './tasks.js?v=9';
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=2';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
-import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
+import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=14';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=22';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=23';
 import { packDialog } from './pack-dialog.js?v=3';
 import { initBotEditor } from './bot-editor.js?v=7';
 import { initAccountReset } from './account-reset.js?v=9';
@@ -2171,8 +2171,9 @@ function moreMsgBtn(items) {
 }
 
 // Every message's ⋯ is one kit menu. An item's fn may return another item list, which opens in
-// place as a second level (👎 → reasons). On touch it is a sheet (app.css .msg-sheet), where the
-// quick pair (👍 👎) is one row at the top.
+// place as a second level (👎 → reasons). On touch it is the part's sheet, which stands above a
+// keyboard that shrinks only the visual viewport; app.css .msg-sheet adds the two columns that
+// make the quick pair (👍 👎) one row at the top.
 function openMsgMenu(anchor, items, { sheet = false } = {}) {
   const made = (list) => {
     const out = [];
@@ -2191,7 +2192,7 @@ function openMsgMenu(anchor, items, { sheet = false } = {}) {
     });
     return out;
   };
-  openMenu(made(items), { at: anchor, label: t('msg.more'), className: sheet ? 'msg-menu msg-sheet' : 'msg-menu' });
+  openMenu(made(items), { at: anchor, label: t('msg.more'), sheet, className: sheet ? 'msg-menu msg-sheet' : 'msg-menu' });
 }
 /** The ⋯ menu goes when its row does. */
 function closeMsgMenu() {

@@ -70,3 +70,18 @@ test('a touch press from a text field opens at once, and the keyboard going away
   assert.ok(document.getElementById('now'));
   assert.equal(m.menuOpen(), true);
 });
+
+test('a sheet and a side are the part\'s own; a side given as a function is asked at each placing', dom, async () => {
+  const { win, m, btn } = await setup();
+  m.openMenu([{ label: 'A', run: () => {} }], { at: btn, id: 'sheet', sheet: true });
+  assert.ok(document.getElementById('sheet').classList.contains('ui-menu--sheet'));
+  m.closeMenu(btn);
+  let asked = 0;
+  m.openMenu([{ label: 'A', run: () => {} }], { at: btn, id: 'beside', side: () => { asked += 1; return 'end'; } });
+  assert.ok(!document.getElementById('beside').classList.contains('ui-menu--sheet'));
+  const first = asked;
+  assert.ok(first > 0);
+  win.dispatchEvent(new win.Event('resize'));
+  assert.ok(asked > first);
+  m.closeMenu(btn);
+});

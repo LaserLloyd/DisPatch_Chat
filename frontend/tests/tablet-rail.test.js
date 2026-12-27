@@ -45,8 +45,9 @@ test('one phone edge: 599px in the stylesheets and in main.js', () => {
   assert.match(MAIN, /const PHONE_MQ = '\(max-width: 599px\)';/);
   assert.match(MAIN, /const isMobile = \(\) => window\.matchMedia\(PHONE_MQ\)\.matches;/);
   assert.doesNotMatch(MAIN, /max-width: 768px/);
-  // the chip menu opens above the chip wherever the rail's buttons are a row (phone, tablet drawer)
-  assert.match(read('js/signin.js'), /const phone = !!\(window\.matchMedia && window\.matchMedia\('\(max-width: 1023px\)'\)\.matches\);/);
+  // beside the chip on the desktop only: wherever the rail's buttons are a row (phone, tablet drawer)
+  // no side is asked for, and the part puts the menu over the chip
+  assert.match(read('js/signin.js'), /matchMedia\?\.\('\(max-width: 1023px\)'\)\.matches \? undefined : 'end'/);
 });
 
 test('tablet: two panes, no rail column, the rail is a drawer over a scrim', () => {

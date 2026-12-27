@@ -27,7 +27,7 @@
 
 import { init as initI18n, t } from './i18n.js?v=5';
 import { api } from './api.js?v=40';
-import { renderSignIn } from './signin.js?v=20';
+import { renderSignIn } from './signin.js?v=21';
 import { announceSession } from './wake-cover.js?v=1';
 
 /** Session-storage key: the page this tab already retried with its cookie. */
