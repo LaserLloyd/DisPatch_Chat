@@ -1,4 +1,4 @@
-"""4.3 Fable (the owner's decision): the shared default profile never has a PIN or password.
+"""4.3: the shared default profile never has a PIN or password.
 
 Every unsigned device and every lock lands on the default profile. It can already never BE an
 Admin or a profile with a credential (``auth.check_lock_target``), and never be promoted to
@@ -8,7 +8,7 @@ lowest writer of ``pin_hash`` / ``password_hash``) refuses it for every route; t
 409 ``default_profile_no_credential`` with a plain sentence. Invariant I12 reports a default
 profile that is disabled, an Admin or has a credential anyway (a hand edit, a restored backup).
 
-Run: cd backend && uv run pytest tests/test_fable_default_profile_credential.py
+Run: cd backend && uv run pytest tests/test_default_profile_credential.py
 """
 from __future__ import annotations
 

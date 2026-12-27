@@ -1,4 +1,4 @@
-"""4.3 Fable review: the smaller agent items the Opus code review left open.
+"""4.3: the smaller agent items were left open.
 
 1. an approval answer cannot take a slot while ``_kick`` is between its count check and its
    start (``max_concurrent`` is never exceeded)

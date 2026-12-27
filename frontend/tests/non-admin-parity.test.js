@@ -1,4 +1,4 @@
-// Things the 4.0 rewrite had dropped or half-wired for non-Admin profiles (Opus check 2).
+// Things the 4.0 rewrite had dropped or half-wired for non-Admin profiles.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ test('chat menu: "Model & thinking" and the picker only for a character manager;
   assert.match(main, /sessionCan\('manage_characters'\) && act\('model',/);
   const omp = main.slice(main.indexOf('async function openModelPicker()'));
   assert.ok(omp.indexOf("if (!sessionCan('manage_characters'))") < omp.indexOf('toggleModelPicker(true)') || omp.indexOf('toggleModelPicker(true)') < 0);
-  assert.match(main, /if \(adminPart\) adminPart\.hidden = !isHostRole\(\);/);   // 4.3 Fable: host tier
+  assert.match(main, /if \(adminPart\) adminPart\.hidden = !isHostRole\(\);/);   // 4.3: host tier
   const html = read('index.html');
   const part = html.slice(html.indexOf('<div id="recover-admin">'));
   assert.ok(part.indexOf('id="recover-all"') > 0 && part.indexOf('id="browse-sessions"') > 0);

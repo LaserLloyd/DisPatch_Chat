@@ -1,4 +1,4 @@
-"""4.3 Fable (people): a second Admin may READ the machine-key settings but neither rotate the
+"""4.3 (people): a second Admin may READ the machine-key settings but neither rotate the
 key nor switch "Trust programs on this computer" / the scope list: both change who can reach
 DisPatch without a credential and would break the Owner's own scripts (host tier)."""
 from __future__ import annotations

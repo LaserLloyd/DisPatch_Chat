@@ -1,4 +1,4 @@
-// 4.3 Fable (people): the sign-in, People and Account fixes.
+// 4.3 (people): the sign-in, People and Account fixes.
 //
 //   1. Edit profile: a PIN or password typed into the form is saved by the main Save.
 //   2. Access for programs: a second Admin sees the key and the trust switch switched off.

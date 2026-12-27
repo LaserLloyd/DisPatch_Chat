@@ -1,4 +1,4 @@
-// 4.3 Fable: the Host allow-list in Settings > System > Network.
+// 4.3: the Host allow-list in Settings > System > Network.
 //
 // Two schema rows (people.host_check, people.allowed_hosts) are host tier (HOST_KEYS mirrors
 // backend settings_api.HOST_SETTING_KEYS), and under the mode row the Owner sees a small card

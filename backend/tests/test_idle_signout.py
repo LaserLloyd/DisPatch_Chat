@@ -1,4 +1,4 @@
-"""4.3 Fable (session): the idle sign-out follows the CALLER's own timeout, and a tab's
+"""4.3 (session): the idle sign-out follows the CALLER's own timeout, and a tab's
 background requests are not "use".
 
 Was: ``GET /api/auth/status`` sent the Admin ``lock_timeout`` to everyone, so a User's tab

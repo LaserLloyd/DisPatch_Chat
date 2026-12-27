@@ -1,4 +1,4 @@
-"""4.3 Opus review: agent grant gaps, the OpenClaw seat-name bug, schedule PATCH nulls, the
+"""4.3: agent grant gaps, the OpenClaw seat-name bug, schedule PATCH nulls, the
 Owner's schedules, and approval bookkeeping (a passing backend error, the lock table)."""
 from __future__ import annotations
 

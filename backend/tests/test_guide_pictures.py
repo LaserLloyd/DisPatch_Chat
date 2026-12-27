@@ -1,11 +1,11 @@
-"""4.3 Fable: the guide pictures and the screenshot allowlist agree.
+"""4.3: the guide pictures and the screenshot allowlist agree.
 
 ``frontend/static/guide/my-bots.png`` showed the removed Settings -> My bots roster and has been
-unreferenced since the 4.3 Opus review; it is gone from the tree and from
+unreferenced since the 4.3; it is gone from the tree and from
 ``docs/screenshots/ALLOWED.txt``. Every guide picture on the allowlist exists, every guide
 picture in the tree is on the allowlist, and no guide text names a picture that is not there.
 
-Run: cd backend && uv run pytest tests/test_fable_guide_pictures.py
+Run: cd backend && uv run pytest tests/test_guide_pictures.py
 """
 from __future__ import annotations
 

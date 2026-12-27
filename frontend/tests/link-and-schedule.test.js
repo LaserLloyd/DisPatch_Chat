@@ -1,4 +1,4 @@
-// 4.3 Opus review: OIDC link button only where the server allows a link, the schedule editor
+// 4.3: OIDC link button only where the server allows a link, the schedule editor
 // defaults to the open chat, and the setup wizard only opens for someone who can finish it.
 import test from 'node:test';
 import assert from 'node:assert/strict';

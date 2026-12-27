@@ -1,4 +1,4 @@
-"""4.3 Fable: a Host allow-list against DNS rebinding on a claimed install.
+"""4.3: a Host allow-list against DNS rebinding on a claimed install.
 
 A rebinding page (``evil.example`` re-pointed at this machine's LAN / tailnet / loopback
 address) reaches DisPatch with ITS OWN name in the Host header. On a claimed install it would
@@ -7,7 +7,7 @@ in ``main._HostAllowList`` compares the Host's name with what this machine answe
 (``policy.host_allowed``): ``log`` (default) counts and logs a stranger, ``enforce`` refuses it
 with 421 (a WebSocket is closed 1008).
 
-Run: cd backend && uv run pytest tests/test_fable_host_allowlist.py
+Run: cd backend && uv run pytest tests/test_host_allowlist.py
 """
 from __future__ import annotations
 

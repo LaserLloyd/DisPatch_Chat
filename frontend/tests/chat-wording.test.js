@@ -1,6 +1,6 @@
-// 4.3 Fable review, chat/Characters/agents/Image Studio fixes. Each test was seen red first.
+// 4.3, chat/Characters/agents/Image Studio fixes. Each test was seen red first.
 //
-// Run: node --test frontend/tests/fable-chat.test.js
+// Run: node --test frontend/tests/chat-wording.test.js
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

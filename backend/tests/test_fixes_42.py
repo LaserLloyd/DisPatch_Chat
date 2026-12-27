@@ -1,5 +1,5 @@
-"""4.2 Fable-review fix pass (backend): H1 Owner deliberate delete + agent create gate, H3
-detach keeps lineage (re-link on re-tick), M1 everyone_to_list, M2 "Get my copy" row, M4 Sage
+"""4.2 fix pass (backend): H1 Owner deliberate delete + agent create gate, H3
+detach keeps lineage (re-link on re-tick), M1 everyone_to_list, M2 "Get my copy" row, M4 the advisor
 protected, M8 digest slug, L1..L8. Neutral fixtures only."""
 from __future__ import annotations
 

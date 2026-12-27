@@ -1,4 +1,4 @@
-"""4.3 Fable review (chat agent): Image Studio's cost note and provider error wording."""
+"""4.3 chat fixes: Image Studio's cost note and provider error wording."""
 from __future__ import annotations
 
 import httpx

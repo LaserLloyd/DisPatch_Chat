@@ -1,4 +1,4 @@
-// 4.3 Fable (the owner's decision): the shared default profile never has a PIN or password.
+// 4.3: the shared default profile never has a PIN or password.
 // Settings -> People: the default profile's row says so in one sentence, and its editor offers no
 // PIN field and no Save PIN; a refusal that still reaches a stale page reads as the server's one
 // sentence. Settings -> Account on the default profile: no PIN control, the same sentence.

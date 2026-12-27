@@ -1,4 +1,4 @@
-"""4.3 Fable (the owner's decision): the OpenClaw session routes are host tier.
+"""4.3: the OpenClaw session routes are host tier.
 
 ``GET /api/openclaw/sessions``, ``GET /api/openclaw/transcript`` and ``POST /api/openclaw/import``
 list and read OpenClaw session stores outside the data folder, exactly like
@@ -6,7 +6,7 @@ list and read OpenClaw session stores outside the data folder, exactly like
 gets 403 ``host_owner_only``; the Owner gets what it got before (here: 400 for an unknown bot,
 which the handler answers after the gate); a machine key is refused as before (no scope).
 
-Run: cd backend && uv run pytest tests/test_fable_openclaw_host_tier.py
+Run: cd backend && uv run pytest tests/test_openclaw_host_tier.py
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from app import accounts, auth, route_policy
 from app.contracts.permissions import Permission
 
 ADMIN_PW = "second-admin-pw2"   # scrub-ok: throwaway test fixture
-TOKEN = "fable-pin-machine-token-0123456789"   # scrub-ok: throwaway test fixture
+TOKEN = "test-pin-machine-token-0123456789"   # scrub-ok: throwaway test fixture
 ROUTES = [("GET", "/api/openclaw/sessions", {"params": {"bot_id": "nope"}}),
           ("GET", "/api/openclaw/transcript", {"params": {"bot_id": "nope", "session_key": "a:b:c"}}),
           ("POST", "/api/openclaw/import", {"json": {"bot_id": "nope", "session_key": "a:b:c"}})]

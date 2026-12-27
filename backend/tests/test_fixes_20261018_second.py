@@ -1,4 +1,4 @@
-"""Second-review fixes (Opus, 2026-10-18), one test per finding.
+"""Fixes of 2026-10-18, one test per defect.
 
 O-1  a Member socket received operator frames (harness, pool telemetry, agent progress) and
      reaction / progress frames about characters made for someone else
@@ -16,7 +16,7 @@ O-8  the setup-token throttle was asked only after the token had been compared
 O-9  a Restricted profile's quiet hours / minutes per day were enforced on HTTP only, not on
      the WebSocket the chat runs over
 
-Run: cd backend && uv run pytest tests/test_review_opus_20261018.py
+Run: cd backend && uv run pytest tests/test_fixes_20261018_second.py
 """
 from __future__ import annotations
 

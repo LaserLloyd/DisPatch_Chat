@@ -1,4 +1,4 @@
-// 4.3 Fable (session): the idle sign-out, where a sign-out lands, and the cards that tell a
+// 4.3 (session): the idle sign-out, where a sign-out lands, and the cards that tell a
 // person who they are on a shared device. Each test failed before its fix.
 //
 //  1. The idle timer arms with the CALLER's own timeout (status.idle_timeout_seconds), not the
