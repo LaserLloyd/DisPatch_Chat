@@ -16,6 +16,8 @@ Copied from ThemeForge 2.4.3 into `frontend/static/ui-theme/`. **Never edit file
 | viewer | full-screen pictures and videos with swipe, zoom and details | `frontend/static/ui-theme/parts/viewer.md` |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | `frontend/static/ui-theme/parts/files.md` |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | `frontend/static/ui-theme/parts/waits.md` |
+| lists | lists put in order by dragging, tables that sort and filter | `frontend/static/ui-theme/parts/lists.md` |
+| picker | a bar of characters, voices, models or accounts to choose from | `frontend/static/ui-theme/parts/picker.md` |
 | stage | a character in a circle that listens, thinks and talks, from a picture or a rig | `frontend/static/ui-theme/parts/stage.md` |
 | rigs | two ready characters for the stage: a person and a pixel frog | `frontend/static/ui-theme/parts/rigs.md` |
 | animals | eleven more characters for the stage: owl, penguin, tortoise, bee, bat, octopus, lobster, duck, cat, dog, robot | `frontend/static/ui-theme/parts/animals.md` |
