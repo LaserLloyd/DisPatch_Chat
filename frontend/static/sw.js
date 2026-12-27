@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v280';  // v280: ThemeForge 2.4.4: menus and the character lean on it; the waiting line's clock goes on after a reload.
+const CACHE = 'local-chat-v281';  // v281: the kit copy moved to the fixed 2.4.4 (a rest is not counted as speech).
+// v280: ThemeForge 2.4.4: menus and the character lean on it; the waiting line's clock goes on after a reload.
 // v279: the bar of bots is ThemeForge's picker (parts/ui-lists.*, ui-picker.* and new js/bot-rail.js join SHELL).
 // v278: the cover of a wake check is js/wake-cover.js + wake-cover.css, shared with an app's page in its own window (Image Studio).
 // v277: the cover also waits for a lock that another check began, and gives the sign-in tiles the focus.
