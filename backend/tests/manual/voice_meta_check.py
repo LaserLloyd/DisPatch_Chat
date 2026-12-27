@@ -13,15 +13,15 @@ What it measures, on the real model, through DisPatch's OWN placement code:
   mid-way, the model answers the new message without narrating the cut-off,
   and repeats only the unheard part when asked.
 
-Thresholds (design-conversation §2.6, experience M6): mode narration ≤ 2 of 24
+Thresholds: mode narration ≤ 2 of 24
 per variant and 0 on the six non-meta utterances; markdown 0 %; line breaks
 ≤ 3 of 24; first sentence ≤ 7 words on ≥ 30 % of advisor turns and ≥ 60 % for a
 short-spoken persona; interruption narration 0 of 8 on non-repeat utterances
 per placement; the repeat request answered with the unheard text 4 of 4.
 
 The wording comes from the add-on (``dispatch_voice.text.persona.build``) when
-it is importable, else from the shipping text below (design-conversation §2.3
-with the M6 interruption bullet and the English-only bullet).
+it is importable, else from the shipping text below (with the
+interruption bullet and the English-only bullet).
 
     MINIMAX_API_KEY=… uv run python tests/manual/voice_meta_check.py
     TRIALS=3 VOICE_META_PROFILE=path/_profile.md VOICE_META_PERSONA=path/SOUL.md …

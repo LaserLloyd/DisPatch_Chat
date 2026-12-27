@@ -16,9 +16,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Coming back to DisPatch could show what lay above the cover.** An open picture, the command palette or the voice chat
   stayed readable while the page checked whether you are still signed in, and the last chat could show for a moment
   before a lock was finished.
-- **Plainer wording.** The Clients page heads its links "Preview links", the Agents setting names "the advisor's
-  hand-offs", and comments, test names and notes in the source say what the code does.
-
+- **Two labels say what they mean.** The Clients page heads its links "Preview links", and the Agents setting speaks of
+  the advisor's hand-offs.
 - **The clean-up could bin files that were still in use.** A picture whose name had a space, a bracket, a `+` or non-Latin letters looked unused, to the nightly clean-up and to the backup mirror's guard; so did a file dropped into a File Server sub-folder, or dropped since the last restart. Names are now read in full, a doubtful one keeps the file, and dropped files are added to the File Server list instead of being binned.
 
 ### Added
