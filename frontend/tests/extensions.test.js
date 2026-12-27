@@ -330,7 +330,7 @@ test('the shell object is frozen and carries the contract members', dom, withDom
   assert.equal(typeof shell.chatHeader.addAction, 'function');
   assert.equal(typeof shell.settings.pane, 'function');
   assert.equal(typeof shell.settings.open, 'function');
-  assert.equal(typeof shell.settings.close, 'function', 'amendment T7a-2');
+  assert.equal(typeof shell.settings.close, 'function', 'an extension can close Settings');
   assert.equal(typeof shell.bots.rowExtra, 'function');
   assert.equal(typeof shell.tools.register, 'function');
   assert.equal(typeof shell.tools.openPane, 'function');
@@ -375,7 +375,7 @@ test('main.js implements the optional T7a-2 members: closeSettings, openPane onC
   assert.match(src, /new MutationObserver\(syncSettingsHistory\)/);
 });
 
-test('activity() (2.2.0, amendment FINAL-FIX-3) re-arms the shell idle lock and is a no-op without one', dom, withDom(async () => {
+test('activity() (2.2.0) re-arms the shell idle lock and is a no-op without one', dom, withDom(async () => {
   const sdk = await import(`../static/js/ext-sdk.js?t=${Math.random()}`);
   const shell = sdk.createShell('voice');
   assert.equal(typeof shell.activity, 'function');

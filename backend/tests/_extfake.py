@@ -60,7 +60,7 @@ KNOBS = Knobs()
 
 @dataclass
 class Tool:
-    """Built by the extension, read by attribute (amendment T0-2)."""
+    """Built by the extension, read by attribute."""
     id: str
     feature: str
     title: str

@@ -1692,7 +1692,7 @@ async def _keep_partial(thread_id: str, emitter: _Emitter,
 
     * The finished reply was already being written: let that finish and
       report its row — whatever ``keep_partial`` says, it is in the thread
-      either way (Amendment T2-4). With ``keep_partial`` it is stamped
+      either way. With ``keep_partial`` it is stamped
       ``voice_heard {interrupted}`` and a ``message_update`` goes out.
     * Mid-stream, ``keep_partial``: the text the bubble showed
       (``emitter.sent`` — exactly what a voice session could have spoken)

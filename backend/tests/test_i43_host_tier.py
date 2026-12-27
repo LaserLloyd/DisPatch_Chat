@@ -9,7 +9,7 @@ install counts; machines never) and answers 403 ``host_owner_only`` otherwise.
     an open install is not; (b) a second Admin's typed ``[[media:/etc/hosts|x]]`` is stripped, the
     Owner's is ingested; (c) the classification lint: every ``admin_system`` row is classified here.
 
-Run: cd backend && uv run pytest tests/test_i43_host_tier.py --basetemp ~/.cache/cfp/42/tmp-a14
+Run: cd backend && uv run pytest tests/test_i43_host_tier.py --basetemp ~/.cache/dispatch-tests/tmp-a14
 """
 from __future__ import annotations
 

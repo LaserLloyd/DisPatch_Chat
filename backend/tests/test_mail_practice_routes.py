@@ -225,7 +225,7 @@ def test_mail_launcher_key_not_in_health_or_auth_status(route_client):
 
 
 class FakeUpstream:
-    """Stands in for httpx against the practice box: proxy() is monkeypatched
+    """Stands in for httpx against the clients service: proxy() is monkeypatched
     directly rather than mocking sockets, since practice_bridge.proxy() is
     the one seam main.py calls through."""
 
@@ -387,7 +387,7 @@ def test_mail_status_off_host_uses_the_remote_address(route_client, monkeypatch)
 
 # --------------------------------------------------------------------------- #
 # Clients tab: /api/practice-links/* — the DisPatch-local site-links overlay.
-# Never proxied to the practice box (see client_links.py); same gate as the
+# Never proxied to the clients service (see client_links.py); same gate as the
 # rest of the Clients tab (_require_practice).
 # --------------------------------------------------------------------------- #
 

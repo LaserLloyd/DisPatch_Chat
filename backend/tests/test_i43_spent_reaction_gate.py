@@ -7,7 +7,7 @@ learnt the id could read another profile's fired picture. The fire now records t
 (``reactions.spent_owner``) and ``GET /api/reactions/{rid}/image`` applies the pool rule to it.
 A spent picture fired before 4.3 has no record and is served exactly as before.
 
-Run: cd backend && uv run pytest tests/test_i43_spent_reaction_gate.py --basetemp ~/.cache/cfp/42/tmp-a14
+Run: cd backend && uv run pytest tests/test_i43_spent_reaction_gate.py --basetemp ~/.cache/dispatch-tests/tmp-a14
 """
 from __future__ import annotations
 

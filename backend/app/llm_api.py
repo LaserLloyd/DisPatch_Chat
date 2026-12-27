@@ -1767,7 +1767,7 @@ def reply_source_id(kind: str) -> str:
 def voice_system_text(voice: Any) -> str:
     """The system-slot text of a ``VoiceInstructions``.
 
-    Read by attribute, never ``isinstance`` (Amendment T0-2): the add-on builds
+    Read by attribute, never ``isinstance``: the add-on builds
     its own frozen mirror of the type and never imports DisPatch.
     """
     if voice is None:
@@ -2000,7 +2000,7 @@ async def cancel_direct_turn(task: asyncio.Task, thread_id: str, *,
     * ``keep_partial=False`` (a merge / addendum): nothing new is persisted,
       None. A reply row that was ALREADY being written when the cancel landed
       cannot be un-written by the backend: the turn waits for it so that it is
-      in the thread before this returns (Amendment T2-4) — retracting the
+      in the thread before this returns — retracting the
       question it answered (``ExtensionContext.retract_message``) then takes
       it back too, instead of it landing after the retraction as an orphan.
 
@@ -2251,7 +2251,7 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
             # A voice abort (not shutdown) waits for a reply that was already
             # being delivered, whatever keep_partial says: it is in the thread
             # either way, and the caller must know it is there before this
-            # turn counts as stopped (Amendment T2-4).
+            # turn counts as stopped.
             if deliver_task is not None and cancel_requested(thread_id):
                 await settle_landed_reply(hooks, thread_id, bot_id, deliver_task)
             if emitter is not None:

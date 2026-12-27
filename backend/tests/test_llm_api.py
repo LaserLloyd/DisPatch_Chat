@@ -1561,7 +1561,7 @@ def test_the_interrupted_stamp_reaches_every_screen(db_env, monkeypatch):
 
 
 def test_a_merge_waits_for_a_reply_that_was_already_landing(db_env, monkeypatch):
-    """Amendment T2-4: keep_partial=False cannot un-write a reply whose
+    """keep_partial=False cannot un-write a reply whose
     delivery had begun, so the turn waits for it — it is in the thread, with
     no interrupted stamp, before abort returns (and a retraction of its
     question then finds it). None is still the answer."""

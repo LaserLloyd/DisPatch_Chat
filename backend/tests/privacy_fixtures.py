@@ -23,7 +23,7 @@ The modules are collected by a plain ``pytest`` run but skipped unless ``DISPATC
 wired yet; that is the point. Run it with::
 
     cd backend && DISPATCH_PRIVACY_MATRIX=1 uv run pytest tests/test_privacy_*.py -q \\
-        --basetemp ~/.cache/cfp/pytest/pm
+        --basetemp ~/.cache/dispatch-tests/pytest/pm
 """
 from __future__ import annotations
 

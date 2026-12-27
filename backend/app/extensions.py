@@ -202,7 +202,7 @@ class BotView:
     voice: str
     voice_rp: str
     backend: Backend | None
-    #: Additive (2.2.0, amendment FINAL-FIX-1; an extension reads them with
+    #: Additive (2.2.0; an extension reads them with
     #: ``getattr``): how the bot's persona names the person it talks to (an
     #: advisor's ``owner``; "" when DisPatch does not know) …
     owner: str = ""

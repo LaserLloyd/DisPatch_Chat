@@ -8806,7 +8806,7 @@ function openToolPane(owner, { id, title, subtitle, iconPaths, render, onClose }
   }
   closeToolPanes('exttool');
   rememberPrev();   // before the selection changes: ✕ in a later tool lands here
-  // `onClose` (optional, amendment T7a-2): told whenever the shell closes the
+  // `onClose` (optional): told whenever the shell closes the
   // pane for any reason — back, ✕, another tool, lock — so a tool can stop
   // its recording or its poll.
   const entry = { id: String(id || ''), owner, title, subtitle, iconPaths, render,
@@ -8964,7 +8964,7 @@ window.addEventListener('popstate', (e) => {
 
 // Settings opened OVER an extension's overlay (voice chat's "All settings…")
 // takes a history entry of its own, so the phone's Back closes Settings and
-// leaves the overlay — and its call — alone (amendment T7a-2). Back routes to
+// leaves the overlay — and its call — alone. Back routes to
 // the topmost entry only; with no overlay open Settings adds no entry, as
 // before.
 let settingsHistoryPop = null;

@@ -2,14 +2,14 @@
 
 Opt-in (marker ``scale``, deselected by default)::
 
-    cd backend && TMPDIR=~/.cache/cfp/tmp/scale uv run pytest -m scale -q -s \\
-        --basetemp ~/.cache/cfp/pytest/scale tests/scale
+    cd backend && TMPDIR=~/.cache/dispatch-tests/tmp/scale uv run pytest -m scale -q -s \\
+        --basetemp ~/.cache/dispatch-tests/pytest/scale tests/scale
 
 Environment (all optional):
 
 * ``SCALE_PROFILES`` (20) and ``SCALE_MESSAGES`` (50000 per profile): the dataset size; a
   developer can run 5 x 10000 in a minute.
-* ``SCALE_DIR`` (``~/.cache/cfp/scale``): where the dataset and the report live. Never /tmp.
+* ``SCALE_DIR`` (``~/.cache/dispatch-tests/scale``): where the dataset and the report live. Never /tmp.
 * ``SCALE_REGEN=1``: regenerate the pristine dataset even when a matching one is cached.
   Generation is cached by default (``gen-<P>x<M>/dataset.json``); each run works on a
   reflink copy (``run-<label>/``), so the startup migration and every write start from the
@@ -55,7 +55,7 @@ MAINTENANCE_STALL_MS = 250
 
 PROFILES = int(os.environ.get("SCALE_PROFILES", "20"))
 PER_PROFILE = int(os.environ.get("SCALE_MESSAGES", "50000"))
-ROOT = Path(os.environ.get("SCALE_DIR", str(Path.home() / ".cache" / "cfp" / "scale")))
+ROOT = Path(os.environ.get("SCALE_DIR", str(Path.home() / ".cache" / "dispatch-tests" / "scale")))
 LABEL = os.environ.get("SCALE_LABEL", "run")
 REPEAT = int(os.environ.get("SCALE_REPEAT", "40"))
 

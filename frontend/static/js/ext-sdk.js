@@ -39,12 +39,12 @@
 //                                                        (re-arms the idle auto-lock)
 //
 // Additive growth never bumps EXT_API (an extension feature-tests with
-// `'x' in shell`); a removed or changed member does. Additions so far
-// (CONTRACTS amendments T7a-2 / T1-4): `onThread` (the mic button follows the
+// `'x' in shell`); a removed or changed member does. Additions so far:
+// `onThread` (the mic button follows the
 // open chat; `onThreadChange` is the same function under its first name),
 // `settings.close()`, `tools.openPane({ onClose })`, and history entries that
 // stack — Settings opened over an extension's overlay takes its own Back.
-// 2.2.0 (amendment FINAL-FIX-3): `activity()` — an extension whose use makes no
+// 2.2.0: `activity()` — an extension whose use makes no
 // touches (a voice chat) tells the shell the person is active, so the idle
 // auto-lock does not lock the device mid-conversation. It only re-arms the
 // timer the shell already runs: it never unlocks, never extends a lapsed server

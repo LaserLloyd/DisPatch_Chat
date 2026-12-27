@@ -320,7 +320,7 @@ CONTENT_RULES: list[tuple[re.Pattern, str]] = [
 LABEL_RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bFable\b|\b\d\.\d Opus\b|(?i:\bopus)[- ](?i:code[- ])?(?i:review|check|round)\b"),
      "a review round named after a model (say what the code does)"),
-    (re.compile(r"\bBUILD-PLAN\b|\bSPEC (?:§|section )|\bWP-[A-Z]|\bINT-\d|\bA14\b"
+    (re.compile(r"\bBUILD-PLAN\b|\bSPEC (?:§|section )|\bWP-[A-Z]|\bINT-\d|\bA14\b|\b[Aa]mendments? (?:T\d|FINAL)"
                 r"|\bW(?:\d|1[01])[ab]?\b(?![-_]|\.js)"),
      "an internal plan or work-package label"),
     (re.compile(r"\bFR-(?:hardening|ux|works)\b|\b(?i:review|audit) (?:T\d|[A-Z]\d+)\b"),
@@ -1073,6 +1073,7 @@ def selftest() -> int:
             "package":      "WP-CORE owns this",  # scrub-ok: selftest fixture
             "wave":         "W11b wires it",  # scrub-ok: selftest fixture
             "finding":      "(review M1)",  # scrub-ok: selftest fixture
+            "amendment":    "(Amendment T2-4)",  # scrub-ok: selftest fixture
             "audit":        "audit P11",  # scrub-ok: selftest fixture
             "dated-note":   "maintainer 2026-01-01: allow it",  # scrub-ok: selftest fixture
             "live":         "the owner's live services",  # scrub-ok: selftest fixture

@@ -5,7 +5,7 @@ an agent or app bot may be personal only to the protected Admin, R2: nobody chat
 template); inject / daily by bot id; thread-create on a template; list filters; reactions reach
 only the profile that owns the chat.
 
-Run: cd backend && uv run pytest tests/test_access_42.py --basetemp ~/.cache/cfp/42/tmp-s2
+Run: cd backend && uv run pytest tests/test_access_42.py --basetemp ~/.cache/dispatch-tests/tmp-s2
 """
 from __future__ import annotations
 
