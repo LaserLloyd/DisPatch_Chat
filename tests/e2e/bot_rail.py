@@ -59,6 +59,30 @@ LOOK = """() => {
     over: row.scrollWidth - row.clientWidth };
 }"""
 
+# A long bar of its own on the page, scrolled away from the chosen bot, whose mark is then taken away.
+CLEAR = """async () => {
+  const src = [...document.scripts].find((n) => n.src.includes('js/main.js')).src;
+  const v = (await (await fetch(src)).text()).match(/bot-rail\\.js\\?v=(\\d+)/)[1];
+  const { createBotRail } = await import('/static/js/bot-rail.js?v=' + v);
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;top:0;left:0;height:200px;width:80px';
+  document.body.append(host);
+  const face = () => { const n = document.createElement('span'); n.style.cssText = 'display:block;height:40px;width:40px'; return n; };
+  const bar = createBotRail(host, { UI: () => window.UIComponents, face, dot: face, hue: () => 1 });
+  const entries = [...Array(30)].map((_, i) => ({ bot: { id: 'x' + i, name: 'X' + i }, group: '', state: '', movable: false }));
+  const o = { label: 'x', orientation: 'vertical', make: null, entries };
+  bar.draw({ ...o, value: 'x0' });
+  const row = host.querySelector('.ui-picker__row');
+  await new Promise((r) => setTimeout(r, 300));
+  row.scrollTop = 300;
+  bar.draw({ ...o, value: null });
+  const at = row.scrollTop;
+  await new Promise((r) => setTimeout(r, 900));
+  const out = [at, row.scrollTop, host.querySelectorAll('[aria-pressed="true"]').length];
+  host.remove();
+  return out;
+}"""
+
 fails: list[str] = []
 
 
@@ -151,13 +175,13 @@ class Page:
 
 
 def groups(browser, s: Scratch, shots: Path | None, tag: str) -> dict:
-    """A long bar with both headings: the roster a server would send, some of it the household's."""
+    """A bar with both headings: the roster a server would send, some of it the household's."""
     out = {}
     for size in SIZES:
         for style, store in (("", None), ("no-images", {"dispatch-nim": "1"})):
             key = " ".join(filter(None, (size, "groups", style)))
             p = Page(browser, s, "Owner", size, store)
-            p.frame({"type": "bots", "bots": crowd(s)})
+            p.frame({"type": "bots", "bots": crowd(s, 3)})
             p.pg.wait_for_timeout(300)
             p.show()
             out[key] = {"rest": p.look()}
@@ -167,11 +191,11 @@ def groups(browser, s: Scratch, shots: Path | None, tag: str) -> dict:
     return out
 
 
-def crowd(s: Scratch) -> list[dict]:
-    """The Owner's own bots between twenty of the household's."""
+def crowd(s: Scratch, house_bots: int = 20) -> list[dict]:
+    """The Owner's own bots between some of the household's."""
     own = s.api("Owner").ok("GET", "/api/bots")["bots"]
     house = [{**{k: v for k, v in own[-1].items() if k not in ("owner_profile_id", "cloned_from", "avatar_url")},
-              "id": f"house-{i}", "name": f"House {i}", "scope": "household"} for i in range(20)]
+              "id": f"house-{i}", "name": f"House {i}", "scope": "household"} for i in range(house_bots)]
     return [house[0], own[0], house[1], *own[1:], *house[2:]]
 
 
@@ -290,6 +314,8 @@ def actions(browser, s: Scratch, size: str, shots: Path | None) -> None:
         touch(p, "Nova", "Helper")
     now = p.names()
     check(now != had and now[4:] == had[4:] and now[:2] == ["Scribe", "Helper"], f"{size}: {'the mouse' if size == 'desktop' else 'a finger'} moves your own {now[:5]}")
+    p.frame({"type": "bots", "bots": crowd(s)})
+    pg.wait_for_timeout(300)
     pg.evaluate("() => { const r = document.querySelector('#bot-list .ui-picker__row'); r.scrollTop = 200; }")
     top = pg.evaluate("() => document.querySelector('#bot-list .ui-picker__row').scrollTop")
     p.frame({"type": "bots", "bots": crowd(s)})
@@ -297,6 +323,33 @@ def actions(browser, s: Scratch, size: str, shots: Path | None) -> None:
     check(top > 0 and pg.evaluate("() => document.querySelector('#bot-list .ui-picker__row').scrollTop") == top, f"{size}: a new roster does not move the bar ({top})")
     # A lock in the middle of a drag.
     if size == "desktop":
+        # A frame between the press and the first move: the bar waits, and nobody is lost or doubled.
+        pg.evaluate("() => { document.querySelector('#bot-list .ui-picker__row').scrollTop = 0; }")
+        had, box = p.names(), p.bot("Nova").bounding_box()
+        pg.mouse.move(box["x"] + 20, box["y"] + 20)
+        pg.mouse.down()
+        p.frame({"type": "bots", "bots": [b for b in crowd(s) if b["name"] != "House 9"]})
+        pg.wait_for_timeout(200)
+        check(p.names() == had, f"{size}: a frame during a press waits")
+        to = p.bot("Helper").bounding_box()
+        pg.mouse.move(to["x"] + 20, to["y"] + to["height"] - 3, steps=8)
+        pg.wait_for_timeout(200)
+        pg.mouse.up()
+        pg.wait_for_timeout(500)
+        now = p.names()
+        check(sorted(now) == sorted(n for n in had if n != "House 9"), f"{size}: then it is drawn, everyone once ({len(now)})")
+        # No bot chosen any more: the bar stays where it was scrolled to.
+        stay = pg.evaluate(CLEAR)
+        check(stay[0] == 300 and stay[1] == 300 and stay[2] == 0, f"{size}: clearing the mark does not scroll the bar {stay}")
+        p.bot("Scribe").focus()
+        pg.keyboard.press("Tab")
+        ring = pg.evaluate("() => { const c = getComputedStyle(document.activeElement); return [c.outlineStyle, c.outlineWidth, c.outlineOffset]; }")
+        check(ring == ["solid", "2px", "2px"], f"{size}: the focus ring stands outside the picture {ring}")
+        if shots:
+            pg.screenshot(path=str(shots / f"{size}-focus.png"))
+        pg.set_viewport_size({"width": 1366, "height": 200})
+        check(p.look()["list"][3] >= 56, f"{size}: a very low window leaves the bar {p.look()['list'][3]} px")
+        pg.set_viewport_size({"width": 1366, "height": 900})
         pg.evaluate("() => { document.querySelector('#bot-list .ui-picker__row').scrollTop = 0; }")
         p.drag("Nova", "Atlas", drop=False)
         check(pg.locator(".ui-sort__ghost").count() == 1, f"{size}: the bot is under the pointer")

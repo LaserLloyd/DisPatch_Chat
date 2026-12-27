@@ -17,6 +17,7 @@ test('an order moves only the bots that were in it; hidden and parked ones keep 
   const bots = ['a', 'hidden', 'b', 'house', 'c'].map((id) => ({ id }));
   assert.deepEqual(reorderRoster(bots, ['c', 'a', 'b']).map((b) => b.id), ['c', 'hidden', 'a', 'house', 'b']);
   assert.deepEqual(reorderRoster(bots, ['gone', 'b', 'a']).map((b) => b.id), ['b', 'hidden', 'a', 'house', 'c']);
+  assert.deepEqual(reorderRoster(bots, ['a', 'b', 'a', 'c']).map((b) => b.id), ['a', 'hidden', 'b', 'house', 'c'], 'a bot named twice loses nobody');
   assert.deepEqual(bots.map((b) => b.id), ['a', 'hidden', 'b', 'house', 'c'], 'the roster given is not changed');
 });
 
@@ -110,21 +111,85 @@ test('Alt and an arrow move a bot that may move, and only those are saved', dom,
   assert.equal(log.order.length, 1, 'a household bot stays');
 });
 
-test('while a bot is held the bar waits; a lock ends the drag', dom, async () => {
-  const { win, ctl, draw, bot, words, log } = rail();
+const point = (win, target, type, at, buttons = 1) => {
+  const e = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: at, clientY: at });
+  Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'mouse' }, isPrimary: { value: true } });
+  target.dispatchEvent(e);
+};
+const soon = () => new Promise((r) => { setTimeout(r, 40); });
+
+test('from the press to the release the bar waits, so no button is changed under the pointer', dom, async () => {
+  const { win, draw, bot, words, log } = rail();
   draw();
-  bot('ada').setAttribute('data-ui-held', '');
-  const one = { entries: [{ bot: BOTS[1], group: 'Mine', state: '', movable: true }] };
-  draw(one);
-  assert.equal(words().length, 6, 'not changed under the pointer');
-  bot('ada').removeAttribute('data-ui-held');
-  win.dispatchEvent(new win.Event('pointerup'));
-  await new Promise((r) => { setTimeout(r, 20); });
+  const ada = bot('ada');
+  point(win, ada, 'pointerdown', 5);
+  draw({}, { ada: ' unread' });
+  assert.equal(bot('ada'), ada, 'a frame between press and drag does not replace the button');
+  point(win, bot('bo'), 'pointermove', 40);
+  point(win, bot('bo'), 'pointerup', 40, 0);
+  await soon();
+  assert.equal(log.idle, 1, 'asked to draw what it missed');
+  assert.equal(new Set(words()).size, 6, 'nobody is in the bar twice');
+  for (const ids of log.order) assert.equal(new Set(ids).size, ids.length);
+});
+
+test('a release the page did not hear ends the wait too', dom, async () => {
+  const { win, draw, bot, log } = rail();
+  draw();
+  point(win, bot('ada'), 'pointerdown', 5);
+  draw({}, { ada: ' unread' });
+  point(win, win.document, 'pointermove', 5, 0);
+  await soon();
   assert.equal(log.idle, 1);
-  bot('ada').setAttribute('data-ui-held', '');
-  draw(one);
-  ctl.dropDrag();
-  assert.deepEqual(words(), ['Mine', 'None yet. Make a bot', 'Bo']);
+});
+
+test('a lock ends a press or a drag; what is let go of afterwards adds nothing', dom, async () => {
+  for (const moved of [false, true]) {
+    const { win, ctl, draw, bot, words } = rail();
+    draw();
+    point(win, bot('ada'), 'pointerdown', 5);
+    if (moved) { point(win, bot('bo'), 'pointermove', 40); assert.equal(win.document.querySelectorAll('.ui-sort__ghost').length, 1); }
+    ctl.dropDrag();
+    assert.equal(win.document.querySelectorAll('.ui-sort__ghost, .ui-sort__marker').length, 0);
+    draw({ entries: [], make: null });
+    point(win, win.document, 'pointerup', 40, 0);
+    await soon();
+    assert.deepEqual(words(), []);
+  }
+});
+
+test('clearing the mark leaves the bar where the reader had it', dom, () => {
+  const { host, draw } = rail();
+  draw({ value: 'ada' });
+  const row = host.querySelector('.ui-picker__row');
+  let top = 30;
+  Object.defineProperties(row, { clientWidth: { value: 60 }, clientHeight: { value: 20 }, scrollHeight: { value: 400 },
+    scrollTop: { get: () => top, set: (v) => { top = v; } } });
+  row.scrollBy = ({ top: by }) => { top += by || 0; };
+  host.querySelectorAll('.bot-btn').forEach((n) => { n.getBoundingClientRect = () => ({ top: 0, bottom: 10, left: 0, right: 10 }); });
+  row.getBoundingClientRect = () => ({ top: 200, bottom: 220, left: 0, right: 60 });
+  draw({ value: null });
+  assert.equal(top, 30);
+});
+
+test('the bar takes the name of the language it is drawn in', dom, () => {
+  const { host, draw } = rail();
+  draw();
+  draw({ label: 'Robots' });
+  assert.equal(host.querySelector('.ui-picker__row').getAttribute('aria-label'), 'Robots');
+});
+
+test('a part that did not load is asked for once more, and then drawn', dom, async () => {
+  const { window: win } = new jsdom.JSDOM('<div id="b"></div>', { pretendToBeVisual: true });
+  const node = () => win.document.createElement('span');
+  let asked = 0;
+  const ctl = createBotRail(win.document.getElementById('b'), { UI: () => win.UIComponents, hue: () => 1, face: node, dot: node,
+    load: async () => { asked += 1; loadPicker(win); } });
+  const o = { label: 'Bots', orientation: 'vertical', value: null, make: null, entries: [{ bot: BOTS[0], group: '', state: '', movable: true }] };
+  ctl.draw(o); ctl.draw(o);
+  await soon();
+  assert.equal(asked, 1);
+  assert.equal(win.document.querySelectorAll('.bot-btn').length, 1);
 });
 
 test('without the kit part nothing throws', () => {

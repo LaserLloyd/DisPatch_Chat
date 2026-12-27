@@ -524,7 +524,7 @@ def c_bot_names(browser, s, fails):
     for b in btns:
         check(bool(b["name"]) and b["title"] == b["name"], f"bot-names: {b['name']!r} has no hover name (title {b['title']!r})", fails)
         check(not b["tip"], f"bot-names: {b['name']!r} still carries the clipped styled tip", fails)
-    over = p.pg.evaluate("() => { const l = document.getElementById('bot-list'); return l.scrollWidth - l.clientWidth; }")
+    over = p.pg.evaluate("() => { const l = document.querySelector('#bot-list .ui-picker__row'); return l.scrollWidth - l.clientWidth; }")
     check(over <= 0, f"bot-names: the rail's content overflows it sideways by {over}px", fails)
     p.close()
 

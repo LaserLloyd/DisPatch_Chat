@@ -7,7 +7,7 @@ import { ChatSocket } from './ws.js?v=11';
 import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=43';
 import { installChecklists, applyChecklistState } from './checklist.js?v=23';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
-import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
+import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadScript, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
 import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=1';
 // The formatters come from i18n.js now, not util.js: they need the active
 // locale (Intl) and translatable unit labels, which the old hand-rolled 'en-US'
@@ -978,6 +978,7 @@ const botRail = () => (botRailCtl ||= createBotRail(dom['bot-list'], {
   onMake: () => openSettingsTab(MY_BOTS_SECTION),
   onOrder: (ids) => { state.bots = reorderRoster(state.bots, ids); renderSidebar(); persistSidebarOrder(); },
   onIdle: () => renderSidebar(),
+  load: () => Promise.all(['lists', 'picker'].map((p) => loadScript(`/static/ui-theme/parts/ui-${p}.js?again`))),
 }));
 
 // On a phone the "make a bot" tile is the LAST tile of the grid (of the Mine group when there
