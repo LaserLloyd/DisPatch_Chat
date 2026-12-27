@@ -10,11 +10,12 @@ import { characterFor, loadKit } from './bot-character.js?v=2';
 // ------------------------------------------------------------------ pure decisions
 
 /**
- * Milliseconds between drawings. The kit's page clock wakes sixty times a second for as long as a
- * character exists, which a phone pays for, so this one is drawn by a timer of our own: often
- * while it talks or thinks, seldom while it only waits, least of all in the header picture.
+ * How often the kit draws it, by state: often while it talks or thinks, seldom while it only
+ * waits, least of all in the header picture. The kit reads this as it goes.
  */
-export const pace = (state, tucked) => (state && state !== 'idle' ? 40 : tucked ? 125 : 83);
+export const rates = (tucked = false) => ({
+  idle: tucked ? 8 : 12, listening: 25, thinking: 25, talking: 25, working: 25, error: 25,
+});
 
 const HYSTERESIS = 8;   // px a tucked character wants to be clear before it comes back
 
@@ -124,10 +125,8 @@ export function createChatCharacter({
   let bot = null;          // the live stage
   let watch = null;        // { stop() }
   let frame = 0;
-  let tick = 0;            // the drawing timer
-  let drawnAt = 0;
-  let slept = false;       // out of sight since the last drawing: what was waiting to be said is old
-  let mood = 'idle';
+  const fps = rates();     // one object for the stage's whole life: it reads it each time
+  let missed = false;      // it was not on the screen: what was waiting to be said is old
   let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
   let width = 0;
@@ -195,35 +194,11 @@ export function createChatCharacter({
     if (typeof w.on === 'function') w.on('end', () => { if (bot) bot.state('auto'); });
   }
 
-  // ---- when it is drawn
-
-  // Nobody can see it: a hidden page, something over the chat, the chat off screen.
-  const resting = () => !bot || !host || doc.hidden || !messages.clientHeight
-    || host.classList.contains('is-covered') || host.classList.contains('is-away');
-
-  function beat() {
-    tick = 0;
-    if (resting()) { slept = true; return; }
-    const now = win.performance.now();
-    try { bot.step(Math.min(now - drawnAt, 500)); } catch (e) { console.warn('[character]', e); return; }
-    drawnAt = now;
-    tick = win.setTimeout(beat, pace(mood, tucked));
-  }
-  function wake() {
-    if (tick || resting() || typeof bot.step !== 'function') return;
-    if (slept) { catchUp(); if (tick || !bot) return; }
-    drawnAt = win.performance.now();
-    tick = win.setTimeout(beat, pace(mood, tucked));
-  }
-  function rest() {
-    win.clearTimeout(tick);
-    tick = 0;
-  }
-  function sleep() { rest(); slept = true; }
-  // Back in sight: its clock stood still, so drop the old words and show what is true now.
-  // A reply that is still arriving goes on with its next words.
+  // Back on the screen: drop the old words and show what is true now. A reply that is still
+  // arriving goes on with its next words. (A hidden tab's time the kit lets go by itself.)
   function catchUp() {
-    slept = false;
+    if (!missed || host.classList.contains('is-away')) return;
+    missed = false;
     hush();
     bot.stop();
     const w = wait();
@@ -245,6 +220,7 @@ export function createChatCharacter({
 
   function setTucked(on, pic) {
     tucked = on;
+    fps.idle = rates(on).idle;
     host.classList.toggle('is-tucked', on);
     header.classList.toggle('has-tucked-character', on && !!pic);
     if (on && pic) {
@@ -269,10 +245,10 @@ export function createChatCharacter({
     let modal = null;
     try { modal = doc.querySelector('dialog[open]:modal'); } catch { /* an engine without :modal */ }
     const covered = !!app?.inert || !!modal || doc.body.classList.contains('tool-full');
-    host.classList.toggle('is-covered', covered);
-    if (covered) sleep();
+    host.classList.toggle('is-covered', covered);                // not shown, so not drawn
+    if (covered || !messages.clientHeight) missed = true;
     if (covered || !bot || !messages.clientHeight) return;       // nothing to measure against
-    wake();
+    catchUp();
     const box = slot.getBoundingClientRect();
     if (!box.width) return;
 
@@ -304,7 +280,7 @@ export function createChatCharacter({
     // "Names only" has no header picture to go into: then it steps aside altogether.
     host.classList.toggle('is-away', want && !seen);
     setTucked(want, seen ? pic : null);
-    if (host.classList.contains('is-away')) sleep(); else wake();
+    if (want && !seen) missed = true; else catchUp();
   }
 
   function schedule() {
@@ -322,7 +298,7 @@ export function createChatCharacter({
     on(messages, 'scroll', schedule, { passive: true });
     on(messages, 'load', schedule, true);                       // a picture decoded and moved rows
     on(win, 'resize', schedule);
-    on(doc, 'visibilitychange', () => { if (doc.hidden) sleep(); else schedule(); });
+    on(doc, 'visibilitychange', () => { if (!doc.hidden) schedule(); });
     on(win.visualViewport, 'resize', schedule);
     on(input, 'focus', schedule);
     on(input, 'blur', schedule);
@@ -357,10 +333,8 @@ export function createChatCharacter({
     win.clearTimeout(typingTimer);
     errorTimer = typingTimer = 0;
     if (watch) { watch.stop(); watch = null; }
-    rest();
-    slept = false;
+    missed = false;
     started.clear();
-    mood = 'idle';
     if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
     if (host) host.remove();
     if (button) button.remove();
@@ -390,20 +364,14 @@ export function createChatCharacter({
       face = el('div', { class: 'chat-character__face' });
       host = el('div', { class: 'chat-character is-loading', 'aria-hidden': 'true' }, [slot, face]);
       messages.before(host);
-      const made = ui.stage(face, { avatar: rig, name: botRecord.name, clock: 'manual' });
+      const made = ui.stage(face, { avatar: rig, name: botRecord.name, fps });
       bot = made;
-      made.on?.('state', ({ state }) => {
-        const faster = pace(state, tucked) < pace(mood, tucked);
-        mood = state;
-        if (faster) { rest(); wake(); }
-      });
       // A drawing that gives up later (not its ears): the header picture and the room go back.
       made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(made.problem); });
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
       if (ready === false) { fail(made.problem); return; }
       host.classList.remove('is-loading');
-      made.step?.(16);
       follow(wait());
       schedule();
     } catch (e) {

@@ -30,7 +30,7 @@ if (jsdom) {
   globalThis.window ??= w; globalThis.document ??= w.document; globalThis.Node ??= w.Node;
 }
 const G = await import('../static/js/chat-character-gate.js?v=1');
-const C = await import('../static/js/chat-character.js?v=2');
+const C = await import('../static/js/chat-character.js?v=3');
 
 // ------------------------------------------------------------------ eligibility and the lock
 
@@ -155,35 +155,24 @@ test('tuck rule: what must stay clear touching the slot; a phone when scrolled o
 });
 
 test('drawn often while it talks or thinks, seldom while it waits, least in the header', () => {
-  assert.ok(C.pace('talking', false) < C.pace('idle', false));
-  assert.ok(C.pace('idle', false) < C.pace('idle', true));
-  assert.ok(C.pace('idle', false) >= 60, 'not sixty times a second');
-  assert.equal(C.pace('thinking', true), C.pace('talking', false));
+  const large = C.rates(false);
+  assert.ok(large.talking > large.idle && large.idle > C.rates(true).idle);
+  assert.ok(large.idle <= 16, 'not sixty times a second');
+  assert.equal(large.thinking, large.talking);
 });
 
-test('it has its own clock, and no drawing while something covers the chat', { ...dom }, async () => {
+test('the kit draws it on its own clock at those rates', { ...dom }, async () => {
   const c = chat();
-  let steps = 0;
   Object.defineProperty(c.d.querySelector('.messages'), 'clientHeight', { value: 500 });
-  Object.defineProperty(c.d, 'hidden', { value: false, configurable: true });   // jsdom calls itself hidden
   c.inst.open(c.thread, c.bot);
   await settle();
-  c.stages[0].step = () => { steps += 1; };
-  c.inst.refresh();
-  await new Promise((r) => setTimeout(r, 400));
-  assert.equal(c.stages[0].o.clock, 'manual');
-  assert.ok(steps >= 2, `drawn (${steps})`);
-  c.d.getElementById('app').inert = true;
-  c.inst.refresh();
-  await new Promise((r) => setTimeout(r, 100));
-  const at = steps;
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(steps, at, 'at rest under Settings');
-  c.d.getElementById('app').inert = false;
-  c.inst.refresh();
-  await new Promise((r) => setTimeout(r, 400));
-  assert.ok(steps > at, 'and drawn again after');
+  assert.equal(c.stages[0].o.clock, undefined, 'not stepped by hand');
+  assert.deepEqual(c.stages[0].o.fps, C.rates());
   c.inst.close();
+});
+
+test('what covers the chat takes it off the screen, so the kit draws nothing', { ...dom }, () => {
+  assert.match(read('app.css'), /\.chat-character\.is-covered, \.chat-character\.is-away,[^{]*\{ display: none; \}/);
 });
 
 test('the keyboard: a focused field and a view that lost its height', () => {
@@ -527,7 +516,6 @@ test('back in sight it says nothing old; a reply still arriving goes on', { ...d
   Object.defineProperty(c.d, 'hidden', { value: false, configurable: true });
   c.inst.open(c.thread, c.bot);
   await settle();
-  c.stages[0].step = () => {};
   const app = c.d.getElementById('app');
   const look = async () => { c.inst.refresh(); await new Promise((r) => setTimeout(r, 80)); };
   await look();
