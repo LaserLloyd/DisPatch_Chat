@@ -1,10 +1,10 @@
 {
   "note": "Written by python -m forgeui refresh. Do not edit.",
   "version": "2.4.3",
-  "commit": "65da455d5759",
-  "kind": "dev",
-  "date": "2026-12-27T07:14:17+09:00",
-  "hash": "35ef618435b7",
+  "commit": "eabf53926d6e",
+  "kind": "release",
+  "date": "2026-12-27T08:13:50+09:00",
+  "hash": "f4a531940a21",
   "parts": [
     "core",
     "menus",
@@ -22,9 +22,9 @@
   ],
   "files": {
     "frontend/static/ui-theme/README.md": "a5bb1563e673b551ce6dd471276a572ce67453cda386e18b3a57b0b8c3491681",
-    "frontend/static/ui-theme/VERSION": "e5170db3946f4ef72f58bfcf93ddb90a986236156667da9537323543722d9e2a",
+    "frontend/static/ui-theme/VERSION": "1b9e6cfe84bb1f290b0d194b44fcb0a414715677d6da0cabadf57ba3a12eb948",
     "frontend/static/ui-theme/app.json": "5a0717f8df3287ce8ec670c2ebec15289726e8b9edea5e6ab8db23c72fa4b028",
-    "frontend/static/ui-theme/files.json": "39c85355e5c386f09ca1e4e894061b153202d21945d5dc91a4ccbe5acb6c7f1f",
+    "frontend/static/ui-theme/files.json": "40eb5d128b1c12599d33a6b6cdfb8a7eca1436c19387dae454715a1de64ae46d",
     "frontend/static/ui-theme/icons-LICENSE.txt": "0978fe25be7223b058e8183a442a1f82010c452c1ef96698197e8a988df19065",
     "frontend/static/ui-theme/icons.json": "45212827554824c50fb1fa118d44978d208b22326add0da612dbad342417ed84",
     "frontend/static/ui-theme/icons.svg": "afdd101132cd6ab2d400597c296fb79ef56827edfd36db000678a28e93bda86a",
