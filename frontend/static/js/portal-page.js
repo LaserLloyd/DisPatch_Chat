@@ -28,6 +28,7 @@
 import { init as initI18n, t } from './i18n.js?v=5';
 import { api } from './api.js?v=40';
 import { renderSignIn } from './signin.js?v=20';
+import { announceSession } from './wake-cover.js?v=1';
 
 /** Session-storage key: the page this tab already retried with its cookie. */
 export const TRIED_KEY = 'dp-portal-tried';
@@ -145,6 +146,7 @@ export async function start({
     onSubmit: async (profile, opts) => {
       const send = current ? apiImpl.switchProfile : apiImpl.login;
       await send(profile.id, { pin: opts.pin, password: opts.password });
+      announceSession();        // other windows of this browser ask who this is now
       if (sub) sub.textContent = t('portal.going');
       go(next);
     },

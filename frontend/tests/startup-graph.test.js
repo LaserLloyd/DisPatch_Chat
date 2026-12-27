@@ -24,7 +24,8 @@ const skip = GEN ? false : 'frontend/scripts/ is not in this tree';
 // Raised 2026-12 (the conversation round; reason in docs/design/first-load.md, Guards).
 // 74 since the talking character: chat-character-gate.js must be there before a chat's first draw and at
 // a lock; the drawing itself is loaded on demand.
-const BUDGET = { modules: 74, rawBytes: 1_980_000, gzipBytes: 648_000 };
+// 75 since the cover of a wake check is a module of its own, shared with app pages (it left main.js).
+const BUDGET = { modules: 75, rawBytes: 1_980_000, gzipBytes: 648_000 };
 
 test('the generated version table is up to date', { skip }, () => {
   assert.deepEqual(GEN.stale(), [], 'run: node frontend/scripts/startup-graph.mjs');

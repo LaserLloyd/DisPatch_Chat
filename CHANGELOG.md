@@ -9,6 +9,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Image Studio in its own window ignored the lock.** Its pictures and an open viewer stayed readable after a lock, a
+  sign-out or a switch to another profile, and on coming back to the window. It is now covered on return until the server
+  has answered, and a lock or switch in another tab of the same browser reaches it at once (without such a tab, within
+  half a minute). Other app pages can use the same with one line (`ownWindow()`, docs/apps.md).
+- **Coming back to DisPatch could show what lay above the cover.** An open picture, the command palette or the voice chat
+  stayed readable while the page checked whether you are still signed in, and the last chat could show for a moment
+  before a lock was finished.
 - **The clean-up could bin files that were still in use.** A picture whose name had a space, a bracket, a `+` or non-Latin letters looked unused, to the nightly clean-up and to the backup mirror's guard; so did a file dropped into a File Server sub-folder, or dropped since the last restart. Names are now read in full, a doubtful one keeps the file, and dropped files are added to the File Server list instead of being binned.
 
 ### Added

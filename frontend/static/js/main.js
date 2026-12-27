@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=38';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=35';
+} from './ext-sdk.js?v=36';
 import { renderVoiceHeard } from './voice-heard.js?v=2';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -96,7 +96,7 @@ import {
 } from './tools.js?v=43';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=14';
+import { forApp, api as appApi } from './app-sdk.js?v=15';
 import { renderLinkRail, linksSection } from './links.js?v=14';
 import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=2';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -116,6 +116,7 @@ import {
 import { createTasksUi } from './tasks.js?v=9';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by WP-FE-YOU /
 // WP-FE-PEOPLE in their own modules).
+import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=2';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=3';
@@ -9354,6 +9355,7 @@ function hideSetup() { if (dom['setup-screen']) dom['setup-screen'].classList.ad
 /** POST /api/auth/setup: creates the Owner and signs in. */
 async function createOwner(vals) {
   await api.setupOwner(vals);
+  announceSession();
   const wasStarted = state.started;
   hideSetup();
   await refreshAuthQuiet();
@@ -10004,6 +10006,7 @@ function closeAllOverlays() {
 // reconnect, so the WebSocket re-handshakes at the right access level and
 // messages are re-fetched (full or redacted accordingly).
 async function reboot({ resumed = false } = {}) {
+  announceSession();       // an app's page in its own window asks who this is now (app-sdk.js)
   state.started = false;
   cancelLocalWrites();
   if (socket) { socket.stop(); socket = null; }
@@ -10620,75 +10623,29 @@ function wireAuthEvents() {
   // and forgot the remembered device. Now only the server's answer decides; until it
   // answers, the cover stays up and the check retries (2 s doubling to 30 s, and at once
   // when the browser says it is online again).
-  let revalSeq = 0;
-  let revalTimer = null;
-  let hadFocus = null;
-  let hadSplit = null;
-  const covered = () => document.body.classList.contains('revalidating');
-  const cover = () => {
-    if (covered()) return;
-    hadFocus = document.activeElement;
-    hadSplit = splitCtl;
-    document.body.classList.add('revalidating');
-  };
-  const uncover = () => {
-    document.body.classList.remove('revalidating');
+  const wake = createWakeCover({
+    ask: () => api.authStatus(),
+    inPage: '#app',
+    before: () => { closeMenu(); return splitCtl; },   // a menu lies above the cover
+    // Locked: the cover stays until the last person's things are down, also when an earlier check
+    // or another trigger began that.
+    settled: async (s) => {
+      if (s.claimed && !s.signed_in && !s.profile) await signInRequired();
+      else if (state.auth.signedIn && !s.signed_in) await handleLocked();
+      await sessionSettled();
+    },
     // What was hidden lost the focus: the picture's keys, the voice chat, the PIN field.
-    const screen = dom['lock-screen'].classList.contains('hidden') ? null : dom['lock-screen'];
-    if (splitCtl && splitCtl !== hadSplit) splitCtl.focus();
-    else if (document.activeElement === document.body) {
-      if (hadFocus && hadFocus.isConnected && (!screen || screen.contains(hadFocus))) hadFocus.focus({ preventScroll: true });
+    focus: (hadSplit, had) => {
+      const screen = dom['lock-screen'].classList.contains('hidden') ? null : dom['lock-screen'];
+      if (splitCtl && splitCtl !== hadSplit) { splitCtl.focus(); return; }
+      if (!screen || screen.contains(had)) refocus(null, had);
       if (screen && document.activeElement === document.body) focusIntoModal(screen);   // a profile's tile
-    }
-    hadFocus = null;
-  };
-  // No key acts on what the cover hides (an open picture steps, closes, downloads). Typing in the
-  // page itself goes on: the check takes a moment on every return to the tab. Shortcuts of the
-  // browser (a reload) keep working.
-  for (const type of ['keydown', 'keypress', 'keyup']) {
-    window.addEventListener(type, (e) => {
-      if (!covered()) return;
-      const at = e.target;
-      if (at && at.closest && at.closest('#app') && at.matches('input, textarea, [contenteditable="true"]') && e.key !== 'Escape') return;
-      e.stopImmediatePropagation();
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d+$/.test(e.key)) e.preventDefault();
-    }, true);
-  }
-  const revalidate = (attempt = 0) => {
-    const seq = ++revalSeq;
-    if (revalTimer) { clearTimeout(revalTimer); revalTimer = null; }
-    closeMenu();   // it lies above the cover
-    cover();
-    api.authStatus()
-      .then(async (s) => {
-        if (seq !== revalSeq) return;
-        // Locked: the cover stays until the last person's things are down, also when an earlier
-        // check or another trigger began that. If it cannot be done, the page starts over.
-        try {
-          if (s.claimed && !s.signed_in && !s.profile) await signInRequired();
-          else if (state.auth.signedIn && !s.signed_in) await handleLocked();
-          await sessionSettled();
-        } catch (e) {
-          console.warn('[lock]', e);
-          window.location.reload();
-          await new Promise(() => {});
-        }
-      })
-      .then(() => {
-        if (seq === revalSeq) uncover();
-      })
-      .catch(() => {
-        if (seq !== revalSeq) return;
-        revalTimer = setTimeout(() => revalidate(attempt + 1), Math.min(30000, 2000 * (2 ** attempt)));
-      });
-  };
+    },
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (!(hasLock() && state.started)) return;
-    revalidate();
-  });
-  window.addEventListener('online', () => {
-    if (covered()) revalidate();
+    wake.check();
   });
 }
 

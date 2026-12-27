@@ -16,6 +16,7 @@
 // the server validated them, this script never builds a destination from the URL.
 
 import { init as initI18n, t } from './i18n.js?v=5';
+import { announceSession } from './wake-cover.js?v=1';
 
 const TICKET_RE = /(?:^#|&)ticket=([A-Za-z0-9_%-]{20,300})(?:&|$)/;
 
@@ -53,7 +54,9 @@ export async function run({
         cache: 'no-store',
         body: JSON.stringify(confirmed ? { ticket, next, confirmed: true } : { ticket, next }),
       });
-      return res.ok ? await res.json() : null;
+      const got = res.ok ? await res.json() : null;
+      if (got && got.ok === true) announceSession();   // this browser may be somebody else now
+      return got;
     } catch { return null; }
   };
   const first = await redeem(false);

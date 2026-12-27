@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v277';  // v277: the cover also waits for a lock that another check began, and gives the sign-in tiles the focus.
+const CACHE = 'local-chat-v278';  // v278: the cover of a wake check is js/wake-cover.js + wake-cover.css, shared with an app's page in its own window (Image Studio).
+// v277: the cover also waits for a lock that another check began, and gives the sign-in tiles the focus.
 // v276: the cover of a wake check also hides an open picture, the palette and the voice chat, and stays until a lock is done.
 // v275: the kit copy is ThemeForge 2.4.3 (fixes in menus, the picture viewer and the character), without its lock part.
 // v274: a newer ThemeForge takes more over: the drop guard and the character package check; maker words in every language.
@@ -393,7 +394,7 @@ const SHELL = [
   '/static/ui-theme/locales/en.json', '/static/ui-theme/locales/ja.json',
   '/static/ui-theme/locales/ar.json', '/static/ui-theme/locales/de.json', '/static/ui-theme/locales/es.json', '/static/ui-theme/locales/fr.json', '/static/ui-theme/locales/pt.json', '/static/ui-theme/locales/zh.json',
   '/static/theme.css',
-  '/static/app.css',
+  '/static/app.css', '/static/wake-cover.css', '/static/js/wake-cover.js',
   '/static/dashboard.css', '/static/w5.css', '/static/tasks.css',
   // 2026-12: the one picture viewer (main.js imports it; Image Studio loads it in its own window).
   '/static/ui-theme/parts/ui-viewer.css', '/static/ui-theme/parts/ui-viewer.js', '/static/ui-theme/parts/ui-layers.js',
@@ -520,7 +521,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '160',
+  '/static/app.css': '161',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -529,7 +530,7 @@ const VERSIONS = {
   '/static/js/advisor.js': '6',
   '/static/js/agents.js': '9',
   '/static/js/api.js': '40',
-  '/static/js/app-sdk.js': '14',
+  '/static/js/app-sdk.js': '15',
   '/static/js/approval_card.js': '5',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '7',
@@ -549,7 +550,7 @@ const VERSIONS = {
   '/static/js/cxn-overview.js': '3',
   '/static/js/dashboard.js': '15',
   '/static/js/display-prefs.js': '1',
-  '/static/js/ext-sdk.js': '35',
+  '/static/js/ext-sdk.js': '36',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '2',
   '/static/js/give-to.js': '3',
@@ -562,7 +563,7 @@ const VERSIONS = {
   '/static/js/llm.js': '24',
   '/static/js/lock-split.js': '3',
   '/static/js/machine-access.js': '4',
-  '/static/js/main.js': '239',
+  '/static/js/main.js': '240',
   '/static/js/markdown.js': '43',
   '/static/js/media-expired.js': '1',
   '/static/js/menu.js': '3',
@@ -608,6 +609,7 @@ const VERSIONS = {
   '/static/js/voice-absent.js': '26',
   '/static/js/voice-heard.js': '2',
   '/static/js/w5-api.js': '7',
+  '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '13',
   '/static/js/ws.js': '11',
   '/static/profiles.css': '20',
@@ -615,6 +617,7 @@ const VERSIONS = {
   '/static/tasks.css': '5',
   '/static/theme.css': '12',
   '/static/w5.css': '8',
+  '/static/wake-cover.css': '1',
 };
 // startup-versions:end
 

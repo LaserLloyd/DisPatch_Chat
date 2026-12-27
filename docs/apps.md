@@ -461,6 +461,12 @@ An app page imports **only** `/static/js/app-sdk.js` from the shell:
   app. It also carries the device's Text size and Motion settings
   (`data-text-size`, `data-motion`; the rules are in `theme.css`): size your text
   in `rem` and it follows.
+- `ownWindow()`: one line at the start of your page ties it to the DisPatch sign-in when it is
+  opened in a tab or window of its own. Coming back to it, or a lock, sign-out or profile switch in
+  another tab, covers the page until the server has said who this is. The same profile sees it again
+  as it was; for anybody else the page is loaded again, and the server sends whoever may not open it
+  to the sign-in page. It asks again every half minute while in view. Framed in the shell it does
+  nothing: the shell covers the whole page.
 - `openThread(threadId)`, `close()`, `toast(text)`, `setTitle(text)`: post
   `{type: 'dispatch:<name>', …}` to the parent shell, same origin only.
 - `onMessage(fn)`: messages from the shell (`dispatch:theme`, `dispatch:lang`).

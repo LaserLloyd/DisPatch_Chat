@@ -13,8 +13,8 @@
 // fetched; the lightbox refuses too.
 
 import {
-  api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage,
-} from '/static/js/app-sdk.js?v=14';
+  api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage, ownWindow,
+} from '/static/js/app-sdk.js?v=15';
 import { openGallery, loadViewerStrings, normalizeGalleryRequest } from '/static/js/gallery.js?v=2';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
@@ -2402,6 +2402,7 @@ function build(root) {
 }
 
 export async function mount(root = document.getElementById('st-root')) {
+  ownWindow();             // in a window of its own: covered on return, gone with the session
   theme();
   await ready();
   S.nim = nimOn();

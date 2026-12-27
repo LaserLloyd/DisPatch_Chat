@@ -56,9 +56,9 @@ test('the SDK reads the SAME storage keys, languages and theme sheets as the she
   }
 });
 
-test('the SDK has no side effects at import and imports only util.js from the shell', () => {
+test('the SDK has no side effects at import and imports only util.js and wake-cover.js from the shell', () => {
   const imports = [...SDK_SRC.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-  assert.deepEqual(imports, ['./util.js?v=24']);
+  assert.deepEqual(imports, ['./util.js?v=24', './wake-cover.js?v=1']);
   // No top-level listener, fetch or DOM write (they all live inside functions).
   const top = SDK_SRC.split('\n').filter((l) => /^(?:window|document|fetch|addEventListener)\b/.test(l));
   assert.deepEqual(top, []);

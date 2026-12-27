@@ -15,6 +15,7 @@
 //   openThread(id, hint?) / close() / toast(text, isError?) / setTitle(text)
 //                                               asks the shell (postMessage)
 //   onMessage(fn)                               messages FROM the shell
+//   ownWindow()                                 ties a page in its own window to the sign-in
 //   win.setStatus/setBadge/attention/setUnsaved/setBusy/minimize/onState/state
 //                                               the tool window (docs/design/app-windows.md)
 //
@@ -32,6 +33,7 @@
 // listener, no DOM write (it is in the sw.js SHELL and imported by main.js).
 
 import { el, railIcon, iconLabel, RAIL_ICONS } from './util.js?v=24';
+import { createWakeCover, onSessionNews } from './wake-cover.js?v=1';
 
 export { el, railIcon, iconLabel, RAIL_ICONS };
 
@@ -560,6 +562,79 @@ export function theme() {
       })
       .catch(() => {});
   }
+}
+
+// ---------------------------------------------------------------------------
+// A window of its own
+// ---------------------------------------------------------------------------
+
+const COVER_CSS = '/static/wake-cover.css?v=1';
+/** How often a page in view asks whether its session still stands. The status call is not "use"
+ *  (it does not keep a session alive), and it is the only word such a page gets when no DisPatch
+ *  tab is open. */
+const ASK_EVERY_MS = 30000;
+
+const hasSignIn = (s) => !!(s.claimed || s.pin_set);
+const who = (s) => JSON.stringify([hasSignIn(s), !!s.signed_in, (s.profile && s.profile.id) || '']);
+
+/**
+ * Tie this page to the DisPatch sign-in when it is on its own (a tab or window; framed, the shell
+ * covers and locks the whole page and this does nothing). Coming back to it, or a lock, sign-out
+ * or profile switch in another tab, covers the page until the server has said who this is. The
+ * same profile: it is shown again. Anybody else: it stays covered and is loaded again, and the
+ * server sends whoever may not open it to the sign-in page (/auth/portal). Call it once, before
+ * the page draws anything of the profile.
+ */
+export function ownWindow({ restart = () => window.location.reload(), every = ASK_EVERY_MS, pause = 1500 } = {}) {
+  if (typeof document === 'undefined' || inFrame()) return null;
+  if (!document.head.querySelector(`link[href="${COVER_CSS}"]`)) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = COVER_CSS;
+    document.head.append(link);
+  }
+  const ask = async () => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const res = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store', signal: ctl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally { clearTimeout(timer); }
+  };
+  // Whose page this is. If that cannot be learned, or somebody signed in or out while it was being
+  // asked, the next check starts the page over.
+  let mine = null;
+  let open = false;            // an install without a sign-in has nothing to cover, yet
+  let news = false;
+  const first = (async () => {
+    for (let tries = 0; tries < 3 && !news; tries += 1) {
+      if (tries) await new Promise((r) => setTimeout(r, pause));
+      const s = await ask().catch(() => null);
+      if (s && !news) { mine = who(s); open = !hasSignIn(s); return; }
+    }
+  })();
+  const wake = createWakeCover({
+    ask,
+    restart,
+    settled: async (s) => {
+      await first;
+      if (who(s) !== mine) throw new Error('the session changed');
+    },
+  });
+  // Without the cover: only an answer that this is somebody else (or that there is a sign-in now) matters.
+  const quietly = async () => {
+    const s = await ask().catch(() => null);
+    await first;
+    if (s && who(s) !== mine && !wake.covered()) wake.check();
+  };
+  const again = () => { if (open) quietly(); else wake.check(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') again(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) again(); });
+  onSessionNews(() => { if (mine === null) news = true; again(); });
+  const asking = setInterval(() => { if (!document.hidden && !wake.covered()) quietly(); }, every);
+  asking.unref?.();            // under Node (the tests) it keeps no process alive
+  return wake;
 }
 
 // Test hook: reset module state between jsdom cases.

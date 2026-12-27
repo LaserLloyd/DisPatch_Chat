@@ -1,0 +1,29 @@
+/* The cover over a page that comes back from the background (js/wake-cover.js), for the shell and
+   for an app's page in a window of its own. */
+
+/* The same cover, for the RESUME path, as a pseudo-element so it needs no DOM
+   node — #boot-veil is removed from the document the first time it is used and
+   was never available again.
+   Returning to a backgrounded app left the previous session's thread list,
+   message text and avatars on screen while an unbounded re-check decided
+   whether the session had idled out server-side. Whatever was open when the
+   phone went in a pocket was readable by whoever picked it up next, for as
+   long as that request took — and if it errored, indefinitely.
+   Above .lock-screen (400) on purpose: the cover is removed once the check
+   settles, and if the answer is "locked" the lock screen is already underneath
+   it, so the transition is cover -> keypad with no frame of content between. */
+body.revalidating { --wake-cover: 1; }   /* js/wake-cover.js reads it: is this sheet in effect? */
+body.revalidating::after {
+  content: ""; position: fixed; inset: 0; z-index: var(--dp-z-veil, 500);
+  background: var(--bg-primary, Canvas);
+}
+/* The cover cannot lie over the browser's top layer (an open picture, the palette, a menu, a
+   film in full screen) or over what an add-on puts on the page higher up (the voice chat):
+   those are out of sight instead, whatever they set themselves, and come back as they were. An
+   app's page in its own window has no #app: all of it is out of sight.
+   No transition: a visibility transition would keep them in view while it runs. */
+body.revalidating > :not(#app), body.revalidating > :not(#app) *,
+body.revalidating :is(dialog, [popover], :fullscreen), body.revalidating :is(dialog, [popover], :fullscreen) * {
+  visibility: hidden !important; transition: none !important;
+}
+body.revalidating ::backdrop { visibility: hidden !important; transition: none !important; }
