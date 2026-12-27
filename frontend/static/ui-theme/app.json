@@ -1,5 +1,5 @@
 {
-  "themeforge": "2.4.3",
+  "themeforge": "2.4.4",
   "parts": [
     "core",
     "menus",
@@ -33,6 +33,7 @@
     "parts/animals.md",
     "parts/core.md",
     "parts/files.md",
+    "parts/files.targets.md",
     "parts/index.md",
     "parts/layers.md",
     "parts/lists.md",
