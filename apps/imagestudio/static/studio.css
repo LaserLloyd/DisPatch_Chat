@@ -93,8 +93,9 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-status.st-error { color: var(--danger, #e5484d); }
 .st-none, .st-locked { padding: 16px; border-radius: 10px; background: var(--bg-tertiary); color: var(--text-secondary); }
 .st-results h2 { font-size: 0.9375rem; margin: 0 0 10px; }
-/* The results are ThemeForge's gallery: here only its ground, two lines of prompt, and a reason that is read whole. */
+/* The results are ThemeForge's gallery: here only its ground, two lines of prompt, the settings in full, and a reason that is read whole. */
 .st-grid { --ui-gallery-lines: 2; }
+.st-grid .ui-gallery__meta { white-space: normal; }
 .st-grid [data-ui-state="ready"] > .ui-gallery__face { background: #000; }
 .st-grid [data-ui-state="failed"] .ui-gallery__words { -webkit-line-clamp: 8; color: var(--danger-text, var(--danger)); }
 .st-noimg { position: absolute; inset: 0; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); padding: 8px; text-align: center; font-size: 0.7812rem; }

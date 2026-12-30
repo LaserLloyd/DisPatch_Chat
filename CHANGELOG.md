@@ -12,6 +12,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Appearance.** Theme cards with trying on, a theme from your own colour, "Match system" with a day and a night theme,
   and text size, line spacing, font, density, contrast, motion and solid surfaces. What you had chosen is kept. Add-on
   pages load the same theme runtime, so they follow all of it.
+- **Image Studio.** Results can be chosen together (the button, a tick, Ctrl, Shift or a long press) and sent to a chat or
+  downloaded in one go; two of them can be compared with a divider, side by side or by turns. "Set as bot avatar" has a real
+  picture editor: move, zoom, turn, straighten, light and colours. The reference picture can be cut and changed before it is sent.
 - **Talking characters.** A new maker: the picture itself moves, the face is found in the browser (nothing is uploaded
   for that), and pieces such as ears or a hat can be added. Saved characters play as before. With the subscription
   service it can also draw a character from words. In chats the character thinks, works, talks and reacts with the reply.
