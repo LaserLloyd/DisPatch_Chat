@@ -1542,18 +1542,13 @@
   },
   "approval": {
     "title": "{tool} erlauben?",
-    "args_aria": "Was der Agent ausführen möchte",
-    "state_pending": "Wartet auf dich",
-    "state_allow": "Erlaubt",
-    "state_deny": "Abgelehnt",
-    "state_expired": "Abgelaufen",
-    "allow_once": "Einmal erlauben",
     "allow_task": "Für diese Aufgabe erlauben",
-    "deny": "Ablehnen",
     "asks_every_time": "Diese Art von Aktion fragt jedes Mal nach.",
     "allowed_for_task": "Für den Rest dieser Aufgabe erlaubt.",
     "waiting_for_admin": "Wartet auf jemanden, der Agent-Aktionen freigeben darf.",
-    "said_needed": "Ein Agent braucht deine Freigabe für {tool}."
+    "said_needed": "Ein Agent braucht deine Freigabe für {tool}.",
+    "no_because": "Nein zu {tool}: {reason}",
+    "reason_lost": "Die Antwort ist Nein, aber deine Begründung hat den Agenten nicht erreicht: {why}"
   },
   "agents": {
     "tab": "Agenten",

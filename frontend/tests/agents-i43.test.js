@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadApprovals } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -51,6 +52,7 @@ async function boot() {
   };
   const i18n = await import('../static/js/i18n.js?v=5');
   await i18n.init('en');
+  loadApprovals(win);
   return win;
 }
 

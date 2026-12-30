@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadApprovals } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -52,6 +53,7 @@ async function boot() {
   };
   const i18n = await import('../static/js/i18n.js?v=5');
   await i18n.init('en');
+  loadApprovals(win);
   return win;
 }
 
@@ -209,31 +211,50 @@ test('the agent form round-trips and keeps what the form does not show', async (
 
 // ------------------------------------------------------------------ approval cards
 
+const acts = (card) => [...card.querySelectorAll('button[data-act]')];
+
 test('an approval card offers "for this task" only when the server does, and answers through onAnswer', { skip: dom.skip }, async () => {
   const win = await boot();
   const { approvalCardEl } = await import('../static/js/approval_card.js?v=4');
   const answers = [];
-  const onAnswer = async (d, s) => { answers.push([d, s]); };
+  const onAnswer = async (...a) => { answers.push(a); await tick(5); };
   const destructive = approvalCardEl({ request_id: 'r1', tool: 'Bash', args_summary: '{"command": "rm -rf x"}', scopes: ['once'] }, { onAnswer });
   win.document.body.append(destructive);
-  const labels = [...destructive.querySelectorAll('button')].map((b) => b.textContent);
-  assert.deepEqual(labels, ['Allow once', 'Deny']);
+  assert.deepEqual(acts(destructive).map((b) => b.dataset.act), ['allow-once', 'deny', 'why']);
   assert.match(destructive.textContent, /asks every time/);
-  assert.equal(destructive.querySelector('.approval-args').textContent, '{"command": "rm -rf x"}', 'arguments render as text');
-  assert.equal(destructive.getAttribute('role'), 'group');
-  assert.ok(destructive.getAttribute('aria-labelledby'));
+  assert.equal(destructive.querySelector('.ui-approval__command').textContent, 'rm -rf x', 'the command renders as text');
   const sticky = approvalCardEl({ request_id: 'r2', tool: 'Read', args_summary: '', scopes: ['once', 'task'] }, { onAnswer });
-  assert.deepEqual([...sticky.querySelectorAll('button')].map((b) => b.textContent), ['Allow once', 'Allow for this task', 'Deny']);
-  sticky.querySelector('[data-act="allow-task"]').click();
-  destructive.querySelector('[data-act="deny-once"]').click();
-  await tick();
-  assert.deepEqual(answers, [['allow', 'task'], ['deny', 'once']]);
-  assert.ok([...destructive.querySelectorAll('button')].every((b) => b.disabled), 'buttons lock while the answer is in flight');
-  // the server's answer repaints the same element in place
-  destructive.update({ request_id: 'r1', tool: 'Bash', args_summary: '', scopes: ['once'], state: 'deny' });
-  assert.equal(destructive.querySelector('button'), null);
-  assert.equal(destructive.className, 'approval-card approval-deny');
-  assert.match(destructive.textContent, /Denied/);
+  assert.deepEqual(acts(sticky).map((b) => b.textContent).slice(0, 2), ['Allow once', 'Allow for this task']);
+  sticky.querySelector('[data-act="allow-always"]').click();
+  destructive.querySelector('[data-act="deny"]').click();
+  assert.ok(acts(destructive).filter((b) => b.dataset.act !== 'deny').every((b) => b.disabled), 'buttons lock while the answer is in flight');
+  // the server's word for it arrives before the answer is through
+  destructive.update({ request_id: 'r1', tool: 'Bash', args_summary: '{"command": "rm -rf x"}', scopes: ['once'], state: 'deny' });
+  await tick(20);
+  assert.deepEqual(answers, [['allow', 'task', undefined], ['deny', 'once', undefined]]);
+  assert.equal(acts(destructive).length, 0);
+  assert.equal(destructive.dataset.state, 'deny');
+  assert.equal(destructive.querySelector('.ui-approval').dataset.uiState, 'denied');
+  assert.match(sticky.textContent, /Allowed for the rest of this task/);
+  destructive.destroy(); sticky.destroy();
+});
+
+test('a request is shown whole: a command, a changed file as a diff, the rest by name', { skip: dom.skip }, async () => {
+  await boot();
+  const { approvalCardEl, approvalView, askedFor } = await import('../static/js/approval_card.js?v=4');
+  const ask = (input) => askedFor(approvalView({ request_id: 'x', tool: 'T', input }));
+  assert.deepEqual(ask({ command: 'ls', timeout: 5 }), { command: 'ls', target: undefined, args: { timeout: 5 } });
+  const edit = ask({ file_path: '/w/a.py', old_string: 'one\n-- two\nthree', new_string: 'one\n-- 2\nthree', replace_all: true });
+  assert.equal(edit.diff.patch, '--- /w/a.py\n+++ /w/a.py\n@@\n one\n--- two\n+-- 2\n three');
+  assert.deepEqual(edit.args, { replace_all: true });
+  const many = ask({ file_path: 'a', edits: [{ old_string: 'x', new_string: 'y' }, { old_string: 'p', new_string: '' }] });
+  assert.equal(many.diff.patch, '--- a\n+++ a\n@@\n-x\n+y\n@@\n-p\n\\ No newline at end of file');
+  assert.deepEqual(ask({ file_path: 'n.md', content: 'hi' }).diff, { before: '', after: 'hi', title: 'n.md' });
+  assert.equal(ask({ patch: '*** Begin Patch\n*** Update File: a' }).diff.patch.length > 0, true);
+  assert.deepEqual(askedFor(approvalView({ args_summary: '{"command": "cut o…' })), { args: '{"command": "cut o…' });
+  const card = approvalCardEl({ request_id: 'e', tool: 'Edit', input: { file_path: 'a.py', old_string: 'x = 1', new_string: 'x = 2' }, scopes: ['once'] });
+  assert.ok(card.querySelector('.ui-diff'), 'drawn by the kit');
+  card.destroy();
 });
 
 test('someone who may not approve sees the request but no buttons', { skip: dom.skip }, async () => {
@@ -244,15 +265,58 @@ test('someone who may not approve sees the request but no buttons', { skip: dom.
   assert.match(card.textContent, /Waiting for someone who can approve agent actions/);
 });
 
-test('a failed answer re-enables the buttons and says why', { skip: dom.skip }, async () => {
+test('a failed answer re-enables the buttons and says why', { skip: dom.skip }, async (ctx) => {
   await boot();
+  ctx.mock.method(console, 'error', () => {});
   const { approvalCardEl } = await import('../static/js/approval_card.js?v=4');
   const card = approvalCardEl({ request_id: 'r4', tool: 'Bash', scopes: ['once'] },
     { onAnswer: async () => { throw Object.assign(new Error('gone'), { userMessage: 'That approval request is not pending any more.' }); } });
   card.querySelector('[data-act="allow-once"]').click();
   await tick(5);
-  assert.ok([...card.querySelectorAll('button')].every((b) => !b.disabled));
-  assert.match(card.querySelector('.approval-error').textContent, /not pending any more/);
+  assert.ok(acts(card).length === 3 && acts(card).every((b) => !b.disabled));
+  assert.match(card.textContent, /not pending any more/);
+});
+
+test('a No with a reason: the reason goes to the agent first, and a lost one is said', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const C = await import('../static/js/task_card.js?v=4');
+  for (const lost of [false, true]) {
+    const toasts = [];
+    const api = fakeApi(lost ? { taskSend: async () => { throw new Error('cannot be steered'); } } : {});
+    const card = C.createTaskCard({ api, canApprove: true, toast: (m) => toasts.push(m) });
+    win.document.body.append(card.el);
+    card.load(TASK({ state: 'awaiting_approval', last_seq: 0 }), [{ seq: 0, type: 'approval_request', request_id: 'q', tool_name: 'Bash', input: { command: 'ls' }, scopes: ['once'] }], []);
+    card.el.querySelector('[data-act="why"]').click();
+    card.el.querySelector('textarea[data-act="reason"]').value = 'use the copy';
+    card.el.querySelector('[data-act="send"]').click();
+    await tick(10);
+    assert.deepEqual(api.calls.filter((c) => /taskSend|answerApproval/.test(c[0])),
+      [...(lost ? [] : [['taskSend', 't1', 'No to Bash: use the copy']]), ['answerApproval', 'q', 'deny', 'once']]);
+    assert.equal(/use the copy/.test(card.el.querySelector('.approval-card').textContent), !lost);
+    assert.equal(toasts.length, lost ? 1 : 0);
+    card.dispose();
+  }
+});
+
+test('past its time by this clock, the server is asked, and an answer still counts until it says "expired"', { skip: dom.skip }, async () => {
+  const win = await boot();
+  const C = await import('../static/js/task_card.js?v=4');
+  const row = { request_id: 'q', task_id: 't1', tool: 'Bash', args_summary: '{"command": "ls"}', scopes: ['once'], state: 'pending', requested_at: new Date(Date.now() - 61000).toISOString() };
+  let asked = 0;
+  const api = fakeApi({ task: async () => { asked += 1; return { task: TASK({ state: 'awaiting_approval' }), approvals: [row] }; } });
+  const card = C.createTaskCard({ api, canApprove: true, toast() {}, approvalTimeoutS: 60 });
+  win.document.body.append(card.el);
+  card.load(TASK({ state: 'awaiting_approval', last_seq: 0 }), [{ seq: 0, type: 'approval_request', request_id: 'q', tool_name: 'Bash', input: { command: 'ls' }, scopes: ['once'] }], [row]);
+  await tick(30);
+  const apr = card.el.querySelector('.approval-card');
+  assert.equal(asked, 1, 'asked once, not again and again');
+  assert.equal(apr.dataset.state, 'pending');
+  assert.ok(apr.querySelector('[data-act="allow-once"]'));
+  card.applyFrame({ type: 'task.approval', task_id: 't1', request_id: 'q', state: 'expired', tool: 'Bash', scopes: ['once'] });
+  assert.equal(apr.dataset.state, 'expired');
+  assert.equal(apr.querySelector('.ui-approval').dataset.uiState, 'expired');
+  assert.equal(apr.querySelector('.ui-approval__command').textContent, 'ls', 'what was asked stays');
+  card.dispose();
 });
 
 // ------------------------------------------------------------------ the task card
@@ -712,7 +776,7 @@ test('api.js carries the agent, task and approval calls with the routes the serv
 });
 
 test('main.js routes task frames, intercepts @mentions before sending, and mounts the pane', () => {
-  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=10'/);
+  assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=11'/);
   assert.match(MAIN, /import \{ mountAgentsSettings \} from '\.\/agents\.js\?v=\d+'/);
   assert.match(MAIN, /data\.type\.startsWith\('task\.'\)\) \{ tasksUi\.onFrame\(data\); return; \}/);
   const send = MAIN.slice(MAIN.indexOf('function sendMessage()'));
@@ -730,7 +794,7 @@ test('index.html: the rail button, the thread-menu item, the Agents subsection, 
   assert.match(readFileSync(join(STATIC, 'js', 'main.js'), 'utf8'), /tasksUi\.access\.dispatch && act\('assign', t\('tasks\.menu_assign'\)/);
   assert.match(HTML, /<details class="settings-sub" id="cxn-agents" data-anchor="agents">/);
   assert.match(HTML, /id="cxn-agents-host"/);
-  assert.match(HTML, /\/static\/tasks\.css\?v=5/);
+  assert.match(HTML, /\/static\/tasks\.css\?v=6/);
 });
 
 test('sw.js precaches the new modules and stylesheet', () => {

@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v287';  // v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
+const CACHE = 'local-chat-v288';  // v288: ThemeForge 2.6.1: approval cards and changed files are the kit's (ui-approvals, ui-diff join SHELL), and so are formulas (ui-maths; its library is KEPT once it was needed).
+// v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
 // v286: v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
 // v285: message text is the kit's markdown part (ui-markdown, ui-thinking; marked, DOMPurify and highlight.js now under ui-theme/vendor/).
 // v284: every file opens in the kit's one viewer (ThemeForge 2.5.0): the File Server list and the Local Viewer hand it their files (gallery.js?v=2->3, viewer.js?v=19->20, main.js?v=243->244, app.css?v=164->165).
@@ -528,6 +529,8 @@ const SHELL = [
   '/static/locales/pt.json', '/static/locales/zh.json',
   '/static/ui-theme/parts/ui-thinking.css', '/static/ui-theme/parts/ui-thinking.js',
   '/static/ui-theme/parts/ui-markdown.css', '/static/ui-theme/parts/ui-markdown.js',
+  '/static/ui-theme/parts/ui-diff.css', '/static/ui-theme/parts/ui-diff.js',
+  '/static/ui-theme/parts/ui-approvals.css', '/static/ui-theme/parts/ui-approvals.js',
   '/static/ui-theme/vendor/marked/marked.umd.js', '/static/ui-theme/vendor/dompurify/purify.min.js',
   '/static/ui-theme/vendor/highlight/highlight.min.js', '/static/vendor/github-dark.min.css',
 ];
@@ -547,7 +550,7 @@ const VERSIONS = {
   '/static/js/agents.js': '10',
   '/static/js/api.js': '41',
   '/static/js/app-sdk.js': '17',
-  '/static/js/approval_card.js': '6',
+  '/static/js/approval_card.js': '7',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '11',
@@ -579,7 +582,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '5',
-  '/static/js/main.js': '247',
+  '/static/js/main.js': '248',
   '/static/js/markdown.js': '46',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -612,8 +615,8 @@ const VERSIONS = {
   '/static/js/signin.js': '22',
   '/static/js/storage-card.js': '4',
   '/static/js/store.js': '3',
-  '/static/js/task_card.js': '6',
-  '/static/js/tasks.js': '10',
+  '/static/js/task_card.js': '7',
+  '/static/js/tasks.js': '11',
   '/static/js/text-style.js': '1',
   '/static/js/theme.js': '31',
   '/static/js/thread-pager.js': '5',
@@ -631,7 +634,7 @@ const VERSIONS = {
   '/static/js/ws.js': '11',
   '/static/profiles.css': '24',
   '/static/settings.css': '4',
-  '/static/tasks.css': '5',
+  '/static/tasks.css': '6',
   '/static/theme.css': '14',
   '/static/w5.css': '8',
   '/static/wake-cover.css': '1',

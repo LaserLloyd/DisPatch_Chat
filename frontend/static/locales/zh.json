@@ -1515,18 +1515,13 @@
   },
   "approval": {
     "title": "允许 {tool}？",
-    "args_aria": "智能体想要运行的内容",
-    "state_pending": "等待你处理",
-    "state_allow": "已允许",
-    "state_deny": "已拒绝",
-    "state_expired": "已过期",
-    "allow_once": "允许一次",
     "allow_task": "本任务内允许",
-    "deny": "拒绝",
     "asks_every_time": "此类操作每次都会询问。",
     "allowed_for_task": "本任务剩余过程中已允许。",
     "waiting_for_admin": "正在等待有权批准智能体操作的人。",
-    "said_needed": "智能体需要你批准才能使用 {tool}。"
+    "said_needed": "智能体需要你批准才能使用 {tool}。",
+    "no_because": "不允许 {tool}：{reason}",
+    "reason_lost": "已答复不允许，但你的理由未能送达智能体：{why}"
   },
   "agents": {
     "tab": "智能体",

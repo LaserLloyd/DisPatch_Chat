@@ -1515,18 +1515,13 @@
   },
   "approval": {
     "title": "{tool}を許可しますか？",
-    "args_aria": "エージェントが実行しようとしている内容",
-    "state_pending": "応答待ち",
-    "state_allow": "許可済み",
-    "state_deny": "拒否済み",
-    "state_expired": "期限切れ",
-    "allow_once": "今回のみ許可",
     "allow_task": "このタスクでは許可",
-    "deny": "拒否",
     "asks_every_time": "この種の操作は毎回確認します。",
     "allowed_for_task": "このタスクの残りの間は許可されています。",
     "waiting_for_admin": "エージェントの操作を承認できる人を待っています。",
-    "said_needed": "エージェントが{tool}を使うために承認を求めています。"
+    "said_needed": "エージェントが{tool}を使うために承認を求めています。",
+    "no_because": "{tool}は許可しません：{reason}",
+    "reason_lost": "許可しないと回答しましたが、理由はエージェントに届きませんでした：{why}"
   },
   "agents": {
     "tab": "エージェント",

@@ -52,6 +52,9 @@ not exist. **A task is its dispatcher's own: everyone, Admins included, sees onl
   open, approval cards inline, artifacts, the cost labelled *estimate*, and the controls:
   **Stop** (resumable), **Resume**, a **steer** box while it works and a **follow-up** box when
   it is idle, and **End task** (for good).
+- An **approval card** shows what the agent asks for in full: the command, the file, a change as
+  a diff, every other argument by name. *No, and say why* sends your reason to the agent as a
+  steering message and denies the call; the reason is not stored with the approval.
 - The Tasks page filters by state, agent and date.
 - You are told when a task needs approval, finishes or fails: a Web Push ping with no content
   (see [privacy.md](privacy.md)), a collapsed notice line in the originating chat, and a

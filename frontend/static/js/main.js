@@ -113,7 +113,7 @@ import {
 } from './signin.js?v=22';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=10';
+import { createTasksUi } from './tasks.js?v=11';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by the My bots and People
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';

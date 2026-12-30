@@ -1568,18 +1568,13 @@
   },
   "approval": {
     "title": "Permitir {tool}?",
-    "args_aria": "O que o agente quer executar",
-    "state_pending": "Aguardando resposta",
-    "state_allow": "Permitido",
-    "state_deny": "Negado",
-    "state_expired": "Expirado",
-    "allow_once": "Permitir uma vez",
     "allow_task": "Permitir nesta tarefa",
-    "deny": "Negar",
     "asks_every_time": "Este tipo de ação pergunta toda vez.",
     "allowed_for_task": "Permitido pelo resto desta tarefa.",
     "waiting_for_admin": "Aguardando alguém que possa aprovar ações de agentes.",
-    "said_needed": "Um agente precisa de aprovação para usar {tool}."
+    "said_needed": "Um agente precisa de aprovação para usar {tool}.",
+    "no_because": "Não para {tool}: {reason}",
+    "reason_lost": "A resposta é Não, mas o motivo não chegou ao agente: {why}"
   },
   "agents": {
     "tab": "Agentes",

@@ -1568,18 +1568,13 @@
   },
   "approval": {
     "title": "Autoriser {tool} ?",
-    "args_aria": "Ce que l'agent veut exécuter",
-    "state_pending": "En attente de vous",
-    "state_allow": "Autorisé",
-    "state_deny": "Refusé",
-    "state_expired": "Expiré",
-    "allow_once": "Autoriser une fois",
     "allow_task": "Autoriser pour cette tâche",
-    "deny": "Refuser",
     "asks_every_time": "Ce type d'action demande à chaque fois.",
     "allowed_for_task": "Autorisé pour le reste de cette tâche.",
     "waiting_for_admin": "En attente d'une personne pouvant approuver les actions des agents.",
-    "said_needed": "Un agent a besoin de votre approbation pour utiliser {tool}."
+    "said_needed": "Un agent a besoin de votre approbation pour utiliser {tool}.",
+    "no_because": "Non pour {tool} : {reason}",
+    "reason_lost": "La réponse est Non, mais votre raison n'est pas parvenue à l'agent : {why}"
   },
   "agents": {
     "tab": "Agents",

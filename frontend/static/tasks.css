@@ -67,7 +67,7 @@
 .task-tool-name { font-weight: 600; font-family: var(--font-mono, monospace); font-size: .9em; }
 .task-tool-preview { color: var(--text-secondary); font-size: .85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
 .task-tool-io { padding: 0 10px; }
-.task-tool-io pre, .approval-args {
+.task-tool-io pre {
   margin: 4px 0 8px; padding: 8px; background: var(--code-bg, rgba(0,0,0,.25)); color: var(--text-primary);
   border-radius: var(--radius-sm); font-family: var(--font-mono, monospace); font-size: .82em;
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto;
@@ -85,18 +85,6 @@
 .task-steer-input { flex: 1 1 auto; min-width: 0; resize: vertical; font: inherit; }
 .task-controls .btn, .task-controls .btn-primary, .task-controls .btn-secondary { min-height: 36px; }
 .task-gone { padding: 8px 0; }
-
-/* ---- approval cards ----------------------------------------------------------- */
-.approval-card { border: 1px solid var(--border-strong); border-inline-start: 4px solid var(--warning-text, var(--accent)); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--bg-secondary); }
-.approval-allow { border-inline-start-color: var(--success-text); }
-.approval-deny, .approval-expired { border-inline-start-color: var(--text-secondary); }
-.approval-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.approval-title { font-size: .95em; }
-.approval-state { margin-inline-start: auto; font-size: .82em; color: var(--text-secondary); }
-.approval-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.approval-actions .busy { opacity: .6; cursor: progress; }
-.approval-note { margin: 6px 0 0; font-size: .85em; color: var(--text-secondary); }
-.approval-error { color: var(--error-text); font-size: .85em; }
 
 /* ---- the Assign dialog ---------------------------------------------------------- */
 .assign-modal { width: min(560px, 94vw); }
@@ -172,7 +160,6 @@
 @media (max-width: 640px) {
   .tasks-modal { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
   .tasks-filters select, .tasks-filters input { flex: 1 1 45%; min-height: 44px; }
-  .task-controls .btn, .task-controls .btn-primary, .task-controls .btn-secondary,
-  .approval-actions .btn { min-height: 44px; }
+  .task-controls .btn, .task-controls .btn-primary, .task-controls .btn-secondary { min-height: 44px; }
   .task-steer { flex-direction: column; align-items: stretch; }
 }

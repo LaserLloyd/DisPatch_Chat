@@ -1519,18 +1519,13 @@
   },
   "approval": {
     "title": "Allow {tool}?",
-    "args_aria": "What the agent wants to run",
-    "state_pending": "Waiting for you",
-    "state_allow": "Allowed",
-    "state_deny": "Denied",
-    "state_expired": "Expired",
-    "allow_once": "Allow once",
     "allow_task": "Allow for this task",
-    "deny": "Deny",
     "asks_every_time": "This kind of action asks every time.",
     "allowed_for_task": "Allowed for the rest of this task.",
     "waiting_for_admin": "Waiting for someone who can approve agent actions.",
-    "said_needed": "An agent needs your approval to use {tool}."
+    "said_needed": "An agent needs your approval to use {tool}.",
+    "no_because": "No to {tool}: {reason}",
+    "reason_lost": "The answer is No, but your reason did not reach the agent: {why}"
   },
   "agents": {
     "tab": "Agents",

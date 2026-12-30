@@ -114,3 +114,13 @@ export function loadMarkdown(win) {
   }
   return win.UIComponents;
 }
+
+const APPROVALS = ['parts/ui-diff.js', 'parts/ui-approvals.js'].map((f) => readFileSync(join(KIT, f), 'utf8'));
+
+/** The same, with the approval cards and the view of a changed file. */
+export function loadApprovals(win) {
+  const UI = loadKit(win);
+  const names = ['window', 'document', 'globalThis', 'self', 'CustomEvent'];
+  if (!UI.approvals) for (const src of APPROVALS) new Function(...names, src)(win, win.document, win, win, win.CustomEvent);
+  return win.UIComponents;
+}

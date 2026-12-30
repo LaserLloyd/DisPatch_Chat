@@ -1650,18 +1650,13 @@
   },
   "approval": {
     "title": "السماح بـ {tool}؟",
-    "args_aria": "ما يريد الوكيل تشغيله",
-    "state_pending": "بانتظارك",
-    "state_allow": "مسموح",
-    "state_deny": "مرفوض",
-    "state_expired": "منتهي الصلاحية",
-    "allow_once": "السماح مرة واحدة",
     "allow_task": "السماح لهذه المهمة",
-    "deny": "رفض",
     "asks_every_time": "هذا النوع من الإجراءات يسأل في كل مرة.",
     "allowed_for_task": "مسموح لبقية هذه المهمة.",
     "waiting_for_admin": "بانتظار شخص يستطيع الموافقة على إجراءات الوكلاء.",
-    "said_needed": "يحتاج وكيل إلى موافقتك لاستخدام {tool}."
+    "said_needed": "يحتاج وكيل إلى موافقتك لاستخدام {tool}.",
+    "no_because": "لا لاستخدام {tool}: {reason}",
+    "reason_lost": "الجواب هو لا، لكن سببك لم يصل إلى الوكيل: {why}"
   },
   "agents": {
     "tab": "الوكلاء",

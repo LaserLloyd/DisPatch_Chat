@@ -23,7 +23,7 @@
 
 import { el, spriteIcon } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
-import { approvalCardEl, approvalView } from './approval_card.js?v=6';
+import { approvalCardEl, approvalView } from './approval_card.js?v=7';
 
 export const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 export const ACTIVE = new Set(['running', 'awaiting_approval']);
@@ -152,7 +152,7 @@ export function applyEvent(model, ev) {
       const had = model.approvals.get(view.id);
       // ev.ts is unix seconds: when the agent asked (the approval's timeout counts from then).
       const requestedAt = (had && had.requestedAt) || (Number(ev.ts) > 0 ? Number(ev.ts) * 1000 : null);
-      model.approvals.set(view.id, had ? { ...had, requestedAt } : { ...view, requestedAt });
+      model.approvals.set(view.id, had ? { ...had, input: view.input, requestedAt } : { ...view, requestedAt });
       const node = newNode('approval', { requestId: view.id });
       list.push(node);
       return { node, created: true, list };
@@ -357,7 +357,11 @@ export function createTaskCard(deps) {
       }
       case 'approval': {
         const a = model.approvals.get(node.requestId);
-        const card = approvalCardEl(a, { canAnswer: !!deps.canApprove, onAnswer: (decision, scope) => answer(node.requestId, decision, scope) });
+        const card = approvalCardEl(timed(a), {
+          canAnswer: !!deps.canApprove, agent: task && task.agent_name,
+          onAnswer: (decision, scope, reason) => answer(node.requestId, decision, scope, reason),
+          onExpire: () => overdue(node.requestId),
+        });
         approvalEls.set(node.requestId, card);
         nodeEls.set(node.id, { el: card });
         return card;
@@ -555,11 +559,38 @@ export function createTaskCard(deps) {
     if (deps.toast) deps.toast(msg + fix, true);
   }
 
-  async function answer(requestId, decision, scope) {
+  /** An approval with the time it ends, when this profile knows the timeout. */
+  function timed(a) {
+    const at = typeof a.requestedAt === 'number' ? a.requestedAt : Date.parse(a.requestedAt);
+    return { ...a, expires: timeoutS() && Number.isFinite(at) && !a.overdue ? at + timeoutS() * 1000 : null };
+  }
+
+  /** Its time is over by this device's clock. The server's clock counts, so ask it; until it says
+   *  "expired" the card can still be answered. */
+  async function overdue(requestId) {
+    model.approvals.get(requestId).overdue = true;
+    try {
+      const fresh = await api.task(task.id);
+      if (!disposed && fresh && fresh.task) setTask(fresh.task, fresh.approvals);
+    } catch { /* offline: the next frame or reload says */ }
+  }
+
+  async function answer(requestId, decision, scope, reason) {
+    let more;
+    if (reason) {
+      // The approval route takes yes or no. The reason goes the way every word to a running agent
+      // goes, and first: once the answer is there the task may be over, and a message would start it anew.
+      try {
+        await api.taskSend(task.id, t('approval.no_because', { tool: model.approvals.get(requestId).tool, reason }));
+      } catch (e) {
+        more = { reason: undefined };
+        if (deps.toast) deps.toast(t('approval.reason_lost', { why: String((e && (e.userMessage || e.message)) || e) }), true);
+      }
+    }
     const res = await api.answerApproval(requestId, decision, scope);
     const a = res && res.approval ? res.approval : { request_id: requestId, state: decision, scope };
     setApproval(a);
-    return res;
+    return more;
   }
 
   function setApproval(a) {
@@ -567,10 +598,10 @@ export function createTaskCard(deps) {
     if (!view.id) return;
     const prev = model.approvals.get(view.id) || {};
     const requestedAt = a.requested_at || prev.requestedAt || (view.state === 'pending' ? Date.now() : null);
-    model.approvals.set(view.id, { ...prev, ...view, requestedAt, tool: view.tool || prev.tool, args: view.args || prev.args,
+    model.approvals.set(view.id, { ...prev, ...view, requestedAt, tool: view.tool || prev.tool, args: view.args || prev.args, input: view.input || prev.input,
       scopes: a.scopes ? view.scopes : prev.scopes || view.scopes, canTask: a.scopes ? view.canTask : prev.canTask });
     const card = approvalEls.get(view.id);
-    if (card) card.update(model.approvals.get(view.id));
+    if (card) card.update(timed(model.approvals.get(view.id)));
     schedule();
   }
 
@@ -584,13 +615,7 @@ export function createTaskCard(deps) {
       model.approvals.set(v.id, { ...v, requestedAt: a.requested_at || null });
     }
     for (const ev of events || []) {
-      const info = applyEvent(model, ev);
-      // the approval rows carry the decision; the event only the request
-      if (info && info.node.kind === 'approval') {
-        const have = (approvals || []).find((x) => x.request_id === info.node.requestId);
-        if (have) model.approvals.set(have.request_id, { ...approvalView(have), requestedAt: have.requested_at || null });
-      }
-      patch(info);
+      patch(applyEvent(model, ev));   // an approval row is there already: it has the decision, the event what is asked
     }
     if (model.lastSeq < row.last_seq && !catching) catchUp();
     paintHead();
@@ -661,6 +686,7 @@ export function createTaskCard(deps) {
 
   function dispose() {
     disposed = true;
+    for (const card of approvalEls.values()) card.destroy();
     if (waitTimer) { clearInterval(waitTimer); waitTimer = 0; }
     if (raf) {
       if (typeof cancelAnimationFrame === 'function' && raf.frame) cancelAnimationFrame(raf.frame);
