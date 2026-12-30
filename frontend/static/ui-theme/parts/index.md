@@ -7,7 +7,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | core | themes, buttons, fields, lists, dialogs, menus, toasts, settings |  |
 | layers | the phone's Back button, dragging and swiping for your own panels | core |
 | windows | windows people keep open, docked beside the page or minimised to pills | layers |
-| viewer | full-screen pictures and videos with swipe, zoom and details | layers |
+| viewer | any file full screen: pictures and video with swipe and zoom, sound, PDF, your own views, a card for the rest | layers |
 | menus | menus from a list, right-click menus, search and pick, a command palette, shortcuts | core |
 | panes | a divider between two panes, dialogs and panels people can resize | layers |
 | lock | a PIN or password page, locking after a time of quiet | core |

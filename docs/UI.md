@@ -3,17 +3,17 @@
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
 
-<!-- themeforge:start 2.4.4, generated: change ThemeForge, not this -->
+<!-- themeforge:start 2.5.0, generated: change ThemeForge, not this -->
 ## Shared parts in this repository
 
-Copied from ThemeForge 2.4.4 into `frontend/static/ui-theme/`. **Never edit files there.**
+Copied from ThemeForge 2.5.0 into `frontend/static/ui-theme/`. **Never edit files there.**
 
 | Part | Use it for | Directions |
 |---|---|---|
 | core | themes, buttons, fields, lists, dialogs, menus, toasts, settings | `frontend/static/ui-theme/parts/core.md` |
 | menus | menus from a list, right-click menus, search and pick, a command palette, shortcuts | `frontend/static/ui-theme/parts/menus.md` |
 | layers | the phone's Back button, dragging and swiping for your own panels | `frontend/static/ui-theme/parts/layers.md` |
-| viewer | full-screen pictures and videos with swipe, zoom and details | `frontend/static/ui-theme/parts/viewer.md` |
+| viewer | any file full screen: pictures and video with swipe and zoom, sound, PDF, your own views, a card for the rest | `frontend/static/ui-theme/parts/viewer.md` |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | `frontend/static/ui-theme/parts/files.md` |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | `frontend/static/ui-theme/parts/waits.md` |
 | lists | lists put in order by dragging, tables that sort and filter | `frontend/static/ui-theme/parts/lists.md` |

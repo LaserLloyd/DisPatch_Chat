@@ -1,5 +1,5 @@
 {
-  "themeforge": "2.4.4",
+  "themeforge": "2.5.0",
   "parts": [
     "core",
     "menus",
@@ -67,6 +67,7 @@
     "parts/ui-waits.css",
     "parts/ui-waits.js",
     "parts/viewer.md",
+    "parts/viewer.types.md",
     "parts/waits.md",
     "themes.json",
     "ui-components.css",
