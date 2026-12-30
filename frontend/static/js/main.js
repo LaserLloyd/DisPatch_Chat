@@ -22,14 +22,14 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=39';
+} from './reactions.js?v=40';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=16';
 import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=21';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=25';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=31';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=32';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=13';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=10';
-import { renderPinnedRail, pinToggle } from './pins.js?v=40';
+import { renderPinnedRail, pinToggle } from './pins.js?v=41';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=40';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=37';
+} from './ext-sdk.js?v=38';
 import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -72,7 +72,7 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=27';
+} from './settings-nav.js?v=28';
 import { mountSettingsResize } from './settings-resize.js?v=3';
 import { mountSettingsHead } from './settings-head.js?v=2';
 import { mountConnections } from './connections.js?v=13';
@@ -93,10 +93,10 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=45';
+} from './tools.js?v=46';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=16';
+import { forApp, api as appApi } from './app-sdk.js?v=17';
 import { renderLinkRail, linksSection } from './links.js?v=15';
 import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=3';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -117,12 +117,12 @@ import { createTasksUi } from './tasks.js?v=10';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by the My bots and People
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
-import { createTurnLine } from './turn-wait.js?v=3';
+import { createTurnLine } from './turn-wait.js?v=4';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=25';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=26';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=8';
 import { initAccountReset } from './account-reset.js?v=10';
@@ -363,7 +363,7 @@ const dom = {};
  'lock-tiles', 'lock-split', 'dev-body-device', 'profile-chip', 'switch-profile', 'setup-screen', 'setup-card',
  'firstrun-card', 'firstrun-open', 'firstrun-dismiss', 'sec-account',
  'acct-change', 'acct-change-row', 'acct-password-host', 'acct-who', 'sec-pin-form', 'sec-cancel',
- 'bm-avatar-select', 'bm-avatar-style-row', 'bm-lang-row', 'bm-text-size', 'bm-motion',
+ 'bm-avatar-select', 'bm-avatar-style-row', 'bm-lang-row',
  // Redesign 2026: status, search, recovery, transcript bridge, a11y
  'conn-dot', 'sb-count', 'sr-live', 'sr-status', 'sr-alert', 'search-btn',
  'search-backdrop', 'search-close', 'search-input', 'search-results',
@@ -401,8 +401,7 @@ const PHONE_MQ = '(max-width: 599px)';
 const isMobile = () => window.matchMedia(PHONE_MQ).matches;
 const TABLET_MQ = '(min-width: 600px) and (max-width: 1023px)';
 const isTablet = () => window.matchMedia(TABLET_MQ).matches;
-const lessMotion = () => document.documentElement.getAttribute('data-motion') === 'reduce'
-  || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lessMotion = () => !!window.UIComponents?.still?.();
 const touchOnly = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
 
 // ===================== i18n helpers =====================
@@ -1815,12 +1814,6 @@ async function lazy(name, load, host) {
     return null;
   }
 }
-let displayPrefsModule = null;
-function displayPrefs() {
-  if (!displayPrefsModule) displayPrefsModule = import('./display-prefs.js?v=1');
-  return displayPrefsModule;
-}
-
 // Confirm and prompt are ThemeForge's (named, IME-safe, Cancel first when dangerous, a sheet on a
 // phone), with DisPatch's words; the browser's own when ui-components.js did not load.
 const uiKit = () => (typeof window !== 'undefined' && window.UIComponents) || null;
@@ -2874,13 +2867,12 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=4')).then((m) => m.createChatCharacter({
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=5')).then((m) => m.createChatCharacter({
     app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
   })),
 });
-turnLine.onWait((wait) => chatCharacter.call('follow', wait));
 
 /** The space above the first message that keeps a short chat clear of the character. Adding or
  *  taking it away moves nobody: a reader at the end stays there, one further up keeps their place. */
@@ -2942,7 +2934,9 @@ function setTurnPhase(threadId, phase) {
   if (!threadId) return;
   if (phase) state.turnPhase[threadId] = phase;
   else delete state.turnPhase[threadId];
-  if (threadId === state.activeThreadId) paintTurnPhase();
+  if (threadId !== state.activeThreadId) return;
+  paintTurnPhase();
+  if (phase) chatCharacter.call('phase', phase);
 }
 
 function refreshTyping() {
@@ -4608,7 +4602,7 @@ function mountLanguagePicker(section = null) {
       control: setToggle({ label: t('settings.chat_character'), checked: settingOn(), onChange: (on) => { setSetting(on); chatCharacter.sync(); } }) });
     cRow.id = 'chat-character-row';
     cRow.dataset.anchor = 'chat-character';
-    document.getElementById('bm-motion-row')?.after(cRow);
+    document.getElementById('bm-avatar-style-row')?.after(cRow);
     document.getElementById('thinking-row')?.remove();
     const sel = el('select', { class: 'ui-select', id: 'bm-thinking' }, [['closed', t('settings.thinking_closed')],
       ['open', t('settings.thinking_open')], ['hidden', t('settings.thinking_hidden')]].map(([value, text]) => el('option', { value, text })));
@@ -5118,12 +5112,6 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       // Reflect the LIVE attribute, not just localStorage (see syncMinimalAvatarRow:
       // No-Image Mode BORROWS that attribute, and this control must not claim it).
       syncMinimalAvatarRow();
-      if (dom['bm-text-size'] || dom['bm-motion']) {
-        displayPrefs().then((d) => {
-          if (dom['bm-text-size']) dom['bm-text-size'].value = d.textSize();
-          if (dom['bm-motion']) dom['bm-motion'].value = d.motion();
-        }).catch(() => {});
-      }
       paintAppearanceAdvanced();
       break;
     case 'account':
@@ -7785,7 +7773,9 @@ function handleWs(data) {
       state.thinking[data.thread_id] = on;
       if (on) { delete state.failed[data.thread_id]; if (data.thread_id === state.activeThreadId) dom['messages'].querySelector('.msg.error')?.remove(); }
       if (on) state.progress[data.thread_id] = [];   // fresh turn, fresh log
-      if (on && data.thread_id === state.activeThreadId) chatCharacter.call('turn');
+      if (data.thread_id === state.activeThreadId) {
+        if (on) { chatCharacter.call('turn'); chatCharacter.call('phase', 'thinking'); } else chatCharacter.call('settle');
+      }
       // A fresh turn is a fresh attempt — drop any standing warning from a
       // PREVIOUS refusal on this thread now rather than let the chip keep
       // showing a sentence about a choice that may no longer even be active.
@@ -7927,6 +7917,7 @@ function handleWs(data) {
       addThought(data);
       noteWhileFetching(data);
       scheduleStreamRender(data.message_id);
+      if (data.reasoning) chatCharacter.call('think', data.message_id);
       if (data.text || data.replace) chatCharacter.call('delta', data.message_id, data.text || '', !!data.replace);
       break;
     }
@@ -8374,13 +8365,6 @@ function wireEvents() {
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
   // preference, not roster state. Same keys the no-FOUC <head> script reads.
-  // Text size and motion (js/display-prefs.js, loaded on first use; the head script applies them).
-  dom['bm-text-size']?.addEventListener('change', () => {
-    displayPrefs().then((d) => { dom['bm-text-size'].value = d.setTextSize(dom['bm-text-size'].value); syncAppFrame(); }).catch(() => {});
-  });
-  dom['bm-motion']?.addEventListener('change', () => {
-    displayPrefs().then((d) => { dom['bm-motion'].value = d.setMotion(dom['bm-motion'].value); syncAppFrame(); }).catch(() => {});
-  });
   dom['bm-avatar-select'].addEventListener('change', () => {
     // Belt to syncMinimalAvatarRow's braces: `disabled` is a DOM property anyone
     // can clear, and this handler writes a stored preference. setMinimalAvatars
@@ -9162,7 +9146,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=3').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=4').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),

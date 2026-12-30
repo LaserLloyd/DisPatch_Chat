@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-31:** Settings, Appearance has new theme cards you can try on before choosing, a theme made from a colour of your own, separate day and night themes, and reading settings (text size, spacing, font, density, contrast, motion). The talking character maker now finds the face in your picture by itself, on your device, and a chat character thinks, works and talks along with the reply.
 - **2026-12-31:** What a model thinks before it answers is shown in a box above the reply, folded to one line with its time when it is done (Settings, Appearance, Thinking), and each bot can have its own text style: standard, role play, or your own rules.
 - **2026-12-30:** Messages are drawn by the shared interface kit: a long reply is formatted to its end, and tables, pictures and code take shape while the answer is still arriving.
 - **2026-12-30:** Every file opens in the same full-screen viewer as the chat pictures, with the same keys, zoom and buttons: on the File Server page a text file, a song, a video or a picture opens in place (arrows step through the list), and an Admin's local files do too. A PDF can be read there instead of only downloaded, and the eye on a document in a chat opens the same viewer.

@@ -48,11 +48,13 @@ export const APP_DATABASES = [
 // pins.js shipped 'dispatch-pinned-settings' and nobody added it here, so a
 // wiped device still advertised which settings the last user had pinned.
 export const APP_KEYS = [
-  'dispatch-palette',         // theme.js (Settings → Appearance → Theme)
+  'dispatch-palette',         // ui-theme.js (Settings → Appearance → Theme)
+  'ui-comfort',               // ui-theme.js (Settings → Appearance: text, spacing, motion…)
+  'ui-own-theme',             // ui-theme.js (a person's own colour)
   'dispatch-avatar-style',    // main.js (Settings → Appearance → Avatar style)
   'dispatch-lang',            // i18n.js
-  'dispatch-text-size',       // display-prefs.js (Settings → Appearance → Text size)
-  'dispatch-motion',          // display-prefs.js (Settings → Appearance → Motion)
+  'dispatch-text-size',       // before the kit's comfort took it over
+  'dispatch-motion',          // before the kit's comfort took it over
   'dispatch-thinking',        // markdown.js (Settings → Appearance → Thinking)
   'dispatch-chat-character',        // chat-character-gate.js (Appearance → Talking character in chats)
   'dispatch-chat-character-hidden', // chat-character-gate.js (the chat header's switch)

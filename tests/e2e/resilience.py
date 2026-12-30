@@ -427,7 +427,7 @@ def c_storage(browser, s, fails):
             pg.locator("#profile-menu [data-act='settings']").click()
             pg.wait_for_selector("#botmanager", state="visible")
             pg.locator("#stab-appearance").click()
-            pg.locator("#theme-grid .theme-card[data-palette='daylight']").click()
+            pg.locator("[data-ui-themes] .ui-theme-card[data-slug='daylight']").click()
             pg.wait_for_timeout(300)
             check(pg.evaluate("() => document.documentElement.getAttribute('data-palette')") == "daylight", f"storage/{name}: a theme cannot be picked", fails)
         except Exception as e:

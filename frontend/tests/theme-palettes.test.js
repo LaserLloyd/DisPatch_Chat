@@ -437,10 +437,9 @@ test('the pre-paint inline script no longer knows about themes', () => {
   assert.ok(!/\bdata-theme=/.test(HTML), 'index.html markup stamps data-theme');
 });
 
-test('js/theme.js renders the runtime\'s list and writes no storage of its own', () => {
-  assert.match(THEME_JS, /UITheme/, 'theme.js does not use the theme runtime');
-  assert.match(THEME_JS, /\.list\(\)/, 'the gallery is not built from UITheme.list()');
-  assert.match(THEME_JS, /\.onChange\(/, 'the selection does not follow UITheme.onChange');
+test('the cards are the kit\'s, and js/theme.js writes no storage of its own', () => {
+  assert.match(HTML, /<div data-ui-themes data-try><\/div>/);
+  assert.match(HTML, /parts\/ui-themes\.js/);
   assert.ok(!/localStorage/.test(THEME_JS), 'theme.js touches localStorage — the runtime owns the pick');
   assert.ok(!/PALETTES|DEFAULT_PALETTE/.test(THEME_JS), 'theme.js still carries its own palette list');
 });

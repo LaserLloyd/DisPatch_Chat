@@ -768,8 +768,8 @@ def c_polish(browser, s, fails):
     p.pg.reload(); p.pg.wait_for_function("() => document.readyState === 'complete'"); p.wait(1500)
     m = p.pg.evaluate("""() => { const v = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).getPropertyValue('--bg-primary').trim().toLowerCase() : null; };
         return {page: getComputedStyle(document.documentElement).getPropertyValue('--bg-primary').trim().toLowerCase(),
-                purple: v('.theme-card[data-palette="purple"]'), daylight: v('.theme-card[data-palette="daylight"]'),
-                glacier: v('.theme-card[data-palette="glacier"]')}; }""")
+                purple: v('.ui-theme-card[data-slug="purple"]'), daylight: v('.ui-theme-card[data-slug="daylight"]'),
+                glacier: v('.ui-theme-card[data-slug="glacier"]')}; }""")
     check(m["purple"] is not None, "polish: no Purple theme card in the gallery", fails)
     if m["purple"] is not None:
         check(m["purple"] not in (m["page"], m["daylight"]), f"polish: the Purple card shows the active light theme ({m})", fails)
@@ -778,7 +778,7 @@ def c_polish(browser, s, fails):
     try:
         p.pg.emulate_media(contrast="more")
         p.pg.reload(); p.pg.wait_for_function("() => document.readyState === 'complete'"); p.wait(1500)
-        hc = p.pg.evaluate("""() => { const c = document.querySelector('.theme-card[data-palette="purple"]'); if (!c) return null;
+        hc = p.pg.evaluate("""() => { const c = document.querySelector('.ui-theme-card[data-slug="purple"]'); if (!c) return null;
             const st = getComputedStyle(c); return {border: st.getPropertyValue('--border').trim(), strong: st.getPropertyValue('--border-strong').trim()}; }""")
         check(hc is not None and hc["border"] == hc["strong"], f"polish: under prefers-contrast: more the Purple card keeps quiet lines ({hc})", fails)
     except TypeError:
@@ -1393,7 +1393,7 @@ def c_textsize(browser, s, fails):
     if fr:
         size = "() => [getComputedStyle(document.documentElement).fontSize, getComputedStyle(document.querySelector('.st-page')).fontSize]"
         check(fr.evaluate(size) == ["20px", "17.5px"], f"textsize: Image Studio draws at {fr.evaluate(size)}, not 125 %", fails)
-        p.pg.evaluate("""async () => { const s = document.getElementById('bm-text-size'); s.value = 'standard'; s.dispatchEvent(new Event('change')); }""")
+        p.pg.evaluate("() => UITheme.comfort({ text: 'auto' })")
         p.wait(600)
         check(fr.evaluate(size) == ["16px", "14px"], f"textsize: back to Standard, Image Studio stays at {fr.evaluate(size)}", fails)
     p.close()

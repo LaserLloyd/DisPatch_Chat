@@ -367,7 +367,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=3'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=4'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();

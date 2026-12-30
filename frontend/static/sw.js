@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v286';  // v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
+const CACHE = 'local-chat-v287';  // v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
+// v286: v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
 // v285: message text is the kit's markdown part (ui-markdown, ui-thinking; marked, DOMPurify and highlight.js now under ui-theme/vendor/).
 // v284: every file opens in the kit's one viewer (ThemeForge 2.5.0): the File Server list and the Local Viewer hand it their files (gallery.js?v=2->3, viewer.js?v=19->20, main.js?v=243->244, app.css?v=164->165).
 // v283: every module and stylesheet the wording pass touched has its own new ?v= (and so has each file that imports one), so a warm browser cannot mix old and new files.
@@ -415,6 +416,9 @@ const SHELL = [
   '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
+  '/static/ui-theme/parts/ui-finder.js',
+  '/static/ui-theme/parts/ui-colour.css', '/static/ui-theme/parts/ui-colour.js', '/static/ui-theme/parts/ui-comfort.css', '/static/ui-theme/parts/ui-comfort.js',
+  '/static/ui-theme/parts/ui-themes.css', '/static/ui-theme/parts/ui-themes.js',
   '/static/js/gallery.js',
   // 4.0 chat-first profiles: one sheet, a section per frontend package.
   '/static/profiles.css',
@@ -483,7 +487,7 @@ const SHELL = [
   // The bar vs the Tools & more popup (which static rail buttons sit where), main.js.
   '/static/js/railmenu.js',
   // 3.2: the Settings sections, the old tab ids (aliases) and the settings search.
-  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/settings-head.js', '/static/js/display-prefs.js', '/static/js/rail-drawer.js',
+  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/settings-head.js', '/static/js/rail-drawer.js',
   // 4.0 chat-first profiles (Foundation scaffolding): My bots, the bot editor, Reset to
   // default and People permissions, statically imported by main.js and settings-nav.js.
   '/static/js/my-bots.js', '/static/js/bot-editor.js', '/static/js/account-reset.js', '/static/js/profile-picture.js',
@@ -533,7 +537,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '167',
+  '/static/app.css': '168',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -542,28 +546,27 @@ const VERSIONS = {
   '/static/js/advisor.js': '7',
   '/static/js/agents.js': '10',
   '/static/js/api.js': '41',
-  '/static/js/app-sdk.js': '16',
+  '/static/js/app-sdk.js': '17',
   '/static/js/approval_card.js': '6',
   '/static/js/appwin-state.js': '2',
-  '/static/js/appwin.js': '9',
+  '/static/js/appwin.js': '10',
   '/static/js/backup.js': '11',
-  '/static/js/bot-character.js': '3',
+  '/static/js/bot-character.js': '4',
   '/static/js/bot-editor.js': '8',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '15',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '12',
-  '/static/js/characters-page.js': '25',
+  '/static/js/characters-page.js': '26',
   '/static/js/chat-character-gate.js': '1',
-  '/static/js/chat-character.js': '4',
+  '/static/js/chat-character.js': '5',
   '/static/js/chatdrop.js': '10',
   '/static/js/checklist.js': '26',
   '/static/js/clients.js': '21',
   '/static/js/connections.js': '13',
   '/static/js/cxn-overview.js': '4',
   '/static/js/dashboard.js': '16',
-  '/static/js/display-prefs.js': '1',
-  '/static/js/ext-sdk.js': '37',
+  '/static/js/ext-sdk.js': '38',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
@@ -576,7 +579,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '5',
-  '/static/js/main.js': '246',
+  '/static/js/main.js': '247',
   '/static/js/markdown.js': '46',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -590,19 +593,19 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '4',
   '/static/js/people-perms.js': '14',
   '/static/js/people.js': '27',
-  '/static/js/pins.js': '40',
+  '/static/js/pins.js': '41',
   '/static/js/plugins.js': '36',
   '/static/js/pool-setup.js': '3',
-  '/static/js/privacy.js': '31',
+  '/static/js/privacy.js': '32',
   '/static/js/profile-picture.js': '12',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '7',
   '/static/js/quick-actions.js': '13',
   '/static/js/rail-drawer.js': '3',
   '/static/js/railmenu.js': '9',
-  '/static/js/reactions.js': '39',
+  '/static/js/reactions.js': '40',
   '/static/js/settings-head.js': '2',
-  '/static/js/settings-nav.js': '27',
+  '/static/js/settings-nav.js': '28',
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '2',
   '/static/js/settings_schema.js': '16',
@@ -612,12 +615,12 @@ const VERSIONS = {
   '/static/js/task_card.js': '6',
   '/static/js/tasks.js': '10',
   '/static/js/text-style.js': '1',
-  '/static/js/theme.js': '30',
+  '/static/js/theme.js': '31',
   '/static/js/thread-pager.js': '5',
   '/static/js/thread-sections.js': '5',
-  '/static/js/tools.js': '45',
+  '/static/js/tools.js': '46',
   '/static/js/trusted-html.js': '1',
-  '/static/js/turn-wait.js': '3',
+  '/static/js/turn-wait.js': '4',
   '/static/js/util.js': '25',
   '/static/js/viewer.js': '22',
   '/static/js/voice-absent.js': '27',
@@ -626,10 +629,10 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '14',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '23',
-  '/static/settings.css': '3',
+  '/static/profiles.css': '24',
+  '/static/settings.css': '4',
   '/static/tasks.css': '5',
-  '/static/theme.css': '13',
+  '/static/theme.css': '14',
   '/static/w5.css': '8',
   '/static/wake-cover.css': '1',
 };

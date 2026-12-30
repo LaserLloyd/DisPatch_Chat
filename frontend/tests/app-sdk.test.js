@@ -40,8 +40,10 @@ test('the SDK reads the SAME storage keys, languages and theme sheets as the she
   const tag = /<script src="\/static\/ui-theme\/ui-theme\.js"[^>]*>/.exec(INDEX)[0];
   assert.match(tag, /data-storage-key="dispatch-palette"/);
   assert.match(SDK_SRC, /PALETTE_KEY = 'dispatch-palette'/);
-  assert.match(tag, /data-default="glacier"/);
-  assert.match(SDK_SRC, /DEFAULT_PALETTE = 'glacier'/);
+  for (const name of ['themes', 'default', 'comfort-from']) {
+    const value = new RegExp(`data-${name}="([^"]+)"`).exec(tag)[1];
+    assert.ok(SDK_SRC.includes(`'${value}'`), `app-sdk.js THEME_TAG: data-${name} as index.html has it`);
+  }
   // Language key + list: i18n.js / the no-FOUC script.
   const i18n = readFileSync(join(STATIC, 'js', 'i18n.js'), 'utf8');
   assert.match(i18n, /STORAGE_KEY = 'dispatch-lang'/);
@@ -192,20 +194,12 @@ test('onMessage: only the parent, only our origin, only dispatch:* — and theme
   shellMessage(win, { type: 'dispatch:frame' }, { source: win });
   shellMessage(win, { type: 'not-ours' });
   shellMessage(win, 'a string');
-  shellMessage(win, { type: 'dispatch:theme', palette: 'paper', theme: 'light', contrast: 'standard' });
   await flush();
-  assert.deepEqual(got, ['dispatch:frame', 'dispatch:theme']);
-  const root = win.document.documentElement;
-  assert.equal(root.getAttribute('data-palette'), 'paper');
-  assert.equal(root.getAttribute('data-theme'), 'light');
-  // Purple is the :root base: no attribute.
-  shellMessage(win, { type: 'dispatch:theme', palette: null, theme: 'dark', contrast: 'standard' });
-  await flush();
-  assert.equal(root.hasAttribute('data-palette'), false);
+  assert.deepEqual(got, ['dispatch:frame']);
   off();
   shellMessage(win, { type: 'dispatch:frame' });
   await flush();
-  assert.equal(got.length, 3, 'unsubscribed');
+  assert.equal(got.length, 1, 'unsubscribed');
 });
 
 test('dispatch:lang reloads the dictionaries BEFORE the page hears about it', { skip: dom.skip }, async () => {
@@ -228,53 +222,28 @@ test('dispatch:lang reloads the dictionaries BEFORE the page hears about it', { 
 // theme.css's version as app-sdk.js links it (a cache bump must not break this test)
 const THEME_V = /'\/static\/theme\.css\?v=(\d+)'/.exec(readFileSync(new URL('../static/js/app-sdk.js', import.meta.url), 'utf8'))[1];
 
-test('theme(): framed, it copies the shell’s own attributes and links the token sheets first', { skip: dom.skip }, async () => {
+test('theme(): links the token sheets first and loads the shell’s theme runtime with the shell’s settings, once', { skip: dom.skip }, async () => {
   const { win } = setupDom(PAGE, 'http://127.0.0.1:8765/apps/demo/');
-  const shell = new jsdom.JSDOM('<!doctype html><html data-palette="forest" data-theme="dark" data-contrast-profile="standard"><body></body></html>').window;
-  frameUnder(win, { postMessage() {}, document: shell.document });
   const sdk = await freshSdk();
   sdk.theme();
-  const root = win.document.documentElement;
-  assert.equal(root.getAttribute('data-palette'), 'forest');
-  assert.equal(root.getAttribute('data-theme'), 'dark');
+  sdk.theme();
   const links = [...win.document.head.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href'));
   assert.deepEqual(links, [`/static/theme.css?v=${THEME_V}`, '/static/ui-theme/ui-theme.css', '/static/ui-theme/adapters/dispatch-extra.css', '/apps/demo/app.css'],
     'tokens first, the app’s own sheet last (it wins ties)');
-  sdk.theme();
-  assert.equal(win.document.head.querySelectorAll('link[rel="stylesheet"]').length, 4, 'idempotent');
+  const scripts = [...win.document.head.querySelectorAll('script[src="/static/ui-theme/ui-theme.js"]')];
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0].getAttribute('data-storage-key'), 'dispatch-palette');
+  assert.equal(scripts[0].getAttribute('data-comfort-from'), 'text:dispatch-text-size,motion:dispatch-motion');
 
-  // A palette change in the shell: it writes the storage key, we re-read.
-  shell.document.documentElement.setAttribute('data-palette', 'daylight');
-  shell.document.documentElement.setAttribute('data-theme', 'light');
-  win.dispatchEvent(new win.StorageEvent('storage', { key: 'dispatch-palette' }));
-  assert.equal(root.getAttribute('data-palette'), 'daylight');
-  assert.equal(root.getAttribute('data-theme'), 'light');
-
-  // Text size and Motion travel the same two ways; a message that does not name them changes nothing.
-  shell.document.documentElement.setAttribute('data-text-size', 'larger');
-  win.dispatchEvent(new win.StorageEvent('storage', { key: 'dispatch-text-size' }));
-  assert.equal(root.getAttribute('data-text-size'), 'larger');
-  sdk.applyTheme({ palette: 'forest', theme: 'dark', contrast: 'standard' });
-  assert.equal(root.getAttribute('data-text-size'), 'larger', 'an older shell does not reset it');
-  sdk.applyTheme({ palette: 'forest', theme: 'dark', contrast: 'standard', textSize: null, motion: 'reduce' });
-  assert.equal(root.hasAttribute('data-text-size'), false);
-  assert.equal(root.getAttribute('data-motion'), 'reduce');
-});
-
-test('theme(): standalone, it follows the stored palette and learns its ground', { skip: dom.skip }, async () => {
-  const { win, routes } = setupDom(PAGE, 'http://127.0.0.1:8765/apps/demo/');
-  win.localStorage.setItem('dispatch-palette', 'paper');
-  routes['GET /static/ui-theme/themes.json'] = () => [200, { themes: [{ slug: 'paper', ground: 'light' }, { slug: 'glacier', ground: 'oled' }] }];
-  const sdk = await freshSdk();
-  sdk.theme();
+  // The runtime the page loads puts a person's own colour and reading settings on it.
+  win.localStorage.setItem('dispatch-palette', 'own');
+  win.localStorage.setItem('ui-own-theme', JSON.stringify({ css: '[data-palette="own"]{--surface-0:#123}', themes: [{ slug: 'own', name: 'Own', ground: 'light' }] }));
+  win.localStorage.setItem('dispatch-text-size', 'larger');
+  Object.defineProperty(win.document, 'currentScript', { configurable: true, get: () => scripts[0] });
+  new Function('window', 'document', 'localStorage', readFileSync(join(STATIC, 'ui-theme', 'ui-theme.js'), 'utf8')
+    .replace(/\(window\);?\s*$/, '(window);'))(win, win.document, win.localStorage);
   const root = win.document.documentElement;
-  assert.equal(root.getAttribute('data-palette'), 'paper');
-  await flush();
-  assert.equal(root.getAttribute('data-theme'), 'light');
-  win.localStorage.removeItem('dispatch-palette');
-  win.dispatchEvent(new win.StorageEvent('storage', { key: 'dispatch-palette' }));
-  assert.equal(root.getAttribute('data-palette'), 'glacier', 'the shell default');
-  assert.equal(root.getAttribute('data-theme'), 'amoled');
+  assert.deepEqual([root.getAttribute('data-palette'), root.getAttribute('data-theme'), root.getAttribute('data-text-size')], ['own', 'light', 'larger']);
 });
 
 // ------------------------------------------------------------------ win (tool window)

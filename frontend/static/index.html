@@ -59,7 +59,7 @@
          viewer, and the server refuses its routes to everyone else. -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'sha256-iBWJKxisMRNjON5Dx5OoSpQ1zEEPVUIbFJcho7xdNi0=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-dYX9XHXBFNhxjsSVWqQsOBRIDY0fEedX4fc8ovaMtcs=';
+    script-src 'self' 'sha256-fOcZiNX5zINBrez16W209dN/kABWeXQFS78UGnrDO4U=' 'sha256-+2qAWS0NIB8FRDOpzpLJ1Pyqn7NMflX2myWbpo/AXtI=' 'sha256-smnZXf5LCCUarhFqEYhDX9TJKEB5PkNgBpsrJo4mgW8=' 'sha256-dYX9XHXBFNhxjsSVWqQsOBRIDY0fEedX4fc8ovaMtcs=';
     style-src 'self';
     img-src 'self' data: blob:;
     media-src 'self' blob:;
@@ -81,7 +81,8 @@
   <script src="/static/ui-theme/ui-theme.js"
           data-themes="glacier,midnight-gold,forest,paper,daylight,purple,slate,high-contrast,high-contrast-light,electric-yellow,laserlloyd,laserlloyd-light,night-red"
           data-default="glacier"
-          data-storage-key="dispatch-palette"></script>
+          data-storage-key="dispatch-palette"
+          data-comfort-from="text:dispatch-text-size,motion:dispatch-motion"></script>
   <!-- Which locale the last visit settled on. i18n.js keeps it current so an
        installed PWA can read the choice back without waiting for the app. -->
   <meta name="i18n-lang" content="en" />
@@ -105,11 +106,6 @@
           // already the right width on the first painted frame.
           document.documentElement.setAttribute('data-avatar-style', 'minimal');
         }
-        // Text size and reduce motion (js/display-prefs.js): text size is layout,
-        // so it must be right on the first painted frame.
-        var ts = localStorage.getItem('dispatch-text-size');
-        if (ts === 'large' || ts === 'larger') document.documentElement.setAttribute('data-text-size', ts);
-        if (localStorage.getItem('dispatch-motion') === 'reduce') document.documentElement.setAttribute('data-motion', 'reduce');
       } catch (e) {}
     })();
   </script>
@@ -167,20 +163,23 @@
   <!-- ThemeForge parts: stylesheets before ui-theme.css, scripts after ui-components.js. -->
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-menus.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-viewer.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-colour.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-comfort.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-themes.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-files.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-waits.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-lists.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-picker.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-thinking.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-markdown.css" />
-  <link rel="stylesheet" href="/static/theme.css?v=13" />
-  <link rel="stylesheet" href="/static/app.css?v=167" />
+  <link rel="stylesheet" href="/static/theme.css?v=14" />
+  <link rel="stylesheet" href="/static/app.css?v=168" />
   <link rel="stylesheet" href="/static/wake-cover.css?v=1" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
   <link rel="stylesheet" href="/static/w5.css?v=8" />
-  <link rel="stylesheet" href="/static/profiles.css?v=23" />
-  <link rel="stylesheet" href="/static/settings.css?v=3" />
+  <link rel="stylesheet" href="/static/profiles.css?v=24" />
+  <link rel="stylesheet" href="/static/settings.css?v=4" />
   <!-- Theme tokens for every theme, then the adapter that maps DisPatch's own
        token names onto them. AFTER app.css / dashboard.css so their blocks win
        ties; theme.css holds only what the theme folder does not own. No
@@ -191,13 +190,16 @@
   <script src="/static/ui-theme/parts/ui-menus.js" defer></script>
   <script src="/static/ui-theme/parts/ui-layers.js" defer></script>
   <script src="/static/ui-theme/parts/ui-viewer.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-colour.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-comfort.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-themes.js" defer></script>
   <script src="/static/ui-theme/parts/ui-files.js" defer></script>
   <script src="/static/ui-theme/parts/ui-waits.js" defer></script>
   <script src="/static/ui-theme/parts/ui-lists.js" defer></script>
   <script src="/static/ui-theme/parts/ui-picker.js" defer></script>
   <script src="/static/ui-theme/parts/ui-thinking.js" defer></script>
   <script src="/static/ui-theme/parts/ui-markdown.js" defer></script>
-  <script type="module" src="/static/js/theme.js?v=30"></script>
+  <script type="module" src="/static/js/theme.js?v=31"></script>
 </head>
 <body>
   <!-- Boot veil: covers the half-assembled UI (empty headers, unpopulated
@@ -795,13 +797,8 @@
         <p class="set-intro" data-i18n="settings.appearance_hint">How DisPatch looks on this device. Everything here applies straight away.</p>
         <section class="dev-group" data-anchor="theme" aria-labelledby="app-h-theme">
           <h3 class="dev-group-title" id="app-h-theme" data-i18n="settings.theme_title">Theme</h3>
-          <div class="theme-grid" id="theme-grid" role="radiogroup" aria-label="Theme" data-i18n-attr="aria-label=settings.theme_title"></div>
-          <!-- The opt-in themes: closed unless one of them is in use (js/theme.js). -->
-          <details class="set-more theme-more" id="theme-more" hidden>
-            <summary><span data-i18n="settings.theme_more">More themes</span><span class="theme-more-names" id="theme-more-names"></span></summary>
-            <div class="theme-grid" id="theme-grid-more" role="radiogroup" aria-label="More themes" data-i18n-attr="aria-label=settings.theme_more"></div>
-            <p class="muted theme-revision" id="theme-revision" data-i18n="settings.theme_revision" data-i18n-vars='{"date":""}'></p>
-          </details>
+          <div class="dev-group-body"><div data-ui-themes data-try></div></div>
+          <p class="muted theme-revision" id="theme-revision" data-i18n="settings.theme_revision" data-i18n-vars='{"date":""}'></p>
         </section>
         <section class="dev-group" data-anchor="display" aria-labelledby="dev-h-display">
           <h3 class="dev-group-title" id="dev-h-display" data-i18n="settings.dev_display">Language &amp; display</h3>
@@ -819,23 +816,9 @@
                 <option value="minimal" data-i18n="settings.avatar_minimal">Names only</option>
               </select>
             </div>
-            <!-- Text size and reduce motion: device settings, attributes on <html> (js/display-prefs.js). -->
-            <div class="bm-avatar-style dev-row" id="bm-text-size-row" data-anchor="text-size">
-              <label class="dev-row-text" for="bm-text-size"><strong data-i18n="settings.text_size">Text size</strong><span class="dev-row-hint" data-i18n="settings.text_size_desc">For everything in DisPatch on this device, on top of the phone's or browser's own text size.</span></label>
-              <select class="ui-select" id="bm-text-size">
-                <option value="standard" data-i18n="settings.text_size_standard">Standard</option>
-                <option value="large" data-i18n="settings.text_size_large">Large</option>
-                <option value="larger" data-i18n="settings.text_size_larger">Larger</option>
-              </select>
-            </div>
-            <div class="bm-avatar-style dev-row" id="bm-motion-row" data-anchor="motion">
-              <label class="dev-row-text" for="bm-motion"><strong data-i18n="settings.motion">Motion</strong><span class="dev-row-hint" data-i18n="settings.motion_desc">Reduce turns off sliding and fading here, even if the device allows it.</span></label>
-              <select class="ui-select" id="bm-motion">
-                <option value="device" data-i18n="settings.motion_device">As the device is set</option>
-                <option value="reduce" data-i18n="settings.motion_reduce">Reduce</option>
-              </select>
-            </div>
           </div>
+          <!-- Text, spacing, font, density, contrast and motion: ThemeForge's part comfort. -->
+          <div data-anchor="reading"><div class="ui-settings" data-ui-comfort></div></div>
         </section>
         <section class="dev-group" id="dev-group-bar" data-anchor="menu-bar" aria-labelledby="dev-h-bar">
           <h3 class="dev-group-title" id="dev-h-bar" data-i18n="settings.dev_bar">Menu bar shortcuts</h3>
@@ -1429,6 +1412,6 @@
        open a code block. -->
   <script defer src="/static/ui-theme/vendor/marked/marked.umd.js"></script>
   <script defer src="/static/ui-theme/vendor/dompurify/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=246"></script>
+  <script type="module" src="/static/js/main.js?v=247"></script>
 </body>
 </html>

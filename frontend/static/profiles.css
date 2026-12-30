@@ -191,7 +191,7 @@
 .dash-banner-dot .rail-icon, .dash-finding-pill .rail-icon { width: 14px; height: 14px; }
 .health-card-glyph .rail-icon { width: 22px; height: 22px; }
 .needs-glyph .rail-icon, .step-glyph .rail-icon, .waiting-glyph .rail-icon, .chip-glyph .rail-icon { width: 14px; height: 14px; vertical-align: -2px; }
-.theme-check .rail-icon, .wizard-dot .rail-icon, .typing-hint .rail-icon, .hs-step .rail-icon { width: 12px; height: 12px; vertical-align: -1px; }
+.wizard-dot .rail-icon, .typing-hint .rail-icon, .hs-step .rail-icon { width: 12px; height: 12px; vertical-align: -1px; }
 .alt-btn .rail-icon, .link-viewer-mark .rail-icon, .site-link-ext .rail-icon, .tools-item-ext .rail-icon { width: 14px; height: 14px; }
 .list-chevron .rail-icon, .tools-menu-chevron .rail-icon { width: 16px; height: 16px; }
 .empty-emoji .rail-icon { width: 48px; height: 48px; opacity: .8; }

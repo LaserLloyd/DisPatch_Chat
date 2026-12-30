@@ -663,7 +663,7 @@ test('a static tool cannot drive the shell through the app channel', { skip: dom
   assert.equal(mod.toolOpen(), 'benchmark');
 });
 
-test('the shell posts theme + language to the app, and forwards only its own frames', { skip: dom.skip }, async () => {
+test('the shell posts the language to the app, and forwards only its own frames', { skip: dom.skip }, async () => {
   const win = setup();
   const mod = await freshTools();
   wire(mod);
@@ -676,10 +676,8 @@ test('the shell posts theme + language to the app, and forwards only its own fra
   const posted = [];
   frame.contentWindow.postMessage = (msg, origin) => posted.push([msg, origin]);
   mod.syncAppFrame();
-  assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:theme', 'dispatch:lang']);
-  assert.equal(posted[0][0].palette, 'paper');
-  assert.equal(posted[0][0].theme, 'light');
-  assert.equal(posted[1][0].lang, 'de');
+  assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:lang']);     // the theme it reads itself
+  assert.equal(posted[0][0].lang, 'de');
   assert.ok(posted.every(([, o]) => o === win.location.origin), 'targetOrigin is always our own');
 
   posted.length = 0;
@@ -697,7 +695,7 @@ test('the shell posts theme + language to the app, and forwards only its own fra
   assert.equal(mod.toolOpen(), 'benchmark');
   posted.length = 0;
   mod.syncAppFrame();
-  assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:theme', 'dispatch:lang'], 'the minimised app window still gets theme + lang');
+  assert.deepEqual(posted.map(([m]) => m.type), ['dispatch:lang'], 'the minimised app window still hears the shell');
   assert.equal(mod.forwardAppFrame({ type: 'app:tasklist:item_updated' }), true, 'live frames reach a pill too');
 });
 

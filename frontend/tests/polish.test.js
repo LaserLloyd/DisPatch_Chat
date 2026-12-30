@@ -38,17 +38,6 @@ function fnIn(src, name) {
   throw new Error(`unbalanced ${name}`);
 }
 
-test('the Purple card previews itself by its own palette block, with no token copying (S8, ThemeForge 2.1)', () => {
-  // Purple's tokens used to be only the :root defaults, so its card inherited the active palette
-  // and theme.js copied the :root tokens onto it through the CSSOM. ThemeForge 2.1 emits the
-  // base theme under its own [data-palette="purple"] too, so the card's data-palette is enough.
-  const ui = read('ui-theme/ui-theme.css');
-  const block = /\[data-palette="purple"\]\s*\{([^}]*)\}/.exec(ui);
-  assert.ok(block && /--surface-0\s*:/.test(block[1]), 'ui-theme.css has a purple block with its surfaces');
-  assert.doesNotMatch(THEME, /paintBaseCards|eachStyleRule|cssRules/, 'no CSSOM walk left in theme.js');
-  assert.match(THEME, /'data-palette'|dataset\.palette|data-palette/, 'cards still carry their palette');
-});
-
 test('a warning or error notice shows its level as an icon and a word', () => {
   const body = fnIn(MAIN, 'noticeMessageEl');
   assert.match(body, /notice\.level === 'warn' \|\| notice\.level === 'error'/);

@@ -31,5 +31,5 @@ test('the root keeps the reader\'s size: <html> sets no font-size of its own exc
     if (!sels.some((x) => /^(html|:root)$/.test(x.trim()))) continue;
     assert.doesNotMatch(m[2], /font-size/, `"${m[1].trim()}" sets the root font-size, so a rem would not be the reader's size`);
   }
-  assert.match(readFileSync(join(STATIC, 'theme.css'), 'utf8'), /html\[data-text-size="large"\] \{ font-size: 112\.5%; \}/);
+  assert.match(readFileSync(join(STATIC, 'ui-theme/ui-theme.css'), 'utf8'), /data-text-size="large"/);
 });

@@ -48,8 +48,15 @@ export const LANG_KEY = 'dispatch-lang';
 /** localStorage key the shell's palette lives under (index.html's
  *  ui-theme.js `data-storage-key`). */
 export const PALETTE_KEY = 'dispatch-palette';
-/** The shell's default palette (index.html's ui-theme.js `data-default`). */
-const DEFAULT_PALETTE = 'glacier';
+/** The settings on the shell's ui-theme.js script tag. An app page loads the same runtime with
+ *  the same settings, so it wears the shell's palette, a person's own colour, day and night, text
+ *  size and the rest, and follows the shell through storage. */
+export const THEME_TAG = {
+  themes: 'glacier,midnight-gold,forest,paper,daylight,purple,slate,high-contrast,high-contrast-light,electric-yellow,laserlloyd,laserlloyd-light,night-red',
+  default: 'glacier',
+  'storage-key': PALETTE_KEY,
+  'comfort-from': 'text:dispatch-text-size,motion:dispatch-motion',
+};
 /** The eight shipped languages, same list as i18n.js and the no-FOUC script. */
 export const SUPPORTED_LANGS = ['en', 'ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
 const RTL = new Set(['ar', 'he', 'fa', 'ur', 'yi', 'dv', 'ckb']);
@@ -57,14 +64,10 @@ const RTL = new Set(['ar', 'he', 'fa', 'ur', 'yi', 'dv', 'ckb']);
  *  (tokens + the DisPatch adapter). app.css is deliberately NOT here: it is
  *  the shell's own layout, not a theme. */
 const THEME_CSS = [
-  '/static/theme.css?v=13',
+  '/static/theme.css?v=14',
   '/static/ui-theme/ui-theme.css',
   '/static/ui-theme/adapters/dispatch-extra.css',
 ];
-const THEME_ATTRS = ['data-palette', 'data-theme', 'data-contrast-profile'];
-/** Text size and Motion (js/display-prefs.js; rules in theme.css): a page sized in rem follows. */
-const PREF_ATTRS = ['data-text-size', 'data-motion'];
-const PREF_KEYS = { 'data-text-size': ['dispatch-text-size', ['large', 'larger']], 'data-motion': ['dispatch-motion', ['reduce']] };
 const ID_RE = /^[a-z0-9-]{1,40}$/;
 
 /** `/apps/<id>/…` → `<id>`, else null. */
@@ -332,7 +335,6 @@ function wireMessages() {
     if (!inFrame() || ev.source !== window.parent) return;
     const msg = ev.data;
     if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string' || !msg.type.startsWith('dispatch:')) return;
-    if (msg.type === 'dispatch:theme') applyTheme(msg);
     // The shell switched language: load the new dictionaries BEFORE telling
     // the page, so a handler that re-renders reads the new strings.
     if (msg.type === 'dispatch:lang' && APP_ID) {
@@ -344,7 +346,7 @@ function wireMessages() {
   });
 }
 
-/** Subscribe to messages from the shell: `dispatch:theme`, `dispatch:lang`
+/** Subscribe to messages from the shell: `dispatch:lang`
  *  (after this module has already switched the dictionaries) and
  *  `dispatch:frame` (a live `app:<id>:*` WebSocket frame). Returns an
  *  unsubscribe function. */
@@ -468,58 +470,6 @@ export const win = {
 // Theme
 // ---------------------------------------------------------------------------
 
-// Ground → data-theme, as ui-theme.js derives it. Only used when the page is
-// opened on its own (a new tab): framed, the shell's own attributes are copied.
-const DATA_THEME = { oled: 'amoled', dark: 'dark', light: 'light' };
-let groundBySlug = null;
-let profileBySlug = null;   // slug -> contrastProfile (standard|high|night), from themes.json
-
-function readShellTheme() {
-  // Framed by the shell: copy exactly what its theme runtime stamped.
-  if (inFrame()) {
-    try {
-      const root = window.parent.document.documentElement;
-      const out = {};
-      for (const a of [...THEME_ATTRS, ...PREF_ATTRS]) out[a] = root.getAttribute(a);
-      return out;
-    } catch { /* not readable — fall through to storage */ }
-  }
-  let slug = null;
-  try { slug = localStorage.getItem(PALETTE_KEY); } catch { /* blocked */ }
-  slug = slug || DEFAULT_PALETTE;
-  const ground = groundBySlug && groundBySlug[slug];
-  const prefs = {};
-  for (const [a, [key, ok]] of Object.entries(PREF_KEYS)) {
-    let v = null;
-    try { v = localStorage.getItem(key); } catch { /* blocked */ }
-    prefs[a] = ok.includes(v) ? v : null;
-  }
-  return {
-    ...prefs,
-    // Purple is the :root base in ui-theme.css and carries no attribute.
-    'data-palette': slug === 'purple' ? null : slug,
-    'data-theme': DATA_THEME[ground] || 'dark',
-    'data-contrast-profile': (profileBySlug && profileBySlug[slug]) || (slug === 'night-red' ? 'night' : 'standard'),
-  };
-}
-
-/** Put a theme on this document. Accepts either the attribute map or the
- *  shell's `dispatch:theme` message ({palette, theme, contrast, textSize, motion}; an absent
- *  textSize or motion is left as it is). */
-export function applyTheme(src) {
-  if (typeof document === 'undefined' || !src) return;
-  const attrs = 'palette' in src || 'theme' in src
-    ? { 'data-palette': src.palette, 'data-theme': src.theme, 'data-contrast-profile': src.contrast, 'data-text-size': src.textSize, 'data-motion': src.motion }
-    : src;
-  const root = document.documentElement;
-  for (const a of [...THEME_ATTRS, ...PREF_ATTRS]) {
-    const v = attrs[a];
-    if (v === undefined && PREF_ATTRS.includes(a)) continue;
-    if (v == null || v === '') root.removeAttribute(a);
-    else root.setAttribute(a, String(v));
-  }
-}
-
 function ensureThemeLinks() {
   const head = document.head;
   if (!head) return;
@@ -536,32 +486,21 @@ function ensureThemeLinks() {
   }
 }
 
-let themeWired = false;
-/** Theme this page like the shell and keep it in step: a palette change in
- *  the shell arrives as a `storage` event (another same-origin document wrote
- *  the key) and as a `dispatch:theme` message. */
+function ensureThemeRuntime() {
+  if (window.UITheme || !document.head || document.head.querySelector('script[data-app-sdk-theme]')) return;
+  const script = document.createElement('script');
+  script.src = '/static/ui-theme/ui-theme.js';
+  script.dataset.appSdkTheme = 'runtime';
+  for (const [name, value] of Object.entries(THEME_TAG)) script.setAttribute(`data-${name}`, value);
+  document.head.append(script);
+}
+
+/** Theme this page like the shell and keep it in step with it. */
 export function theme() {
   if (typeof document === 'undefined') return;
   ensureThemeLinks();
-  applyTheme(readShellTheme());
-  if (themeWired) return;
-  themeWired = true;
+  ensureThemeRuntime();
   wireMessages();
-  window.addEventListener('storage', (ev) => {
-    if (ev.key === null || ev.key === PALETTE_KEY || Object.values(PREF_KEYS).some(([k]) => k === ev.key)) applyTheme(readShellTheme());
-  });
-  if (!inFrame()) {
-    // Standalone: learn each palette's ground so light palettes read light.
-    fetch('/static/ui-theme/themes.json', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (!j || !Array.isArray(j.themes)) return;
-        groundBySlug = Object.fromEntries(j.themes.map((x) => [x.slug, x.ground]));
-        profileBySlug = Object.fromEntries(j.themes.map((x) => [x.slug, x.contrastProfile]));
-        applyTheme(readShellTheme());
-      })
-      .catch(() => {});
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -645,7 +584,4 @@ export function _resetForTest() {
   winWired = false;
   winState = null;
   winListeners.clear();
-  themeWired = false;
-  groundBySlug = null;
-  profileBySlug = null;
 }

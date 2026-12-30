@@ -60,12 +60,7 @@
 :where(#botmanager) :is(.settings-adv, .settings-sub, .settings-notices, .set-more, .settings-sub-body, .chars-add-host, .people-activity-host) .dev-group { margin-inline: 0; }
 :where(#botmanager) :is(.settings-sub-body, .settings-adv, .settings-notices) > .dev-group:first-of-type { margin-top: var(--space-2); }
 :where(#botmanager .settings-pane) > .schema-host.dev-group { margin-top: var(--space-5); }
-:where(#botmanager) .dev-group > .theme-grid { padding: var(--space-1) 0 var(--space-2); }
 /* The opt-in themes wait behind one line that names them. */
-:where(#botmanager) .theme-more[hidden] { display: none; }
-:where(#botmanager) .theme-more-names { min-width: 0; color: var(--text-secondary); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
-:where(#botmanager) .theme-more > .theme-grid { padding: 0 0 var(--space-2); }
-:where(#botmanager) .theme-more > .theme-revision { padding: 0; }
 :where(#botmanager) .dev-group > .theme-revision { padding: 0 0 var(--space-1); }
 
 /* Hosts a module fills inside a section sit flush with its title (Quick setup under What is set up). */
@@ -291,7 +286,7 @@
 
 /* ---- Checkbox and radio lists --------------------------------------------- */
 :where(#botmanager .settings-pane) label.ui-check {
-  display: inline-grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--space-2); row-gap: 2px;
+  display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: 2px;
   align-items: start; color: var(--text-primary); font-size: var(--fs-sm); line-height: var(--lh-snug); cursor: pointer;
 }
 :where(#botmanager .settings-pane) label.ui-check > input { margin-top: 1px; }

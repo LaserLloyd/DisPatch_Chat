@@ -144,13 +144,6 @@ test('wiring: the head follows every section change, in the shell and precached'
   assert.ok(sw.includes("'/static/js/settings-head.js': '2'"));
 });
 
-test('themes: the opt-in set has its own radio group behind More themes', () => {
-  const html = read('index.html');
-  assert.match(html, /<details class="set-more theme-more" id="theme-more" hidden>[\s\S]*?id="theme-grid-more" role="radiogroup"[\s\S]*?<\/details>/);
-  const js = read('js/theme.js');
-  assert.match(js, /if \(has && g === moreGrid\) document\.getElementById\('theme-more'\)\.open = true;/);
-});
-
 test('app.css: from 900px the chat and the message box share one centred column', () => {
   assert.match(read('app.css'), /@media \(min-width: 900px\) \{\n  \.messages, \.composer \{ padding-inline: max\(16px, \(100% - 864px\) \/ 2\); \}/);
 });

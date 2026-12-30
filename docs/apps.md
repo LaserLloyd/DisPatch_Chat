@@ -454,13 +454,10 @@ An app page imports **only** `/static/js/app-sdk.js` from the shell:
   `/apps/<id>/locales/<lang>.json` for the shell's current language (the same
   localStorage key the shell uses, then `navigator.language`, then `en`), with
   English as the fallback.
-- `theme()`: applies the shell's palette and dark/light mode to
-  `document.documentElement` (the same localStorage keys the shell's no-FOUC
-  script reads) and links the theme stylesheets the way `index.html` does;
-  listens for `storage` events so a palette change in the shell re-themes the
-  app. It also carries the device's Text size and Motion settings
-  (`data-text-size`, `data-motion`; the rules are in `theme.css`): size your text
-  in `rem` and it follows.
+- `theme()`: loads the shell's theme runtime (`ui-theme.js`, with the shell's own settings) and links the
+  theme stylesheets the way `index.html` does. The page then wears the shell's theme, a person's own colour, the
+  day and night pair and the reading settings (text size, spacing, font, density, contrast, motion), and follows a
+  change in the shell through storage. Size your text in `rem`.
 - `ownWindow()`: one line at the start of your page ties it to the DisPatch sign-in when it is
   opened in a tab or window of its own. Coming back to it, or a lock, sign-out or profile switch in
   another tab, covers the page until the server has said who this is. The same profile sees it again
@@ -469,7 +466,7 @@ An app page imports **only** `/static/js/app-sdk.js` from the shell:
   nothing: the shell covers the whole page.
 - `openThread(threadId)`, `close()`, `toast(text)`, `setTitle(text)`: post
   `{type: 'dispatch:<name>', …}` to the parent shell, same origin only.
-- `onMessage(fn)`: messages from the shell (`dispatch:theme`, `dispatch:lang`).
+- `onMessage(fn)`: messages from the shell (`dispatch:lang`, `dispatch:frame`).
 - `win`: the tool window (see `docs/design/app-windows.md`, sections 6 and 9).
   Frame to shell `{type: 'dispatch:window', op, value}`; shell to frame
   `{type: 'dispatch:window-state', state: 'open'|'min', layout: 'float'|'left'|'right'|'full'|'sheet'}`.

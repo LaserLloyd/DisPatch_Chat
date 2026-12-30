@@ -7,6 +7,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (shared interface kit 2.6.0)
+
+- **Appearance.** Theme cards with trying on, a theme from your own colour, "Match system" with a day and a night theme,
+  and text size, line spacing, font, density, contrast, motion and solid surfaces. What you had chosen is kept. Add-on
+  pages load the same theme runtime, so they follow all of it.
+- **Talking characters.** A new maker: the picture itself moves, the face is found in the browser (nothing is uploaded
+  for that), and pieces such as ears or a hat can be added. Saved characters play as before. With the subscription
+  service it can also draw a character from words. In chats the character thinks, works, talks and reacts with the reply.
+
 ### Added
 
 - **What a model thinks, in a box above its reply.** While it thinks the box is alive, and it folds to one quiet line

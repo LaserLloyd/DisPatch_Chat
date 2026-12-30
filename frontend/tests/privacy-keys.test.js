@@ -60,7 +60,11 @@ const sources = () => {
   const key = tag && /\bdata-storage-key="([^"]+)"/.exec(tag[0]);
   // Comments are dropped first: the runtime's usage notes show example tags.
   const runtime = readFileSync(join(STATIC, 'ui-theme', 'ui-theme.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  out.push(['ui-theme/ui-theme.js', runtime
+  // Its comfort settings and a person's own colour have keys of its own naming; the two
+  // older keys it takes over from (data-comfort-from) are still on devices.
+  const from = /\bdata-comfort-from="([^"]+)"/.exec(tag?.[0] || '');
+  const older = (from ? from[1].split(',') : []).map((x, i) => `const OLDER_${i}_KEY = '${x.split(':')[1]}';`).join('\n');
+  out.push(['ui-theme/ui-theme.js', `${runtime}\nconst COMFORT_KEY = 'ui-comfort';\nconst OWN_KEY = 'ui-own-theme';\n${older}`
     + (key ? `\n/* index.html */ data-storage-key="${key[1]}"` : '')]);
   // ThemeForge parts the page loads keep values of their own (`keep('ui-…')`).
   for (const m of html.matchAll(/<script\b[^>]*src="\/static\/(ui-theme\/parts\/[\w-]+\.js)"/g)) {

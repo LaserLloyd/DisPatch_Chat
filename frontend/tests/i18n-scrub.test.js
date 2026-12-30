@@ -18,7 +18,9 @@ const load = (f) => JSON.parse(readFileSync(join(LOC, f), 'utf8'));
 const flat = (o, p = '', out = new Map()) => {
   for (const [k, v] of Object.entries(o)) {
     if (k === '$meta') continue;
-    if (v && typeof v === 'object' && !Array.isArray(v) && v.other === undefined) flat(v, `${p}${k}.`, out);
+    // A plural is an object of CLDR categories only; a group with a word called "other" is not one.
+    const plural = v && v.other !== undefined && Object.keys(v).every((c) => ['zero', 'one', 'two', 'few', 'many', 'other'].includes(c));
+    if (v && typeof v === 'object' && !Array.isArray(v) && !plural) flat(v, `${p}${k}.`, out);
     else out.set(p + k, v);
   }
   return out;

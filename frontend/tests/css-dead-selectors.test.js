@@ -23,7 +23,6 @@ const DYNAMIC_PREFIXES = [
   'people-role-',     // people.js: `people-role-${role}`
   'plugins-state-',   // plugins.js: `plugins-state-${ext.state}`
   'qs-',              // integrations.js: `qs-${r.status}`
-  'snip-line-',       // theme.js: `snip-line-${w}`
   'sr-',              // settings-resize.js: `sr-${edge}`
   'status-',          // clients.js: `status-${status}`
   'verdict-',         // clients.js: verdict-* names returned by a function

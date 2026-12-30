@@ -71,7 +71,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
   // window itself and there is nobody to post to.
   if (framed) Object.defineProperty(env.win, 'parent', { configurable: true, get: () => parentWin });
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=16');
+  const sdk = await import('/static/js/app-sdk.js?v=17');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
@@ -409,7 +409,7 @@ test('one picture on its own: the viewer has no arrows', { skip: dom.skip }, asy
   doc.querySelector('.st-open').click();
   await flush();
   assert.ok(doc.querySelector('.ui-viewer'), 'the viewer is open');
-  assert.equal(doc.querySelector('.ui-viewer-nav'), null, 'no previous or next with one picture');
+  assert.deepEqual([...doc.querySelectorAll('.ui-viewer-nav')].filter((n) => !n.hidden), [], 'no previous or next with one picture');
   doc.querySelector('.ui-viewer-close').click();
 });
 
@@ -466,7 +466,7 @@ test('a 403 shows a locked note, never an empty studio', { skip: dom.skip }, asy
   });
   env.win.localStorage.setItem('dispatch-lang', 'en');
   globalThis.__ST_NO_AUTOMOUNT = true;
-  const sdk = await import('/static/js/app-sdk.js?v=16');
+  const sdk = await import('/static/js/app-sdk.js?v=17');
   sdk._resetForTest();
   await sdk.ready('en');
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);

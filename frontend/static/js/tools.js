@@ -62,7 +62,7 @@ import {
   setTitle as winSetTitle, visibleId as winVisibleId, visibleLayout as winVisibleLayout,
   coversChat as winCoversChat, repaintAll as winRepaint, isMinimized as winIsMinimized, wireAppWindows, afterHistory as winAfterHistory,
   recordFor as winRecord, windowIds as winIds, retryLoad as winRetryLoad,
-} from './appwin.js?v=9';
+} from './appwin.js?v=10';
 
 // Builtin ids are the pseudo-bot ids main.js has always used, in rail order.
 // `icon` names a RAIL_ICONS entry: a builtin tile is chrome, so it is drawn in
@@ -1610,7 +1610,7 @@ function notifyPane(p, threadId) {
 // that tool's window. Anything else — another window, a closed one, a static
 // tool (opaque origin), a url tool (someone else's origin) — is ignored.
 //
-// Shell → app messages: dispatch:theme, dispatch:lang, dispatch:frame (live
+// Shell → app messages: dispatch:lang, dispatch:frame (live
 // `app:<id>:*` frames) and dispatch:window-state to EVERY live window of that
 // app (a pill included, so its progress keeps arriving), and
 //   {type:'dispatch:active-thread', threadId}   the chat beside it,
@@ -1625,27 +1625,12 @@ function postToApp(p, msg) {
   try { p.frame.contentWindow.postMessage(msg, location.origin); return true; } catch { return false; }
 }
 
-/** The shell's theme, as its runtime stamped it on <html>. */
-function shellTheme() {
-  const root = document.documentElement;
-  return {
-    type: 'dispatch:theme',
-    palette: root.getAttribute('data-palette'),
-    theme: root.getAttribute('data-theme'),
-    contrast: root.getAttribute('data-contrast-profile'),
-    textSize: root.getAttribute('data-text-size'),
-    motion: root.getAttribute('data-motion'),
-  };
-}
-
 function syncPane(p) {
-  postToApp(p, shellTheme());
   postToApp(p, { type: 'dispatch:lang', lang: document.documentElement.getAttribute('lang') || 'en' });
 }
 
-/** Tell every live app window the shell's theme and language, and relabel the
- *  window chrome. main.js calls this on a language switch; the theme runtime's
- *  'ui-theme-change' event calls it too. */
+/** Tell every live app window the shell's language, and relabel the
+ *  window chrome. main.js calls this on a language switch. */
 export function syncAppFrame() {
   winRepaint();
   for (const p of panes.values()) {
@@ -2407,7 +2392,6 @@ export function wireTools(d) {
   window.addEventListener('message', onToolStateMessage);
   // 4.4: use inside a tool window keeps the idle lock away (see watchAppFrame).
   window.addEventListener('blur', onShellBlur);
-  document.addEventListener('ui-theme-change', () => { for (const p of panes.values()) syncPane(p); });
   // The Tools popup: its keys, and a re-layout when the viewport crosses the
   // phone breakpoint (one button ⇄ tile grid). Any resize moves the anchor,
   // so an open popup closes rather than floating somewhere stale.
