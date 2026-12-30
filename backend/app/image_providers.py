@@ -1023,13 +1023,16 @@ async def _service_post(client: httpx.AsyncClient, res: Resolved, path: str, bod
 
 
 async def edit_pictures(res: Resolved, pictures: list[str], prompt: str, aspect: str) -> bytes:
-    """One picture drawn from ``pictures`` (``data:`` addresses), 1K. Raises ImageJobError."""
+    """One picture drawn from ``pictures`` (``data:`` addresses), or from the words alone when
+    there is none, 1K. Raises ImageJobError."""
     label = res.preset.label
-    body = {"model": EDIT_MODEL, "prompt": prompt, "images": [{"image_url": p} for p in pictures],
-            "n": 1, "aspect_ratio": aspect, "area": "1K", "output_format": "png",
-            "response_format": "b64_json"}
+    body = {"model": EDIT_MODEL, "prompt": prompt, "n": 1, "aspect_ratio": aspect, "area": "1K",
+            "output_format": "png", "response_format": "b64_json"}
+    path = "/images/generations"
+    if pictures:
+        path, body["images"] = "/images/edits", [{"image_url": p} for p in pictures]
     async with _client(H3_TIMEOUT_S) as client:
-        item = _h3_items(await _service_post(client, res, "/images/edits", body), label)[0]
+        item = _h3_items(await _service_post(client, res, path, body), label)[0]
         try:
             data = await _download(client, item, res.base_url) if isinstance(item, str) else item
         except httpx.HTTPError as e:

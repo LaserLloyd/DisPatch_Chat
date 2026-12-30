@@ -25,8 +25,11 @@ const PARTS = {
   stage: { file: 'ui-stage', css: true, ready: (ui) => !!(ui.stage && ui.stage.check) },
   rigs: { file: 'ui-rigs', ready: (ui) => !!(ui.stage && ui.stage.rigs && ui.stage.rigs.frog) },
   animals: { file: 'ui-animals', ready: (ui) => !!(ui.stage && ui.stage.rigs && ui.stage.rigs.owl) },
+  finder: { file: 'ui-finder', ready: (ui) => !!ui.finder },
   maker: { file: 'ui-maker', css: true, ready: (ui) => !!ui.maker },
 };
+// The finder's models, ours: a picture never leaves the browser for them, and each is fetched when first needed.
+const MODELS = '/static/ui-theme/vendor/';
 const PART_DIR = '/static/ui-theme/parts/';
 const loading = new Map();   // name -> promise; a failed one is forgotten, so it can be tried again
 const failures = new Map();  // name -> count: a browser remembers a failed import() by its address
@@ -206,12 +209,12 @@ const pause = (ms, signal) => new Promise((ok, no) => {
 const KEPT_MS = 20 * 60 * 1000;
 
 /**
- * The maker's `edit`: start a job, ask every 2 s, hand back the picture. The POST is sent ONCE and
+ * The maker's `edit` (from a picture) and `create` (from words, no picture): start a job, ask every 2 s, hand back the picture. The POST is sent ONCE and
  * never again (it may have been paid for); only the asking is repeated after a dropped connection
  * or a 5xx, for as long as the server keeps a result. A 4xx ends it.
  * Stop (the signal) deletes the job, also one whose number arrives after the press.
  */
-export async function editPicture({ call, url, pictures, prompt, aspect, signal, wait = pause, now = Date.now }) {
+export async function editPicture({ call, url, pictures = [], prompt, aspect, signal, wait = pause, now = Date.now }) {
   const stopped = () => new DOMException('stopped', 'AbortError');
   if (signal.aborted) throw stopped();
   const { job } = await call('POST', `${url}/edit`, { json: { pictures, prompt, aspect }, timeoutMs: 120000 });
@@ -309,14 +312,15 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
   }
 
   function build(svc) {
-    const kept = maker && maker.marks && maker.marks.moved ? maker.marks : null;
     if (maker) maker.destroy();
     box.replaceChildren();
     const helped = !!(svc && svc.available);
+    const draw = (q) => editPicture({ call, url, wait: deps.wait, ...q });
     maker = ui.maker(box, {
       // without a picture of its own there is nothing to fetch: the person chooses one
       picture: String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
       name: row.name,
+      finder: ui.finder({ from: `${MODELS}face-finder/`, pets: `${MODELS}pet-finder/` }),
       ...kitWords(ui.maker),
       onAccept: accept,
       ...(helped ? {
@@ -324,10 +328,10 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
         plan: true,
         provider: svc.provider || 'MiniMax',
         look: (q) => lookAtPicture({ call, url, ...q }),
-        edit: (q) => editPicture({ call, url, wait: deps.wait, ...q }),
+        edit: draw,
+        create: draw,
       } : {}),
     });
-    if (kept) Promise.resolve(maker.ready).then((ok) => { if (ok && !dead) maker.marks = kept; });
   }
 
   const askService = async () => {
@@ -366,6 +370,7 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
     try {
       const kit = deps.loadKit || loadKit;
       await kit('stage');
+      await kit('finder');
       ui = await kit('maker');
       const svc = await askService();
       if (dead) return;

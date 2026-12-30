@@ -5,7 +5,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { characterFor, loadKit } from './bot-character.js?v=3';
+import { characterFor, loadKit } from './bot-character.js?v=4';
 
 // ------------------------------------------------------------------ pure decisions
 
@@ -46,61 +46,6 @@ export function nextPiece({ raw, text, replace, fromStart }) {
   return { raw: text, baseline: text };
 }
 
-// A word ends at white space, and after any character of a script written without spaces.
-const WORD_END = /[\s\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g;
-
-/**
- * Markdown to what a mouth should move to, in pieces as they come: no fenced code, no addresses,
- * no markup signs. The last unfinished word waits for the next piece.
- */
-export function createSpeechFilter() {
-  let pending = '';
-  let fence = '';
-  let lineStart = true;
-  let skipLine = false;
-
-  function take(part) {
-    let out = '';
-    for (const word of part.match(/\s+|\S+/g) || []) {
-      if (/^\s/.test(word)) {
-        if (word.includes('\n')) { skipLine = false; lineStart = true; if (!fence) out += '\n'; }
-        else if (!fence && !skipLine) out += ' ';
-        continue;
-      }
-      if (skipLine) continue;
-      const mark = lineStart && /^>*(`{3,}|~{3,})/.exec(word);
-      if (!/^>+$/.test(word)) lineStart = false;
-      if (mark) {
-        if (!fence) fence = mark[1][0]; else if (mark[1][0] === fence) fence = '';
-        skipLine = true;
-        continue;
-      }
-      if (fence) continue;
-      out += word
-        .replace(/\]\([^)\s]*\)?/g, ' ')                                   // a link's address
-        .replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|mailto:|data:)[^\s<>]*/gi, '')
-        .replace(/<\/?[a-zA-Z][^>]*>?|!(?=\[)/g, '')
-        .replace(/^[-=:|+]+$/, '')                                          // rules and list marks
-        .replace(/[*_`~#>|[\]]+/g, '');
-    }
-    return out;
-  }
-
-  return {
-    add(chunk) {
-      pending += String(chunk ?? '');
-      let cut = 0;
-      WORD_END.lastIndex = 0;
-      while (WORD_END.exec(pending)) cut = WORD_END.lastIndex;
-      if (!cut) return '';
-      const head = pending.slice(0, cut);
-      pending = pending.slice(cut);
-      return take(head);
-    },
-    end() { const rest = pending; pending = ''; return take(rest); },
-  };
-}
-
 // ------------------------------------------------------------------ the drawing in the chat
 
 /**
@@ -132,10 +77,9 @@ export function createChatCharacter({
   let width = 0;
 
   // the reply being said
-  let live = null;         // { id, raw, filter }
-  let voice = null;
+  let live = null;         // { id, raw }, once its words come
+  let reply = null;        // the kit's reply(): thinks, works, talks and reacts; it may begin before `live`
   let quiet = false;       // Stop was pressed: what still arrives is not said
-  let awaiting = false;    // the reply's bubble is up and no word of it yet
   let errorTimer = 0;
   let typingTimer = 0;
   const started = new Set();
@@ -146,28 +90,17 @@ export function createChatCharacter({
   const bubble = (id) => [...messages.querySelectorAll('.msg')].find((n) => n.dataset.id === String(id));
 
   function hush() {
-    if (voice) { try { voice.stop(); } catch { /* gone */ } voice = null; }
+    if (reply) { try { reply.stop(); } catch { /* gone */ } reply = null; }
   }
-  /** Words are here, or will not come: give the stage its own guess back. */
-  function awaited() {
-    if (!awaiting) return;
-    awaiting = false;
-    if (bot) bot.state('auto');
-  }
+  const replying = () => (reply ||= bot.reply());
   function say(text) {
-    if (!bot || !text.trim()) return;
-    if (live) keep(spoken, live.id);
-    awaited();
-    if (typeof bot.read !== 'function') { bot.state('talking'); return; }   // an older stage
-    voice ||= bot.read();
-    voice.add(text);
+    if (!bot || !text) return;
+    if (live && text.trim()) keep(spoken, live.id);
+    replying().push(text);
   }
   function finish() {
-    if (live) say(live.filter.end());
-    awaited();
-    if (voice) voice.end();
-    else if (bot && typeof bot.read !== 'function') bot.state('auto');
-    voice = null;
+    if (reply) reply.done();
+    reply = null;
     live = null;
   }
 
@@ -184,14 +117,14 @@ export function createChatCharacter({
     if (bot) bot.state('auto');
   }
 
-  function follow(w) {
+  /** What the server says the turn is doing (`thinking` with no phase yet, a model, a tool). */
+  function phase(name) {
+    if (!bot || quiet) return;
     clearError();
     clearTyping();
-    awaiting = false;
-    if (!bot || !w) return;
-    if (typeof bot.follow === 'function') { bot.follow(w, { working: 'thinking' }); return; }
-    bot.state('thinking');
-    if (typeof w.on === 'function') w.on('end', () => { if (bot) bot.state('auto'); });
+    if (name === 'streaming') return;                   // its words speak for themselves
+    if (String(name || '').startsWith('tool:')) replying().tool({ state: 'running' });
+    else replying().think();
   }
 
   // Back on the screen: drop the old words and show what is true now. A reply that is still
@@ -201,9 +134,8 @@ export function createChatCharacter({
     missed = false;
     hush();
     bot.stop();
-    const w = wait();
-    if (w && !quiet) follow(w);
-    else if (!errorTimer) bot.state(awaiting ? 'thinking' : 'auto');
+    if (wait() && !quiet) replying().think();
+    else if (!errorTimer) bot.state('auto');
   }
 
   // ---- where it stands
@@ -328,7 +260,7 @@ export function createChatCharacter({
     turn += 1;
     hush();
     live = null;
-    quiet = awaiting = false;
+    quiet = false;
     win.clearTimeout(errorTimer);
     win.clearTimeout(typingTimer);
     errorTimer = typingTimer = 0;
@@ -372,7 +304,7 @@ export function createChatCharacter({
       if (mine !== turn) return;
       if (ready === false) { fail(made.problem); return; }
       host.classList.remove('is-loading');
-      follow(wait());
+      if (wait()) phase('thinking');
       schedule();
     } catch (e) {
       if (mine === turn) fail({ where: 'load', word: e?.word || e?.message || String(e) });
@@ -398,18 +330,12 @@ export function createChatCharacter({
   // ---- what the chat tells it
 
   function delta(id, text, replace = false) {
-    if (done.has(id) || quiet) return;
-    if (!live || live.id !== id) { hush(); live = { id, raw: '', filter: createSpeechFilter() }; }
+    if (done.has(id) || quiet || !bot) return;
+    if (!live || live.id !== id) { if (live) hush(); live = { id, raw: '' }; }
     const next = nextPiece({ raw: live.raw, text: text || '', replace, fromStart: started.has(id) });
     live.raw = next.raw;
-    if (next.baseline !== undefined) {
-      hush();
-      live.filter = createSpeechFilter();
-      live.filter.add(next.baseline);
-      return;
-    }
-    const words = live.filter.add(next.add);
-    if (bubble(id)) say(words);
+    if (next.baseline !== undefined) { hush(); return; }      // taken as already said
+    if (bubble(id)) say(next.add);
   }
 
   function typing() {
@@ -425,18 +351,21 @@ export function createChatCharacter({
     open,
     close,
     refresh: schedule,
-    follow,
+    phase,
     typing,
     delta,
     /** A new turn has begun: an earlier Stop no longer holds. */
     turn() { quiet = false; clearError(); },
+    /** The turn is over and no word of it came here (an error card, a tool alone). */
+    settle() { if (!live) finish(); },
     /** The bubble is there. With no waiting line left, it goes on thinking until a word comes. */
     start(id) {
       keep(started, id);
       if (!bot || quiet || wait()) return;
-      awaiting = true;
-      bot.state('thinking');
+      replying().think();
     },
+    /** A piece of reasoning came for this reply. */
+    think(id) { if (bot && !quiet && !done.has(id)) replying().think(); },
     streamDone(id, messageId) {
       if (live && live.id === id) finish();
       keep(done, id);
@@ -444,20 +373,15 @@ export function createChatCharacter({
     },
     stopped() {
       quiet = true;
-      awaited();
       if (live) keep(done, live.id);
       hush();
       live = null;
-      if (!bot) return;
-      // Let go of the waiting line too, or its talking pose stays while the line is still up.
-      if (typeof bot.follow === 'function') bot.follow(null); else bot.state('auto');
-      bot.stop();
+      if (bot) bot.stop();
     },
     failed() {
       if (live) keep(done, live.id);
       hush();
       live = null;
-      awaiting = false;
       if (!bot) return;
       clearTyping();
       win.clearTimeout(errorTimer);
@@ -472,12 +396,12 @@ export function createChatCharacter({
       // Begun before a reconnect or in an earlier look at this chat: not from the start again.
       if (streamId && spoken.has(streamId)) { keep(done, msg.id); return; }
       if (done.has(msg.id) || quiet || msg.metadata?.notice) return;
-      if (voice && live && bubble(live.id)) return;    // the streamed one is being said
+      if (reply && live && bubble(live.id)) return;    // the streamed one is being said
       if (!bubble(msg.id)) return;
       keep(done, msg.id);
       hush();
-      live = { id: msg.id, raw: '', filter: createSpeechFilter() };
-      say(live.filter.add(msg.content || ''));
+      live = { id: msg.id, raw: '' };
+      say(msg.content || '');
       finish();
     },
   };

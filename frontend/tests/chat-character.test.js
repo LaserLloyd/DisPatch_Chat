@@ -183,26 +183,6 @@ test('the keyboard: a focused field and a view that lost its height', () => {
 
 // ------------------------------------------------------------------ what it says
 
-const speak = (...chunks) => {
-  const f = C.createSpeechFilter();
-  return `${chunks.map((c) => f.add(c)).join('')}${f.end()}`.replace(/\s+/g, ' ').trim();
-};
-
-test('spoken text: no fenced code, no addresses, no markdown signs, also when cut anywhere', () => {
-  const md = '## Hello **world**\n\n```js\nconst secret = 1;\n```\n> see [the docs](https://example.org/a_b) and https://example.org/x\n\n| a | b |\n|---|---|\n';
-  const out = speak(md);
-  assert.equal(out, 'Hello world see the docs and a b');
-  for (let size = 1; size < 9; size += 1) {
-    const chunks = [];
-    for (let i = 0; i < md.length; i += size) chunks.push(md.slice(i, i + size));
-    assert.equal(speak(...chunks), out, `chunks of ${size}`);
-  }
-  assert.equal(speak('before\n~~~\n```\ninside\n~~~\nafter'), 'before after');
-  const f = C.createSpeechFilter();
-  assert.equal(f.add('Hel'), '', 'a word waits until it is whole');
-  assert.equal(f.add('lo th'), 'Hello ');
-  assert.equal(C.createSpeechFilter().add('こんにちは'), 'こんにちは', 'no spaces, no waiting');
-});
 
 test('a replaced stream: only what is new; one nobody saw start is taken as already said', () => {
   assert.deepEqual(C.nextPiece({ raw: 'a ', text: 'b', replace: false }), { raw: 'a b', add: 'b' });
@@ -214,7 +194,7 @@ test('a replaced stream: only what is new; one nobody saw start is taken as alre
 
 // ------------------------------------------------------------------ the drawing
 
-function chat({ older = false, kitFails = false, find, ready = true, wait } = {}) {
+function chat({ kitFails = false, find, ready = true, wait } = {}) {
   const w = new jsdom.JSDOM(`<!doctype html><body><div id="app"><section class="chatview">
     <header><img id="face"><div></div></header><div class="messages">
     <div class="msg" data-id="run:1"></div><div class="msg" data-id="m2"></div></div><textarea></textarea></section></div></body>`).window;
@@ -224,12 +204,14 @@ function chat({ older = false, kitFails = false, find, ready = true, wait } = {}
   const stages = [];
   const ui = {
     stage: Object.assign((host, o) => {
-      const voice = () => ({ add: (s) => log.push(`say ${s.trim()}`), end: () => log.push('end'), stop: () => log.push('cut') });
+      const reply = () => ({
+        push: (s) => { if (s.trim()) log.push(`say ${s.trim()}`); }, think: () => log.push('think'), tool: ({ state }) => log.push(`tool ${state}`),
+        done: () => log.push('end'), stop: () => log.push('cut'),
+      });
       const bot = {
         o, ready: Promise.resolve(ready), problem: ready ? null : { where: 'avatar', word: 'load' },
         state: (s) => log.push(`state ${s}`), stop: () => log.push('stop'), hear: () => log.push('hear'), destroy: () => log.push('destroy'),
-        on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {},
-        ...(older ? {} : { read: voice, follow: (wait, map) => log.push(wait ? `follow ${map.working}` : 'let go') }),
+        on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {}, reply,
       };
       stages.push(bot);
       return bot;
@@ -308,7 +290,7 @@ test('nothing to draw, a part that does not load, a picture the stage refuses: a
       await settle();
       assert.equal(c.d.querySelector('.chat-character, .ch-character-switch'), null, JSON.stringify(Object.keys(over)));
       assert.equal(c.calls.fail, 1);
-      assert.doesNotThrow(() => { c.inst.delta('run:1', 'x '); c.inst.failed(); c.inst.stopped(); c.inst.follow({}); c.inst.close(); });
+      assert.doesNotThrow(() => { c.inst.delta('run:1', 'x '); c.inst.failed(); c.inst.stopped(); c.inst.phase('thinking'); c.inst.close(); });
     }
   });
 });
@@ -331,31 +313,37 @@ test('a streamed reply is said piece by piece, ends once, and is not said again'
   c.log.length = 0;
   c.inst.start('run:1');
   c.inst.delta('run:1', 'Hello ');
-  c.log.splice(0, c.log.length - 1);          // the thinking before the first word
   c.inst.delta('run:1', 'Hello there ', true);
   c.inst.delta('gone', 'no bubble ');
-  assert.deepEqual(c.log, ['say Hello', 'say there', 'cut']);
+  assert.deepEqual(c.log, ['think', 'say Hello', 'say there', 'cut']);
   c.log.length = 0;
   c.inst.start('run:1');
   c.inst.delta('run:1', 'again ');
-  c.log.splice(0, c.log.length - 1);
   c.inst.streamDone('run:1', 'm2');
   c.inst.reply({ id: 'm2', content: 'the same reply' });
   c.inst.delta('run:1', 'late ');
-  assert.deepEqual(c.log, ['say again', 'end']);
+  assert.deepEqual(c.log, ['think', 'cut', 'say again', 'end']);   // the other stream's reply is let go
 });
 
-test('between the bubble and its first word it goes on thinking', { ...dom }, async () => {
+test('one reply thinks, works and talks: reasoning, a tool and the words; a turn with no words ends', { ...dom }, async () => {
   const c = chat();
   c.inst.open(c.thread, c.bot);
   await settle();
   c.log.length = 0;
-  c.inst.start('run:1');
-  c.inst.delta('run:1', 'Hel');
-  assert.deepEqual(c.log, ['state thinking']);
-  c.inst.delta('run:1', 'lo ');
-  assert.deepEqual(c.log, ['state thinking', 'state auto', 'say Hello']);
-  c.inst.close();
+  c.inst.turn();
+  c.inst.phase('thinking');
+  c.inst.phase('tool:search');
+  c.inst.think('run:1');
+  c.inst.phase('streaming');
+  c.inst.delta('run:1', 'Found it ');
+  c.inst.settle();                            // words came: the stream's own end closes it
+  c.inst.streamDone('run:1');
+  assert.deepEqual(c.log, ['think', 'tool running', 'think', 'say Found it', 'end']);
+  c.log.length = 0;
+  c.inst.turn();
+  c.inst.phase('waiting_model');
+  c.inst.settle();
+  assert.deepEqual(c.log, ['think', 'end']);
 });
 
 test('a resumed stream nobody saw start is silent until new words come', { ...dom }, async () => {
@@ -376,7 +364,7 @@ test('a reply that was not streamed is said once; a notice is not', { ...dom }, 
   c.inst.reply({ id: 'm2', content: 'notice', metadata: { notice: { code: 'x' } } });
   c.inst.reply({ id: 'm2', content: '**Done.**' });
   c.inst.reply({ id: 'm2', content: '**Done.**' });
-  assert.deepEqual(c.log, ['say Done.', 'end']);
+  assert.deepEqual(c.log, ['say **Done.**', 'end'], 'the kit leaves the marks out itself');
 });
 
 test('Stop cuts it off and what still arrives is not said, until the next turn', { ...dom }, async () => {
@@ -388,37 +376,22 @@ test('Stop cuts it off and what still arrives is not said, until the next turn',
   c.inst.stopped();
   c.inst.delta('run:1', 'two ');
   c.inst.reply({ id: 'm2', content: 'three' });
-  assert.deepEqual(c.log, ['cut', 'let go', 'stop'], 'the waiting line is let go of too');
+  assert.deepEqual(c.log, ['cut', 'stop']);
   c.log.length = 0;
   c.inst.turn();
   c.inst.reply({ id: 'm2', content: 'three' });
   assert.deepEqual(c.log, ['say three', 'end']);
 });
 
-test('a failed reply shows the error pose, cleared by a new wait; each wait is followed', { ...dom }, async () => {
+test('a failed reply shows the error pose, cleared by the next phase', { ...dom }, async () => {
   const c = chat();
   c.inst.open(c.thread, c.bot);
   await settle();
   c.log.length = 0;
   c.inst.failed();
   assert.deepEqual(c.log, ['state error']);
-  c.inst.follow({ on: () => () => {} });
-  c.inst.follow({ on: () => () => {} });
-  assert.deepEqual(c.log, ['state error', 'state auto', 'follow thinking', 'follow thinking']);
-  c.inst.close();
-});
-
-test('a stage from before read() and follow() still takes states', { ...dom }, async () => {
-  const c = chat({ older: true });
-  c.inst.open(c.thread, c.bot);
-  await settle();
-  c.log.length = 0;
-  let end;
-  c.inst.follow({ on: (type, fn) => { end = fn; } });
-  c.inst.delta('run:1', 'words ');
-  end();
-  c.inst.streamDone('run:1');
-  assert.deepEqual(c.log, ['state thinking', 'state talking', 'state auto', 'state auto']);
+  c.inst.phase('thinking');
+  assert.deepEqual(c.log, ['state error', 'state auto', 'think']);
   c.inst.close();
 });
 
@@ -446,28 +419,6 @@ test('hidden while something covers the page', { ...dom }, async () => {
   await new Promise((r) => setTimeout(r, 60));
   assert.ok(c.d.querySelector('.chat-character').classList.contains('is-covered'));
   c.inst.close();
-});
-
-test('the waiting line hands each new wait over, and the one there now', { ...dom }, async () => {
-  const { createTurnLine } = await import('../static/js/turn-wait.js?v=3');
-  const made = [];
-  const w = new jsdom.JSDOM('<div id="a"></div><div id="b"></div>').window;
-  const before = globalThis.window;
-  globalThis.window = w;
-  w.UIComponents = { wait: () => { const wait = { set() {}, destroy() {} }; made.push(wait); return wait; } };
-  try {
-    const line = createTurnLine();
-    const seen = [];
-    line.onWait((x) => seen.push(x));
-    line.show(w.document.getElementById('a'), { phase: 'starting_model', text: 'x' });
-    line.show(w.document.getElementById('a'), { phase: 'streaming', text: 'y' });
-    line.show(w.document.getElementById('b'), { phase: 'streaming', text: 'y' });
-    assert.deepEqual(seen, made);
-    assert.equal(seen.length, 2);
-    assert.equal(line.current(), made[1]);
-    line.drop();
-    assert.equal(line.current(), null);
-  } finally { globalThis.window = before; }
 });
 
 // ------------------------------------------------------------------ after the review
@@ -660,7 +611,7 @@ test('menu entries, the Appearance row, the voice hand-over and the words', () =
   assert.match(menu, /chatCharacter\.menu\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
   assert.match(fnSource('threadAction'), /act === 'picture'[\s\S]*openLightbox[\s\S]*act === 'character'[\s\S]*chatCharacter\.toggle\(\)/);
   assert.match(MAIN, /label: t\('settings\.chat_character'\), hint: t\('settings\.chat_character_desc'\)/);
-  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=3'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
+  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=4'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
   assert.match(MAIN, /const own = bot \? botById\(bot\.id\) : null;/);
   const en = JSON.parse(read('locales/en.json'));
   const get = (o, k) => o[k] ?? k.split('.').reduce((x, p) => x?.[p], o);

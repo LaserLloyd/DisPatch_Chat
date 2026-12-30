@@ -348,10 +348,11 @@ async function makerPage({ service, mayUseImages = true, row = bot(null), put = 
   const calls = [];
   const services = Array.isArray(service) ? [...service] : [service];
   kit.ui.maker = Object.assign((box, options) => {
-    const m = { options, gone: false, marks: {}, ready: Promise.resolve(true), destroy() { m.gone = true; } };
+    const m = { options, gone: false, ready: Promise.resolve(true), destroy() { m.gone = true; } };
     built.push(m);
     return m;
-  }, { words: { use: 'Use this one', cost: '{n}', faceBeak: 'Beak' } });
+  }, { words: { use: 'Use this one', cost: '{usd}', chin: 'Chin' } });
+  kit.ui.finder = (where) => ({ where });
   const call = async (method, url, o) => {
     calls.push({ key: `${method} ${url}`, json: o && o.json });
     if (url.endsWith('/rig/service')) return services.length > 1 ? services.shift() : services[0];
@@ -374,7 +375,9 @@ test('maker: by hand without the permission or the service, and the service\'s o
   assert.equal(o.edit, undefined);
   assert.equal(o.picture, '/api/bots/robin/avatar/full');
   assert.equal(o.words.use, 'Use this one');
-  assert.equal(o.words.faceBeak, 'Beak', 'the kind of face is named by the kit\'s own word');
+  assert.equal(o.words.chin, 'Chin');
+  assert.deepEqual(o.finder.where, { from: '/static/ui-theme/vendor/face-finder/', pets: '/static/ui-theme/vendor/pet-finder/' });
+  assert.equal(o.create, undefined);
   assert.equal(o.templates, undefined);
   assert.equal(document.activeElement.className.includes('cp-rig-heading'), true);
 
@@ -391,7 +394,7 @@ test('maker: by hand without the permission or the service, and the service\'s o
 test('maker: with the service, and the subscription question for who may answer it', { ...dom }, async () => {
   const on = await makerPage({ service: AVAILABLE });
   const o = on.built[0].options;
-  assert.deepEqual([o.price, o.plan, o.provider, typeof o.look, typeof o.edit], [0.043, true, 'MiniMax', 'function', 'function']);
+  assert.deepEqual([o.price, o.plan, o.provider, typeof o.look, typeof o.edit, typeof o.create], [0.043, true, 'MiniMax', 'function', 'function', 'function']);
   assert.equal(await o.look({ picture: PNG, prompt: 'p', signal: new AbortController().signal }), 'looked');
   assert.deepEqual(on.calls.at(-1), { key: 'POST /api/bots/robin/rig/look', json: { picture: PNG, prompt: 'p' } });
 

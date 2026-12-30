@@ -392,9 +392,10 @@ async def rig_look(request: Request, bot_id: str, payload: LookIn):
 async def rig_edit(request: Request, bot_id: str, payload: EditIn):
     bot = editable_bot(request, bot_id)
     res = _ready(request)
-    if len(payload.pictures) != 1:
-        raise fail(422, "rig_picture", "Send exactly one picture.")
-    _check_picture(payload.pictures[0])
+    if len(payload.pictures) > 1:                     # none: a new character from words
+        raise fail(422, "rig_picture", "Send one picture at most.")
+    for picture in payload.pictures:
+        _check_picture(picture)
     _check_prompt(payload.prompt)
     if payload.aspect not in ASPECTS:
         raise fail(422, "rig_aspect", "That picture shape is not one DisPatch draws.")

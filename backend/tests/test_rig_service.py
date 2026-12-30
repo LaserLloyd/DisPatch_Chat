@@ -155,6 +155,14 @@ def test_the_page_cannot_choose_the_size_or_the_count(svc):
     assert not svc.stub.requests
 
 
+def test_a_new_character_from_words_sends_no_picture(svc):
+    r = _edit(svc.Max, svc.maxbot, pictures=[], aspect="1:1")
+    assert r.status_code == 202, r.text
+    assert _wait(svc.Max, svc.maxbot, r.json()["job"]).json()["state"] == "done"
+    assert svc.stub.requests[-1].url.path == "/v1/images/generations"
+    assert "images" not in svc.stub.sent() and _used(svc) == 1
+
+
 def test_a_look_sends_the_newest_line_and_returns_text_only(svc):
     r = _look(svc.Max, svc.maxbot)
     assert r.json() == {"text": '{"template": "flat-front-face"}'}, r.text
@@ -167,11 +175,8 @@ def test_a_look_sends_the_newest_line_and_returns_text_only(svc):
 
 
 def test_every_shape_the_maker_sends_is_accepted(svc):
-    src = KIT_MAKER.read_text(encoding="utf-8")
-    near = re.search(r"const near = \(q\) => \[(.+?)\]\.sort", src).group(1)
-    shapes = {f"{a}:{b}" for a, b in re.findall(r"\[(\d+), (\d+)\]", near)}
-    shapes |= set(re.findall(r"aspect: '(\d+:\d+)'", src))
-    assert shapes == set(bot_rigs_api.ASPECTS)
+    shapes = set(re.findall(r"aspect: '(\d+:\d+)'", KIT_MAKER.read_text(encoding="utf-8")))
+    assert shapes and shapes <= set(bot_rigs_api.ASPECTS)
     for shape in sorted(shapes):
         r = _edit(svc.Max, svc.maxbot, aspect=shape)
         assert r.status_code == 202, (shape, r.text)
@@ -181,7 +186,7 @@ def test_every_shape_the_maker_sends_is_accepted(svc):
 
 def test_bad_pictures_prompts_and_shapes_are_refused_before_anything_is_counted(svc):
     url = f"/api/bots/{svc.maxbot}/rig/edit"
-    cases = [({"pictures": []}, "rig_picture"), ({"pictures": [data_url(), data_url()]}, "rig_picture"),
+    cases = [({"pictures": [data_url(), data_url()]}, "rig_picture"),
              ({"pictures": ["https://example.com/a.png"]}, "rig_picture"),
              ({"pictures": [data_url("gif")]}, "rig_picture"), ({"pictures": [data_url("png", (4097, 4))]}, "rig_picture"),
              ({"prompt": ""}, "rig_prompt"), ({"prompt": "a" * 6001}, "rig_prompt"), ({"aspect": "7:1"}, "rig_aspect")]
