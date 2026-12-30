@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-30:** Every file opens in the same full-screen viewer as the chat pictures, with the same keys, zoom and buttons: on the File Server page a text file, a song, a video or a picture opens in place (arrows step through the list), and an Admin's local files do too. A PDF on the File Server is offered to open or download.
 - **2026-12-30:** After an update, a browser that already had DisPatch open loads every changed file fresh, so it can no longer start with a mix of old and new ones. The menus, viewer and talking characters are on the newest shared interface kit (ThemeForge 2.4.4).
 - **2026-12-27:** Image Studio in a window of its own now follows your sign-in. Come back to it and it stays covered until DisPatch has checked who you are; lock DisPatch in another tab and the Studio window closes its pictures too and asks for the sign-in where one is needed.
 - **2026-12-27:** Bots can come alive. Make a talking character from a bot's picture in Settings, by hand or, if you wish, with help from a picture service; the Animal Friends have theirs already. In the chat it looks around, listens while you type, thinks while the reply is made and talks while it arrives. It stays out of the way of what you are reading, and one press on the picture at the top of the chat hides it.

@@ -256,7 +256,7 @@ class Run:
             st = self.state(pg)
             self.check(st["src"] == rows[0]["url"], f"{tag}: opens on the clicked picture ({st['src']})")
             self.check(st["alt"] == rows[0]["prompt"], f"{tag}: the prompt is the text alternative")
-            self.check(st["spoken"] == "Picture 1 of 12", f"{tag}: position spoken ({st['spoken']})")
+            self.check(st["spoken"] == "1 of 12", f"{tag}: position spoken ({st['spoken']})")
             self.check(st["prevHidden"] is True, f"{tag}: no previous arrow on the first picture")
             self.check(not self.unnamed(pg), f"{tag}: unnamed controls {self.unnamed(pg)}")
             self.shot(pg, f"{tag}-{w}x{h}-{theme}-open")

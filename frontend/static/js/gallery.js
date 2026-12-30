@@ -118,14 +118,20 @@ export function viewerItem(item, t, isVideoUrl) {
   const info = item.info || {};
   const prompt = itemPrompt(item);
   const name = item.downloadName || '';
+  // What a record knows about its kind goes through; the kit reads the address
+  // and name for the rest. `video` only when it is known: unsaid is not "no".
+  const known = {};
+  for (const k of ['mime', 'size', 'type', 'render']) if (item[k] != null && item[k] !== '') known[k] = item[k];
+  if (item.video != null) known.video = !!item.video;
+  else if (isVideoUrl && isVideoUrl(item.src)) known.video = true;
   return {
+    ...known,
     src: item.src,
     thumb: item.thumb || '',
     href: item.downloadUrl || item.src,
     name,
     // The text alternative: the prompt or caption, else the file name.
     alt: (prompt.length > 300 ? `${prompt.slice(0, 299)}…` : prompt) || name || t('msg.fullsize_alt'),
-    video: item.video != null ? !!item.video : !!(isVideoUrl && isVideoUrl(item.src)),
     text: prompt,
     textLabel: prompt ? t(info.prompt ? 'lightbox.d_prompt' : 'lightbox.d_caption') : '',
     copyLabel: t('lightbox.copy_prompt'),

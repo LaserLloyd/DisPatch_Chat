@@ -98,11 +98,11 @@ import {
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=16';
 import { renderLinkRail, linksSection } from './links.js?v=15';
-import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=2';
+import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=3';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen } from './viewer.js?v=19';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=20';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -5914,6 +5914,14 @@ async function renderFileServer() {
     g.files.push(f);
   }
 
+  // Every file of the list opens in the one viewer, and next/previous go through them.
+  const rowImages = new Map();
+  const openFile = (file) => {
+    closeMenu();
+    openGallery({ items: files.map((f) => fileViewerItem(f, rowImages.get(f.id))), index: files.indexOf(file) },
+      { t, isVideoUrl, hidden: nimEnabled(), onHidden: () => toast(t('lightbox.nim_blocked')) });
+  };
+
   groups.forEach((g, gi) => {
     // Count this group + all older groups for the wipe button.
     const olderCount = groups.slice(gi).reduce((n, x) => n + x.files.length, 0);
@@ -5940,36 +5948,29 @@ async function renderFileServer() {
       const mime = f.mime || '';
       const isImage = mime.startsWith('image/') && mime !== 'image/svg+xml';
       const isVideo = mime.startsWith('video/');
-      const isText = mime.startsWith('text/') || /\.(txt|md|log|csv|json|ya?ml|xml|py|js|ts|sh|c|cpp|rs|go|java|html|css)$/i.test(f.name);
       const rawUrl = `/api/files/${f.id}/raw`;
       const dlUrl = `/api/files/${f.id}/download`;
-      const canPreview = isImage || isVideo || isText;
 
-      // The File Server lists a profile's own files, so the viewer gets real
-      // thumbnails + view + download for everything.
-      // No-Image Mode is the exception: it must download NOTHING image-like, so
-      // an image/video record falls back to a file-type icon instead of building
-      // an <img>/<video> whose src fetches on construction. Download links still
-      // work — NIM omits pictures, it doesn't lock the drive.
+      // No-Image Mode must download NOTHING image-like, so an image/video record
+      // falls back to a file-type icon instead of building an <img>/<video> whose
+      // src fetches on construction. Download links still work — NIM omits
+      // pictures, it doesn't lock the drive.
       let thumb;
       if (isImage && !nimEnabled()) {
-        thumb = el('div', { class: 'fs-thumb' },
-                   [setFullRes(el('img', { src: rawUrl, alt: f.name, title: t('msg.open_picture'), loading: 'lazy' }), rawUrl)]);
+        const img = el('img', { src: rawUrl, alt: f.name, title: t('msg.open_picture'), loading: 'lazy' });
+        rowImages.set(f.id, img);
+        thumb = el('div', { class: 'fs-thumb' }, [setFullRes(img, rawUrl)]);
         thumb.style.cursor = 'zoom-in';
-        thumb.onclick = () => openLightbox(rawUrl, { downloadUrl: dlUrl, downloadName: f.name, info: { source: t('files.title') } });
       } else if (isVideo && !nimEnabled()) {
         thumb = el('div', { class: 'fs-thumb' }, [el('video', { src: rawUrl, muted: '', playsinline: '', preload: 'metadata' })]);
         thumb.style.cursor = 'zoom-in';
-        thumb.onclick = () => openLightbox(rawUrl, { video: true, downloadUrl: dlUrl, downloadName: f.name });
       } else {
         thumb = el('div', { class: 'fs-thumb fs-thumb-icon' }, [fileIcon()]);
+        thumb.style.cursor = 'pointer';
       }
+      thumb.onclick = () => openFile(f);
 
-      const actions = [];
-      if (canPreview && !isImage && !isVideo) {
-        // Text/doc preview opens the raw endpoint in a new tab.
-        actions.push(el('a', { class: 'fs-act-btn', title: t('files.view'), 'aria-label': t('files.view'), href: rawUrl, target: '_blank', rel: 'noopener' }, [railIcon(RAIL_ICONS.eye)]));
-      }
+      const actions = [el('button', { class: 'fs-act-btn', type: 'button', title: t('files.view'), 'aria-label': t('files.view'), onclick: () => openFile(f) }, [railIcon(RAIL_ICONS.eye)])];
       actions.push(el('a', { class: 'fs-act-btn', title: t('files.download'), 'aria-label': t('files.download'), href: dlUrl, download: f.name }, [railIcon(RAIL_ICONS['viewer-download'])]));
       actions.push(el('button', {
         class: 'fs-del-btn', title: t('files.delete'), 'aria-label': t('files.delete'),
@@ -5990,6 +5991,32 @@ async function renderFileServer() {
       list.append(row);
     }
   });
+}
+
+/** One File Server record as the viewer's item. `raw` serves pictures and video
+ *  inline; sound and text are read from the download address, which sends the
+ *  bytes under the same rules. A PDF has no inline address, so it is a card. */
+function fileViewerItem(f, img) {
+  const mime = (f.mime || '').split(';')[0].trim().toLowerCase();
+  const rawUrl = `/api/files/${f.id}/raw`;
+  const dlUrl = `/api/files/${f.id}/download`;
+  const item = { src: dlUrl, downloadUrl: dlUrl, downloadName: f.name, mime, size: f.size, type: 'file' };
+  const picture = mime.startsWith('image/') && mime !== 'image/svg+xml';
+  if (picture || mime.startsWith('video/')) {
+    if (nimEnabled()) return item;
+    item.src = rawUrl;
+    item.type = picture ? 'image' : 'video';
+    // The neighbour's preview, only when the row has loaded it.
+    if (picture && img?.complete && img.naturalWidth) item.thumb = rawUrl;
+    if (picture) item.info = { source: t('files.title') };
+  } else if (mime.startsWith('audio/')) {
+    item.type = 'audio';
+  } else if (mime.startsWith('text/') || /\.(txt|md|markdown|log|csv|json|ya?ml|xml|py|js|ts|sh|c|cpp|rs|go|java|html|css)$/i.test(f.name)) {
+    const markdown = /\.(md|markdown)$/i.test(f.name) || mime.includes('markdown');
+    item.type = 'view';
+    item.render = () => textNode(dlUrl, { markdown, noMedia: mediaHidden(), noLocal: noLocalPaths() });
+  }
+  return item;
 }
 
 async function uploadToFileServer(files) {

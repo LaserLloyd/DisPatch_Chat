@@ -80,6 +80,9 @@ test('a picture becomes a kit item: the prompt is the text alternative, the deta
   assert.equal(viewerItem({ src: '/x.png' }, tEn).alt, 'Full-size image');
   assert.equal(itemPrompt({ caption: ' just a caption ' }), 'just a caption');
   assert.equal(viewerItem({ src: '/x.mp4' }, tEn, () => true).video, true);
+  assert.equal('video' in viewerItem({ src: '/files/1/raw' }, tEn, () => false), false, 'unsaid: the kit reads the type');
+  const known = viewerItem({ src: '/files/1/raw', mime: 'audio/ogg', size: 12, type: 'audio' }, tEn);
+  assert.deepEqual([known.mime, known.size, known.type], ['audio/ogg', 12, 'audio']);
 });
 
 test('what a generated picture says about itself: studio and [[pic:]] jobs, nothing else', () => {
@@ -286,7 +289,24 @@ test('a lock goes on when the kit\'s layers did not load, or throw', () => {
 test('a File Server thumbnail keeps its own click, so Download saves the file under its name', () => {
   const fn = /function installThumbnailLightbox\(\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0];
   assert.match(fn, /if \(thumb\.closest\('\.fs-thumb'\)\) return;/);
-  assert.match(MAIN, /thumb\.onclick = \(\) => openLightbox\(rawUrl, \{ downloadUrl: dlUrl, downloadName: f\.name,/);
+  assert.match(MAIN, /thumb\.onclick = \(\) => openFile\(f\);/);
+});
+
+test('every File Server file has an item for the viewer, under its name; No-Image Mode asks for no picture', () => {
+  const fn = /function fileViewerItem\(f, img\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0];
+  const item = (name, mime, nim = false) => new Function('nimEnabled', 't', 'textNode', 'mediaHidden', 'noLocalPaths',
+    `${fn}; return fileViewerItem;`)(() => nim, (k) => k, () => {}, () => nim, () => false)({ id: '7', name, mime, size: 3 });
+  const of = (name, mime, nim) => [item(name, mime, nim).type, item(name, mime, nim).src.split('/').pop()];
+  assert.deepEqual(of('a.gif', 'image/gif'), ['image', 'raw']);
+  assert.deepEqual(of('a.webm', 'video/webm'), ['video', 'raw']);
+  assert.deepEqual(of('a.ogg', 'audio/ogg'), ['audio', 'download']);
+  assert.deepEqual(of('a.md', 'text/markdown'), ['view', 'download']);
+  assert.deepEqual(of('a.log', 'application/octet-stream'), ['view', 'download']);
+  assert.deepEqual(of('a.pdf', 'application/pdf'), ['file', 'download']);
+  assert.deepEqual(of('a.svg', 'image/svg+xml'), ['file', 'download']);
+  assert.deepEqual(of('a.gif', 'image/gif', true), ['file', 'download']);
+  assert.deepEqual(of('a.webm', 'video/webm', true), ['file', 'download']);
+  assert.equal(item('a.zip', 'application/zip').downloadName, 'a.zip');
 });
 
 test('an app page gets the same viewer: validated, refused in No-Image Mode, actions answered by id', () => {

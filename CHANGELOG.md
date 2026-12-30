@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **One viewer for every file.** The File Server and the Local Viewer open pictures, video, sound, text, markdown and
+  other files in the same full-screen viewer as the chat, with zoom, next and previous (File Server), Download and Back.
+  Folders and web pages stay in the Local Viewer. A text or song on the File Server no longer opens a new browser tab.
+
 ### Fixed
 
 - **Image Studio in its own window ignored the lock.** Its pictures and an open viewer stayed readable after a lock, a

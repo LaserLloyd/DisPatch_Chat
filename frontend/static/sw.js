@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v283';  // v283: every module and stylesheet the wording pass touched has its own new ?v= (and so has each file that imports one), so a warm browser cannot mix old and new files.
+const CACHE = 'local-chat-v284';  // v284: every file opens in the kit's one viewer (ThemeForge 2.5.0): the File Server list and the Local Viewer hand it their files (gallery.js?v=2->3, viewer.js?v=19->20, main.js?v=243->244, app.css?v=164->165).
+// v283: v283: every module and stylesheet the wording pass touched has its own new ?v= (and so has each file that imports one), so a warm browser cannot mix old and new files.
 // v282: neutral wording for the Clients preview links and the advisor's hand-offs (clients.js?v=20->21, main.js?v=241->242, locales).
 // v281: the kit copy moved to the fixed 2.4.4 (a rest is not counted as speech).
 // v280: ThemeForge 2.4.4: menus and the character lean on it; the waiting line's clock goes on after a reload.
@@ -528,7 +529,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '164',
+  '/static/app.css': '165',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -560,7 +561,7 @@ const VERSIONS = {
   '/static/js/display-prefs.js': '1',
   '/static/js/ext-sdk.js': '37',
   '/static/js/extensions.js': '5',
-  '/static/js/gallery.js': '2',
+  '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
   '/static/js/host-notice.js': '10',
@@ -571,7 +572,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '5',
-  '/static/js/main.js': '243',
+  '/static/js/main.js': '244',
   '/static/js/markdown.js': '44',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -613,7 +614,7 @@ const VERSIONS = {
   '/static/js/trusted-html.js': '1',
   '/static/js/turn-wait.js': '3',
   '/static/js/util.js': '25',
-  '/static/js/viewer.js': '19',
+  '/static/js/viewer.js': '20',
   '/static/js/voice-absent.js': '27',
   '/static/js/voice-heard.js': '3',
   '/static/js/w5-api.js': '8',

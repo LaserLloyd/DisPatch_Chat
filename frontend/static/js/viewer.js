@@ -1,18 +1,22 @@
 // DisPatch Chat — the local viewer overlay.
 //
 // An Admin taps a local path (a message link, a `[[view:]]` card, a
-// rail button, the command palette) and the thing opens INSIDE the app: a
-// full-screen lightbox with an ✕, a back arrow, and a body that renders by
-// kind. The server serves the bytes (see backend/app/localview.py), so this
-// works from a phone on the tailnet exactly as it does on the host.
+// rail button, the command palette) and the thing opens INSIDE the app. A file
+// opens in the kit's viewer (UIComponents.viewer), the one every picture and
+// File Server file opens in. What that viewer is not for stays in this
+// module's own full-screen overlay, with an ✕ and a back arrow: a folder, a
+// page or saved link (in its sandbox), and the reason something cannot be
+// shown. A file opened from a folder lies on top of the folder. The server
+// serves the bytes (see backend/app/localview.py), so this works from a phone
+// on the tailnet exactly as it does on the host.
 //
 // Three contracts this module must not break:
 //
-//  * It builds `div.lightbox` with `_close` published on the node, exactly like
-//    openLightbox in main.js. The global Escape handler finds `.lightbox` and
-//    clicks its `.lightbox-close`; closeAllOverlays() calls `_close()` on every
-//    `.lightbox` when the device locks or signs out. Rename either and locking the
-//    app would leave someone's home directory on screen.
+//  * The overlay is `div.lightbox` with `_close` published on the node. The
+//    global Escape handler finds `.lightbox` and clicks its `.lightbox-close`;
+//    closeAllOverlays() closes the kit's layers, then calls `_close()` on every
+//    `.lightbox`, when the device locks or signs out. Rename either and locking
+//    the app would leave someone's home directory on screen.
 //  * The iframe's `src` is REMOVED before the node is (the harness precedent in
 //    main.js): a detached-but-live frame keeps its page running.
 //  * Only an Admin gets here: `refuse()` (true for anyone else) is the client half;
@@ -49,9 +53,10 @@ export function iconNameForKind(kind) {
 /**
  * The render decision table: what pane a stat payload gets.
  *
- * Returns one of: iframe | image | video | audio | markdown | text | listing |
- * download | nim | too_large. Deliberately a pure function of the payload plus
- * the two device facts (No-Image Mode) so the table can be asserted directly.
+ * Returns one of: iframe | listing (this module's overlay) or image | video |
+ * audio | pdf | markdown | text | download | nim | too_large (the kit's viewer).
+ * Deliberately a pure function of the payload plus the device fact (No-Image
+ * Mode) so the table can be asserted directly.
  */
 export function paneForStat(stat, { nim = false } = {}) {
   if (!stat) return 'download';
@@ -59,9 +64,10 @@ export function paneForStat(stat, { nim = false } = {}) {
   if (stat.kind === 'dir' && stat.viewer !== 'html') return 'listing';
   switch (stat.viewer) {
     case 'html':
-    case 'pdf':
       // Explicitly asked for: NIM does not suppress a page the operator opened.
       return 'iframe';
+    case 'pdf':
+      return 'pdf';
     case 'image':
     case 'svg':
       return nim ? 'nim' : 'image';
@@ -180,6 +186,68 @@ export function rootFor(path) {
 export function _resetRoots() { knownRoots.clear(); }
 
 // ---------------------------------------------------------------------------
+// A file, as the kit's viewer takes it
+// ---------------------------------------------------------------------------
+
+/** A text file as a node for the viewer: rendered markdown, or a <pre> with a
+ *  wrap toggle. Also what the File Server shows for its text files. Rejects
+ *  when the file cannot be read, and the viewer then offers Retry. */
+export async function textNode(url, { markdown = false, noMedia = false, noLocal = false } = {}) {
+  const r = await fetch(url, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const text = await r.text();
+  if (markdown) {
+    // `bubble` on purpose: every markdown rule in app.css (tables, code
+    // blocks, callouts, the sort chrome) hangs off `.bubble`, and a rendered
+    // document that does not carry it would silently lose all of it. The
+    // bubble's own chrome is neutralised in the viewer's CSS section.
+    const docEl = el('div', { class: 'viewer-doc bubble', dir: 'auto' });
+    try {
+      // `noLocal: false` — a path inside a viewed document is itself openable.
+      // Passed defensively: an older markdown.js ignores the option.
+      setHTML(docEl, renderMarkdown(text, { noMedia, noLocal }));
+      enhanceContent(docEl, { noLocal });
+    } catch {
+      docEl.replaceChildren(el('pre', { class: 'viewer-text', text }));
+    }
+    return docEl;
+  }
+  const pre = el('pre', { class: 'viewer-text', text });
+  const wrapBtn = el('button', {
+    class: 'viewer-wrap-btn', type: 'button', text: t('viewer.wrap'),
+    'aria-pressed': 'false',
+    onclick: () => {
+      const on = pre.classList.toggle('wrap');
+      wrapBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    },
+  });
+  return el('div', { class: 'viewer-textwrap' }, [wrapBtn, pre]);
+}
+
+/** The kit's item for a stat payload whose pane is not this module's own.
+ *  No-Image Mode, a text too large to preview and an unknown type are a card
+ *  with the name, the size, Open and Download: no picture or video is fetched. */
+export function kitItem(stat, { nim = false } = {}) {
+  const pane = paneForStat(stat, { nim });
+  const item = {
+    src: stat.url, name: stat.name || '', size: stat.size, alt: stat.name || '',
+    text: stat.path || '', copyLabel: t('viewer.copy_path'),
+  };
+  if (pane === 'markdown' || pane === 'text') {
+    item.type = 'view';
+    item.render = () => textNode(stat.url, { markdown: pane === 'markdown', noMedia: nim });
+  } else {
+    item.type = ['image', 'video', 'audio', 'pdf'].includes(pane) ? pane : 'file';
+  }
+  return item;
+}
+
+/** Close the kit's viewer, whoever opened it (its own ✕: at once, frames and all). */
+function closeKitViewer() {
+  document.querySelector?.('dialog.ui-viewer .ui-viewer-close')?.click();
+}
+
+// ---------------------------------------------------------------------------
 // Module wiring
 // ---------------------------------------------------------------------------
 
@@ -233,8 +301,13 @@ export function viewerIcon(kind) {
 
 let current = null;          // { node, close, ... } while an overlay is open
 
+/** A close (lock, sign-out) or a newer open drops an answer still on its way. */
+let asked = 0;
+
 /** Close the open viewer, if any. A no-op when nothing is open. */
 export function closeViewer() {
+  asked += 1;
+  closeKitViewer();
   if (current && typeof current.close === 'function') current.close();
   return null;
 }
@@ -257,17 +330,63 @@ function iconBtn(name, labelKey, onClick, extraClass = '') {
   return b;
 }
 
+/** Stat a path: an entry of the overlay's history. */
+async function statEntry(target) {
+  try {
+    return { mode: 'path', path: target, stat: await cfg.api.stat(target) };
+  } catch (err) {
+    return { mode: 'path', path: target, error: errorKind(err.status, err.detail) };
+  }
+}
+
+/** Does this entry belong in the kit's viewer rather than in the overlay? */
+function isFile(entry) {
+  return Boolean(entry.stat)
+    && !['iframe', 'listing'].includes(paneForStat(entry.stat, { nim: nimEnabled() }));
+}
+
+function showFile(entry) {
+  return window.UIComponents.viewer({ items: [kitItem(entry.stat, { nim: nimEnabled() })] });
+}
+
+/** Close the overlay and wait until its history entry has been given back, so
+ *  the viewer that opens next does not push one that the pop then takes. */
+function closeOverlayFirst() {
+  if (!current) return Promise.resolve();
+  const popped = current.pushedHistory() && new Promise((resolve) => {
+    window.addEventListener('popstate', () => resolve(), { once: true });
+  });
+  current.close();
+  return popped || Promise.resolve();
+}
+
 /**
  * Open the viewer.
- *   openViewer({ path })  — stat the path, then render by kind
+ *   openViewer({ path })  — stat the path; a file goes to the kit's viewer, a
+ *                           folder, page or refusal to the overlay
  *   openViewer({ url })   — frame an http(s) URL directly (no stat)
- * Returns the overlay element, or null when refuse() says no.
+ * Returns the overlay element (for a path: a promise of what was opened, the
+ * overlay or the viewer's dialog), or null when refuse() says no.
  */
 export function openViewer({ path, url, title, returnFocus } = {}) {
   const mode = viewMode({ path, url });
   if (!mode) return null;
   if (cfg.refuse()) return null;
-  // One viewer at a time: a second open replaces the first rather than
+  asked += 1;
+  const mine = asked;
+  // A link inside a file opens in that file's place.
+  closeKitViewer();
+  if (mode === 'url') return openOverlay({ mode: 'url', url, title }, { returnFocus });
+  return statEntry(path).then(async (entry) => {
+    if (mine !== asked || cfg.refuse()) return null;
+    if (!isFile(entry)) return openOverlay(entry, { title, returnFocus });
+    await closeOverlayFirst();
+    return mine === asked ? showFile(entry) : null;
+  });
+}
+
+function openOverlay(first, { title, returnFocus } = {}) {
+  // One overlay at a time: a second open replaces the first rather than
   // stacking two modal dialogs (and two `app.inert = true` owners).
   //
   // The outgoing instance must NOT pop its own history entry on the way out:
@@ -294,7 +413,7 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
     'aria-label': t('viewer.copy_path'),
   });
   const titleIcon = el('span', { class: 'viewer-title-icon' });
-  const titleText = el('span', { class: 'viewer-title-text', text: title || path || url || '' });
+  const titleText = el('span', { class: 'viewer-title-text', text: title || first.path || first.url || '' });
   titleBtn.append(titleIcon, titleText);
   titleBtn.addEventListener('click', () => copyCurrentPath());
 
@@ -363,7 +482,7 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
 
   function copyCurrentPath() {
     const e = stack.current();
-    const p = (e && (e.mode === 'url' ? e.url : (e.stat ? e.stat.path : e.path))) || path || url;
+    const p = e && (e.mode === 'url' ? e.url : (e.stat ? e.stat.path : e.path));
     if (!p) return;
     // Toast only on a REAL copy — the same rule as the file-link handler in
     // markdown.js. A "Copied …" for a clipboard that refused (no API, no
@@ -420,19 +539,19 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
     dlBtn.classList.toggle('hidden', !hasUrl || entry.mode === 'url');
   }
 
+  // A folder or a page takes the overlay's place and joins its history; a file
+  // lies on top of what is shown, in the kit's viewer.
   async function navigate(target, { replace = false } = {}) {
+    const before = body.firstChild;
     body.replaceChildren(el('div', { class: 'viewer-note', text: t('viewer.loading') }));
-    let stat = null;
-    try {
-      stat = await cfg.api.stat(target);
-    } catch (err) {
-      const entry = { mode: 'path', path: target, error: errorKind(err.status, err.detail) };
-      if (replace) stack.replace(entry); else stack.push(entry);
-      paint(entry);
+    const mine = ++asked;
+    const entry = await statEntry(target);
+    if (closed || mine !== asked) return null;
+    if (isFile(entry)) {
+      body.replaceChildren(before);
+      showFile(entry);
       return entry;
     }
-    if (closed) return null;
-    const entry = { mode: 'path', path: target, stat };
     if (replace) stack.replace(entry); else stack.push(entry);
     await paint(entry);
     return entry;
@@ -451,37 +570,8 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
       case 'iframe':
         body.replaceChildren(framePane(stat.frame_url || stat.url, false));
         break;
-      case 'image':
-        body.replaceChildren(el('div', { class: 'viewer-media' }, [
-          el('img', { src: stat.url, alt: stat.name || '' }),
-        ]));
-        break;
-      case 'video':
-        body.replaceChildren(el('div', { class: 'viewer-media' }, [
-          el('video', { src: stat.url, controls: '', playsinline: '' }),
-        ]));
-        break;
-      case 'audio':
-        body.replaceChildren(el('div', { class: 'viewer-media viewer-audio' }, [
-          el('audio', { src: stat.url, controls: '' }),
-        ]));
-        break;
-      case 'nim':
-        body.replaceChildren(nimPane(stat));
-        break;
-      case 'too_large':
-        body.replaceChildren(downloadPane(stat, t('viewer.too_large', { size: fileSize(stat.size) })));
-        break;
-      case 'markdown':
-      case 'text':
-        body.replaceChildren(el('div', { class: 'viewer-note', text: t('viewer.loading') }));
-        await textPane(stat, pane === 'markdown');
-        break;
-      case 'listing':
-        await listingPane(entry);
-        break;
       default:
-        body.replaceChildren(downloadPane(stat, null));
+        await listingPane(entry);
     }
   }
 
@@ -510,68 +600,6 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
       cleanups.push(() => clearTimeout(timer));
     }
     return wrap;
-  }
-
-  function nimPane(stat) {
-    const card = el('div', { class: 'viewer-card' }, [
-      el('div', { class: 'viewer-card-name', text: stat.name || stat.path || '' }),
-      el('div', { class: 'viewer-card-meta', text: t('viewer.nim_hidden') }),
-      el('div', { class: 'viewer-card-meta', text: fileSize(stat.size) }),
-    ]);
-    const btn = el('button', { class: 'viewer-card-btn', type: 'button', text: t('viewer.open_tab'), onclick: openInTab });
-    card.append(btn);
-    return card;
-  }
-
-  function downloadPane(stat, note) {
-    const card = el('div', { class: 'viewer-card' }, [
-      el('div', { class: 'viewer-card-name', text: stat.name || stat.path || '' }),
-      el('div', { class: 'viewer-card-meta', text: fileSize(stat.size) }),
-    ]);
-    if (note) card.append(el('div', { class: 'viewer-card-note', text: note }));
-    const a = el('a', { class: 'viewer-card-btn', href: stat.url, download: stat.name || '', text: t('viewer.download') });
-    card.append(a);
-    return card;
-  }
-
-  async function textPane(stat, asMarkdown) {
-    let text = '';
-    try {
-      const r = await fetch(stat.url, { credentials: 'same-origin' });
-      if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status });
-      text = await r.text();
-    } catch (err) {
-      body.replaceChildren(errorPane(errorKind(err.status, err.detail)));
-      return;
-    }
-    if (closed) return;
-    if (asMarkdown) {
-      // `bubble` on purpose: every markdown rule in app.css (tables, code
-      // blocks, callouts, the sort chrome) hangs off `.bubble`, and a rendered
-      // document that does not carry it would silently lose all of it. The
-      // bubble's own chrome is neutralised in the viewer's CSS section.
-      const docEl = el('div', { class: 'viewer-doc bubble', dir: 'auto' });
-      try {
-        // `noLocal: false` — a path inside a viewed document is itself openable.
-        // Passed defensively: an older markdown.js ignores the option.
-        setHTML(docEl, renderMarkdown(text, { noMedia: nimEnabled(), noLocal: false }));
-        enhanceContent(docEl);
-      } catch {
-        docEl.replaceChildren(el('pre', { class: 'viewer-text', text }));
-      }
-      body.replaceChildren(docEl);
-      return;
-    }
-    const pre = el('pre', { class: 'viewer-text', text });
-    const wrapBtn = el('button', {
-      class: 'viewer-wrap-btn', type: 'button', text: t('viewer.wrap'),
-      'aria-pressed': 'false',
-      onclick: () => {
-        const on = pre.classList.toggle('wrap');
-        wrapBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      },
-    });
-    body.replaceChildren(el('div', { class: 'viewer-textwrap' }, [wrapBtn, pre]));
   }
 
   async function listingPane(entry) {
@@ -641,9 +669,8 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
 
   // --- mount --------------------------------------------------------------
 
-  // Ref-counted through util.js: the viewer and an image lightbox opened on
-  // top of it are two owners of the same attribute, and whichever closed first
-  // used to lift it for both.
+  // Ref-counted through util.js: whoever else makes the app inert shares the
+  // attribute, and whichever closed first would otherwise lift it for both.
   const inertToken = acquireInert();
   cleanups.push(() => releaseInert(inertToken));
   doc.body.append(node);
@@ -653,28 +680,32 @@ export function openViewer({ path, url, title, returnFocus } = {}) {
     // Give up ownership of the history entry without popping it (see the
     // replace path at the top of openViewer). Returns whether there was one.
     releaseHistory: () => { const had = pushedHistory; pushedHistory = false; return had; },
+    pushedHistory: () => pushedHistory,
   };
   closeBtn.focus();
 
   // One browser history entry for the overlay, so a phone's Back closes it.
   // `poppedBySystem` keeps close() from popping an entry the browser already
-  // consumed (the double-pop that would take the app back a whole page).
+  // consumed (the double-pop that would take the app back a whole page). A
+  // Back that lands on the overlay's own entry closed something above it (the
+  // file viewer, which keeps its entries on top): the overlay stays.
   if (typeof history !== 'undefined' && history.pushState) {
-    if (adoptedHistory) {
-      pushedHistory = true;    // reuse the entry the replaced viewer left behind
-    } else {
-      try { history.pushState({ viewer: 1 }, ''); pushedHistory = true; } catch { /* best effort */ }
-    }
-    const onPop = () => { poppedBySystem = true; close(); };
+    const push = () => {
+      if (closed) return;
+      if (adoptedHistory) {
+        pushedHistory = true;    // reuse the entry the replaced viewer left behind
+      } else {
+        try { history.pushState({ viewer: 1 }, ''); pushedHistory = true; } catch { /* best effort */ }
+      }
+    };
+    // A file viewer closed just now may still be giving its entry back.
+    const back = window.UIComponents?.back;
+    if (back) back.settled(push); else push();
+    const onPop = (ev) => { if (ev.state?.viewer) return; poppedBySystem = true; close(); };
     window.addEventListener('popstate', onPop);
     cleanups.push(() => window.removeEventListener('popstate', onPop));
   }
 
-  if (mode === 'url') {
-    const entry = stack.push({ mode: 'url', url, title });
-    paint(entry);
-  } else {
-    navigate(path);
-  }
+  paint(stack.push(first));
   return node;
 }

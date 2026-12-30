@@ -6,9 +6,9 @@
 // decision-making around it, because every one of these branches is a way the
 // viewer can quietly show the wrong thing (or nothing):
 //
-//   * the kind → pane table, including the two No-Image-Mode exemptions
-//     (html/pdf still frame — the operator asked for that page by name) and
-//     the `text_ok:false` fall-through to a download card;
+//   * the kind → pane table, including the No-Image-Mode exemptions
+//     (html/pdf still open — the operator asked for that page by name) and
+//     the `text_ok:false` fall-through to a card;
 //   * breadcrumbs, whose only real rule is that a crumb ABOVE a served root is
 //     never navigable — the client must not offer a walk out of the tree;
 //   * the in-viewer history stack (‹ back), which is not the browser's;
@@ -63,7 +63,7 @@ const stat = (over = {}) => ({ kind: 'file', viewer: 'text', size: 10, text_ok: 
 
 test('every backend kind maps to a pane', () => {
   const table = {
-    html: 'iframe', pdf: 'iframe', image: 'image', svg: 'image', video: 'video',
+    html: 'iframe', pdf: 'pdf', image: 'image', svg: 'image', video: 'video',
     audio: 'audio', markdown: 'markdown', text: 'text', listing: 'listing',
     download: 'download',
   };
@@ -82,7 +82,7 @@ test('No-Image Mode hides pictures and video but not a page the operator opened'
   assert.equal(paneForStat(stat({ viewer: 'video' }), nim), 'nim');
   // Explicitly requested documents still render; audio has no picture to hide.
   assert.equal(paneForStat(stat({ viewer: 'html' }), nim), 'iframe');
-  assert.equal(paneForStat(stat({ viewer: 'pdf' }), nim), 'iframe');
+  assert.equal(paneForStat(stat({ viewer: 'pdf' }), nim), 'pdf');
   assert.equal(paneForStat(stat({ viewer: 'audio' }), nim), 'audio');
   assert.equal(paneForStat(stat({ viewer: 'text' }), nim), 'text');
 });

@@ -939,7 +939,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* Lightbox */
 .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; z-index: var(--dp-z-card); cursor: zoom-out; }
-.lightbox img { max-width: 94vw; max-height: 94vh; border-radius: 8px; }
 
 /* ===================== Streaming ===================== */
 /* A user message that is on screen but not yet acknowledged by the server.
@@ -1118,13 +1117,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
    colour and border outrank the rule above and left a stray shape under the card. */
 .bubble.media-only:empty { display: none; }
 
-/* ===================== Lightbox v2 (zoom / pan / video) ===================== */
-.lightbox img, .lightbox video {
-  max-width: 94vw; max-height: 94vh; border-radius: 8px;
-  transition: transform .16s ease; cursor: zoom-in; user-select: none;
-}
-.lightbox img.zoomed { transition: none; cursor: grab; }
-.lightbox video { cursor: default; }
+/* ===================== The Local Viewer's overlay ===================== */
 .lightbox-close {
   position: absolute; top: 14px; inset-inline-end: 16px; width: 42px; height: 42px;
   border-radius: 50%; border: 1px solid var(--border-light); background: rgba(20,20,40,.8);
@@ -1134,9 +1127,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .lightbox-close .rail-icon { width: 18px; height: 18px; }
 .lightbox-close:hover { background: var(--accent); color: var(--on-accent); }
 
-/* The picture viewer's own rules (its controls, the slides, the options sheet) are in
-   the kit's ui-viewer.css. What stays here is the Local Viewer's (js/viewer.js),
-   which reuses .lightbox and .lightbox-close. */
+/* Files open in the kit's viewer (ui-viewer.css). What stays here is the Local
+   Viewer's overlay for folders and pages (js/viewer.js): .lightbox and .lightbox-close. */
 .lightbox { touch-action: none; }
 .lightbox:focus { outline: none; }
 
@@ -3774,17 +3766,6 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
   background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; cursor: pointer;
 }
 
-.viewer-media { display: flex; align-items: center; justify-content: center; min-height: 100%; padding: 12px; }
-/* `cursor`/`transition`/`user-select` are reset explicitly: `.lightbox img`
-   dresses the picture lightbox, where a click zooms. The viewer has no zoom
-   handler, so inheriting `cursor: zoom-in` would advertise a gesture that does
-   nothing. */
-.viewer-media img, .viewer-media video {
-  max-width: 100%; max-height: 100%; border-radius: var(--radius-md);
-  cursor: default; transition: none; user-select: auto;
-}
-.viewer-audio audio { width: min(520px, 92vw); }
-
 .viewer-note {
   padding: 24px 18px; color: var(--text-muted); font-size: 0.875rem; text-align: center;
 }
@@ -3848,16 +3829,6 @@ h2:has(> .icn), button:has(> .icn) { display: inline-flex; align-items: center; 
 .viewer-entry-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-entry-meta { color: var(--text-muted); font-size: 0.75rem; flex-shrink: 0; }
 
-/* Cards: download, too-large, No-Image-Mode placeholder. Same shape for all
-   three so "you are not seeing the bytes, here is why" reads one way. */
-.viewer-card {
-  margin: 28px auto; max-width: 420px;
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 22px 18px; text-align: center;
-  background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-}
-.viewer-card-name { font-weight: 600; word-break: break-word; }
-.viewer-card-meta, .viewer-card-note { color: var(--text-muted); font-size: 0.8125rem; }
 .viewer-card-btn {
   min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
   margin-top: 6px; padding: 10px 22px; border: 0; border-radius: 999px;
