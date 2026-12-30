@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ae6dfddcf2c27a03 */
+   body sha256: b1c55dc40971cd5e */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -117,6 +117,10 @@
     unsaved: 'Unsaved changes: {count}',
     settingsFound: 'Settings found: {count}',
     settingsNone: 'No setting matches “{query}”.',
+    timeNow: 'just now',
+    faultTitle: 'That did not work',
+    faultRetry: 'Try again',
+    faultDetails: 'Details',
     // the windows part
     winMinimise: 'Minimise',
     winClose: 'Close {name}',
@@ -209,6 +213,17 @@
     sortedUp: 'Sorted by {name}, lowest first',
     sortedDown: 'Sorted by {name}, highest first',
     tableFound: 'Rows found: {count}',
+    // the select part
+    selectChoose: 'Choose',
+    selectCreate: 'Add “{text}”',
+    selectRemove: 'Remove {name}',
+    selectEmpty: 'There is nothing to choose from.',
+    selectFailed: 'The choices could not be loaded.',
+    selectFound: 'Choices: {count}',
+    selectAll: 'All',
+    selectNone: 'None',
+    selectDone: 'Done',
+    // the picker, files, live, forms, board and other parts
     pickerLabel: 'Choose',
     pickerSearch: 'Search all',
     pickerAdd: 'Add',
@@ -345,7 +360,10 @@
     chatDenied: 'not allowed',
     chatAsks: 'asks for permission',
     chatAllow: 'Allow',
-    chatDeny: 'Do not allow'
+    chatDeny: 'Do not allow',
+    // the update part
+    updateReady: 'A new version is ready.',
+    updateReload: 'Reload'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
@@ -531,6 +549,101 @@
 
   /* ---- DOM helpers ------------------------------------------------------ */
 
+  // A size as people read it, 1000 to the step: 512 bytes, 1.5 kB, 41 GB.
+  function fileSize(bytes) {
+    var units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+    var n = Math.max(0, +bytes || 0), i = 0;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    try { return new Intl.NumberFormat(locale(), { style: 'unit', unit: units[i], unitDisplay: i ? 'short' : 'long', maximumFractionDigits: n < 10 && i ? 1 : 0 }).format(n); } catch (e) { return Math.round(n * 10) / 10 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]; }
+  }
+
+  /*@piece times*/
+  // "just now", "3 minutes ago", "2 hours ago", "yesterday", then the date; the same way ahead.
+  function ago(value, from) {
+    var d = value instanceof Date ? value : new Date(value);
+    var s = (Date.now() - d.getTime()) / 1000, size = Math.abs(s), unit, n;
+    if (!isFinite(s)) return String(value);
+    if (size < 60) return t('timeNow', from);
+    if (size < 3600) { unit = 'minute'; n = Math.floor(size / 60); }
+    else if (size < 86400) { unit = 'hour'; n = Math.floor(size / 3600); }
+    else if (Math.abs(Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5)) === 1) { unit = 'day'; n = 1; }
+    else return formatDate(d, { dateStyle: 'medium' });
+    try { return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(s < 0 ? n : -n, unit); } catch (e) { return formatDate(d); }
+  }
+  function timeAgo(value) { return ago(value); }
+
+  // How long something took or takes, in its two largest units: "45 sec", "2 min 30 sec", "1 hr 5 min", "3 days 4 hr".
+  function duration(ms) {
+    var s = Math.max(0, Math.round((+ms || 0) / 1000));
+    var step = s >= 86400 ? 3600 : s >= 3600 ? 60 : 1;
+    s = Math.round(s / step) * step;
+    var list = [['day', Math.floor(s / 86400)], ['hour', Math.floor(s / 3600) % 24], ['minute', Math.floor(s / 60) % 60], ['second', s % 60]]
+      .filter(function (p) { return p[1]; });
+    if (!list.length) list = [['second', 0]];
+    var words = list.slice(0, 2).map(function (p) { return formatNumber(p[1], { style: 'unit', unit: p[0], unitDisplay: 'short' }); });
+    try { return new Intl.ListFormat(locale(), { type: 'unit', style: 'narrow' }).format(words); } catch (e) { return words.join(' '); }
+  }
+
+  // <time datetime="..." data-ui-ago> says how long ago, and goes on saying it. One timer for the
+  // page; none while the tab is hidden or there is nothing to keep current.
+  var agoTimer = 0;
+  function tickAgo() {
+    global.clearTimeout(agoTimer);
+    var list = doc.querySelectorAll('time[data-ui-ago][datetime]');
+    [].forEach.call(list, function (n) {
+      var text = ago(n.getAttribute('datetime'), n);
+      if (n.textContent !== text) n.textContent = text;
+    });
+    if (list.length && !doc.hidden) agoTimer = global.setTimeout(tickAgo, 15000);
+  }
+  doc.addEventListener('visibilitychange', tickAgo);
+  doc.addEventListener('ui-strings', tickAgo);
+  /*@end*/
+
+  /*@piece states*/
+  // The fault card's own words, written again when the language changes.
+  function faultWords() {
+    [].forEach.call(doc.querySelectorAll('.ui-fault [data-ui-word]'), function (n) { fill(n, n.getAttribute('data-ui-word')); });
+  }
+  doc.addEventListener('ui-strings', faultWords);
+
+  // empty({ icon, title, text, action: { label, onClick, href } }): the .ui-empty block, to put where the things would be.
+  function empty(opts) {
+    var o = opts || {}, a = o.action;
+    return build('div', { class: 'ui-empty' },
+      o.icon && icon(o.icon, { className: 'ui-empty__icon' }),
+      o.title && build('h3', { class: 'ui-empty__title', text: o.title }),
+      o.text && build('p', { class: 'ui-empty__desc', text: o.text }),
+      a && build('div', { class: 'ui-empty__actions' }, build(a.href ? 'a' : 'button',
+        { class: 'ui-btn ui-btn--primary', type: a.href ? null : 'button', href: a.href || null, text: a.label, on: a.onClick ? { click: a.onClick } : null })));
+  }
+
+  // fault({ title, text, retry, details }): a card that says something failed. With `retry` it has Try again,
+  // busy until the promise retry gives has ended; what comes then is the app's: replace the card, or leave it.
+  function fault(opts) {
+    var o = opts || {}, busy = false;
+    var word = function (tag, cls, key) { var n = build(tag, { class: cls, 'data-ui-word': key }); fill(n, key); return n; };
+    var again = o.retry && word('button', 'ui-btn ui-btn--primary', 'faultRetry');
+    if (again) {
+      again.type = 'button';
+      again.addEventListener('click', function () {
+        if (busy) return;
+        busy = true;
+        again.setAttribute('aria-busy', 'true');
+        var done = function () { busy = false; again.removeAttribute('aria-busy'); };
+        new Promise(function (resolve) { resolve(o.retry()); }).then(done, function (e) { done(); global.console.error('UIComponents.fault: retry failed', e); });
+      });
+    }
+    var details = o.details && String(o.details.stack || o.details);
+    return build('div', { class: 'ui-empty ui-fault', role: 'alert' },
+      icon('triangle-alert', { className: 'ui-empty__icon' }),
+      o.title ? build('h3', { class: 'ui-empty__title', text: o.title }) : word('h3', 'ui-empty__title', 'faultTitle'),
+      o.text && build('p', { class: 'ui-empty__desc', text: o.text }),
+      again && build('div', { class: 'ui-empty__actions' }, again),
+      details && build('details', { class: 'ui-details ui-fault__details' }, word('summary', null, 'faultDetails'), build('pre', { text: details })));
+  }
+  /*@end*/
+
   function el(tag, cls, text) {
     var node = doc.createElement(tag);
     if (cls) node.className = cls;
@@ -592,6 +705,38 @@
     st.overflow = 'hidden';
     st.clipPath = 'inset(50%)';
     return node;
+  }
+
+  function fire(control, type) {
+    var e;
+    try { e = new global.Event(type, { bubbles: true }); } catch (err) { e = doc.createEvent('Event'); e.initEvent(type, true, false); }
+    control.dispatchEvent(e);
+  }
+
+  function usable(node) {
+    return !node.disabled && node.getAttribute('aria-disabled') !== 'true' && !node.hidden &&
+      node.getClientRects().length > 0;
+  }
+
+  function fill(node, key, vars) {
+    if (!node) return;
+    var word = t(key, node, vars);
+    if (node.firstElementChild && !node.textContent.trim()) {
+      if (!node.hasAttribute('aria-label') || node.__uiWord) {
+        node.setAttribute('aria-label', word);
+        node.__uiWord = true;
+        if (!node.hasAttribute('role') && !/^(BUTTON|A)$/.test(node.tagName)) node.setAttribute('role', 'img');
+      }
+      return;
+    }
+    if (!node.textContent.trim() || node.__uiWord) {
+      node.textContent = word;
+      node.__uiWord = true;
+    }
+  }
+
+  function hidePop(pop) {
+    try { pop.hidePopover(); } catch (e) { /* not open */ }
   }
 
   /* ---- What is open on top of the page ---------------------------------- */
@@ -672,12 +817,27 @@
     if (!live.__uiSeen) global.setTimeout(function () { live.__uiSeen = true; }, 250);
   }
 
+  /*@piece dialogs*/
   /* ---- Dialogs ---------------------------------------------------------- */
 
   // Whether a pointer event on a dialog element fell on its backdrop.
   function onBackdrop(d, e) {
     var r = d.getBoundingClientRect();
     return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  }
+
+  // <dialog closedby="any">, for the browsers that do not know it yet: a press that begins and ends
+  // beside the dialog closes it.
+  if (global.HTMLDialogElement && !('closedBy' in global.HTMLDialogElement.prototype)) {
+    var beside = null;
+    doc.addEventListener('pointerdown', function (e) {
+      var d = e.target && e.target.matches && e.target.matches('dialog[open][closedby="any"]') ? e.target : null;
+      beside = d && onBackdrop(d, e) ? d : null;
+    });
+    doc.addEventListener('click', function (e) {
+      if (beside && e.target === beside && onBackdrop(beside, e)) { if (beside.requestClose) beside.requestClose(); else beside.close(); }
+      beside = null;
+    });
   }
 
   // One modal at a time; each call resolves with the result of its own dialog.
@@ -733,7 +893,9 @@
       var previous = doc.activeElement;
       dialog.addEventListener('close', function () {
         var accepted = dialog.returnValue === 'ok';
+  /*@piece toasts*/
         rescueRegion(dialog);
+  /*@end*/
         dialog.remove();
         if (previous && typeof previous.focus === 'function') {
           try { previous.focus(); } catch (e) { /* element gone */ }
@@ -763,7 +925,9 @@
       if (input) input.select();
     });
   }
+  /*@end*/
 
+  /*@piece toasts*/
   /* ---- Toasts ----------------------------------------------------------- */
 
   // The region is a manual popover, so it sits in the top layer: above the page and
@@ -934,7 +1098,9 @@
   }
 
   function toastLog() { return log.map(function (e) { return { message: e.message, kind: e.kind, time: e.time }; }); }
+  /*@end*/
 
+  /*@piece copy*/
   /* ---- Copy to clipboard ------------------------------------------------ */
 
   var COPY_BUTTON = '[data-ui-copy], .ui-copy__button, .ui-codeblock__button';
@@ -1036,7 +1202,9 @@
       return ok;
     });
   }
+  /*@end*/
 
+  /*@piece fields*/
   /* ---- Inline field validation ------------------------------------------ */
 
   function controlOf(field) {
@@ -1086,7 +1254,9 @@
     if (o.focus && typeof control.focus === 'function') control.focus();
     return err;
   }
+  /*@end*/
 
+  /*@piece settings*/
   /* ---- Settings rows ---------------------------------------------------- */
 
   function readValue(control) {
@@ -1099,35 +1269,12 @@
     else control.value = value == null ? '' : String(value);
   }
 
-  function fire(control, type) {
-    var e;
-    try { e = new global.Event(type, { bubbles: true }); } catch (err) { e = doc.createEvent('Event'); e.initEvent(type, true, false); }
-    control.dispatchEvent(e);
-  }
-
   // Put the string table's words into the empty parts of a row: the level marker,
   // the "set by environment" badge and the reset button (with a name of its own, so
   // twenty of them are not twenty identical buttons). Parts the app filled stay.
   // Put a word from the table in an empty element. An element that holds only an icon
   // keeps it: the word becomes its accessible name instead. A name only counts on an
   // element with a role, so a bare span or div that has none gets role="img".
-  function fill(node, key, vars) {
-    if (!node) return;
-    var word = t(key, node, vars);
-    if (node.firstElementChild && !node.textContent.trim()) {
-      if (!node.hasAttribute('aria-label') || node.__uiWord) {
-        node.setAttribute('aria-label', word);
-        node.__uiWord = true;
-        if (!node.hasAttribute('role') && !/^(BUTTON|A)$/.test(node.tagName)) node.setAttribute('role', 'img');
-      }
-      return;
-    }
-    if (!node.textContent.trim() || node.__uiWord) {
-      node.textContent = word;
-      node.__uiWord = true;
-    }
-  }
-
   function words(row) {
     var label = row.querySelector('.ui-setting__label');
     var name = label ? (label.getAttribute('data-ui-name') ||
@@ -1748,6 +1895,7 @@
     bar.__uiSaveBar = controller;
     return controller;
   }
+  /*@end*/
 
   /* ---- Icons and emoji ---------------------------------------------------- */
 
@@ -1761,6 +1909,7 @@
     ICONS[name].forEach(function (emoji) { byEmoji[emojiKey(emoji)] = name; });
   });
 
+  /*@piece emoji*/
   // A pictograph or flag, with its variation selector, skin tone and ZWJ parts.
   var EMOJI = null;
   var SHOWN = null;  // ...and drawn as an emoji by default, not as a text symbol like ↗
@@ -1769,6 +1918,7 @@
       '(?:\\u200D\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?\\p{Emoji_Modifier}?)*)', 'gu');
     SHOWN = new RegExp('^\\p{Emoji_Presentation}|[\\uFE0F\\u200D\\u20E3]', 'u');
   } catch (e) { EMOJI = null; }
+  /*@end*/
 
   function emojiKey(text) {
     return String(text).replace(/[︎️]|\uD83C[\uDFFB-\uDFFF]/g, '');
@@ -1838,6 +1988,7 @@
 
   function icons() { return Object.keys(ICONS); }
 
+  /*@piece emoji*/
   // One emoji drawn in a style: 'icon' swaps it for its icon (the emoji stays in the
   // page for copy, find and screen readers) or, with no icon, falls back to 'text';
   // 'text' is the text colour; 'color' keeps its colours.
@@ -1905,17 +2056,14 @@
     }
     return count;
   }
+  /*@end*/
 
+  /*@piece menus*/
   /* ---- Menus and popovers ------------------------------------------------ */
 
   var MENU_ITEM = '.ui-menu__item, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
   var anchorCSS = !!(global.CSS && global.CSS.supports && global.CSS.supports('anchor-name: --a'));
   var lastInvoker = null;
-
-  function usable(node) {
-    return !node.disabled && node.getAttribute('aria-disabled') !== 'true' && !node.hidden &&
-      node.getClientRects().length > 0;
-  }
 
   function menuItems(menu) {
     return [].slice.call(menu.querySelectorAll(MENU_ITEM)).filter(function (n) {
@@ -2007,10 +2155,6 @@
     }
   }, true);
 
-  function hidePop(pop) {
-    try { pop.hidePopover(); } catch (e) { /* not open */ }
-  }
-
   doc.addEventListener('keydown', function (e) {
     var menu = e.target && e.target.closest ? e.target.closest('.ui-menu') : null;
     if (!menu || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -2039,6 +2183,7 @@
     if (!menu || !usable(item) || item.hasAttribute('data-ui-keep-open')) return;
     global.setTimeout(function () { hidePop(menu); }, 0);
   });
+  /*@end*/
 
   /* ---- Tooltips, roving focus, search, dialogs ----------------------------- */
 
@@ -2164,6 +2309,7 @@
     handle.addEventListener('pointercancel', up);
   });
 
+  /*@piece fields*/
   /* ---- Auto-growing text fields ------------------------------------------- */
 
   var fieldSizing = !!(global.CSS && global.CSS.supports && global.CSS.supports('field-sizing', 'content'));
@@ -2188,6 +2334,7 @@
     area.__uiAutosize = c;
     return c;
   }
+  /*@end*/
 
   /* ---- Areas that scroll --------------------------------------------------- */
 
@@ -2357,18 +2504,31 @@
   function init(root) {
     root = root || doc;
     if (root === doc) ensureLive();
+  /*@piece emoji*/
     var areas = root.querySelectorAll ? [].slice.call(root.querySelectorAll('[data-ui-emoji]')) : [];
     if (root.matches && root.matches('[data-ui-emoji]')) areas.unshift(root);
     for (var a = 0; a < areas.length; a++) emojify(areas[a], areas[a].getAttribute('data-ui-emoji'));
+  /*@end*/
+  /*@piece copy*/
     var buttons = root.querySelectorAll ? root.querySelectorAll(COPY_BUTTON) : [];
     for (var i = 0; i < buttons.length; i++) {
       if (!buttons[i].hasAttribute('aria-label') || buttons[i].__uiWord) fill(buttons[i], 'copy');
     }
+  /*@end*/
+  /*@piece settings*/
     var rows = root.querySelectorAll ? root.querySelectorAll('.ui-setting') : [];
     for (var j = 0; j < rows.length; j++) {
       if (rows[j].__uiSetting) words(rows[j]); else setting(rows[j]);
     }
+  /*@end*/
     if (!root.querySelectorAll) return;
+  /*@piece states*/
+    faultWords();
+  /*@end*/
+  /*@piece times*/
+    if ((root.matches && root.matches('time[data-ui-ago]')) || root.querySelector('time[data-ui-ago]')) tickAgo();
+  /*@end*/
+  /*@piece settings*/
     var pages = [].slice.call(root.querySelectorAll('.ui-settings-page'));
     if (root.matches && root.matches('.ui-settings-page')) pages.unshift(root);
     pages.forEach(function (page) {
@@ -2376,6 +2536,7 @@
       else settingsPage(page);
     });
     [].forEach.call(root.querySelectorAll('.ui-savebar'), function (bar) { if (bar.__uiSaveBar) bar.__uiSaveBar.speak(); });
+  /*@end*/
     var closers = root.querySelectorAll('.ui-dialog__close, .ui-dialog__handle');
     for (var c = 0; c < closers.length; c++) {
       name(closers[c], 'close');
@@ -2384,14 +2545,18 @@
     }
     var clears = root.querySelectorAll('.ui-search__clear');
     for (var q = 0; q < clears.length; q++) name(clears[q], 'clear');
+  /*@piece toasts*/
     if (region) {
       name(region, 'notifications');
       [].forEach.call(region.querySelectorAll('.ui-toast__close'), function (b) { name(b, 'dismiss'); });
     }
+  /*@end*/
     var boxes = root.querySelectorAll('[data-ui-roving]');
     for (var b = 0; b < boxes.length; b++) rove(boxes[b], null);
+  /*@piece fields*/
     var areas2 = root.querySelectorAll('textarea.ui-textarea--auto, textarea.ui-composer__input');
     for (var z = 0; z < areas2.length; z++) autosize(areas2[z]);
+  /*@end*/
     var scrollers = [].slice.call(root.querySelectorAll(SCROLLERS));
     if (root.matches && root.matches(SCROLLERS)) scrollers.unshift(root);
     scrollers.forEach(watchScroll);
@@ -2399,12 +2564,14 @@
     wired.forEach(function (w) { wireIn(root, w); });
   }
 
+  /*@piece copy*/
   // One delegated handler, so copy buttons added later work too.
   doc.addEventListener('click', function (e) {
     var button = e.target && e.target.closest ? e.target.closest(COPY_BUTTON) : null;
     if (!button || button.disabled || button.getAttribute('data-ui-copy') === 'off') return;
     copy(button);
   });
+  /*@end*/
 
   resetStrings();
   doc.documentElement.setAttribute('data-ui-js', '');  // the stylesheet shows the parts this file works
@@ -2429,23 +2596,37 @@
   global.UIComponents = {
     version: VERSION,
     checkBundle: checkBundle,
+    /*@piece dialogs*/
     confirm: function (arg) { return modal('confirm', arg); },
     alert: function (arg) { return modal('alert', arg); },
     prompt: function (arg) { return modal('prompt', arg); },
+    /*@end*/
+    /*@piece toasts*/
     toast: toast,
     dismissToast: dismissToast,
     toastLog: toastLog,
+    /*@end*/
+    /*@piece fields*/
     autosize: autosize,
+    /*@end*/
     icon: icon,
     iconFor: iconFor,
     icons: icons,
+    /*@piece emoji*/
     emojify: emojify,
+    /*@end*/
+    /*@piece copy*/
     copy: copy,
+    /*@end*/
+    /*@piece fields*/
     validate: validate,
+    /*@end*/
+    /*@piece settings*/
     setting: setting,
     settingState: settingState,
     settingsPage: settingsPage,
     saveBar: saveBar,
+    /*@end*/
     announce: announce,
     part: part,
     parts: partFiles,
@@ -2462,6 +2643,15 @@
     loadLocale: loadLocale,
     locale: locale,
     formatNumber: formatNumber,
-    formatDate: formatDate
+    formatDate: formatDate,
+    /*@piece times*/
+    timeAgo: timeAgo,
+    duration: duration,
+    /*@end*/
+    /*@piece states*/
+    empty: empty,
+    fault: fault,
+    /*@end*/
+    fileSize: fileSize
   };
 })(window);

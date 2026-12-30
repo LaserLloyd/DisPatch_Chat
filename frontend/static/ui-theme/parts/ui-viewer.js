@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: cd4441b6de1370f9 */
+   body sha256: 636e3cf415c07970 */
 /* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -287,17 +287,6 @@
     return item.thumb ? 'preview' : 'none';
   }
 
-  /** 1536 -> "1.5 KB"; null for an unknown size. */
-  function formatBytes(n) {
-    const v = Number(n);
-    if (!Number.isFinite(v) || v < 0) return null;
-    if (v < 1024) return `${v} B`;
-    const units = ['KB', 'MB', 'GB'];
-    let x = v / 1024, i = 0;
-    while (x >= 1024 && i < units.length - 1) { x /= 1024; i += 1; }
-    return `${x >= 10 ? Math.round(x) : x.toFixed(1)} ${units[i]}`;
-  }
-
   /** The file name a URL ends in ("/media/ab12.png?x=1" -> "ab12.png"); "" when there is none. */
   function fileNameFromUrl(url) {
     if (typeof url !== 'string') return '';
@@ -390,7 +379,7 @@
     const text = (v) => (v === undefined || v === null ? '' : String(v));
     return {
       src, thumb: safeUrl(it.thumb), href: safeUrl(it.href) || src, name: text(it.name), alt: text(it.alt),
-      type, video: type === 'video', mime: text(it.mime), size: it.size, poster: safeUrl(it.poster), sandbox: it.sandbox, render: it.render,
+      type, video: type === 'video', mime: text(it.mime), size: it.size, note: text(it.note), poster: safeUrl(it.poster), sandbox: it.sandbox, render: it.render,
       loop: it.loop !== false,   // only false turns it off
       text: text(it.text).trim(), textLabel: text(it.textLabel), copyLabel: text(it.copyLabel),
       details: (Array.isArray(it.details) ? it.details : []).map((d) => [text(d.label), text(d.value)]), data: it.data
@@ -415,7 +404,7 @@
   }
 
   /* ---- The viewer -----------------------------------------------------------
-     items     [{ src, type, mime, thumb, poster, href, name, size, alt, render, text, textLabel, details, data }] or addresses;
+     items     [{ src, type, mime, thumb, poster, href, name, size, note, alt, render, text, textLabel, details, data }] or addresses;
                type: image, video, audio, pdf, page (somebody's page, apart from yours), view (render gives a node) or file
      index     the one to show first
      actions   [{ id, label, icon, danger, keep }]: the app's own buttons in the options
@@ -590,7 +579,7 @@
     /** A card in place of a picture: a sound, a file, or what could not be shown. The arrows still work beside it. */
     const card = (it, kids, attrs = {}) => el('div', { class: 'ui-viewer-card', ...attrs }, [
       el('span', { class: 'ui-viewer-card-icon', 'aria-hidden': 'true' }, [UI.icon(pictureOf[it.type])]), ...kids]);
-    const nameLines = (it) => [el('p', { class: 'ui-viewer-card-name', text: nameOf(it), dir: 'auto' }), el('p', { class: 'ui-viewer-card-meta', text: factsOf(it) })];
+    const nameLines = (it) => [el('p', { class: 'ui-viewer-card-name', text: nameOf(it), dir: 'auto' }), el('p', { class: 'ui-viewer-card-meta', text: factsOf(it) }), ...(it.note ? [el('p', { class: 'ui-viewer-card-note', text: it.note, dir: 'auto' })] : [])];
     const errorFor = (i) => {
       const it = nav.items[i];
       const retry = el('button', { class: 'ui-viewer-act ui-viewer-retry', type: 'button' }, [UI.icon('refresh-cw'), el('span', { text: t('viewerRetry') })]);
@@ -847,8 +836,9 @@
     function factsOf(it) {
       const p = probeFor(it);
       const end = endOf(it.name) || endOf(fileNameFromUrl(it.src));
-      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', formatBytes(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
+      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', sizeOf(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
     }
+    const sizeOf = (n) => (Number.isFinite(n) ? UI.fileSize(n) : '');
     const probeFor = (it) => {
       const p = { ...(probes.get(it.src) || {}) };
       if (it === nav.current() && player) { if (player.videoWidth) { p.width = player.videoWidth; p.height = player.videoHeight; } if (Number.isFinite(player.duration)) p.seconds = player.duration; }
@@ -856,7 +846,7 @@
       return p;
     };
     const fetchProbe = (it) => {
-      if (!it.src || probes.has(it.src) || /^(blob|data):/i.test(it.src)) return;
+      if (!it.src || it.size !== undefined || probes.has(it.src) || /^(blob|data):/i.test(it.src)) return;
       probes.set(it.src, {});
       if (new global.URL(it.src, doc.baseURI).origin !== global.location.origin) return;   // nobody else is asked
       global.fetch(it.src, { method: 'HEAD', credentials: 'same-origin' }).then((r) => {
@@ -1235,10 +1225,11 @@
         if ('loop' in more && it.loop && !current.loop && current.ended) { const p = current.play(); if (p) p.catch(() => {}); }
         current.loop = it.loop;
       }
-      if (nav.current() === it) { aim(it); renderSheet(); }
+      if (nav.current() === it) { aim(it); renderSheet(); if ('note' in more && held) show(); }
       return true;
     };
     lb.blocked = blocked;
+    lb.dismiss = () => close();       // at once: close() of a dialog tells the viewer only afterwards
     lb.on = (type, fn) => { if (type !== 'blocked') return () => {}; hearers.push(fn); return () => { const i = hearers.indexOf(fn); if (i >= 0) hearers.splice(i, 1); }; };
     return lb;
   }
@@ -1257,7 +1248,7 @@
     if (viewer({ items, index: links.indexOf(link) })) e.preventDefault();
   });
 
-  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, formatBytes, fileNameFromUrl, typeLabel, safeUrl };
+  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
   UI.part('viewer', /*@version*/'2.5.0', true);
 })(window);

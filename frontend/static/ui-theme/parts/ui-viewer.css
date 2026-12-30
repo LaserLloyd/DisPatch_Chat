@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 6c3dbe5f8c1421d7 */
+   body sha256: b04c6e4d342124d4 */
 /* ui-viewer.css: how ui-viewer.js looks (optional part of ThemeForge). Directions:
    docs/parts/viewer.md. Pictures and video are judged on black in every theme, so the ground here is not a
    theme colour; everything else is. The slide, the pull and the zoom are transforms the script sets. */
@@ -67,6 +67,7 @@
 .ui-viewer-card .ui-viewer-card-name { font-size: 1.0625rem; font-weight: 600; }
 .ui-viewer-card .ui-viewer-card-meta { font-size: 0.8125rem; color: var(--on-media-muted); font-variant-numeric: tabular-nums; }
 .ui-viewer-card-meta:empty { display: none; }
+.ui-viewer-card .ui-viewer-card-note { max-width: 36ch; }
 .ui-viewer-card-icon .ui-icon { width: 48px; height: 48px; stroke-width: 1.5; color: var(--on-media-muted); }
 .ui-viewer-error { max-width: 440px; }
 .ui-viewer-card-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
