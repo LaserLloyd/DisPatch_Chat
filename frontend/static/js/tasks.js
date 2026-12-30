@@ -445,8 +445,8 @@ export function createTasksUi(deps = {}) {
       head.replaceChildren(
         el('span', { class: 'tasks-row-agent', text: tk.agent_name }),
         el('span', { class: `task-pill task-pill-${tk.state}`, text: stateLabel(tk.state) }),
-        tk.pending_approval_count || tk.state === 'awaiting_approval'
-          ? el('span', { class: 'task-pill task-pill-hold', text: t('tasks.needs_you') }) : null,
+        ...(tk.pending_approval_count || tk.state === 'awaiting_approval'
+          ? [el('span', { class: 'task-pill task-pill-hold', text: t('tasks.needs_you') })] : []),
         el('span', { class: 'tasks-row-meta', text: line.join(' · ') }),
       );
     };

@@ -463,7 +463,7 @@ export function createTaskCard(deps) {
     if (dur) meta.push(dur);
     head.replaceChildren(
       el('div', { class: 'task-title' }, bits),
-      meta.length ? el('div', { class: 'task-meta', text: meta.join(' · ') }) : null,
+      ...(meta.length ? [el('div', { class: 'task-meta', text: meta.join(' · ') })] : []),
     );
   }
 
