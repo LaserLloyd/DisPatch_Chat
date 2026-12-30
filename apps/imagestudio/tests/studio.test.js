@@ -13,6 +13,7 @@ import { loadViewer } from '../../../frontend/tests/helpers/kit.js';
 const APP = appDir('imagestudio');
 const EN = JSON.parse(readFileSync(join(APP, 'locales', 'en.json'), 'utf8'));
 const SHELL_EN = JSON.parse(readFileSync(join(APP, '..', '..', 'frontend', 'static', 'locales', 'en.json'), 'utf8'));
+const KIT_EN = JSON.parse(readFileSync(join(APP, '..', '..', 'frontend', 'static', 'ui-theme', 'locales', 'en.json'), 'utf8'));
 const PAGE_URL = 'http://127.0.0.1:8765/apps/imagestudio/';
 const PAGE = '<!doctype html><html><head></head><body><main id="st-root"></main></body></html>';
 const ID = (c) => c.repeat(32);
@@ -343,7 +344,7 @@ test('a page on its own opens the SAME viewer as the shell (the kit\'s, through 
   const lb = doc.querySelector('dialog.ui-viewer');
   assert.ok(lb, 'the viewer is open');
   assert.ok(lb.open);
-  assert.equal(lb.getAttribute('aria-label'), 'Picture viewer', 'the shell strings were loaded');
+  assert.equal(lb.getAttribute('aria-label'), KIT_EN.viewerDialog, 'named by the kit');
   assert.equal(doc.querySelector('.ui-viewer-slide-cur img').getAttribute('src'), ROWS[0].url);
   assert.equal(doc.querySelector('.ui-viewer-slide-cur img').alt, 'first', 'the prompt is the text alternative');
   // jsdom loads no tile, so no tile has a copy to show: the next picture is a placeholder and

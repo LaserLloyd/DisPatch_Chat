@@ -17,6 +17,7 @@ import { loadViewer } from './helpers/kit.js';
 const read = (p) => readFileSync(join(STATIC, p), 'utf8');
 const MAIN = read('js/main.js');
 const EN = JSON.parse(read('locales/en.json'));
+const KIT_EN = JSON.parse(read('ui-theme/locales/en.json'));
 const tEn = (key) => key.split('.').reduce((o, k) => (o && o[k]), EN) || key;
 const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const ITEMS = [1, 2, 3].map((n) => ({ src: `/media/p${n}.png`, id: `id${n}`, downloadName: `p${n}.png`, info: { prompt: `picture ${n}` } }));
@@ -120,7 +121,7 @@ test('the viewer: a named modal dialog, keys and buttons step, the ends stop, fo
   const { doc, opener, open, key, shown } = await viewerPage();
   const lb = open({ items: ITEMS, index: 1 });
   assert.equal(lb.tagName, 'DIALOG');
-  assert.equal(lb.getAttribute('aria-label'), 'Picture viewer');
+  assert.equal(lb.getAttribute('aria-label'), KIT_EN.viewerDialog);
   assert.equal(shown(), '/media/p2.png');
   assert.equal(doc.querySelector('.ui-viewer-slide-cur img').alt, 'picture 2');
   key('ArrowRight');
