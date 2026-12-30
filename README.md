@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-31:** When an agent asks for permission, the card shows everything it wants to do, and a change to a file as a before and after. You can say no and tell the agent why. Formulas in messages are drawn as formulas, while the reply arrives too, and prices like $5 stay prices.
 - **2026-12-31:** Image Studio shows its pictures in a new grid: choose several to send or download together, compare two with a divider, and cut a bot's avatar with zoom, turn and light. The reference picture can be edited first.
 - **2026-12-31:** Settings, Appearance has new theme cards you can try on before choosing, a theme made from a colour of your own, separate day and night themes, and reading settings (text size, spacing, font, density, contrast, motion). The talking character maker now finds the face in your picture by itself, on your device, and a chat character thinks, works and talks along with the reply.
 - **2026-12-31:** What a model thinks before it answers is shown in a box above the reply, folded to one line with its time when it is done (Settings, Appearance, Thinking), and each bot can have its own text style: standard, role play, or your own rules.

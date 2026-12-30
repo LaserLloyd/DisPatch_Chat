@@ -7,6 +7,17 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (shared interface kit 2.6.1)
+
+- **Approval cards** come from the kit. A card shows all of what an agent asks for, not the first 300 characters: the
+  command, the file, and a change to a file as a diff with the changed words marked. It says how long there is left to
+  answer (for profiles that know the timeout), Y, A and N answer from the keyboard, and an answered card folds to one line.
+- **No, with a reason.** "No, and say why" denies the call and tells the agent the reason, as a steering message sent just
+  before the answer. When the agent cannot be told, the answer still counts and a notice says so.
+- **Formulas.** TeX in a message (`$a^2$`, `$$ … $$`, `\( … \)`, `\[ … \]`, a `math` code block) is drawn as a formula, also
+  while the reply arrives. Prices such as "$5 to $10" stay text. The library (Temml) and its font are fetched with the first
+  formula and then work offline.
+
 ### Changed (shared interface kit 2.6.0)
 
 - **Appearance.** Theme cards with trying on, a theme from your own colour, "Match system" with a day and a night theme,
