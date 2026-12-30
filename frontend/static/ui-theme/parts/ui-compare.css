@@ -1,0 +1,77 @@
+/* GENERATED part ui-compare.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: c6747cea014739cf */
+/* ui-compare.css: how ui-compare.js looks (optional part of ThemeForge). Directions: docs/parts/compare.md */
+
+.ui-compare { display: grid; gap: var(--space-2); min-width: 0; }
+.ui-compare__stage { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; aspect-ratio: var(--ui-compare-shape, 1.5); max-height: min(80dvh, 900px); overflow: hidden; border-radius: var(--radius-container); background: var(--surface-void); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ui-compare__stage:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+.ui-compare__pane { position: absolute; inset: 0; overflow: hidden; }
+.ui-compare__media { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; border-radius: 0; -webkit-user-drag: none; }
+[data-ui-zoomed] > .ui-compare__stage { cursor: grab; touch-action: none; }
+[data-ui-near] .ui-compare__media { image-rendering: pixelated; }
+.ui-compare:is([data-mode="side"], [data-mode="difference"], [data-mode="flicker"]):not([data-ui-zoomed]) > .ui-compare__stage { cursor: default; }
+.ui-compare__name { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; max-width: calc(50% - 20px); box-sizing: border-box; padding: 3px 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--scrim-strong); color: var(--on-media); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ui-compare__pane[data-n="1"] .ui-compare__name { inset-inline: auto 10px; }
+.ui-compare__broken { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; padding: var(--space-4); background: var(--surface-2); color: var(--text-secondary); text-align: center; font-size: var(--fs-sm); }
+
+/* The line between them: --ui-compare-at is its place from the left. Each is cut at it, so that neither shines through the other. */
+[data-mode="slide"] .ui-compare__pane[data-n="0"], [data-mode="slide"] [data-ui-flip] > .ui-compare__pane[data-n="1"] { clip-path: inset(0 calc(100% - var(--ui-compare-at)) 0 0); }
+[data-mode="slide"] .ui-compare__pane[data-n="1"], [data-mode="slide"] [data-ui-flip] > .ui-compare__pane[data-n="0"] { clip-path: inset(0 0 0 var(--ui-compare-at)); }
+.ui-compare__line { position: absolute; inset-block: 0; left: var(--ui-compare-at); z-index: 2; width: 44px; margin-left: -22px; display: grid; place-items: center; cursor: ew-resize; touch-action: none; outline: none; }
+.ui-compare__line[hidden] { display: none; }
+.ui-compare__line::before { content: ''; position: absolute; inset-block: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--on-media); box-shadow: 0 0 0 1px var(--scrim); }
+.ui-compare__grip { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--on-media); border-radius: 50%; background: var(--scrim-strong); color: var(--on-media); direction: ltr; }
+.ui-compare__grip .ui-icon { width: 16px; height: 16px; margin-inline: -1px; }
+.ui-compare__line:focus-visible .ui-compare__grip { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+
+/* The divider lying flat: the first above, the second below. */
+[data-mode="slide"] > [data-along="y"] { cursor: ns-resize; }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="0"] { clip-path: inset(0 0 calc(100% - var(--ui-compare-at)) 0); }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="1"] { clip-path: inset(var(--ui-compare-at) 0 0 0); }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="1"] .ui-compare__name { inset-block: auto 10px; inset-inline: 10px auto; }
+[data-along="y"] > .ui-compare__line { inset: var(--ui-compare-at) 0 auto; width: auto; height: 44px; margin: -22px 0 0; cursor: ns-resize; }
+[data-along="y"] > .ui-compare__line::before { inset: 50% 0 auto; width: auto; height: 2px; margin: -1px 0 0; }
+[data-along="y"] .ui-compare__grip { transform: rotate(90deg); }
+
+/* Side by side, one through the other, by turns, and only what differs. */
+[data-ui-stand="beside"] > .ui-compare__pane[data-n="0"], [data-ui-stand="beside"] > .ui-compare__pane[data-n="1"] { inset-inline: 0 calc(50% + 1px); }
+[data-ui-stand="beside"] > .ui-compare__pane[data-n="1"] { inset-inline: calc(50% + 1px) 0; }
+[data-ui-stand="under"] > .ui-compare__pane[data-n="0"] { inset-block: 0 calc(50% + 1px); }
+[data-ui-stand="under"] > .ui-compare__pane[data-n="1"] { inset-block: calc(50% + 1px) 0; }
+[data-mode="side"] .ui-compare__pane[data-n="1"] .ui-compare__name { inset-inline: 10px auto; }
+[data-mode="side"] .ui-compare__name { max-width: calc(100% - 20px); }
+[data-mode="over"] .ui-compare__pane[data-n="1"] { opacity: var(--ui-compare-see, .5); }
+.ui-compare__pane[data-ui-off] { visibility: hidden; }
+[data-mode="difference"] .ui-compare__pane[data-n="1"] { mix-blend-mode: difference; }
+[data-mode="difference"] .ui-compare__name { display: none; }
+
+/* ---- Under the stage ---- */
+.ui-compare__bar, .ui-compare__deck { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.ui-compare__bar[hidden], .ui-compare__deck[hidden], .ui-compare__amount[hidden] { display: none; }
+.ui-compare__deck { flex-wrap: nowrap; }
+.ui-compare__deck .ui-range { flex: 1; min-width: 60px; }
+.ui-compare__time { color: var(--text-secondary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-compare__bar .ui-segmented { max-width: 100%; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
+.ui-compare__bar .ui-segmented > button { flex: none; }
+.ui-compare__amount { width: 140px; }
+.ui-compare__room { flex: 1; }
+.ui-compare__group { display: inline-flex; align-items: center; }
+.ui-compare__zoom { min-width: 58px; font-variant-numeric: tabular-nums; }
+
+/* ---- Over the whole screen, on black as in the viewer ---- */
+.ui-compare-dialog { --ui-compare-black: #000;   /* theme-lint: allow */
+  position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; background: var(--ui-compare-black); color: var(--text-primary); }
+.ui-compare-dialog__box, .ui-compare[data-ui-fill] { height: 100%; }
+.ui-compare[data-ui-fill] { grid-template-rows: minmax(0, 1fr) auto auto; gap: 0; }
+.ui-compare[data-ui-fill] > .ui-compare__stage { aspect-ratio: auto; height: 100%; max-height: none; border-radius: 0; background: var(--ui-compare-black); }
+.ui-compare[data-ui-fill] > .ui-compare__bar, .ui-compare[data-ui-fill] > .ui-compare__deck { padding: var(--space-2) var(--space-3); background: var(--surface-1); }
+.ui-compare[data-ui-fill] > .ui-compare__bar { padding-block-end: calc(var(--space-2) + env(safe-area-inset-bottom)); }
+.ui-compare[data-ui-fill] .ui-compare__name { inset-block-start: calc(18px + env(safe-area-inset-top)); }
+.ui-compare[data-ui-fill]:not([data-mode="side"]) .ui-compare__pane[data-n="1"] .ui-compare__name { inset-inline-end: 68px; max-width: calc(50% - 80px); }
+.ui-compare-dialog__close { position: absolute; inset-block-start: calc(10px + env(safe-area-inset-top)); inset-inline-end: 12px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid color-mix(in srgb, var(--on-media) 28%, transparent); border-radius: 50%; background: var(--scrim-strong); color: var(--on-media); cursor: pointer; }
+.ui-compare-dialog__close:hover { background: var(--accent); color: var(--on-accent); }
+@media (forced-colors: active) { .ui-compare__line::before { background: CanvasText; } .ui-compare__name { border: 1px solid CanvasText; } }
+
+:root { --ui-file-compare: "2.6.0"; }

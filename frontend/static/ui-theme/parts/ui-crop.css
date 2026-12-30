@@ -1,0 +1,92 @@
+/* GENERATED part ui-crop.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: e41568deca1b9c0d */
+/* ui-crop.css: how ui-crop.js looks (optional part of ThemeForge). Directions: docs/parts/crop.md */
+
+.ui-crop { --ui-crop-ground: #000;   /* theme-lint: allow. Pictures are judged on black, as in the viewer */
+  display: grid; gap: var(--space-3); min-width: 0; }
+.ui-crop__filter { position: absolute; width: 0; height: 0; }
+.ui-crop__stage { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 2; min-height: 260px; max-height: min(72dvh, 820px); overflow: hidden; border-radius: var(--radius-container); background: var(--ui-crop-ground); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ui-crop__stage:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+.ui-crop__stage[data-ui-held] { cursor: grabbing; }
+.ui-crop__sheet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ui-crop__sheet[hidden], .ui-crop__line[hidden], .ui-crop__ring[hidden] { display: none; }
+.ui-crop__was { clip-path: inset(0 calc(100% - var(--ui-crop-at)) 0 0); }
+.ui-crop__veil { color: var(--accent); border-color: var(--on-media); opacity: .7; }
+.ui-crop__wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-4); color: var(--on-media); text-align: center; pointer-events: none; }
+.ui-crop__wait:empty, [data-ui-state] > .ui-crop__frame { display: none; }
+
+/* The frame: its shade covers what is cut away, half while one crops, wholly in the other tools. */
+.ui-crop__frame { position: absolute; }
+.ui-crop__shade { position: absolute; inset: 0; box-shadow: 0 0 0 6000px var(--ui-crop-ground); pointer-events: none; }
+[data-mode="crop"] .ui-crop__shade { box-shadow: 0 0 0 6000px var(--scrim); transition: box-shadow var(--dur-fast) var(--ease-standard); }
+[data-ui-round] .ui-crop__shade { border-radius: 50%; }
+.ui-crop__frame::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); pointer-events: none;
+  background: repeating-linear-gradient(to right, transparent 0 calc(100% / 3 - 1px), var(--on-media) calc(100% / 3 - 1px) calc(100% / 3)), repeating-linear-gradient(to bottom, transparent 0 calc(100% / 3 - 1px), var(--on-media) calc(100% / 3 - 1px) calc(100% / 3)); }
+[data-mode="crop"] [data-ui-held] > .ui-crop__frame::before { opacity: .5; }
+[data-mode="crop"] [data-ui-lean] > .ui-crop__frame::before { opacity: .5; background-size: 100% 100%, 100% 100%;
+  background-image: repeating-linear-gradient(to right, transparent 0 calc(100% / 9 - 1px), var(--on-media) calc(100% / 9 - 1px) calc(100% / 9)), repeating-linear-gradient(to bottom, transparent 0 calc(100% / 9 - 1px), var(--on-media) calc(100% / 9 - 1px) calc(100% / 9)); }
+.ui-crop:not([data-mode="crop"]) :is(.ui-crop__edge, .ui-crop__corner), .ui-crop:not([data-mode="crop"]) .ui-crop__frame::after { display: none; }
+.ui-crop__frame::after { content: attr(data-size); position: absolute; inset-block-end: 10px; left: 50%; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--scrim-strong); color: var(--on-media); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.ui-crop__edge { position: absolute; outline: none; }
+.ui-crop__edge[data-y="0"] { inset-block: 0; width: 32px; cursor: ew-resize; }
+.ui-crop__edge[data-x="0"] { inset-inline: 0; height: 32px; cursor: ns-resize; }
+.ui-crop__edge[data-edge="left"] { left: -16px; } .ui-crop__edge[data-edge="right"] { right: -16px; }
+.ui-crop__edge[data-edge="top"] { top: -16px; } .ui-crop__edge[data-edge="bottom"] { bottom: -16px; }
+.ui-crop__edge::before { content: ''; position: absolute; background: var(--on-media); box-shadow: 0 0 0 1px var(--scrim); }
+.ui-crop__edge[data-y="0"]::before { inset-block: 0; left: 15px; width: 2px; }
+.ui-crop__edge[data-x="0"]::before { inset-inline: 0; top: 15px; height: 2px; }
+.ui-crop__edge:focus-visible::before { background: var(--focus-ring); outline: var(--focus-ring-width) solid var(--focus-ring); }
+.ui-crop__corner { position: absolute; width: 44px; height: 44px; margin: -22px; }
+.ui-crop__corner[data-x="-1"] { left: 0; } .ui-crop__corner[data-x="1"] { right: 0; } .ui-crop__corner[data-y="-1"] { top: 0; } .ui-crop__corner[data-y="1"] { bottom: 0; }
+.ui-crop__corner:is([data-x="-1"][data-y="-1"], [data-x="1"][data-y="1"]) { cursor: nwse-resize; }
+.ui-crop__corner:is([data-x="1"][data-y="-1"], [data-x="-1"][data-y="1"]) { cursor: nesw-resize; }
+.ui-crop__corner::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: var(--on-media); box-shadow: 0 0 0 1px var(--scrim), var(--shadow-1); }
+
+/* Before and after, and the brush. */
+.ui-crop__line { position: absolute; inset-block: 0; left: var(--ui-crop-at); width: 44px; margin-left: -22px; cursor: ew-resize; outline: none; }
+.ui-crop__line::before { content: ''; position: absolute; inset-block: 0; left: 21px; width: 2px; background: var(--on-media); box-shadow: 0 0 0 1px var(--scrim); }
+.ui-crop__line::after { content: ''; position: absolute; top: 50%; left: 6px; width: 32px; height: 32px; box-sizing: border-box; margin-top: -16px; border: 2px solid var(--on-media); border-radius: 50%; background: var(--scrim-strong); }
+.ui-crop__line:focus-visible::after { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+[data-mode="mask"] .ui-crop__stage { cursor: crosshair; }
+.ui-crop__ring { position: absolute; box-sizing: border-box; border: 1.5px solid var(--on-media); border-radius: 50%; box-shadow: 0 0 0 1px var(--scrim-strong), inset 0 0 0 1px var(--scrim-strong); transform: translate(-50%, -50%); pointer-events: none; }
+
+/* ---- Under the stage ---- */
+.ui-crop__panel, .ui-crop__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-width: 0; }
+.ui-crop__panel { min-height: var(--control-h); }
+.ui-crop .ui-segmented { max-width: 100%; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
+.ui-crop .ui-segmented > button { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.ui-crop__group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.ui-crop__room { flex: 1; }
+.ui-crop__slider { display: grid; flex: 1 1 200px; grid-template-columns: auto minmax(80px, 1fr) 3.4em; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); }
+.ui-crop__slider[hidden] { display: none; }
+.ui-crop__value, .ui-crop__heavy { color: var(--text-primary); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.ui-crop__sizes { gap: var(--space-3); }
+.ui-crop__field { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-sm); }
+.ui-crop__number { width: 6.5em; }
+.ui-crop__mirrored .ui-icon { transform: scaleX(-1); }
+.ui-crop__lying .ui-icon { transform: rotate(90deg); }
+
+@media (max-width: 560px) {
+  .ui-crop__stage { aspect-ratio: 1; }
+  .ui-crop__bar { column-gap: 0; }
+  .ui-crop__bar .ui-segmented .ui-icon, .ui-crop__anew > span { display: none; }
+  .ui-crop__anew { padding-inline: var(--space-2); }
+}
+
+/* ---- Over the whole screen ---- */
+.ui-crop-dialog { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; background: var(--surface-1); color: var(--text-primary); }
+.ui-crop-dialog[open] { display: flex; flex-direction: column; }
+.ui-crop-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-3) var(--space-2); }
+.ui-crop-dialog__title { min-width: 0; margin: 0; overflow: hidden; font-size: var(--fs-md); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ui-crop-dialog__wrong { margin: 0; padding: var(--space-2) var(--space-3); background: var(--danger-subtle); color: var(--danger-text); font-size: var(--fs-sm); }
+.ui-crop-dialog__wrong[hidden] { display: none; }
+.ui-crop-dialog__box { flex: 1; min-height: 0; }
+.ui-crop-dialog .ui-crop { grid-template-rows: minmax(0, 1fr) auto auto; gap: 0; height: 100%; }
+.ui-crop-dialog .ui-crop__stage { height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; }
+.ui-crop-dialog :is(.ui-crop__panel, .ui-crop__bar) { padding: var(--space-2) var(--space-3); }
+.ui-crop-dialog .ui-crop__bar { padding-block-end: calc(var(--space-2) + env(safe-area-inset-bottom)); }
+@media (forced-colors: active) { .ui-crop__edge::before, .ui-crop__line::before, .ui-crop__corner::before { background: CanvasText; } }
+
+:root { --ui-file-crop: "2.6.0"; }

@@ -23,7 +23,10 @@
     "finder",
     "themes",
     "colour",
-    "comfort"
+    "comfort",
+    "gallery",
+    "compare",
+    "crop"
   ],
   "project": [
     "check"
@@ -31,9 +34,9 @@
   "files": {
     "frontend/static/ui-theme/README.md": "fee47a9296e623b0faa805c740cdc45deaa655c1138eb7d41b69608a47916d65",
     "frontend/static/ui-theme/VERSION": "5ce84f3e65efe81c48b861b4b5ecc880cb0ccd2b67e95cf6da0994640c64d8f1",
-    "frontend/static/ui-theme/app.json": "b547477c9f8ced52ddae6ae59cb71a1b46eb85e7cd7e08ff83fb8a451ec37af2",
+    "frontend/static/ui-theme/app.json": "15bced825f6f87f02124c1cfa1aca9827adbee57b19b6fcaa06374e98fdcdb60",
     "frontend/static/ui-theme/changes.json": "8a967951b48f5734ff584eb54b0a6608ec16d407291e17320fe34b9bc01ff34a",
-    "frontend/static/ui-theme/files.json": "88ecd86301f28d8eb4f372efa4cc0186a3a52ee62492f560de122565278d3e0f",
+    "frontend/static/ui-theme/files.json": "97d4be94e79ae164011c2ceb20a93778f50d65f32761696cfe4707fd5deee070",
     "frontend/static/ui-theme/icons-LICENSE.txt": "0978fe25be7223b058e8183a442a1f82010c452c1ef96698197e8a988df19065",
     "frontend/static/ui-theme/icons.json": "2a999a917e5b26579f7ae640df20fb9ebbed753561a27db375be9b511913e538",
     "frontend/static/ui-theme/icons.svg": "148eac6fdc6ba43e21aaed9d47aa31b0856d15d106ea991747f7cf2e5ce3d5b7",
@@ -48,10 +51,14 @@
     "frontend/static/ui-theme/parts/animals.md": "2b3bd34011668f84dd76fdc4f2fd9da10cfae4d83e35da9adf44bbc908526c64",
     "frontend/static/ui-theme/parts/colour.md": "95ec7ae377d06dbd8ab540489a1492c8beb60b0181c5fe95905f6ff990c55cbf",
     "frontend/static/ui-theme/parts/comfort.md": "5bd37fd3e8628a13ac0c385fcf2c36b7d881b92a2f630143060eee537950dc4d",
+    "frontend/static/ui-theme/parts/compare.md": "dbe00a9cc70b13050bf3e66e4ca1b5e1ccc59e830fa116fbe0790253cac26d9f",
     "frontend/static/ui-theme/parts/core.md": "cda00f00f53d7d290dcfe6b68de0560554a0837b803a66abf9308dbc0eedaed4",
+    "frontend/static/ui-theme/parts/crop.md": "4eefb7e9fc8aa5fa2771938716c54d5a2e0f854d90c7dc8c3d2f0fc272044160",
     "frontend/static/ui-theme/parts/files.md": "441eabee4e23a99c1505af325aedb076fe60c75d982c0dca8f873f3065390234",
     "frontend/static/ui-theme/parts/files.targets.md": "f655f284aa16fb3dc0912a2057eb9f6dd1aaf7b40793ea0f3db7d8b5604fd5c5",
     "frontend/static/ui-theme/parts/finder.md": "402469bcb39f336fe83cbe2b7799d8189cc97ddf0b267a4ff26b2673cd801f52",
+    "frontend/static/ui-theme/parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
+    "frontend/static/ui-theme/parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
     "frontend/static/ui-theme/parts/index.md": "122ef55ceb45c6c22f77fcb90d4b7218ebd9d67085dcfcaee9294ec9f7ab0c84",
     "frontend/static/ui-theme/parts/layers.md": "39d3fb6f83a9b56cf7345d07caf61b4ef47bfb81e3e07a2f98815b91fbb3df02",
     "frontend/static/ui-theme/parts/lists.md": "e2608768bf1d7bb5f3a12d20b194a5861354ba3d1a7f86f95e3de9c3e1eab551",
@@ -77,9 +84,15 @@
     "frontend/static/ui-theme/parts/ui-colour.js": "91fa92bc3e2075db03b01a44d2dd9091f983e6ee070d36ab57b9bf5d854c2131",
     "frontend/static/ui-theme/parts/ui-comfort.css": "353c21d26bc958daaffe1719eecc114e613ab0033d981aff376edc7ea48e129e",
     "frontend/static/ui-theme/parts/ui-comfort.js": "dfbb90a6a0cb15c8138cfddc9d74493a4eb5188aa6723efbc9f5953b6e9a1ede",
+    "frontend/static/ui-theme/parts/ui-compare.css": "09335706ab9e0ec0313b1000ad8abe5295f6019c0ba476f236544854185fc6db",
+    "frontend/static/ui-theme/parts/ui-compare.js": "433120604ea304793b407919d07e3270cd727d3c3f971dab315e445a0343e45b",
+    "frontend/static/ui-theme/parts/ui-crop.css": "2f1fcf329bf0be1b80a5c21a1b3f24ecfd209b39835996fdc3f26d0b074f9e23",
+    "frontend/static/ui-theme/parts/ui-crop.js": "f2576b8724d4afcb1017b993224891216fd5d7bff28230a3591c38223c53b8ef",
     "frontend/static/ui-theme/parts/ui-files.css": "eba8f2a6dab94ca51f9ca47d8c34724eb948b17055e35101be3c5b75165c1b8e",
     "frontend/static/ui-theme/parts/ui-files.js": "6e475cc8fcdb8d8bfad527d85ba3c3c9f694df68a4c942b941f3d54aa91c17db",
     "frontend/static/ui-theme/parts/ui-finder.js": "c72e9c10e51582d08cf8b6e6f173754d062ecb70d996559b73f9b88ef7adc621",
+    "frontend/static/ui-theme/parts/ui-gallery.css": "3eebbeba1bd6dcb46a7fc2b9ff2aa652b7241edff1ea098e983b448d85f0efc5",
+    "frontend/static/ui-theme/parts/ui-gallery.js": "57069c055a4f3d2afe0dfdbda5f6f7b9825f10a66d6ab2652d70c2b0d27e0956",
     "frontend/static/ui-theme/parts/ui-layers.js": "1dfaab15f5372d409459dfcba00e1e4ed7cec681d49ad64e8db83e2e3294587e",
     "frontend/static/ui-theme/parts/ui-lists.css": "2b63d261e2ab583a6a471e30955ff16a98e6c133ea344d41da50dd53c27aec79",
     "frontend/static/ui-theme/parts/ui-lists.js": "0270b1d48573b57a834926add0213e42df1d4ae28947692849057b18885a2632",
@@ -140,6 +153,6 @@
   },
   "sections": {
     "README.md": "89dcb878cfcf9b2f03077020209052548a342b0194c244f6b80d14c0e539e15c",
-    "docs/UI.md": "c0f910c2bfa9ebfe1bfdf1e90ad3fce230733c7cf1ddd470e2f0f00eeef87551"
+    "docs/UI.md": "3c4d8965cd2892da2ac717acd674e1d004dd194680646f643a8e8717adb868fc"
   }
 }

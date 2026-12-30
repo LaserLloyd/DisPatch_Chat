@@ -28,6 +28,9 @@ Copied from ThemeForge 2.6.0 into `frontend/static/ui-theme/`. **Never edit file
 | themes | choosing a theme from small live pictures, matching the system, trying one on | `frontend/static/ui-theme/parts/themes.md` |
 | colour | a theme from one colour that people make for themselves, kept on the device; a card for it in the part themes | `frontend/static/ui-theme/parts/colour.md` |
 | comfort | settings for text size, line spacing, font, density, contrast and motion, on every page before it is drawn | `frontend/static/ui-theme/parts/comfort.md` |
+| gallery | a grid of pictures, videos and files: loads as you scroll, opens in the viewer, choosing several, days, a strip | `frontend/static/ui-theme/parts/gallery.md` |
+| compare | two pictures or videos against each other: a divider, side by side, see-through, by turns, what differs | `frontend/static/ui-theme/parts/compare.md` |
+| crop | cut, turn, straighten and flip a picture, light and colours, a painted mask; a file field that crops | `frontend/static/ui-theme/parts/crop.md` |
 
 - Read the one page above that you need, never the scripts and stylesheets themselves.
 - Something else needed? `frontend/static/ui-theme/parts/index.md` lists every part; add its name to `parts` in `forgeui.json`.
