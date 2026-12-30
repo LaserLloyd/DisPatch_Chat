@@ -41,4 +41,6 @@ An item may also be just an address. Addresses other than http, https, blob and 
 
 `actions` can also be a function, `(data, item) => [...]`: then each picture has its own buttons. `loop: false` on an item plays a video once; `update(place or src, { loop })` changes it for the video that is playing, without starting it again: with false it plays to its end and stops there, with true one that has ended begins again.
 
-`viewer()` gives back the dialog; `dismiss()` closes it from script, at once. Its `update(place or src, { details, text, name, loop })` changes an item while it is open, for a status that comes late.
+`viewer()` gives back the dialog; `dismiss()` closes it from script, at once. Its `update(place or src, { details, text, name, loop })` changes an item while it is open, for a status that comes late; `add(items)` puts more at the end.
+
+**Out of the small picture and back:** with the part [pages](pages.md), `origin: (item, place) => element` names what it grows out of; links do it by themselves. With `width` and `height` on an item, its `thumb` stands in at the right size until the large one is there. `onShow(place, item)` and `onClose(place, item)` tell what is seen. A whole grid of pictures: [gallery](gallery.md). With the part [compare](compare.md) a button holds two of them against each other.

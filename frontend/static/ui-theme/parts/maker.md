@@ -1,47 +1,53 @@
 # maker
 
-One picture in, a character for [stage](stage.md) out. Files: `ui-maker.js`, `ui-maker.css`. Needs: stage (`stage.css` too).
+Any picture with a face becomes a character for the [stage](stage.md): a photo, a drawing, a pet, a toy. Files: `ui-maker.js`,
+`ui-maker.css`. Needs: stage (`ui-stage.css` too). Better with: [finder](finder.md), `files` (drop and paste).
 
 ```js
 UIComponents.maker(host, {
-  picture: '/bots/robin.png', name: 'Robin',
-  look: ({ picture, prompt, signal }) => post('/api/avatar/look', { picture, prompt }, signal),              // a vision model's text
-  edit: ({ pictures, prompt, aspect, area, signal }) => post('/api/avatar/edit', { pictures, prompt, aspect, area }, signal),   // a picture: data: address or Blob
-  price: .043, plan: true, provider: 'MiniMax',
-  onAccept: ({ rig }) => save(rig)                  // JSON with everything in it: UIComponents.stage(el, { avatar: rig, audio })
+  finder: UIComponents.finder({ from: '/static/ui-theme/vendor/face-finder/', pets: '/static/ui-theme/vendor/pet-finder/' }),
+  onAccept: ({ rig }) => save(rig)      // JSON with everything in it: UIComponents.stage(el, { avatar: rig, audio })
 });
 ```
 
-**It works with neither `look` nor `edit`, and then nothing leaves the page.** The person puts boxes on the eyes, brows and mouth; the maker closes the face over behind them, cuts them out of the picture, adds mouths and closed eyes in the picture's colours, and shows it moving at once. On clean, flat drawings that is often enough.
+**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. Where no face is found, three taps show it:
+an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
+**That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
+**Nothing leaves the browser** in any of this.
 
-| lend it | it can also |
+**What it makes:** the picture itself, bent: the jaw drops, the lips part, the lids come down, the eyes turn, the head tilts. Nothing
+is cut out or drawn over, except the inside of the mouth and, on a flat drawing, the lids. So it looks like the picture.
+It needs WebGL 2; a browser that has none (a computer without a graphics card) shows the still picture with the ring.
+
+| What else moves | |
 |---|---|
-| `look` | put the boxes there itself, choose the kind of face, and see what is hidden by sunglasses or a mask |
-| `edit` | have better parts drawn: up to 4 pictures (blank face, body, six mouths, closed eyes). It says how many and about what they cost, and sends nothing before the person agrees |
+| a piece of the picture | an ear, a tail, hair, a hand: tap where it is attached, tap its tip, choose how it moves: sways, twitches, bounces with the voice, wags when glad, shows the mood, waves hello, stays still. Up to 12 |
+| a picture on top | a hat, glasses, a prop: choose a file, drag it into place. A plain background is taken off it. It goes with the head, sways, bounces, or stays |
+| the arms | found by the finder, where both elbow and hand can be seen beside the body |
 
-`look` answers with text or an object, `edit` with a `data:` address, a Blob or `{ b64_json }`. **Keys stay on your server.** Both are your functions, so any service fits; `forgeui/avatar.py` has them ready for MiniMax to copy, and `docs/AVATARS.md` says how to join it to an app with its own bots.
-
-**Every drawn part is checked by code before it is used** (flat background, still the same picture, nothing cut off, all six mouths there). One that fails is left out with the reason next to it, the rest are kept, and its place is filled from the picture. A call is sent once: a failed drawing may have been paid for, so only the person can press *Draw again*.
-
-| | |
+| Option | |
 |---|---|
-| options | `picture` (address or Blob), `name`, `look`, `edit`, `price` (dollars for one picture; 0 shows none), `plan` (says a subscription pays), `provider`, `template`, `templates`, `size` (768, the longer side in dots), `words`, `onAccept`, `onChange` |
-| returns | `picture(next)`, `find()`, `draw(['mouths'])`, `marks` (read or set), `made` (`{ rig, slots }`), `busy`, `ready`, `destroy()` |
-| `slots` | `base` `body` `eyes` `brows` `mouth`: `from` is `drawn`, `own` or `none`, and `why` a sheet was turned down |
-| kinds of face | `flat-front-face`, `wide-mouth`, `beak`. They are data (`UIComponents.maker.templates`): places, limits of movement, words for the drawing. Pass your own as `templates` |
-| texts | all in `UIComponents.maker.words`, English; pass translations as `words`: [maker.words.md](maker.words.md) |
+| `picture`, `name` | a picture to start with (address or Blob); the character's name |
+| `finder` | the part finder. Without it, it starts with the taps |
+| `look({ picture, prompt, signal })` | a vision model of yours that does the taps: for pets and monsters. Its text or object is the answer |
+| `edit({ pictures, prompt, aspect, area, signal })` | an image model that draws from a picture: "Draw it from the front", for a face from the side or behind something |
+| `create({ prompt, aspect, area, signal })` | an image model that draws from words: "Or describe a character" |
+| `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it. It is said before anything is sent |
+| `size` | the longer side of the picture in the character, in dots (1024) |
+| `words` | your translations: [maker.words.md](maker.words.md) |
+| `onAccept({ rig, face })`, `onChange({ rig })` | "Use this one" was pressed; something changed |
 
-**What it repairs in a drawn sheet by itself:** lips with an outline on a face that has none are taken off, only the opening of
-the mouth stays; closed eyes keep the lids and lose loose strokes; a lash in the brow's box closes with the eye; a tongue in the key
-colour becomes a tongue. What it cannot repair it turns down with a reason and uses its own shapes: look at **Talk** and at a
-blink before you accept.
+`edit` and `create` answer with a `data:` address, a Blob or `{ b64_json }`. Each is asked once for each press: a failed drawing may
+have been paid for. **Keys stay on your server;** `forgeui/avatar.py` has all three calls ready for MiniMax ([AVATARS.md](../AVATARS.md)).
 
-**What to give it:** one face from the front, both eyes to be seen, not cut off at the top, on a plain background. From the side or with hair across the eyes it still works, only less well. Set a feature to *Covered* or *None* and the character talks with its head instead. Pixel art comes out as a smooth picture; for true pixels write the rig by hand.
+**It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `extras.list`, `face`, `made`, `stage`,
+`busy`, `ready`, `destroy()`.
 
-**Before you send someone's picture anywhere, say where it goes** (the maker does, in its cost line), and keep the still picture until the person presses *Use this one*.
+**A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
 
-**On a phone** building takes one to a few seconds after each change; the finished character is as light as any other.
+**What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side it works with one eye. An open mouth
+stays as it is while the character is quiet. Behind the head there is only the picture, so a busy background bends a little with it.
+
+**Do not** publish characters made from pictures of people who did not agree to it.
 
 **From the command line:** `python -m forgeui avatar robin.png` opens the maker on your own computer.
-
-**Do not** call `edit` in a loop until it looks right. Do not publish characters made from pictures that are not yours.

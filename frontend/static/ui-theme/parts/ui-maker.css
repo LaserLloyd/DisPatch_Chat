@@ -1,36 +1,91 @@
-/* GENERATED part ui-maker.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-maker.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7d2374360091a784 */
-/* ui-maker.css: marking a face on a picture and trying the character made from it (optional part of ThemeForge).
-   Directions: docs/parts/maker.md */
+   body sha256: a7bc6783b6e0d3be */
+/* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
+   Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
-.ui-maker { display: grid; gap: var(--space-3); container-type: inline-size; min-inline-size: 0; }
-.ui-maker [hidden] { display: none; }
-.ui-maker__row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); }
-.ui-maker__work { display: grid; gap: var(--space-4); }
-@container (min-width: 620px) { .ui-maker__work { grid-template-columns: 1fr 1fr; } }
-.ui-maker__side { display: grid; gap: var(--space-3); align-content: start; min-inline-size: 0; }
-.ui-maker__field { position: relative; direction: ltr; justify-self: start; max-inline-size: 420px; overflow: hidden; border-radius: var(--radius-md); background: var(--surface-3); }
-.ui-maker__picture { display: block; max-inline-size: 100%; block-size: auto; }
-.ui-maker__box { position: absolute; box-sizing: border-box; min-inline-size: 14px; min-block-size: 14px; border: 2px solid var(--accent); border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--surface-1); cursor: move; touch-action: none; }
-.ui-maker__box[data-ui-kind="head"] { border-style: dashed; border-color: var(--border-strong); }
-.ui-maker__box:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; z-index: 2; }
-.ui-maker__tag { position: absolute; inset-block-end: 100%; inset-inline-start: -2px; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-primary); font-size: var(--fs-xs); white-space: nowrap; pointer-events: none; opacity: 0; }
-.ui-maker__box:is(:hover, :focus) .ui-maker__tag, .ui-maker__box[data-ui-kind="head"] .ui-maker__tag { opacity: 1; }
-.ui-maker__box[data-ui-kind="head"] .ui-maker__tag { inset-block-end: auto; inset-block-start: 0; }
-.ui-maker__grip { position: absolute; inset-block-end: -12px; inset-inline-end: -12px; inline-size: 24px; block-size: 24px; cursor: nwse-resize; }
-.ui-maker__grip::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--surface-1); }
-.ui-maker__stage { display: grid; place-items: center; padding: var(--space-3); --ui-stage-size: min(240px, 60cqi); }
-.ui-maker__pick { display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--text-secondary); }
-.ui-maker__check { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); }
-.ui-maker__hint, .ui-maker__note { margin: 0; font-size: var(--fs-sm); color: var(--text-secondary); }
-.ui-maker__note[data-ui-state="error"] { color: var(--danger-text); }
-.ui-maker__note:empty { display: none; }
-.ui-maker__slots { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
-.ui-maker__slots li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.ui-maker__slots span { flex: 1; min-inline-size: 0; color: var(--text-secondary); }
-.ui-maker__bill { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.ui-maker { display: grid; gap: var(--space-4); container-type: inline-size; min-inline-size: 0; }
+.ui-maker [hidden], .ui-maker:not([data-ui-phase="empty"]) .ui-maker__start, .ui-maker:not([data-ui-picture]) .ui-maker__work { display: none; }
+.ui-maker__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Nothing here yet: one large target that says what will happen. */
+.ui-maker__start { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--surface-sunken); border: 2px dashed var(--border-strong); border-radius: var(--radius-container); transition: border-color var(--dur-fast) var(--ease-standard); }
+.ui-maker__start:hover { border-color: var(--accent); }
+.ui-maker__start > .ui-icon { inline-size: 40px; block-size: 40px; color: var(--text-link); }
+.ui-maker__start strong { font-size: var(--fs-lg); color: var(--text-primary); }
+.ui-maker__start .ui-maker__row { justify-content: center; margin-block-start: var(--space-2); }
+.ui-maker__wish { display: grid; gap: var(--space-2); inline-size: min(100%, 440px); margin-block-start: var(--space-4); }
+.ui-maker__line { display: flex; gap: var(--space-2); }
+.ui-maker__line .ui-input { flex: 1; min-inline-size: 0; }
+@media (hover: hover) and (pointer: fine) { .ui-maker__camera { display: none; } }
+
+/* What is going on, or what went wrong. */
+.ui-maker__busy { display: none; align-items: center; gap: var(--space-3); }
+.ui-maker[data-ui-note] .ui-maker__busy { display: flex; }
+.ui-maker:not([data-ui-phase="busy"]) .ui-maker__busy > :not(.ui-maker__note) { display: none; }
+.ui-maker__note { margin: 0; color: var(--text-secondary); }
+.ui-maker__note[data-ui-bad] { color: var(--danger-text); }
+
+.ui-maker__work { display: grid; gap: var(--space-5) var(--space-6); }
+.ui-maker__side { display: grid; gap: var(--space-3); align-content: start; justify-items: center; min-inline-size: 0; }
+.ui-maker__result { display: none; }
+.ui-maker[data-ui-phase="ready"] .ui-maker__result { display: grid; }
+@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__work { grid-template-columns: 1fr 1fr; } }
+.ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
+
+/* The character is what this is about: large, first, and it talks. */
+.ui-maker__stage { --ui-stage-size: min(320px, 78cqi); padding: var(--space-3); }
+.ui-maker__says { min-block-size: 2.8em; margin: 0; max-inline-size: 34ch; text-align: center; line-height: 1.4; color: var(--text-secondary); text-wrap: balance; }
+.ui-maker__says [data-ui-now] { color: var(--text-primary); }
+.ui-maker__end { margin-block-start: var(--space-2); }
+
+/* The picture with its dots. */
+.ui-maker__field { position: relative; direction: ltr; inline-size: min(100%, 420px, 70vh * var(--ui-maker-ratio, 1)); aspect-ratio: var(--ui-maker-ratio, 1); overflow: hidden; border-radius: var(--radius-container); background: var(--surface-3); touch-action: manipulation; user-select: none; }
+.ui-maker[data-ui-phase="tap"] .ui-maker__field { cursor: crosshair; box-shadow: 0 0 0 3px var(--accent); }
+.ui-maker__picture { display: block; inline-size: 100%; block-size: 100%; }
+.ui-maker__lines, .ui-maker__dots, .ui-maker__scan { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.ui-maker__lines { pointer-events: none; fill: none; stroke: var(--accent); stroke-width: 2px; }
+.ui-maker__lines path { vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px var(--surface-0)); }
+.ui-maker__dots { pointer-events: none; }
+/* Small to look at, large enough for a finger. */
+.ui-maker__dot { position: absolute; inline-size: 32px; block-size: 32px; margin: -16px 0 0 -16px; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; touch-action: none; }
+.ui-maker__dot::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--surface-0); border: 2px solid var(--accent); transition: transform var(--dur-fast) var(--ease-standard); }
+.ui-maker__dot[data-ui-kind="main"]::after { inset: 9px; background: var(--accent); border-color: var(--on-accent); }
+.ui-maker__dot[data-ui-kind="tap"] { pointer-events: none; }
+.ui-maker__dot[data-ui-kind="tap"]::after { inset: 8px; background: var(--accent); border-color: var(--on-accent); }
+.ui-maker__dot:hover::after, .ui-maker__dot:active::after { transform: scale(1.35); }
+.ui-maker__dot:active { cursor: grabbing; }
+.ui-maker__dot:focus-visible { outline: none; }
+.ui-maker__dot:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+/* For the keyboard: where Enter would set the point. */
+.ui-maker__aim { display: none; position: absolute; inline-size: 28px; block-size: 28px; margin: -14px 0 0 -14px; pointer-events: none; background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat, linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat; }
+.ui-maker[data-ui-phase="tap"] .ui-maker__field:focus-visible .ui-maker__aim { display: block; }
+.ui-maker__scan { display: none; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--accent) 45%, transparent), transparent) no-repeat 0 0 / 100% 30%; }
+.ui-maker[data-ui-phase="busy"] .ui-maker__scan { display: block; animation: ui-maker-scan 1.5s var(--ease-standard) infinite alternate; }
+@keyframes ui-maker-scan { from { background-position: 0 -10%; } to { background-position: 0 110%; } }
+
+.ui-maker__taps { display: none; justify-items: center; gap: var(--space-2); text-align: center; }
+.ui-maker[data-ui-phase="tap"] .ui-maker__taps { display: grid; }
+.ui-maker__task { font-size: var(--fs-lg); }
+.ui-maker__hint { margin: 0; font-size: var(--fs-sm); color: var(--text-secondary); }
+.ui-maker:not([data-ui-phase="ready"]) :is(.ui-maker__side > .ui-maker__hint, .ui-maker__set) { display: none; }
+/* The other ways to a face: none while it is being worked on, and not the one that is already under way. */
+.ui-maker[data-ui-phase="busy"] .ui-maker__ways, .ui-maker[data-ui-phase="tap"] [data-ui-way="tap"] { display: none; }
+.ui-maker__set { display: grid; gap: var(--space-2); inline-size: min(100%, 420px); padding: var(--space-3); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__open { display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--text-secondary); }
+.ui-maker__more { display: grid; gap: var(--space-2); inline-size: min(100%, 420px); }
+.ui-maker:not([data-ui-phase="ready"]) .ui-maker__more { display: none; }
+.ui-maker__extras { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ui-maker__extras:empty { display: none; }
+.ui-maker__extras li { display: flex; align-items: center; gap: var(--space-2); }
+.ui-maker__extras .ui-select { flex: 1; min-inline-size: 0; }
+.ui-maker__nr, .ui-maker__dot > span { display: grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.ui-maker__dot > span { position: absolute; inset: 6px; z-index: 1; }
+.ui-maker__bill { display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .ui-maker__bill p { margin: 0; }
 
-:root { --ui-file-maker: "2.5.0"; }
+html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 100% 100%; }
+@media (prefers-reduced-motion: reduce) { .ui-maker__scan { animation: none !important; background-size: 100% 100%; } }
+
+:root { --ui-file-maker: "2.6.0"; }

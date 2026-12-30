@@ -1,7 +1,7 @@
-/* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED component helpers: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7719d7e8693a9732 */
+   body sha256: 066a225907aa1e7e */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -213,6 +213,47 @@
     sortedUp: 'Sorted by {name}, lowest first',
     sortedDown: 'Sorted by {name}, highest first',
     tableFound: 'Rows found: {count}',
+    // the tables part
+    tableSearch: 'Search the table',
+    tableFilter: 'Filter',
+    tableView: 'View',
+    tableColumns: 'Columns',
+    tableSortBy: 'Sort by',
+    tableGroupBy: 'Group by',
+    tableNoGroups: 'No groups',
+    tableRows: 'Height of the rows',
+    tableCompact: 'Tight',
+    tableComfortable: 'Normal',
+    tableSpacious: 'Roomy',
+    tableCopy: 'Copy the table',
+    tableExport: 'Save as CSV',
+    tableReset: 'Back to the first view',
+    tableMenu: '{name}: sort, filter, move',
+    tableUp: 'Lowest first',
+    tableDown: 'Highest first',
+    tableThen: 'Then by this',
+    tableFilterThis: 'Filter this column',
+    tableGroup: 'Group by this',
+    tableEarlier: 'Move towards the start',
+    tableLater: 'Move towards the end',
+    tableFit: 'Fit the width',
+    tableHide: 'Hide this column',
+    tableMoved: '{name}: column {n} of {total}',
+    tableContains: 'Contains',
+    tableMin: 'At least',
+    tableMax: 'At most',
+    tableYes: 'Yes',
+    tableNo: 'No',
+    tableBlank: '(empty)',
+    tableNoFilters: 'Take the filters away',
+    tableNoMatch: 'No row fits',
+    tableEmpty: 'Nothing here yet',
+    tableCount: 'Rows: {count}',
+    tableOf: '{n} of {total} rows',
+    tableTotal: 'Total',
+    tableAll: 'Choose all rows',
+    tablePick: 'Choose {name}',
+    tableMore: 'Details of {name}',
     // the select part
     selectChoose: 'Choose',
     selectCreate: 'Add “{text}”',
@@ -223,6 +264,39 @@
     selectAll: 'All',
     selectNone: 'None',
     selectDone: 'Done',
+    // the dates part
+    dateFrom: 'From',
+    dateTo: 'To',
+    dateThen: 'Now choose the last day',
+    dateOpen: 'Open the calendar',
+    dateOpenTime: 'Choose a time',
+    dateType: 'Type it',
+    dateNotDay: 'This is not a date. Write it like {example}.',
+    dateNotTime: 'This is not a time. Write it like {example}.',
+    dateOff: 'This day cannot be chosen.',
+    datePrevious: 'Earlier',
+    dateNextPage: 'Later',
+    dateFar: 'choose a month or a year',
+    dateWeek: 'Week {n}, {year}',
+    dateWeekShort: 'Week',
+    dateLast: 'Last {n} days',
+    dateNext: 'Next {n} days',
+    dateTime: 'Time',
+    dateHours: 'Hours',
+    dateMinutes: 'Minutes',
+    dateSeconds: 'Seconds',
+    dateHalf: 'Before or after noon',
+    weekLabel: 'Hours of the week',
+    weekAdd: 'Add hours on {day}',
+    weekEvery: 'Every day',
+    weekWork: 'Weekdays',
+    weekEnd: 'Weekend',
+    weekAlsoAll: 'Also every day',
+    weekAlsoWork: 'Also weekdays',
+    weekRemove: 'Remove',
+    weekNever: 'No hours chosen',
+    weekAlways: 'Always',
+    weekAllDay: 'all day',
     // the picker, files, live, forms, board and other parts
     pickerLabel: 'Choose',
     pickerSearch: 'Search all',
@@ -364,7 +438,7 @@
     // the update part
     updateReady: 'A new version is ready.',
     updateReload: 'Reload',
-    thinkWords: '{n} words',
+    thinkWords: 'Words: {n}',
     thinkStopped: 'Thinking was interrupted',
     thinkFailed: 'Thinking failed',
     thinkCut: 'interrupted',
@@ -385,7 +459,79 @@
     mdImportant: 'Important',
     mdWarning: 'Warning',
     mdCaution: 'Caution',
-    mdDanger: 'Danger'
+    mdDanger: 'Danger',
+    // the parts themes and comfort
+    themesMore: 'More themes',
+    themeDark: 'Dark',
+    themeLight: 'Light',
+    comfortText: 'Text size',
+    comfortTextNote: 'On top of the size set in the browser or the phone.',
+    comfortSmall: 'Small',
+    comfortStandard: 'Standard',
+    comfortLarge: 'Large',
+    comfortLarger: 'Larger',
+    comfortLargest: 'Largest',
+    comfortLines: 'Line spacing',
+    comfortTight: 'Tight',
+    comfortWide: 'Wide',
+    comfortWider: 'Wider',
+    comfortFont: 'Font',
+    comfortFontNote: '“Easier to read” has wide, open letters, set a little apart.',
+    comfortFontTheme: 'As the theme',
+    comfortFontEasy: 'Easier to read',
+    comfortFontSystem: 'Of this device',
+    comfortFontSerif: 'Serif',
+    comfortDensity: 'Density',
+    comfortDensityNote: 'How close things stand to each other.',
+    comfortCompact: 'Compact',
+    comfortSpacious: 'Roomy',
+    comfortContrast: 'Contrast',
+    comfortSystem: 'As the system',
+    comfortMore: 'More',
+    comfortMotion: 'Motion',
+    comfortMotionNote: 'Things that slide, fade and turn.',
+    comfortLess: 'Less',
+    comfortFull: 'Full',
+    comfortSolid: 'Solid surfaces',
+    comfortSolidNote: 'Nothing shines through menus and panels.',
+    comfortReset: 'Back to standard',
+    comfortSample: 'This is how it looks',
+    comfortSampleText: 'A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.',
+    // the part themes: which one when
+    themesDay: 'By day',
+    themesNight: 'By night',
+    // the part colour
+    ownColour: 'Your own colour',
+    ownPick: 'Pick a colour',
+    ownCode: 'Colour code',
+    ownFirst: 'Main colour',
+    ownSecond: 'Second colour',
+    ownSecondNote: 'For charts and small touches. Left empty, one that goes with the first.',
+    ownWhen: 'Light or dark',
+    ownCorners: 'Corners',
+    ownSharp: 'Sharp',
+    ownSoft: 'Soft',
+    ownBlack: 'True black',
+    ownBlackNote: 'For the dark side. On an OLED screen black pixels are off.',
+    ownForget: 'Remove this theme',
+    // the part gallery
+    galleryLabel: 'Pictures and files',
+    galleryEnd: 'Stop choosing',
+    galleryMoreFailed: 'The rest could not be loaded.',
+    // the part compare
+    compareLabel: 'Compare',
+    compareBefore: 'Before',
+    compareAfter: 'After',
+    compareSlide: 'Divider',
+    compareSide: 'Side by side',
+    compareOver: 'See-through',
+    compareFlicker: 'Take turns',
+    compareDifference: 'Difference',
+    compareAmount: 'How much shows through',
+    comparePace: 'Pace',
+    compareSwap: 'Swap the two',
+    compareWith: 'Compare with {name}',
+    compareOther: 'Go to the other one, then press Compare again.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
@@ -2420,7 +2566,7 @@
 
   // A browser cache or a half-finished copy can pair this script with stylesheets of another
   // release, and the page then looks broken for no visible reason. Say so once, in the console.
-  var VERSION = /*@version*/'2.5.0';
+  var VERSION = /*@version*/'2.6.0';
   function checkBundle() {
     if (!VERSION || !global.console || !global.getComputedStyle) return;
     var css = global.getComputedStyle(doc.documentElement);
@@ -2482,6 +2628,12 @@
       });
     })([].slice.call(arguments, 2));
     return n;
+  }
+
+  // still(): less motion is wanted, on this page (UITheme.comfort) or in the system. For what a script moves.
+  function still() {
+    var asked = doc.documentElement.getAttribute('data-motion');
+    return asked === 'reduce' || (asked !== 'full' && !!global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   // An address a link or a picture may use: anything but one that runs script. The browser skips
@@ -2657,6 +2809,7 @@
     wire: wire,
     node: build,
     safeUrl: safeUrl,
+    still: still,
     keep: keep,
     t: t,
     strings: strings,

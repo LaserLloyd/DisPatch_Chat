@@ -1,7 +1,7 @@
-/* GENERATED part ui-lists.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-lists.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: eb0dfdb1ad26bea9 */
+   body sha256: de3f134954904775 */
 /* ui-lists.js: lists people put in order by hand, and tables that sort and filter
    (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/lists.md
@@ -389,7 +389,7 @@
       show(name, on) { if (on) hidden.delete(name); else hidden.add(name); apply(); save(); },
       // For UIComponents.menu: which columns show.
       columns: () => heads.map((h, i) => ({ label: key(i), checked: !hidden.has(key(i)), stay: true, disabled: h.dataset.always !== undefined, run: (on) => me.show(key(i), on) })),
-      destroy() { if (field) field.removeEventListener('input', typed); global.clearTimeout(typed.t); tables.delete(el); }
+      destroy() { if (field) field.removeEventListener('input', typed); global.clearTimeout(typed.t); heads.forEach((h) => { const b = h.querySelector('.ui-table__sort'), icon = h.querySelector('.ui-table__sort-icon'); if (icon) icon.remove(); if (b) b.replaceWith(...b.childNodes); }); tables.delete(el); }
     };
     tables.set(el, me);
     apply();
@@ -399,7 +399,9 @@
   UI.sortable = sortable;
   UI.sortable.sums = { slot, runsAcross, beside, compare };
   UI.table = table;
+  UI.table.of = (el) => tables.get(el) || null;
+  UI.table.sums = { compare, collator, cellValue };
   UI.wire('[data-ui-sortable]', (el) => { if (!lists.has(el)) sortable(el, { handle: el.dataset.uiSortable === 'handle' ? '.ui-sort__handle' : '', group: el.dataset.group || '' }); });
-  UI.wire('table[data-ui-table]', (el) => table(el));
-  UI.part('lists', /*@version*/'2.5.0', true);
+  UI.wire('table[data-ui-table]', (el) => UI.table(el));             // the part tables puts its own in place of this one
+  UI.part('lists', /*@version*/'2.6.0', true);
 })(window);

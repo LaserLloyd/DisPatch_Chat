@@ -1,0 +1,22 @@
+{
+  "name": "frederic: where a cat's face is, and its eyes, mouth and ears",
+  "version": "models of October 2019",
+  "license": "MIT",
+  "author": "Marek Żyła",
+  "source": "https://github.com/zylamarek/frederic",
+  "changed": "The Keras files were rewritten by tools/convert_frederic.py: batch norms folded in, weights as 8-bit numbers, training state left out",
+  "files": {
+    "LICENSE": {
+      "from": "https://github.com/zylamarek/frederic, LICENSE",
+      "sha256": "d3d7f229493f2cfb634b622b9f8d8b8bf77cd7cfa32e6d7e7b342d65e935e211"
+    },
+    "pet_box.bin": {
+      "from": "https://github.com/zylamarek/frederic-models/raw/master/models/frederic_bbox.h5",
+      "sha256": "3c1484fa3397c0a555f2ca33335d4d1dc15a3640d3b1765feade028a20c11c6f"
+    },
+    "pet_points.bin": {
+      "from": "https://github.com/zylamarek/frederic-models/raw/master/models/frederic_landmarks.h5",
+      "sha256": "f2faaa1e741dc4e29e0834b85b45976e1507befd695e4887e3cf51ad97487710"
+    }
+  }
+}

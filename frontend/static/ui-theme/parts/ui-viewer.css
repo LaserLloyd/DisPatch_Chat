@@ -1,7 +1,7 @@
-/* GENERATED part ui-viewer.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-viewer.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b04c6e4d342124d4 */
+   body sha256: 50f58d30eb74d34f */
 /* ui-viewer.css: how ui-viewer.js looks (optional part of ThemeForge). Directions:
    docs/parts/viewer.md. Pictures and video are judged on black in every theme, so the ground here is not a
    theme colour; everything else is. The slide, the pull and the zoom are transforms the script sets. */
@@ -16,6 +16,7 @@
   cursor: default; touch-action: none; overscroll-behavior: contain; animation: ui-viewer-in var(--dur-base) var(--ease-out);
 }
 .ui-viewer::backdrop { background: none; }
+.ui-viewer.ui-viewer-came { animation: none; }      /* it fades with the page already */
 .ui-viewer:focus { outline: none; }
 .ui-viewer :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ui-viewer-black); }
 
@@ -37,6 +38,10 @@
   border-radius: 8px; user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
   -webkit-touch-callout: none; transition: none; cursor: zoom-in;
 }
+.ui-viewer .ui-viewer-slide .ui-viewer-under { position: absolute; max-width: none; border-radius: 8px; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.ui-viewer.ui-viewer-grows .ui-viewer-slide .ui-viewer-under { z-index: 2; }
+.ui-viewer.ui-viewer-grows .ui-viewer-slide .ui-viewer-media:has(+ .ui-viewer-under) { opacity: 0; }
+.ui-viewer .ui-viewer-slide .ui-viewer-media:has(+ .ui-viewer-under) { position: relative; z-index: 1; background: none; }
 .ui-viewer .ui-viewer-slide video.ui-viewer-media { cursor: pointer; background: var(--ui-viewer-black); }
 .ui-viewer .ui-viewer-slide .ui-viewer-media.ui-viewer-zoomed { cursor: grab; border-radius: 0; }
 .ui-viewer-stage:fullscreen { background: var(--ui-viewer-black); }
@@ -163,7 +168,8 @@
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .ui-viewer-tool .ui-icon { width: 20px; height: 20px; flex: none; }
-.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.ui-viewer-tool[hidden] { display: none; }
+.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"], .ui-viewer-tool[aria-pressed="true"], .ui-viewer-tool.ui-viewer-ready { background: var(--accent); color: var(--on-accent); }
 .ui-viewer-tool:disabled { opacity: 0.4; cursor: default; }
 .ui-viewer-zoom-label { min-width: 60px; font-variant-numeric: tabular-nums; }
 .ui-viewer.ui-viewer-sheet-open .ui-viewer-options-toggle { background: var(--accent); color: var(--on-accent); }
@@ -245,8 +251,8 @@
 .ui-viewer-note[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-viewer, .ui-viewer-sheet { animation: none; }
-  .ui-viewer-chrome, .ui-viewer-track.ui-viewer-anim, .ui-viewer-slide-cur.ui-viewer-anim { transition: none; }
+  :where(html:not([data-motion="full"])) :is(.ui-viewer, .ui-viewer-sheet) { animation: none; }
+  :where(html:not([data-motion="full"])) .ui-viewer-chrome, :where(html:not([data-motion="full"])) :is(.ui-viewer-track, .ui-viewer-slide-cur).ui-viewer-anim { transition: none; }
 }
 html[data-motion="reduce"] :is(.ui-viewer, .ui-viewer-sheet) { animation: none; }
 html[data-motion="reduce"] :is(.ui-viewer-chrome, .ui-viewer-track, .ui-viewer-slide-cur) { transition: none; }
@@ -255,4 +261,4 @@ html[data-motion="reduce"] :is(.ui-viewer-chrome, .ui-viewer-track, .ui-viewer-s
   .ui-viewer-close, .ui-viewer-nav, .ui-viewer-counter, .ui-viewer-bar, .ui-viewer-sheet { border: 1px solid CanvasText; }
 }
 
-:root { --ui-file-viewer: "2.5.0"; }
+:root { --ui-file-viewer: "2.6.0"; }

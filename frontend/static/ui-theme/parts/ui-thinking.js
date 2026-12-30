@@ -1,7 +1,7 @@
-/* GENERATED part ui-thinking.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-thinking.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4f54203108a38961 */
+   body sha256: 7ef5c115b30f4099 */
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
    (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
@@ -28,6 +28,7 @@
        claims  what stood before this mark, without any mark of its own, was thinking
      Case never matters. */
   const START = '(?:<\\|start\\|>\\s*(?:assistant)?\\s*)?<\\|channel\\|>\\s*', BODY = '(?:[^<\\n]{0,80}(?:<\\|constrain\\|>\\s*\\w*\\s*)?<\\|message\\|>)';
+  const INNER = '(?:analysis|thinking|thought|reasoning|reflection|plan)\\b';
   const heading = (words) => '^[ \\t]*(?:(?:#{1,6}[ \\t]*)?(?:\\*\\*|__)?(?:' + words + ')(?:\\*\\*|__)?[ \\t]*[:：](?:\\*\\*|__)?|(?:#{1,6}[ \\t]*|\\*\\*)(?:' + words + ')(?:\\*\\*)?[ \\t]*$)';
   const ANSWER = heading('(?:my |the )?(?:final )?(?:answer|response|reply)|here is my response|最终答案|回答');
   const MARKERS = [
@@ -36,19 +37,20 @@
     { kind: 'thinking', tag: 'reasoning' },
     { kind: 'thinking', tag: 'reflection' },
     { kind: 'thinking', tag: 'scratchpad' },
+    { kind: 'thinking', tag: 'plan' },
     { kind: 'thinking', tag: 'antthinking' },
     { kind: 'thinking', open: '[THINK]', close: '[/THINK]' },
     { kind: 'thinking', open: '◁think▷', close: '◁/think▷' },
-    { kind: 'thinking', open: '<|think|>', close: '<|/think|>' },
+    { kind: 'thinking', pattern: true, open: '<\\|think(?:ing)?(?:_start)?\\|>', close: '<\\|(?:/think(?:ing)?|think(?:ing)?_end)\\|>' },
     { kind: 'thinking', open: '<|begin_of_thought|>', close: '<|end_of_thought|>' },
     { kind: 'thinking', open: '<|START_THINKING|>', close: '<|END_THINKING|>' },
-    { kind: 'thinking', open: '<|channel>thought', close: '<channel|>' },
+    { kind: 'thinking', pattern: true, open: '<\\|channel>\\s*' + INNER, close: '<channel\\|>' },
     { kind: 'thinking', first: true, pattern: true, open: heading('thinking(?: process)?|reasoning|(?:my )?thought process|thoughts|here is my thought process|思考过程|思考'), answer: ANSWER },
     // The same as the channels below after a server took the marks out and left the names.
     { kind: 'thinking', first: true, pattern: true, open: 'analysis(?=[\\p{Lu}\\p{Lo}])', answer: 'assistant(?:commentary|final)' },
     { kind: 'tool', pattern: true, open: '<\\|start\\|>\\s*assistant\\s+to=[^<\\n]{1,80}<\\|channel\\|>' + BODY },
     { kind: 'tool', pattern: true, open: START + '\\w+\\s+to=' + BODY },
-    { kind: 'thinking', pattern: true, open: START + 'analysis' + BODY + '?' },
+    { kind: 'thinking', pattern: true, open: START + INNER + BODY + '?' },
     { kind: 'answer', pattern: true, claims: true, open: START + 'final' + BODY + '?' },
     { kind: 'answer', pattern: true, open: START + 'commentary' + BODY + '?' },
     { kind: 'drop', pattern: true, open: '<\\|start\\|>\\s*assistant', end: '<\\|(?:end|return|call)\\|>' },
@@ -191,11 +193,12 @@
   const words = (text) => { if (!global.Intl || !global.Intl.Segmenter) return (text.match(/[\p{L}\p{N}]+/gu) || []).length; let n = 0; for (const s of new global.Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)) if (s.isWordLike) n++; return n; };
   const span = (s) => (s < 60 ? t('chatSeconds', null, { n: UI.formatNumber(s, { maximumFractionDigits: s < 10 ? 1 : 0 }) }) : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'));
 
-  /* thinkingBox({ open, write }): el, and set({ text, state, seconds, tokens, words, only }).
+  /* thinkingBox({ open, write, whole }): el, and set({ text, state, seconds, tokens, words, only }).
        state   'live' while it thinks, then 'done', 'stopped' (it was cut off) or 'failed'
        only    there is no answer after it: the box opens by itself, so the reply is not empty
        write   (element, text, live) => {} draws the text; without it the text is shown as it is
-     The time is measured from the first 'live' to the end of it unless you give `seconds`. The text is drawn only while the box is open. */
+     The time is measured from the first 'live' to the end of it unless you give `seconds`. The text is drawn only while the box is open,
+     or always with `whole`. */
   function thinkingBox(options = {}) {
     const label = node('span', { class: 'ui-think__label' }), stat = node('span', { class: 'ui-think__stat' });
     const head = node('summary', { class: 'ui-think__head' }, node('span', { class: 'ui-think__mark', 'aria-hidden': 'true' }, UI.icon('brain')), label, stat);
@@ -204,7 +207,7 @@
     let now = { text: '', state: 'live' }, began = 0, took, timer = 0, touched = false, drawn = null;
     const put = (n, s) => { if (n.textContent !== s) n.textContent = s; };
     const draw = () => {
-      if (!el.open || drawn === now.text + now.state) return;
+      if (!(el.open || options.whole) || drawn === now.text + now.state) return;
       const end = body.scrollHeight - body.scrollTop - body.clientHeight < 24; drawn = now.text + now.state;
       if (options.write) options.write(body, now.text, now.state === 'live'); else body.textContent = now.text;
       if (end && now.state === 'live') body.scrollTop = body.scrollHeight;
@@ -239,5 +242,5 @@
   UI.splitThinking = splitThinking;
   UI.splitThinking.markers = MARKERS;
   UI.thinkingBox = thinkingBox;
-  UI.part('thinking', /*@version*/'2.5.0', true);
+  UI.part('thinking', /*@version*/'2.6.0', true);
 })(window);

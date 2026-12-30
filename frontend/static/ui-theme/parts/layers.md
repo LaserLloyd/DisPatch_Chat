@@ -31,6 +31,8 @@ UIComponents.reducedMotion();                              // true: do not anima
 
 A panel stays with its button when the page moves, opens above it where there is more room, closes on Escape, a press elsewhere or Tab past its end, and gives the focus back. A second press on the button is yours: `if (box.open) box.close()`.
 
+**A native field drawn anew** (what `select` and `dates` stand on): `UIComponents.standIn(native, { box, field, under, sync, key, gone })` keeps it in the page, unseen under your `box`, passes on its label, `required`, errors and focus, and `standIn.hear(native, ['value'], redraw)` hears a value set by script and a form that is reset.
+
 **In core, without this part:** `UIComponents.layers.push({ node, close })` returns a release, `UIComponents.layers.isOpen()`, `UIComponents.layers.closeAll()`. A lock screen calls `closeAll()` first, because browser dialogs lie above anything a stacking number can reach.
 
 **Order on the page:** content, windows, then whatever opened last (menus, sheets, dialogs, toasts).

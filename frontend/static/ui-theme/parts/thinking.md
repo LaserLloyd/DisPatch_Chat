@@ -23,7 +23,7 @@ box.set({ text, state: 'done', seconds: 12, tokens: 812 });
 
 `only: true` says there is no answer: the box opens by itself, so the reply is not empty. `thinkingBox({ open: true })` starts open; `write(element, text, live)` draws the text your way. Also `say()` after a change of language, `destroy()`.
 
-**Marks it knows:** `<think>`, `<thinking>`, `<thought>`, `<reasoning>`, `<reflection>`, `<scratchpad>` in any case and with a maker's prefix; `[THINK]`; `◁think▷`; `<|begin_of_thought|>`; `<|START_THINKING|>`; channels (`<|channel|>analysis … <|channel|>final`), whole or damaged; headings ("Thinking:" and later "Answer:"); tools (`<tool_call>`, `<function=…>`, channels with `to=`), as `{ kind: 'tool', name, text }`; and tokens that leaked (`<|im_end|>`, `<|eot_id|>`, `</s>` …), which go. They are data: `UIComponents.splitThinking.markers`. Yours come first:
+**Marks it knows:** `<think>`, `<thinking>`, `<thought>`, `<reasoning>`, `<reflection>`, `<plan>`, `<scratchpad>` in any case and with a maker's prefix; `[THINK]`; `◁think▷`; `<|begin_of_thought|>`; `<|START_THINKING|>`; channels (`<|channel|>analysis … <|channel|>final`), whole or damaged; headings ("Thinking:" and later "Answer:"); tools (`<tool_call>`, `<function=…>`, channels with `to=`), as `{ kind: 'tool', name, text }`; and tokens that leaked (`<|im_end|>`, `<|eot_id|>`, `</s>` …), which go. They are data: `UIComponents.splitThinking.markers`. Yours come first:
 
 ```js
 { markers: [{ kind: 'thinking', open: '<<plan>>', close: '<</plan>>' }, { kind: 'drop', open: '[[END]]' }] }

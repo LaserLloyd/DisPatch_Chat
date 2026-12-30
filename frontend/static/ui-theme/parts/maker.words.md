@@ -1,34 +1,28 @@
 # maker: its words
 
-Every text [maker](maker.md) shows or says aloud is in `UIComponents.maker.words`, English. Pass your own as `words`;
-keys you leave out stay English. `eyes`, `brows`, `mouth`, `base` and `body` also name rows of the list.
+Every text [maker](maker.md) shows or says aloud is in `UIComponents.maker.words`, English. Pass your own as `words`; keys you leave out
+stay English.
 
 | for | keys |
 |---|---|
-| Buttons | `choose` `mark` `find` `sendIt` `better` `go` `cancel` `stop` `use` `save` `again` `drawIt` |
-| Marking the face | `marked` `unsure` `finding` `head` `eyeL` `eyeR` `browL` `browR` `mouth` `open` |
-| The choices | `kind` `eyes` `brows` `present` `covered` `none` `faceFront` `faceWide` `faceBeak` |
-| Trying it | `tryIt` `talk` `listen` `think` `happy` `sad` |
-| Before sending | `cost` `costPlan` `costNone` `goes` `bill` `provider` |
-| Drawing | `drawing` `sheetBase` `sheetBody` `sheetMouths` `sheetEyes` `failed` |
-| The list of parts | `base` `body` `drawn` `own` `noneSlot` `slotWhy` |
-| Why a drawn part was turned down | `whyFlat` `whyOther` `whyColours` `whyFaceFirst` `whyOtherBody` `whyNoBody` `whyHair` `whyEyesEmpty` `whyEyesFull` `whyEyesOver` `whyNotPair` `whyFew` `whyOurs` `whyLips` `whyPeeled` `whyStillOpen` |
-| What went wrong | `notPicture` `emptyPicture` `longPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` |
-| The saved file | `fileName` |
+| Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeHint` `make` |
+| While it works | `loading` `finding` `asking` `drawing` `stop` |
+| The taps | `tapHelp` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
+| Ways to a face | `again` `find` `ask` `front` `adjust` |
+| The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
+| Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
+| The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
+| What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+| Before sending | `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
+| The end | `wrong` `use` `save` `fileName` |
+| What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
 
 | key | takes |
 |---|---|
-| `cost`, `costPlan` | `{n}` pictures, `{usd}` |
-| `costNone` | `{n}` |
-| `goes` | `{provider}`: the option, else the word `provider` |
-| `bill` | `{cost}` `{goes}`: the two sentences of the question before sending |
-| `drawing` | `{name}` (a `sheet…` word) `{i}` `{n}` |
-| `slotWhy` | `{from}` `{why}` |
-| `whyFew`, `whyOurs` | `{n}` mouths |
-| `failed` | `{why}` |
+| `cost` | `{usd}` |
+| `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
+| `failed` | `{why}`: the message of the error, as it was thrown |
 
-- The `why…` words are also what `made.slots.….why` holds.
-- `faceFront`, `faceWide` and `faceBeak` name the built-in kinds; a kind of your own in `templates` shows its `name`.
-- Errors from `look`, `edit`, `onChange` and the stage are shown as they are: word them where they are thrown.
+- `hello` is what the character says to show itself; one or two short sentences.
 - The drop overlay and the message for a file of the wrong kind are the kit's (`filesDrop`, `filesType` in `locales/`).
-- What is sent to the picture service stays English.
+- What is sent to a service stays English.

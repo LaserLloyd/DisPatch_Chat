@@ -1,0 +1,30 @@
+{
+  "name": "MediaPipe models: face detector (short range), face landmarks, selfie segmenter, pose landmarks (lite)",
+  "version": "float16, downloaded 2026-12-30",
+  "license": "Apache-2.0",
+  "author": "Google",
+  "source": "https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker",
+  "changed": "nothing; three files are taken out of their .task archives",
+  "files": {
+    "LICENSE": {
+      "from": "@mediapipe/tasks-vision 1.5.0, LICENSE",
+      "sha256": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+    },
+    "face_detector.tflite": {
+      "from": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
+    },
+    "face_landmarks_detector.tflite": {
+      "from": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "sha256": "c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5"
+    },
+    "selfie_segmenter.tflite": {
+      "from": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite",
+      "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+    },
+    "pose_landmarks_detector.tflite": {
+      "from": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+      "sha256": "ad6cfd3c903eb31a4ee788b809e45ecf9fa69923b69b9f3f2d9ae616ff433e58"
+    }
+  }
+}

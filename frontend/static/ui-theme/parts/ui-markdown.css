@@ -1,7 +1,7 @@
-/* GENERATED part ui-markdown.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-markdown.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a9c6bc4eaa02ade0 */
+   body sha256: 1e5f7ff539d82e1c */
 /* ui-markdown.css: what ui-markdown.js adds to the core's text and code styles (optional part of ThemeForge).
    Directions: docs/parts/markdown.md */
 
@@ -10,7 +10,7 @@
 .ui-md-plain { white-space: pre-wrap; }
 .ui-md-nolink { text-decoration: underline dotted; text-underline-offset: .2em; }
 .ui-md-host { color: var(--warning-text); font-size: .86em; }
-.ui-md-link { display: inline-flex; align-items: center; gap: .35em; }
+.ui-md-link > .ui-icon { width: 1em; height: 1em; vertical-align: -.12em; }
 .ui-md .ui-callout { margin: 0 0 .8em; }
 .ui-md .ui-callout > div > :last-child { margin-bottom: 0; }
 .ui-md .ui-callout :is(p, li) { color: inherit; }
@@ -83,10 +83,16 @@ div.ui-md-maths { margin: 0 0 .8em; overflow-x: auto; text-align: center; }
 .ui-md .ui-md-action { color: var(--rp-action); font-style: italic; }
 .ui-md .ui-md-thought { color: var(--rp-thought); font-style: italic; }
 .ui-md code.ui-md-thought { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; }
-.ui-md .ui-md-whisper { color: var(--rp-whisper); font-size: .9em; letter-spacing: .02em; }
+.ui-md .ui-md-whisper { color: var(--rp-whisper); font-size: .95em; font-style: italic; letter-spacing: .02em; }
 .ui-md .ui-md-shout { color: var(--rp-shout); font-weight: var(--fw-bold); letter-spacing: .03em; text-shadow: 0 0 6px var(--rp-shout-glow); }
 .ui-md .ui-md-critical { color: var(--rp-critical); font-weight: var(--fw-bold); text-shadow: 0 0 6px var(--rp-critical-glow); }
-.ui-md .ui-md-ooc { color: var(--rp-ooc); font-family: var(--font-mono); font-size: .86em; }
+.ui-md .ui-md-ooc { color: var(--rp-ooc); font-size: .9em; font-style: italic; }
+.ui-md .ui-md-ooc[data-md-label] { padding-inline-start: .5em; border-inline-start: 2px solid var(--border-strong); }
+.ui-md [data-md-label]::before { content: "[" attr(data-md-label) "] "; font-size: .85em; font-style: normal; font-weight: var(--fw-semibold); letter-spacing: .04em; }
+/* A whole paragraph of telling or shouting gets a thin rail, a whole thought is a little smaller. */
+.ui-md p[data-md-whole="action"] { padding-inline-start: .75em; border-inline-start: 2px solid color-mix(in srgb, var(--md-italic) 60%, transparent); }
+.ui-md p[data-md-whole="shout"] { padding-inline-start: .75em; border-inline-start: 3px solid var(--rp-shout); }
+.ui-md p[data-md-whole="thought"] { font-size: .95em; }
 .ui-md .ui-md-name { color: var(--ui-voice, var(--text-link)); font-weight: var(--fw-semibold); }
 .ui-md .ui-md-system { color: var(--text-secondary); font-size: .9em; }
 .ui-md p.ui-md-system { padding: var(--space-1) var(--space-3); border-inline-start: 2px solid var(--border-strong); background: var(--wash-1); }
@@ -115,4 +121,4 @@ div.ui-md-maths { margin: 0 0 .8em; overflow-x: auto; text-align: center; }
 ::highlight(ui-find) { background-color: var(--mark-bg); color: var(--text-primary); text-decoration: underline 2px var(--warning); }
 @media print { .ui-md-acts, .ui-md-more { display: none; } .ui-codeblock[data-md-fold="shut"] pre, .ui-message-text[data-md-fold="shut"] { max-height: none; mask-image: none; } }
 
-:root { --ui-file-markdown: "2.5.0"; }
+:root { --ui-file-markdown: "2.6.0"; }

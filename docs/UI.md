@@ -3,10 +3,10 @@
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
 
-<!-- themeforge:start 2.5.0, generated: change ThemeForge, not this -->
+<!-- themeforge:start 2.6.0, generated: change ThemeForge, not this -->
 ## Shared parts in this repository
 
-Copied from ThemeForge 2.5.0 into `frontend/static/ui-theme/`. **Never edit files there.**
+Copied from ThemeForge 2.6.0 into `frontend/static/ui-theme/`. **Never edit files there.**
 
 | Part | Use it for | Directions |
 |---|---|---|
@@ -21,9 +21,13 @@ Copied from ThemeForge 2.5.0 into `frontend/static/ui-theme/`. **Never edit file
 | stage | a character in a circle that listens, thinks and talks, from a picture or a rig | `frontend/static/ui-theme/parts/stage.md` |
 | rigs | two ready characters for the stage: a person and a pixel frog | `frontend/static/ui-theme/parts/rigs.md` |
 | animals | eleven more characters for the stage: owl, penguin, tortoise, bee, bat, octopus, lobster, duck, cat, dog, robot | `frontend/static/ui-theme/parts/animals.md` |
-| maker | make such a character from one picture, with or without an image service | `frontend/static/ui-theme/parts/maker.md` |
+| maker | make such a character from any picture: a photo, a drawing, an animal | `frontend/static/ui-theme/parts/maker.md` |
 | thinking | a model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in | `frontend/static/ui-theme/parts/thinking.md` |
 | markdown | the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives | `frontend/static/ui-theme/parts/markdown.md` |
+| finder | find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background | `frontend/static/ui-theme/parts/finder.md` |
+| themes | choosing a theme from small live pictures, matching the system, trying one on | `frontend/static/ui-theme/parts/themes.md` |
+| colour | a theme from one colour that people make for themselves, kept on the device; a card for it in the part themes | `frontend/static/ui-theme/parts/colour.md` |
+| comfort | settings for text size, line spacing, font, density, contrast and motion, on every page before it is drawn | `frontend/static/ui-theme/parts/comfort.md` |
 
 - Read the one page above that you need, never the scripts and stylesheets themselves.
 - Something else needed? `frontend/static/ui-theme/parts/index.md` lists every part; add its name to `parts` in `forgeui.json`.

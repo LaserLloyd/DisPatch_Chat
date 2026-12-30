@@ -36,6 +36,8 @@ Without script: `data-ui-sortable="handle"` drags by `.ui-sort__handle`, `data-g
 
 A `th` with `data-sort` can be sorted: empty for words, `number`, `date`; `data-first="desc"` starts with the highest, `data-key` is its name in what is remembered, `data-always` keeps the column from being hidden. A cell's `data-value` is used in place of its text ("1.2 GB" with `data-value="1200000000"`).
 
+For search, filters, columns to move and resize, choosing, editing and long tables: the part [tables](tables.md).
+
 **Events**, both bubble: `ui-sort`, `ui-table`.
 
 **Built in, do not write again:** mouse, a finger after a short rest or at once on the handle, Alt and the arrows (the arrows alone on a handle; in a list of several columns up and down go a row), scrolling at the edge, grids and rows, Escape, spoken places, empty cells last, sort and hidden columns remembered under the table's name, right-to-left.

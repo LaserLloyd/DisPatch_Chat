@@ -41,6 +41,8 @@ A rule with a known name changes that rule. New ones come before the others, and
 | `color` | a token such as `--cat-3`, or a colour |
 | `class` | a class of your own |
 | `hide: true` | the marks are not shown |
+| `label` | a small word in front, `[OOC]` |
+| `curly: true` | straight quote marks are shown curly |
 | `alone: true` | later rules do not look inside |
 | `voice: true` | it is the name of who speaks in this line; `voices` gives them colours |
 
@@ -54,12 +56,14 @@ A rule with a known name changes that rule. New ones come before the others, and
 |---|---|
 | `"Hello."` “ ” „ “ « » 「 」 『 』 | speech, in the colour of who speaks. A quote never closed runs to the end of the line |
 | `*waves*`, `* waves *`, `*waves`, `waves.*`, `**waves*` | an action. `*one*` word within a sentence, or inside speech, is stress |
-| `_I should go_`, `` `I should go` `` | a thought |
+| `_I should go_`, `` `I should go` ``, `(I should go)` | a thought; one word in brackets is none |
 | `Mira: …`, `**Mira:** …`, `Mira (quietly): …` | a name, and the voice for the rest of that line |
-| `((back soon))`, `(OOC: …)`, `OOC: …`, `// …` | out of character |
+| `((back soon))` with a small [OOC] before it, `(OOC: …)`, `OOC: …`, `// …` | out of character |
 | `[Scene: …]`, `System: …`, `Narrator: …` | a line of the system |
 | `~softly~` | a whisper; "Hello~" stays as it is |
 | `"GET DOWN!"` | a shout, inside speech only |
 | `***`, `---`, `~~~`, `◇ ◇ ◇` | a scene break |
+
+A paragraph that is all action, or all shouting, has a thin line beside it.
 
 Once somebody speaks in quotes, the words around it are telling and step back. In a reply without quotes the plain words are the speech, so they do not.

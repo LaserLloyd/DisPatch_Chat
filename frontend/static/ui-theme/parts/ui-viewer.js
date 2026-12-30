@@ -1,7 +1,7 @@
-/* GENERATED part ui-viewer.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-viewer.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 636e3cf415c07970 */
+   body sha256: 58552109248fb6b9 */
 /* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -380,6 +380,7 @@
     return {
       src, thumb: safeUrl(it.thumb), href: safeUrl(it.href) || src, name: text(it.name), alt: text(it.alt),
       type, video: type === 'video', mime: text(it.mime), size: it.size, note: text(it.note), poster: safeUrl(it.poster), sandbox: it.sandbox, render: it.render,
+      width: Number(it.width) || 0, height: Number(it.height) || 0,
       loop: it.loop !== false,   // only false turns it off
       text: text(it.text).trim(), textLabel: text(it.textLabel), copyLabel: text(it.copyLabel),
       details: (Array.isArray(it.details) ? it.details : []).map((d) => [text(d.label), text(d.value)]), data: it.data
@@ -411,9 +412,13 @@
      onAction  (id, data, item), called after the viewer has closed; with `keep` while it stays
                open, and a promise it returns holds that button busy
      unmute    the words of the button on a video the browser will not start; false: no button by itself
+     origin    (item, place) => the element on the page it grows out of, and back into when the person closes it
+               (needs the part pages; without it, or with less motion, it opens as ever)
+     onShow    (place, item), each time another one is on screen
+     onClose   (place, item), once it has closed
      Returns the dialog, or null when there is nothing to show. Its on('blocked', ({ blocked }) => ...)
      says when that button comes and goes, as the stage does. */
-  function viewer({ items, index = 0, actions = [], onAction = null, unmute = true } = {}) {
+  function viewer({ items, index = 0, actions = [], onAction = null, unmute = true, origin = null, onShow = null, onClose = null } = {}) {
     const given = (Array.isArray(items) ? items : [items]).map(cleanItem);
     const first = given[clampIndex(index, given.length)];
     const list = given.filter(Boolean);
@@ -421,7 +426,7 @@
     const nav = createGallery(list, Math.max(0, list.indexOf(first)));
     const from = doc.activeElement;
     const t = (k, vars) => UI.t(k, from, vars);
-    const multi = nav.size > 1;
+    let multi = nav.size > 1;
     const kind = () => nav.current().type;
     const plays = (type) => type === 'video' || type === 'audio';
     const fills = (type) => type === 'pdf' || type === 'page' || type === 'view';
@@ -458,12 +463,33 @@
       [UI.icon('download'), el('span', { class: 'ui-viewer-tool-text', text: t('viewerDownload') })]);
     const bar = el('div', { class: `ui-viewer-bar ${chromeCls}`, role: 'toolbar', 'aria-label': t('viewerToolbar') },
       [zoomGroup, optionsBtn, dl]);
+    /* With the part compare: press it at one, go to another of the same kind, press it again. */
+    let marked = null;
+    const pairBtn = UI.compare && list.length > 1 ? tool('ui-viewer-compare', t('compareLabel'), [UI.icon('columns')]) : null;
+    if (pairBtn) {
+      dl.before(pairBtn);
+      pairBtn.addEventListener('click', () => {
+        const it = nav.current(), other = marked;
+        if (!other || !UI.compare.fits(other, it)) { marked = it; say(t('compareOther')); } else marked = null;       // at the same one: never mind
+        drawPair();
+        if (!other || other === it || !UI.compare.fits(other, it)) return;
+        if (player) player.pause();
+        UI.compare.open({ items: [other, it] });
+      });
+    }
+    function drawPair() {
+      if (!pairBtn) return;
+      const it = nav.current(), ready = marked && marked !== it && UI.compare.fits(marked, it), words = ready ? t('compareWith', { name: nameOf(marked) }) : t('compareLabel');
+      pairBtn.hidden = !UI.compare.fits(it, it);
+      pairBtn.setAttribute('aria-label', words); pairBtn.title = words;
+      pairBtn.setAttribute('aria-pressed', String(marked === it)); pairBtn.classList.toggle('ui-viewer-ready', !!ready);
+    }
 
     const slidePrev = el('div', { class: 'ui-viewer-slide ui-viewer-slide-prev', 'aria-hidden': 'true' });
     const slideCur = el('div', { class: 'ui-viewer-slide ui-viewer-slide-cur' });
     const slideNext = el('div', { class: 'ui-viewer-slide ui-viewer-slide-next', 'aria-hidden': 'true' });
     const track = el('div', { class: 'ui-viewer-track' }, [slidePrev, slideCur, slideNext]);
-    const stage = el('div', { class: 'ui-viewer-stage' }, [track, closeBtn, ...(multi ? [prevBtn, nextBtn, counter] : []), bar]);
+    const stage = el('div', { class: 'ui-viewer-stage' }, [track, closeBtn, prevBtn, nextBtn, counter, bar]);
 
     const sheetTitle = el('h2', { class: 'ui-viewer-sheet-title', text: t('viewerOptions') });
     const sheetClose = el('button', { class: 'ui-viewer-tool ui-viewer-sheet-close', type: 'button',
@@ -491,6 +517,8 @@
     let closed = false;
     const busy = new WeakMap();    // item -> ids of kept actions still at work
     let current = null;            // the picture or video on screen, which zooms
+    let under = null;              // its small picture, until it is there itself
+    let growing = null;            // a promise, while it grows out of the page
     let player = null;             // the video or sound on screen
     let held = false;              // the controls stay: a document, a sound and a file have nothing to watch undisturbed
     let prompt = null, onTap = null, turn = 0;    // a video held back: the button; what a tap runs
@@ -514,8 +542,20 @@
       if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') {
         try { returnFocus.focus(); } catch { /* best effort */ }
       }
+      if (onClose) onClose(given.indexOf(nav.current()), nav.current());
     };
-    closeBtn.addEventListener('click', () => close());
+    /* ---- Out of a small picture on the page, and back into it ---- */
+    const source = () => { const n = origin && origin(nav.current(), given.indexOf(nav.current())); return n && n.isConnected ? n : null; };
+    const onScreen = () => [under, current].find((n) => n && n.isConnected && n.getBoundingClientRect().width > 0) || null;
+    // The person closes it: the picture goes back to its place. An action of the app closes it at once.
+    let leaving = false;
+    const leave = (how) => {
+      if (closed || leaving) return;
+      leaving = true;
+      const seen = onScreen();
+      if (origin && UI.transition && seen) UI.transition(() => close(how), { type: 'fade', shared: { picture: [seen, source] } }); else close(how);
+    };
+    closeBtn.addEventListener('click', () => leave());
 
     const say = (text) => {
       note.textContent = text;
@@ -531,11 +571,31 @@
       if (!current) return;
       view = clampPan(next, { w: current.offsetWidth, h: current.offsetHeight }, stageSize());
       current.style.transform = view.s === 1 && !view.tx && !view.ty ? '' : `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+      if (under) under.style.transform = current.style.transform;
       current.classList.toggle('ui-viewer-zoomed', view.s > 1);
       lb.classList.toggle('ui-viewer-is-zoomed', view.s > 1);
       zoomFit.textContent = zoomLabel(view.s);
       zoomOut.disabled = view.s <= ZOOM_MIN;
       zoomIn.disabled = view.s >= ZOOM_MAX;
+    };
+    /* The small picture in the place and size the large one will have: by the width and height the item names, else its own shape. */
+    const fitUnder = () => {
+      if (!under) return;
+      const it = nav.current(), css = global.getComputedStyle(slideCur), w = it.width || under.naturalWidth, h = it.height || under.naturalHeight;
+      const room = { w: slideCur.clientWidth - parseFloat(css.paddingLeft) * 2, h: slideCur.clientHeight - parseFloat(css.paddingTop) * 2 };
+      const by = Math.min(room.w / w, room.h / h, it.width ? 1 : Infinity);
+      if (w && h) Object.assign(under.style, { width: w * by + 'px', height: h * by + 'px' });
+    };
+    const putUnder = (it) => {
+      under = el('img', { src: it.thumb, alt: '', 'aria-hidden': 'true', draggable: 'false', class: 'ui-viewer-under' });
+      under.addEventListener('load', fitUnder);
+      const mine = current, gone = () => {
+        if (current !== mine || !under) return;
+        if (growing) { growing.then(gone); return; }        // the browser moves the small one: it has to stay until it is there
+        under.remove(); under = null;
+      };
+      ['load', 'loadeddata'].forEach((type) => mine.addEventListener(type, gone, { once: true }));
+      return under;
     };
     const zoomTo = (s, px, py) => {
       if (!canZoom()) return;
@@ -777,7 +837,9 @@
       if (shown.classList.contains('ui-viewer-media')) current = shown;
       if (current && it.type === 'video') { player = current; deck = playBar(current); stage.append(deck); }
       if (current && (it.type === 'video' ? current.readyState < 2 : !current.complete)) waiting(true);
+      under = null;
       slideCur.replaceChildren(shown);
+      if (current && it.thumb && (it.type === 'video' ? current.readyState < 2 : !current.complete)) { shown.after(putUnder(it)); fitUnder(); }
       slideCur.classList.toggle('ui-viewer-fills', ok && fills(it.type) && !shown.classList.contains('ui-viewer-card'));
       lb.setAttribute('data-ui-type', ok ? it.type : 'error');
       const was = held;
@@ -793,8 +855,10 @@
       zoomGroup.hidden = !canZoom();
       aim(it);
       renderPosition();
+      drawPair();
       renderSheet();
       if (!closed && lb.open) rest();
+      if (onShow) onShow(given.indexOf(it), it);
       /* autoplay is refused in silence; play() says why. Only that one refusal is "blocked". */
       const video = it.type === 'video' ? player : null;
       if (unmute === false || !video) return;
@@ -989,7 +1053,7 @@
       stepBy(dir, { flash: true });
     });
     // Escape, and a phone's Back where the browser asks the dialog first: the sheet, then the viewer.
-    const stepOut = (e) => { e.preventDefault(); e.stopPropagation(); if (sheetOpen) setSheet(false); else close(); };
+    const stepOut = (e) => { e.preventDefault(); e.stopPropagation(); if (sheetOpen) setSheet(false); else leave(); };
     listen(global, 'keydown', (e) => { if (e.key === 'Escape' && mine(e)) stepOut(e); }, true);
     lb.addEventListener('cancel', (e) => { if (e.target === lb) stepOut(e); });
     lb.addEventListener('close', (e) => { if (e.target === lb) close(); });
@@ -1100,7 +1164,7 @@
       }
       if (s.kind === 'y') {
         const v = settleVertical({ dy, vy: s.vy, sheetOpen });
-        if (v === 'close') { close(); return; }
+        if (v === 'close') { leave(); return; }
         slideTo(0, true);
         if (v === 'sheet') setSheet(true);
         else if (v === 'close-sheet') setSheet(false);
@@ -1139,7 +1203,7 @@
       if (current && current === player && (e.target === current || pressed === current)) { global.clearTimeout(single); if (e.detail < 2) single = global.setTimeout(toggle, 250); return; }
       if ([e.target, pressed].some((n) => n && n.closest('button, a, input, .ui-viewer-media, .ui-viewer-ph, .ui-viewer-card, .ui-viewer-play, .ui-viewer-frame, .ui-viewer-view'))) return;
       if (nearControl(e.clientX, e.clientY)) return;
-      close();
+      leave();
     });
 
     // The sheet's head (handle, title) is a drag handle on a phone: pull it down to put it away.
@@ -1196,22 +1260,40 @@
       if (e.target.closest && e.target.closest(`.${chromeCls}`) && e.target.matches && e.target.matches(':focus-visible')) chrome.focusIn();
     });
     lb.addEventListener('focusout', (e) => { if (e.target.closest && e.target.closest(`.${chromeCls}`)) chrome.focusOut(); });
-    listen(global, 'resize', () => { setTrack(0, false); setView(view); });
+    listen(global, 'resize', () => { setTrack(0, false); fitUnder(); setView(view); });
 
     // ---- go ---------------------------------------------------------------------------------
-    doc.body.append(lb);
-    lb.showModal();
-    cleanups.push(UI.layers.push({ node: lb, close: () => close() }));
-    popViewer = UI.back(() => { popViewer = null; close({ fromHistory: true }); });
-    show();
-    let wantSheet = false;
-    try { wantSheet = !narrow() && global.localStorage.getItem(KEY) === '1'; } catch { /* a nicety */ }
-    if (wantSheet) setSheet(true, { remember: false, focus: false });
-    // The dialog itself takes the focus, not ✕: a focused control would pin the controls open.
-    rest(true);
-    // The controls show on open. A touch screen has no hover to bring them back, so there they
-    // stay until a tap on the picture hides them; with a mouse they fade after a moment.
-    settle();
+    const open = () => {
+      if (closed) return;            // dismissed before the page had its picture of itself
+      doc.body.append(lb);
+      lb.showModal();
+      cleanups.push(UI.layers.push({ node: lb, close: () => close() }));
+      popViewer = UI.back(() => { popViewer = null; leave({ fromHistory: true }); });
+      show();
+      let wantSheet = false;
+      try { wantSheet = !narrow() && global.localStorage.getItem(KEY) === '1'; } catch { /* a nicety */ }
+      if (wantSheet) setSheet(true, { remember: false, focus: false });
+      // The dialog itself takes the focus, not ✕: a focused control would pin the controls open.
+      rest(true);
+      // The controls show on open. A touch screen has no hover to bring them back, so there they
+      // stay until a tap on the picture hides them; with a mouse they fade after a moment.
+      settle();
+    };
+    const start = UI.transition && source();
+    if (start) {
+      lb.classList.add('ui-viewer-came', 'ui-viewer-grows');
+      growing = UI.transition(open, { type: 'fade', shared: { picture: [start, onScreen] } }).finished.then(() => { growing = null; lb.classList.remove('ui-viewer-grows'); });
+    } else open();
+    /* More at the end, for a list that goes on: the arrows lead there at once. */
+    lb.add = (more) => {
+      const next = [].concat(more).map(cleanItem);
+      given.push(...next); list.push(...next.filter(Boolean));
+      nav.items.push(...next.filter(Boolean));
+      multi = nav.size > 1;
+      if (closed || !lb.open) return;
+      renderPosition();
+      if (nav.index + 1 < nav.size && !slideNext.firstChild) slideNext.replaceChildren(neighbourFor(nav.index + 1));
+    };
     /* News for one item while the viewer is open, such as a status that came late: update(place or src, { details, ... }). */
     lb.update = (which, more) => {
       const it = typeof which === 'number' ? given[which] : list.find((x) => x.src === which || x.src === safeUrl(which));
@@ -1243,12 +1325,12 @@
     const links = album ? [...doc.querySelectorAll('a[data-ui-view]')].filter((a) => a.getAttribute('data-ui-view') === album) : [link];
     const items = links.map((a) => {
       const img = a.querySelector('img');
-      return { src: a.href, mime: a.type, thumb: img ? img.currentSrc || img.src : '', alt: img ? img.alt : a.textContent.trim(), name: a.getAttribute('download') || '', text: a.getAttribute('data-ui-text') || '', data: a };
+      return { src: a.href, mime: a.type, thumb: img ? img.currentSrc || img.src : '', width: a.getAttribute('data-width'), height: a.getAttribute('data-height'), alt: img ? img.alt : a.textContent.trim(), name: a.getAttribute('download') || '', text: a.getAttribute('data-ui-text') || '', data: a };
     });
-    if (viewer({ items, index: links.indexOf(link) })) e.preventDefault();
+    if (viewer({ items, index: links.indexOf(link), origin: (item) => item.data.querySelector('img') })) e.preventDefault();
   });
 
   viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
-  UI.part('viewer', /*@version*/'2.5.0', true);
+  UI.part('viewer', /*@version*/'2.6.0', true);
 })(window);
