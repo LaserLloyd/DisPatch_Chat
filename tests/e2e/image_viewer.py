@@ -189,7 +189,7 @@ class Run:
         pg.goto(self.s.base + path)
         pg.wait_for_function("() => document.readyState === 'complete'")
         if path.startswith("/apps/imagestudio"):
-            pg.wait_for_selector(".st-tile .st-open img", state="visible")
+            pg.wait_for_selector(".ui-gallery__tile .ui-gallery__pic", state="visible")
             pg.wait_for_timeout(500)
         return ctx, pg
 
@@ -248,7 +248,7 @@ class Run:
     def window_desktop(self, rows, *, w=1440, h=900, theme="daylight", tag="window"):
         ctx, pg = self.page(w=w, h=h, theme=theme)
         try:
-            tiles = pg.locator(".st-tile .st-open")
+            tiles = pg.locator(".ui-gallery__tile .ui-gallery__face")
             tiles.nth(0).focus()
             pg.keyboard.press("Enter")
             pg.wait_for_selector(".ui-viewer", state="visible")
@@ -313,7 +313,7 @@ class Run:
             self.check(st and not st["sheet"], f"{tag}: first Esc puts the options away")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
             self.check(self.state(pg) is None, f"{tag}: second Esc closes")
-            self.check(pg.evaluate("() => document.activeElement.classList.contains('st-open')"), f"{tag}: the focus returns to the tile")
+            self.check(pg.evaluate("() => document.activeElement.classList.contains('ui-gallery__face')"), f"{tag}: the focus returns to the tile")
             # Back: sheet, then viewer, never off the page
             tiles.nth(3).click(); pg.wait_for_selector(".ui-viewer")
             pg.keyboard.press("i"); pg.wait_for_timeout(200)
@@ -341,7 +341,7 @@ class Run:
         rtl = lang == "ar"
         try:
             cdp = ctx.new_cdp_session(pg)
-            pg.locator(".st-tile .st-open").nth(1).tap()
+            pg.locator(".ui-gallery__tile .ui-gallery__face").nth(1).tap()
             pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(400)
             st = self.state(pg)
             self.check(st["chrome"], f"{tag}: the controls stay up on a touch screen")
@@ -415,7 +415,7 @@ class Run:
     def reduced_motion(self, rows):
         ctx, pg = self.page(w=820, h=1180, touch=True, reduce=True)
         try:
-            pg.locator(".st-tile .st-open").nth(0).tap()
+            pg.locator(".ui-gallery__tile .ui-gallery__face").nth(0).tap()
             pg.wait_for_selector(".ui-viewer")
             pg.locator(".ui-viewer-next").tap()
             st = pg.evaluate("() => getComputedStyle(document.querySelector('.ui-viewer-track')).transitionDuration")
@@ -437,9 +437,9 @@ class Run:
                     break
             pg.wait_for_selector("iframe[src*='/apps/imagestudio/']", state="attached", timeout=20000)
             fr = pg.frame_locator("iframe[src*='/apps/imagestudio/']")
-            fr.locator(".st-tile .st-open img").first.wait_for(state="visible")
+            fr.locator(".ui-gallery__tile .ui-gallery__pic").first.wait_for(state="visible")
             pg.wait_for_timeout(600)
-            (fr.locator(".st-tile .st-open").nth(2).tap if touch else fr.locator(".st-tile .st-open").nth(2).click)()
+            (fr.locator(".ui-gallery__tile .ui-gallery__face").nth(2).tap if touch else fr.locator(".ui-gallery__tile .ui-gallery__face").nth(2).click)()
             pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(400)
             st = self.state(pg)
             self.check(st and st["src"] == rows[2]["url"], f"{tag}: the shell opens its viewer on Studio's picture")
@@ -526,7 +526,7 @@ class Run:
             live["block"] = {broken}
             seen: list[str] = []
             pg.on("request", lambda r: seen.append(urlparse(r.url).path) if "/media/" in r.url else None)
-            pg.locator(".st-tile .st-open").nth(5).click()
+            pg.locator(".ui-gallery__tile .ui-gallery__face").nth(5).click()
             pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(600)
             self.check(self.state(pg)["src"] == rows[5]["url"], f"{tag}: opens picture 6")
             self.check(rows[6]["url"] not in seen, f"{tag}: the next picture, which the list has not loaded, is not downloaded ({seen})")
@@ -548,7 +548,7 @@ class Run:
             self.check(self.state(pg)["src"] == rows[8]["url"], f"{tag}: the arrows still move on")
             # Closed and reopened in one task, in Studio's own window.
             pg.evaluate("""() => { document.querySelector('.ui-viewer .ui-viewer-close').click();
-                document.querySelectorAll('.st-tile .st-open')[1].click(); }""")
+                document.querySelectorAll('.ui-gallery__tile .ui-gallery__face')[1].click(); }""")
             pg.wait_for_timeout(700)
             st = self.state(pg)
             self.check(st is not None and st["src"] == rows[1]["url"], f"{tag}: a viewer reopened in the same task stays open")
@@ -569,7 +569,7 @@ class Run:
                                            (1440, 900, False, "high-contrast", "en"), (1440, 900, False, "daylight", "ar")]:
             ctx, pg = self.page(w=w, h=h, touch=touch, theme=theme, lang=lang)
             try:
-                tile = pg.locator(".st-tile .st-open").nth(4)
+                tile = pg.locator(".ui-gallery__tile .ui-gallery__face").nth(4)
                 (tile.tap if touch else tile.click)()
                 pg.wait_for_selector(".ui-viewer", state="visible"); pg.wait_for_timeout(500)
                 if not touch:

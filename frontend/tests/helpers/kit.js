@@ -47,6 +47,23 @@ export function loadViewer(win) {
   return win.UIComponents;
 }
 
+const GALLERY = readFileSync(join(KIT, 'parts/ui-gallery.js'), 'utf8');
+
+/** The same, with the grid of pictures. jsdom lays nothing out: the grid is 1000 by 1000 px. */
+export function loadGallery(win) {
+  const UI = loadViewer(win);
+  if (UI.gallery) return UI;
+  win.ResizeObserver ||= class { observe() {} disconnect() {} };
+  win.IntersectionObserver ||= class { observe() {} disconnect() {} };
+  Object.defineProperty(win.HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.classList.contains('ui-gallery__view') ? 1000 : 0; } });
+  const { getBoundingClientRect } = win.Element.prototype;
+  win.Element.prototype.getBoundingClientRect = function rect() {
+    return /ui-gallery__(view|canvas)/.test(this.className) ? { x: 0, y: 0, top: 0, left: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 } : getBoundingClientRect.call(this);
+  };
+  new Function('window', 'document', 'globalThis', 'self', 'CustomEvent', GALLERY)(win, win.document, win, win, win.CustomEvent);
+  return UI;
+}
+
 const FILES = readFileSync(join(KIT, 'parts/ui-files.js'), 'utf8');
 
 /** The same, with the files part (drop, paste, chooser). */

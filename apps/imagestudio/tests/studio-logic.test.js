@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PROMPT_MAX, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount, parseSeed,
-  buildRequest, cropRect, defaultCropPos, galleryItems, galleryInfo, isMetered,
+  buildRequest, cropRect, defaultCropPos, avatarSquare, galleryItems, galleryInfo, isMetered,
   ratioLabel, ratioText, stepIndex, wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   SORTS, normalizeSort, sortRows, clearFromHere, DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata,
   DRAFT_MAX_BYTES, isProfileKey, draftKey, draftFromForm, serializeDraft, parseDraft, resolveDraft,
@@ -97,6 +97,19 @@ test('the request carries only what the provider supports', () => {
   assert.deepEqual(plain, { prompt: 'hi', provider: 'minimax', model: '', ratio: '16:9', n: 2 });
   assert.equal('seed' in buildRequest({ ...form, seed: '' }, { max_n: 9, seed: true }), false);
   assert.equal('seed' in buildRequest({ ...form, seed: 'x' }, { max_n: 9, seed: true }), false, 'junk seed is dropped, not sent');
+});
+
+test('the square of the editor as fractions; none once the picture was turned or its colours changed', () => {
+  const e = { turn: 0, flipX: false, flipY: false, angle: 0, matrix: null, x: 100, y: 50, width: 200, height: 200, original: { width: 1000, height: 500 } };
+  assert.deepEqual(avatarSquare(e), { crop_x: 0.1, crop_y: 0.1, crop_size: 0.4 });
+  for (const more of [{ turn: 90 }, { flipX: true }, { angle: 2 }, { matrix: [1] }]) assert.equal(avatarSquare({ ...e, ...more }), null);
+});
+
+test('a mask goes with the reference, and only to a model that takes one', () => {
+  const form = { prompt: 'x', n: 1, reference: { kind: 'data_url', data: 'data:a' }, mask: 'data:m' };
+  assert.equal(buildRequest(form, { max_n: 1, reference: true, mask: true }).mask, 'data:m');
+  assert.equal('mask' in buildRequest(form, { max_n: 1, reference: true }), false);
+  assert.equal('mask' in buildRequest({ ...form, reference: null }, { max_n: 1, reference: true, mask: true }), false);
 });
 
 test('the avatar crop is a square inside the picture, slid along the long side', () => {

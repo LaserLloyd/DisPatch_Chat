@@ -76,7 +76,7 @@ class LongRun(Run):
                         break
                 pg.wait_for_selector("iframe[src*='/apps/imagestudio/']", state="attached", timeout=20000)
                 fr = pg.frame_locator("iframe[src*='/apps/imagestudio/']")
-                fr.locator(".st-tile .st-open img").first.wait_for(state="visible")
+                fr.locator(".ui-gallery__tile .ui-gallery__pic").first.wait_for(state="visible")
                 frame = next(f for f in pg.frames if "/apps/imagestudio/" in f.url)
             else:
                 fr = pg
@@ -133,7 +133,7 @@ class LongRun(Run):
             pg.wait_for_timeout(400)
             self.check(not ok.is_checked() and go.is_disabled(), f"{tag}: the box unticks after the send")
             self.check(box.input_value() == LONG, f"{tag}: the prompt is still in the box")
-            failed = fr.locator(".st-pendface.st-error")
+            failed = fr.locator("[data-ui-state="failed"] .ui-gallery__words")
             self.check(failed.count() >= 1, f"{tag}: the failure is said on the picture's tile")
 
             box.fill(SENTENCE * 10)

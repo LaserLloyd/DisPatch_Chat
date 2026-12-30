@@ -6,7 +6,8 @@ body.st-page {
 }
 body.st-page:not(.st-ready) { visibility: hidden; }
 body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: border-box; }
-.st-page button, .st-page select, .st-page input, .st-page textarea { font: inherit; color: inherit; }
+/* The parts of the interface kit bring their own. */
+.st-page :where(button, select, input, textarea):not(:where([class*="ui-"], [class*="ui-"] *)) { font: inherit; color: inherit; }
 .st-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .st-root { max-width: 1280px; margin: 0 auto; padding: 16px; }
 .st-head { display: flex; align-items: baseline; justify-content: flex-end; gap: 12px; margin-bottom: 8px; }
@@ -55,7 +56,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
   padding: 8px 14px; cursor: pointer;
 }
 .st-btn:hover:not(:disabled) { border-color: var(--accent); }
-/* .st-page-scoped: `.st-page button { color: inherit }` (0,1,1) otherwise beats a bare .st-primary and a
+/* .st-page-scoped: the rule above for every button otherwise beats a bare .st-primary, and a
    primary button inside a muted box (.st-none) drew muted text on the accent fill. */
 .st-page .st-primary, .st-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .st-primary:hover:not(:disabled) { background: var(--accent-hover, var(--accent)); }
@@ -92,21 +93,11 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-status.st-error { color: var(--danger, #e5484d); }
 .st-none, .st-locked { padding: 16px; border-radius: 10px; background: var(--bg-tertiary); color: var(--text-secondary); }
 .st-results h2 { font-size: 0.9375rem; margin: 0 0 10px; }
-.st-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.st-tile { background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-.st-open { display: block; padding: 0; border: 0; background: #000; cursor: zoom-in; width: 100%; }
-.st-open img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
-.st-noimg { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); padding: 8px; text-align: center; font-size: 0.7812rem; }
-.st-actions { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--border-strong); }
-.st-icon {
-  width: 34px; height: 34px; border-radius: 8px; border: 0; background: none; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); text-decoration: none;
-}
-.st-icon[hidden] { display: none; }
-.st-page .st-icon:hover, .st-icon:hover { background: var(--accent); color: var(--on-accent); }
-.st-icon .rail-icon, .st-icon svg { width: 17px; height: 17px; }
-.st-tilemeta { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.st-tileprompt { font-size: 0.7812rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* The results are ThemeForge's gallery: here only its ground, two lines of prompt, and a reason that is read whole. */
+.st-grid { --ui-gallery-lines: 2; }
+.st-grid [data-ui-state="ready"] > .ui-gallery__face { background: #000; }
+.st-grid [data-ui-state="failed"] .ui-gallery__words { -webkit-line-clamp: 8; color: var(--danger-text, var(--danger)); }
+.st-noimg { position: absolute; inset: 0; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); padding: 8px; text-align: center; font-size: 0.7812rem; }
 .st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; }
 .st-dlgwrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
 .st-dlgwrap[hidden] { display: none; }
@@ -115,17 +106,13 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .st-radios { border: 0; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 4px; }
 .st-radios legend { font-weight: 600; font-size: 0.7812rem; padding: 0; }
-.st-av-row { display: flex; gap: 14px; align-items: flex-start; }
-.st-av-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.st-av-row input[type="range"] { width: 100%; }
-.st-av-prev { width: 120px; height: 120px; border-radius: 50%; border: 1px solid var(--border-strong); flex: none; }
+/* The avatar: the editor needs more room than a question does. */
+.st-dlg:has(.st-av-crop) { width: min(620px, 100%); }
+.st-av-crop .ui-crop__stage { max-height: min(46dvh, 460px); }
 @media (max-width: 860px) {
   .st-layout { grid-template-columns: 1fr; }
   .st-controls { position: static; max-height: none; overflow: visible; }
   .st-root { padding: 12px; }
-  .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .st-icon { width: 40px; height: 40px; }
-  .st-actions { flex-wrap: wrap; }
   /* The picker on a phone: two columns of tiles, a full-width search box and
      tap targets a thumb can hit. The list scrolls inside its own card.
      The rule is scoped to the picker card: the base .st-workflows rule comes
@@ -152,12 +139,12 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-sortwrap { display: inline-flex; align-items: center; gap: 6px; font-size: 0.7812rem; color: var(--text-secondary); }
 .st-page select.st-sort { width: auto; padding: 5px 8px; }
 /* The danger action on a tile and in the confirmation. */
-.st-icon-danger:hover { background: var(--danger, #e5484d); color: var(--on-danger, #2a0808); }
 .st-danger { background: var(--danger, #e5484d); color: var(--on-danger, #2a0808); border-color: transparent; font-weight: 600; }
 .st-danger:hover:not(:disabled) { background: var(--danger-hover, var(--danger, #e5484d)); }
 .st-clear-msg { margin: 0; }
 
-/* A picture the image-retention setting removed (media-expired.js swaps the <img> for this). */
+/* A picture the image-retention setting removed. */
+.st-grid .media-expired { position: absolute; inset: 0; min-height: 0; border: 0; background: var(--bg-tertiary); }
 .media-expired {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 120px;
   padding: 10px 14px; border-bottom: 1px dashed var(--border-strong);
@@ -166,20 +153,8 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .media-expired > svg.rail-icon { flex: none; width: 18px; height: 18px; }
 .media-expired-text { overflow-wrap: anywhere; }
 
-/* Several pictures at once: a placeholder tile per request (dots as in the chat's typing indicator). */
 .st-headtools { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .st-danger-outline { border-color: var(--danger, #e5484d); color: var(--danger, #e5484d); }
-.st-pending { border-style: dashed; }
-.st-pendface { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center; font-size: 0.7812rem; overflow-wrap: anywhere; }
-.st-pendactions { display: flex; gap: 6px; padding: 0 8px 4px; justify-content: center; flex-wrap: wrap; }
-.st-dots { display: inline-flex; gap: 4px; }
-.st-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); animation: st-bounce 1.3s infinite; }
-.st-dots span:nth-child(2) { animation-delay: .18s; }
-.st-dots span:nth-child(3) { animation-delay: .36s; }
-@keyframes st-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-6px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .st-dots span { animation: none; opacity: .8; }
-}
 
 /* Civitai: Buzz type, balance line and the model browser. */
 .st-small { padding: 4px 10px; font-size: 0.7812rem; }

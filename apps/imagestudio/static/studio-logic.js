@@ -126,6 +126,7 @@ export function buildRequest(form, caps) {
     if (cfg !== null) body.cfg = cfg;
   }
   if (caps.reference && form.reference) body.reference = form.reference;
+  if (caps.mask && body.reference && form.mask) body.mask = form.mask;
   if (form.allowLong) body.allow_long = true;
   const currency = normalizeCurrency(form.currency);
   if (currency) body.currency = currency;
@@ -223,6 +224,14 @@ export function cropRect(w, h, pos = 0.5) {
  *  a portrait, the middle of a landscape. */
 export function defaultCropPos(w, h) {
   return h > w ? 0.25 : 0.5;
+}
+
+/** The square of the picture editor as the fractions an avatar route takes, or null when the picture
+ *  was also turned, flipped or changed in colour: those a square cannot say. */
+export function avatarSquare(e) {
+  if (e.turn || e.flipX || e.flipY || e.angle || e.matrix) return null;
+  const { width, height } = e.original;
+  return { crop_x: e.x / width, crop_y: e.y / height, crop_size: e.width / Math.min(width, height) };
 }
 
 /** Gallery items for the shell's lightbox, oldest -> newest, from result rows. */

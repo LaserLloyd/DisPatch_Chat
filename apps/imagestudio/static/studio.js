@@ -21,7 +21,7 @@ import { openGallery, loadViewerStrings, normalizeGalleryRequest } from '/static
 const refused = (e) => !!e && e.status === 403;
 import {
   PROMPT_MAX, PROMPT_HARD_MAX, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, longPromptNote, clampCount,
-  buildRequest, cropRect, defaultCropPos, galleryItems, isMetered,
+  buildRequest, cropRect, defaultCropPos, avatarSquare, galleryItems, isMetered,
   SORTS, normalizeSort, sortRows, canStartAnother, SHORTCUT_DEBOUNCE_MS,
   DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata, DELETE_SCOPE_LABELS, estimateKey, modelLabel,
   CURRENCIES, normalizeCurrency, balanceLine, BROWSE_SORTS, normalizeBrowseSort, compactCount, browseLabel,
@@ -34,20 +34,22 @@ import {
   NEGATIVE_MAX, STEPS_MAX, CFG_MIN, CFG_MAX, jobSeed, ratioChoices, ratioWithSize, pickWorkflow, resultNotes,
   normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
   defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
-} from './studio-logic.js?v=19';
-import { installExpiredImages } from '/static/js/media-expired.js?v=2';
+} from './studio-logic.js?v=20';
+import { installExpiredImages, isExpired, expiredNode } from '/static/js/media-expired.js?v=2';
 
 export const API = '/api/apps/imagestudio';
 
 const S = {
   info: null,            // GET /state
   images: [],            // GET /images, oldest -> newest
+  gallery: null,         // the grid (UIComponents.gallery)
+  expired: new Set(),    // ids of pictures the retention setting removed
   refreshing: false,     // POST /models/refresh in flight
   busy: false,           // any generation in flight (aria only: Generate is never blocked)
   pending: [],           // this page's jobs: {key, body, state: 'running'|'failed', error}
   jobSeq: 0,
   lastKey: 0,            // when the shortcut last started a job (debounce)
-  reference: null,       // {kind, ..., preview}
+  reference: null,       // {ref: {kind, ...}, preview}, after Edit also {original, edit, strokes, mask}
   status: '',
   statusError: false,
   nim: false,
@@ -187,6 +189,7 @@ function formState() {
   return {
     prompt: R.prompt.value, provider: R.provider.value, model: modelValue(), ratio: R.ratio.value,
     n: R.count.value, optimizer: R.optimizer.checked, seed: R.seed.value, reference: S.reference ? S.reference.ref : null,
+    mask: S.reference ? S.reference.mask : null,
     negative: R.negative.value, steps: R.steps.value, cfg: R.cfg.value,
     currency: isCivitai() ? normalizeCurrency(R.pay.value) : '',
     allowLong: R.longOk.checked && promptStatus(R.prompt.value, promptLimit()).over,
@@ -1487,7 +1490,24 @@ function setReference(ref) {
     R.refPreview.append(S.nim ? el('span', { class: 'st-muted', text: t('nim.hidden') })
       : el('img', { src: ref.preview, alt: t('ref.label') }));
   }
+  if (ref && ref.mask) R.refPreview.append(el('p', { class: 'st-muted', text: t('ref.masked') }));
   R.refClear.hidden = !ref;
+  R.refEdit.hidden = !ref || S.nim;
+}
+
+/** Cut, turn and light of the reference, and a mask where the model takes one (`supports.mask`).
+ *  Opened again it goes on from the picture as it came. */
+async function editReference() {
+  const was = S.reference;
+  const from = was.original || was.preview;
+  const got = await window.UIComponents.crop.open({
+    src: from, title: t('ref.label'), tools: ['crop', 'light', ...(caps().mask ? ['mask'] : [])],
+    edit: was.edit, strokes: was.strokes, type: 'image/jpeg', quality: 0.95,
+  });
+  if (!got || S.reference !== was) return;
+  const data = await readFileAsDataUrl(got.blob);
+  setReference({ ref: { kind: 'data_url', data }, preview: data, original: from, edit: got.edit, strokes: got.strokes,
+    mask: got.mask ? await readFileAsDataUrl(got.mask) : null });
 }
 
 function readFileAsDataUrl(file) {
@@ -1541,79 +1561,97 @@ function tileMeta(r) {
   return bits.filter(Boolean).join(' · ');
 }
 
-function iconBtn(icon, label, onClick) {
-  const b = el('button', { type: 'button', class: 'st-icon', title: label, 'aria-label': label }, [railIcon(icon)]);
-  b.addEventListener('click', onClick);
-  return b;
+// What stands in a tile without a picture: No-Image Mode, and one the retention setting removed.
+const hiddenFace = () => el('div', { class: 'st-noimg', text: t('nim.hidden') });
+const expiredFace = (item) => {
+  const n = expiredNode({ t: () => t('expired'), el, icon: () => railIcon(RAIL_ICONS.nim) });
+  n.dataset.expiredSrc = item.src;
+  return n;
+};
+const rowOf = (item) => S.images.find((r) => r.id === item.id);
+
+/** A finished picture as the grid (ThemeForge's gallery) takes it. `can` holds what its buttons
+ *  depend on: a tile is made again only when something in its item is new. */
+function pictureItem(r) {
+  return {
+    id: r.id, src: r.url, type: 'image', alt: r.prompt, caption: r.prompt, meta: tileMeta(r), label: tileMeta(r),
+    can: viewerActions().map((a) => a.id).join(' '),
+    face: S.nim ? hiddenFace : S.expired.has(r.id) ? expiredFace : undefined,
+  };
+}
+
+/** One tile per request: it waits while the picture is made; after a failure it says why, with Retry and Dismiss. */
+function jobItem(job) {
+  const failed = job.state === 'failed';
+  return {
+    id: `job-${job.key}`, job, state: failed ? 'failed' : 'busy', caption: job.body.prompt,
+    note: failed ? t('pending.failed', { error: job.error }) : t('pending.running'),
+  };
+}
+
+function tileTools(item) {
+  if (item.state === 'busy') return [];
+  if (item.state === 'failed') {
+    return [{ label: t('pending.retry'), run: () => retryJob(item.job) }, { label: t('pending.dismiss'), run: () => dropJob(item.job) }];
+  }
+  const can = item.can.split(' ');
+  const tool = (id, label, icon, run, danger = false) => ({ label: t(label), icon, danger, run: () => { const r = rowOf(item); if (r) run(r); } });
+  return [
+    { label: t('tile.download'), icon: 'download', href: item.src, download: '' },
+    tool('copy', 'tile.copy', 'copy', copyPrompt),
+    can.includes('reference') && tool('reference', 'tile.reference', 'paperclip', useAsReference),
+    can.includes('send') && tool('send', 'tile.send', 'send', openSend),
+    can.includes('avatar') && tool('avatar', 'tile.avatar', 'user', openAvatar),
+    can.includes('clear') && tool('clear', 'tile.clear', 'trash', openClear, true),
+  ];
+}
+
+/** What can be done with several at once; Compare comes with the grid when two are chosen. */
+function chosenActions() {
+  const acts = [{ id: 'download', label: t('tile.download'), icon: 'download', run: (items) => items.forEach((it) => {
+    const a = el('a', { href: it.src, download: '' });
+    document.body.append(a); a.click(); a.remove();
+  }) }];
+  if (!(S.info && S.info.can_send === false)) {
+    acts.unshift({ id: 'send', label: t('tile.send'), icon: 'send', run: (items) => openSend(items.map(rowOf).filter(Boolean)) });
+  }
+  return acts;
+}
+
+function buildGallery() {
+  S.gallery = window.UIComponents.gallery(R.grid, {
+    items: [], size: 190, gap: 12, fit: 'contain', captions: 'below', select: true, compare: !S.nim,
+    tools: tileTools, actions: chosenActions,
+    onOpen: (item) => { openFull(shown().findIndex((r) => r.id === item.id)); return false; },
+  });
+  // A picture the retention setting removed says so in its tile.
+  R.grid.addEventListener('error', async (e) => {
+    const tile = e.target.closest && e.target.closest('.ui-gallery__tile');
+    if (!tile || !await isExpired(e.target.getAttribute('src'))) return;
+    S.expired.add(tile.dataset.id);
+    renderGrid();
+  }, true);
 }
 
 function renderGrid() {
-  R.grid.replaceChildren();
   R.empty.hidden = S.images.length > 0 || S.pending.length > 0;
+  R.grid.hidden = !R.empty.hidden;
   if (R.deleteBtn) R.deleteBtn.hidden = !(S.info && S.info.can_clear) || S.images.length < 1;
-  const jobs = S.pending.map(pendingTile);
-  if (S.sort === 'newest') R.grid.append(...jobs.reverse());
   R.sortWrap.hidden = S.images.length < 2;
-  shown().forEach((r, i) => {
-    const media = S.nim
-      ? el('div', { class: 'st-noimg', text: t('nim.hidden') })
-      : el('img', { src: r.url, alt: r.prompt, loading: 'lazy' });
-    const open = el('button', { type: 'button', class: 'st-open', title: t('tile.open'), 'aria-label': t('tile.open') }, [media]);
-    open.addEventListener('click', () => openFull(i));
-    const dl = el('a', { class: 'st-icon', href: r.url, download: '', title: t('tile.download'), 'aria-label': t('tile.download') }, [railIcon(RAIL_ICONS['viewer-download'])]);
-    const actions = el('div', { class: 'st-actions' }, [
-      dl,
-      iconBtn(RAIL_ICONS.copy, t('tile.copy'), () => copyPrompt(r)),
-      iconBtn(RAIL_ICONS.attach, t('tile.reference'), () => useAsReference(r)),
-      iconBtn(RAIL_ICONS.send, t('tile.send'), () => openSend(r)),
-      iconBtn(RAIL_ICONS.user, t('tile.avatar'), () => openAvatar(r)),
-    ]);
-    if (!caps().reference) actions.children[2].hidden = true;
-    // Send posts through the inject route: only for a profile the server lets do that.
-    if (S.info && S.info.can_send === false) actions.children[3].hidden = true;
-    if (S.info && S.info.can_clear) {
-      const clear = iconBtn(RAIL_ICONS.trash, t('tile.clear'), () => openClear(r));
-      clear.classList.add('st-icon-danger');
-      actions.append(clear);
-    }
-    R.grid.append(el('li', { class: 'st-tile', dataset: { id: r.id } }, [
-      open, actions,
-      el('div', { class: 'st-tilemeta' }, [
-        el('div', { class: 'st-tileprompt', title: r.prompt, text: r.prompt }),
-        el('div', { class: 'st-muted', text: tileMeta(r) }),
-      ]),
-    ]));
-  });
-  if (S.sort !== 'newest') R.grid.append(...jobs);
+  R.selectBtn.hidden = S.images.length < 1;
+  const jobs = S.pending.map(jobItem), pictures = shown().map(pictureItem);
+  S.gallery.items = S.sort === 'newest' ? jobs.reverse().concat(pictures) : pictures.concat(jobs);
 }
 
 function running() { return S.pending.filter((j) => j.state === 'running').length; }
 
-/** One placeholder per request: bouncing dots while it runs, the error + Retry/Dismiss after. */
-function pendingTile(job) {
-  const failed = job.state === 'failed';
-  const snippet = job.body.prompt.length > 90 ? `${job.body.prompt.slice(0, 90)}…` : job.body.prompt;
-  const face = failed
-    ? el('div', { class: 'st-pendface st-error', role: 'alert', text: t('pending.failed', { error: job.error }) })
-    : el('div', { class: 'st-pendface', role: 'status', 'aria-label': t('pending.running') }, [
-      el('span', { class: 'st-dots', 'aria-hidden': 'true' }, [el('span'), el('span'), el('span')]),
-      el('span', { class: 'st-muted', text: t('pending.running') }),
-    ]);
-  const kids = [face];
-  if (failed) {
-    const retry = el('button', { type: 'button', class: 'st-btn', text: t('pending.retry') });
-    retry.addEventListener('click', () => {
-      const max = S.info && S.info.max_in_flight;
-      if (!canStartAnother(running(), max)) { setStatus(t('pending.cap', { n: max }), true); return; }
-      startJob(job);
-    });
-    const drop = el('button', { type: 'button', class: 'st-btn', text: t('pending.dismiss') });
-    drop.addEventListener('click', () => { S.pending = S.pending.filter((j) => j !== job); renderGrid(); refreshForm(); });
-    kids.push(el('div', { class: 'st-pendactions' }, [retry, drop]));
-  }
-  kids.push(el('div', { class: 'st-tilemeta' }, [el('div', { class: 'st-tileprompt', title: job.body.prompt, text: snippet })]));
-  return el('li', { class: `st-tile st-pending${failed ? ' st-failed' : ''}` }, kids);
+function retryJob(job) {
+  const max = S.info && S.info.max_in_flight;
+  if (!canStartAnother(running(), max)) { setStatus(t('pending.cap', { n: max }), true); return; }
+  startJob(job);
 }
+
+function dropJob(job) { S.pending = S.pending.filter((j) => j !== job); renderGrid(); refreshForm(); }
 
 /** Whether the shell is around: the page is framed by it. */
 function isFramed() {
@@ -1651,7 +1689,7 @@ function openFull(index) {
     sentNote: (sent, of) => t('details.prompt_sent', { sent, of }),
   });
   // A neighbour in the viewer shows the copy a tile has already loaded, never a fresh download.
-  const loaded = new Set([...R.grid.querySelectorAll('.st-open img')]
+  const loaded = new Set([...R.grid.querySelectorAll('.ui-gallery__pic')]
     .filter((im) => im.complete && im.naturalWidth > 0).map((im) => im.getAttribute('src')));
   for (const it of items) it.thumb = loaded.has(it.src) ? it.src : '';
   // Framed: the shell draws the viewer over everything (and knows about No-Image Mode).
@@ -1726,7 +1764,9 @@ function dialog(title, body, actions) {
   if (first) first.focus();
 }
 
-async function openSend(r) {
+/** One picture or several into a chat; the caption goes with the first. */
+async function openSend(rows) {
+  const left = [].concat(rows);
   let targets;
   try { targets = await api(`${API}/targets`); } catch (e) { setStatus(e.message, true); return; }
   if (!targets.threads.length) { setStatus(t('send.no_threads'), true); return; }
@@ -1743,12 +1783,15 @@ async function openSend(r) {
     go.disabled = true;
     const th = targets.threads.find((x) => x.id === thread.value);
     try {
-      await api('/api/inject', { method: 'POST', body: {
-        thread_id: thread.value, role: asSys.checked ? 'system' : 'assistant',
-        content: cap.value.trim(), media_url: r.url,
-        // The picture's own record (the chat's Details panel reads it): what was typed.
-        metadata: sendMetadata(r),
-      } });
+      while (left.length) {
+        await api('/api/inject', { method: 'POST', body: {
+          thread_id: thread.value, role: asSys.checked ? 'system' : 'assistant',
+          content: cap.value.trim(), media_url: left[0].url,
+          // The picture's own record (the chat's Details panel reads it): what was typed.
+          metadata: sendMetadata(left[0]),
+        } });
+        left.shift(); cap.value = '';       // sent: a second try goes on from here
+      }
       closeDialog();
       setStatus(t('send.done', { title: (th && (th.title || th.bot)) || '' }));
       toast(t('send.done', { title: (th && (th.title || th.bot)) || '' }));
@@ -1781,17 +1824,9 @@ async function openAvatar(r) {
   if (!targets.bots.length) { setStatus(t('avatar.no_bots'), true); return; }
   let im;
   try { im = await loadImage(r.url); } catch { setStatus(t('avatar.failed', { error: 'image' }), true); return; }
+  const at = cropRect(im.naturalWidth, im.naturalHeight, defaultCropPos(im.naturalWidth, im.naturalHeight));
   const bot = el('select', { id: 'st-av-bot' }, targets.bots.map((b) => el('option', { value: b.id, text: b.name || b.id })));
-  const pos = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(defaultCropPos(im.naturalWidth, im.naturalHeight) * 100)), id: 'st-av-pos' });
-  const canvas = el('canvas', { width: '160', height: '160', class: 'st-av-prev', 'aria-label': t('avatar.preview') });
-  const draw = (c, px) => {
-    const rc = cropRect(im.naturalWidth, im.naturalHeight, Number(pos.value) / 100);
-    c.width = px; c.height = px;
-    c.getContext('2d').drawImage(im, rc.sx, rc.sy, rc.size, rc.size, 0, 0, px, px);
-  };
-  const redraw = () => draw(canvas, 160);
-  pos.addEventListener('input', redraw);
-  redraw();
+  const place = el('div', { class: 'st-av-crop' });
   const go = el('button', { type: 'button', class: 'st-btn st-primary', text: t('avatar.go') });
   const cancel = el('button', { type: 'button', class: 'st-btn', text: t('common.cancel') });
   cancel.addEventListener('click', closeDialog);
@@ -1799,21 +1834,21 @@ async function openAvatar(r) {
     go.disabled = true;
     try {
       const full = await (await fetch(r.url, { credentials: 'same-origin' })).blob();
-      const face = el('canvas');
-      draw(face, Math.min(512, Math.min(im.naturalWidth, im.naturalHeight)));
-      const faceBlob = await new Promise((res) => face.toBlob(res, 'image/png'));
+      const face = await editor.blob({ long: 512 });
+      const square = avatarSquare(editor.edit);
       const fd = new FormData();
-      fd.append('file', full, `studio-${r.id.slice(0, 8)}.${/\.jpe?g$/i.test(r.url) ? 'jpg' : 'png'}`);
+      const name0 = `studio-${r.id.slice(0, 8)}`;
+      const ext = /\.jpe?g$/i.test(r.url) ? 'jpg' : 'png';
       const pick = targets.bots.find((b) => b.id === bot.value) || {};
       let url;
       if (pick.personal) {
-        // The caller's own bot: its route takes the square as fractions and crops itself.
-        const rc = cropRect(im.naturalWidth, im.naturalHeight, Number(pos.value) / 100);
-        const q = new URLSearchParams({ crop_x: rc.sx / im.naturalWidth, crop_y: rc.sy / im.naturalHeight,
-          crop_size: rc.size / Math.min(im.naturalWidth, im.naturalHeight) });
-        url = `/api/me/characters/${encodeURIComponent(bot.value)}/avatar?${q}`;
+        // The caller's own bot: its route takes the square as fractions and cuts it itself. It cannot
+        // turn or change colours, so a picture changed in that way is sent as it was finished here.
+        if (square) fd.append('file', full, `${name0}.${ext}`); else fd.append('file', await editor.blob(), `${name0}.jpg`);
+        url = `/api/me/characters/${encodeURIComponent(bot.value)}/avatar?${new URLSearchParams(square || { crop_x: 0, crop_y: 0, crop_size: 1 })}`;
       } else {
-        fd.append('face', faceBlob, `studio-${r.id.slice(0, 8)}-face.png`);
+        fd.append('file', full, `${name0}.${ext}`);
+        fd.append('face', face, `${name0}-face.jpg`);
         url = `/api/bots/${encodeURIComponent(bot.value)}/avatar`;
       }
       const res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
@@ -1826,11 +1861,13 @@ async function openAvatar(r) {
   });
   dialog(t('avatar.title'), [
     el('label', { for: 'st-av-bot', text: t('avatar.bot') }), bot,
-    el('div', { class: 'st-av-row' }, [canvas, el('div', {}, [
-      el('label', { for: 'st-av-pos', text: t('avatar.crop') }), pos,
-      el('p', { class: 'st-muted', text: t('avatar.note') }),
-    ])]),
+    place, el('p', { class: 'st-muted', text: t('avatar.note') }),
   ], [cancel, go]);
+  const editor = window.UIComponents.crop(place, {
+    src: r.url, tools: ['crop', 'light'], shapes: ['circle'], wheel: true, type: 'image/jpeg', quality: 0.95,
+    edit: { x: at.sx, y: at.sy, width: at.size, height: at.size, shape: 'circle' },
+  });
+  dialogClosed = () => editor.destroy();
 }
 
 // ---------------------------------------------------------------- clear from here down
@@ -2011,7 +2048,7 @@ function freeSlots(running, max) {
 
 /** Send one job (new or a retry). Several run at once; each lands in its own tile. */
 async function startJob(job) {
-  job.state = 'running'; job.error = '';
+  job.state = 'running'; job.error = ''; R.spoken.textContent = '';
   if (!S.pending.includes(job)) S.pending.push(job);
   renderGrid(); refreshForm(); syncWindow();
   setStatus(t('generating_note'));
@@ -2037,8 +2074,9 @@ async function startJob(job) {
     job.state = 'failed';
     job.error = refused(e) ? t('locked') : e.message;
     renderGrid();
-    // The reason is on the job's own tile (role=alert); saying it again here showed it twice.
+    // The reason is on the job's own tile; here it is only spoken, not shown twice.
     setStatus('');
+    R.spoken.textContent = t('pending.failed', { error: job.error });
   } finally {
     refreshForm(); syncWindow();
   }
@@ -2135,6 +2173,7 @@ function build(root) {
   R.file = el('input', { type: 'file', accept: 'image/*', class: 'st-sr', id: 'st-file', tabindex: '-1' });
   R.refPreview = el('div', { class: 'st-refprev' });
   R.refClear = el('button', { type: 'button', class: 'st-btn', text: t('ref.remove'), hidden: '' });
+  R.refEdit = el('button', { type: 'button', class: 'st-btn', id: 'st-ref-edit', text: t('ref.edit'), hidden: '' });
   const refUp = el('button', { type: 'button', class: 'st-btn', text: t('ref.upload') });
   const refChat = el('button', { type: 'button', class: 'st-btn', text: t('ref.from_chat') });
   R.pickerGrid = el('div', { class: 'st-pickgrid' });
@@ -2142,7 +2181,7 @@ function build(root) {
   R.picker = el('div', { class: 'st-picker', hidden: '' }, [el('strong', { text: t('ref.pick_title') }), R.pickerGrid, pickerClose]);
   R.refBox = el('div', { class: 'st-field st-ref' }, [
     el('label', { text: t('ref.label') }), el('div', { class: 'st-muted', text: t('ref.hint') }),
-    R.refPreview, el('div', { class: 'st-row' }, [refUp, refChat, R.refClear]), R.file, R.picker,
+    R.refPreview, el('div', { class: 'st-row' }, [refUp, refChat, R.refEdit, R.refClear]), R.file, R.picker,
   ]);
   R.wfList = el('ul', { class: 'st-workflows', id: 'st-workflows', hidden: '' });
   R.pickerNote = el('p', { class: 'st-muted st-workflows-note', hidden: '' });
@@ -2247,7 +2286,10 @@ function build(root) {
   R.sortWrap = el('label', { class: 'st-sortwrap', for: 'st-sort' }, [`${t('sort.label')}: `, R.sort]);
   R.deleteBtn = el('button', { type: 'button', id: 'st-delete', class: 'st-btn st-danger-outline', text: t('delete.button'), hidden: '' });
   R.deleteBtn.addEventListener('click', () => openDelete());
-  R.grid = el('ul', { class: 'st-grid' });
+  R.selectBtn = el('button', { type: 'button', id: 'st-select', class: 'st-btn', text: t('select.button'), hidden: '' });
+  R.selectBtn.addEventListener('click', () => { S.gallery.selecting = !S.gallery.selecting; });
+  R.grid = el('div', { class: 'st-grid' });
+  R.spoken = el('p', { class: 'st-sr', role: 'alert' });
   R.empty = el('p', { class: 'st-muted st-emptynote', text: t('results.empty') });
   R.dlg = el('div', { class: 'st-dlgwrap', hidden: '' });
   root.append(
@@ -2255,8 +2297,8 @@ function build(root) {
     el('div', { class: 'st-layout' }, [
       R.controls,
       el('section', { class: 'st-results' }, [
-        el('div', { class: 'st-resultshead' }, [el('h2', { text: t('results.title') }), el('div', { class: 'st-headtools' }, [R.sortWrap, R.deleteBtn])]),
-        R.empty, R.grid]),
+        el('div', { class: 'st-resultshead' }, [el('h2', { text: t('results.title') }), el('div', { class: 'st-headtools' }, [R.sortWrap, R.selectBtn, R.deleteBtn])]),
+        R.empty, R.grid, R.spoken]),
     ]),
     R.dlg,
   );
@@ -2357,6 +2399,7 @@ function build(root) {
   refChat.addEventListener('click', openChatPicker);
   pickerClose.addEventListener('click', () => { R.picker.hidden = true; });
   R.refClear.addEventListener('click', () => setReference(null));
+  R.refEdit.addEventListener('click', editReference);
   R.dlg.addEventListener('click', (e) => { if (e.target === R.dlg) closeDialog(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -2418,6 +2461,7 @@ export async function mount(root = document.getElementById('st-root')) {
   build(root);
   try {
     await reloadState();
+    buildGallery();
     renderRatios();
     S.images = (await api(`${API}/images`)).images;
     renderGrid();

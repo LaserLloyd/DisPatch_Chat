@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dom, setupDom, flush, appDir } from '../../../frontend/tests/helpers/app-test-env.js';
-import { loadViewer } from '../../../frontend/tests/helpers/kit.js';
+import { loadGallery } from '../../../frontend/tests/helpers/kit.js';
 
 const APP = appDir('imagestudio');
 const EN = JSON.parse(readFileSync(join(APP, 'locales', 'en.json'), 'utf8'));
@@ -59,7 +59,7 @@ async function page({ nim = false, state = STATE, generate, clear, images, sort 
     ...extra,
   });
   env.win.localStorage.setItem('dispatch-lang', 'en');
-  if (!framed) loadViewer(env.win);   // on its own, the page's index.html loads the kit's viewer
+  loadGallery(env.win);
   if (sort !== null) env.win.localStorage.setItem('dispatch-imagestudio-sort', sort);
   if (pay !== null) env.win.localStorage.setItem('dispatch-imagestudio-pay', pay);
   if (nim) env.win.localStorage.setItem('dispatch-nim', '1');
@@ -105,7 +105,7 @@ test('it mounts: provider default, prompt counter, recent prompts, per-day count
   assert.equal(doc.querySelector('.st-counter').textContent, '0 / 1,500');
   assert.deepEqual([...doc.querySelectorAll('.st-recent')].map((b) => b.textContent), ['an earlier prompt', 'another one']);
   assert.equal(doc.querySelector('.st-today').textContent, 'Today: 2');
-  assert.deepEqual([...doc.querySelectorAll('.st-tile')].map((t) => t.dataset.id), [ID('a'), ID('b')]);
+  assert.deepEqual([...doc.querySelectorAll('.ui-gallery__tile')].map((t) => t.dataset.id), [ID('a'), ID('b')]);
   const xai = [...doc.querySelectorAll('#st-provider option')].find((o) => o.value === 'xai');
   assert.equal(xai.disabled, true, 'a provider with no key cannot be chosen');
   assert.match(doc.querySelector('.st-cost').textContent, /metered|Billed per image/);
@@ -156,7 +156,7 @@ test('Ctrl+Enter generates exactly like the button; plain Enter only types; the 
   await flush();
   assert.equal(gens(env).length, 1);
   assert.equal(gens(env)[0].body.prompt, 'a cat');
-  assert.equal(doc.querySelectorAll('.st-tile').length, 3, 'the new picture joins the grid');
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile').length, 3, 'the new picture joins the grid');
 
   await sleep(300);   // one keypress = one job: a later press, not a bounce, starts the next
   const meta = key(env, box, { key: 'Enter', metaKey: true });
@@ -300,7 +300,7 @@ test('a cut prompt is said after the picture comes back; a refusal keeps the tex
   env.doc.getElementById('st-generate').click();
   await flush(); await flush();
   assert.equal(env.doc.getElementById('st-prompt').value.length, 1800, 'the text stays');
-  assert.match(env.doc.querySelector('.st-pendface.st-error').textContent, /too long/);
+  assert.match(env.doc.querySelector('[data-ui-state="failed"] .ui-gallery__words').textContent, /too long/);
 });
 
 test('controls a provider does not support are hidden; switching provider shows them again', { skip: dom.skip }, async () => {
@@ -324,7 +324,7 @@ test('controls a provider does not support are hidden; switching provider shows 
 
 test('a result opens in the shell lightbox with the whole set, oldest -> newest, at the clicked index', { skip: dom.skip }, async () => {
   const env = await page();
-  env.doc.querySelectorAll('.st-open')[1].click();
+  env.doc.querySelectorAll('.ui-gallery__face')[1].click();
   const msg = env.posted.map(([m]) => m).find((m) => m.type === 'dispatch:lightbox');
   assert.ok(msg, 'the page asked the shell for its lightbox');
   assert.equal(msg.index, 1);
@@ -337,7 +337,7 @@ test('a page on its own opens the SAME viewer as the shell (the kit\'s, through 
   const env = await page({ framed: false, extra: { 'GET /static/locales/en.json': () => [200, SHELL_EN] } });
   const { doc, win } = env;
   assert.equal(env.posted.filter(([m]) => m.type === 'dispatch:lightbox').length, 0, 'nobody is asked');
-  const tile = doc.querySelector('.st-open');
+  const tile = doc.querySelector('.ui-gallery__face');
   tile.focus();
   tile.click();
   await flush();
@@ -372,7 +372,7 @@ test('on its own, an action chosen in the viewer runs the tile\'s own code (Send
     'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Atlas', title: 'Garden' }], bots: [] }],
   } });
   const { doc } = env;
-  doc.querySelectorAll('.st-open')[1].click();
+  doc.querySelectorAll('.ui-gallery__face')[1].click();
   await flush();
   doc.querySelector('.ui-viewer-options-toggle').click();
   [...doc.querySelectorAll('.ui-viewer-sheet .ui-viewer-act')].find((b) => b.textContent === EN['tile.send']).click();
@@ -386,7 +386,7 @@ test('on its own, an action chosen in the viewer runs the tile\'s own code (Send
 test('framed: the shell gets the actions, and its answer runs the action for that picture only', { skip: dom.skip }, async () => {
   const env = await page({ extra: { 'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Atlas', title: 'Garden' }], bots: [] }] } });
   const { doc, win } = env;
-  doc.querySelectorAll('.st-open')[0].click();
+  doc.querySelectorAll('.ui-gallery__face')[0].click();
   const msg = env.posted.map(([m]) => m).find((m) => m.type === 'dispatch:lightbox');
   assert.deepEqual(msg.items.map((i) => i.id), [ROWS[0].id, ROWS[1].id]);
   assert.deepEqual(msg.actions.map((a) => a.id), ['reference', 'send', 'avatar']);
@@ -406,7 +406,7 @@ test('framed: the shell gets the actions, and its answer runs the action for tha
 test('one picture on its own: the viewer has no arrows', { skip: dom.skip }, async () => {
   const env = await page({ framed: false, images: () => [200, { images: [ROWS[0]] }], extra: { 'GET /static/locales/en.json': () => [200, SHELL_EN] } });
   const { doc } = env;
-  doc.querySelector('.st-open').click();
+  doc.querySelector('.ui-gallery__face').click();
   await flush();
   assert.ok(doc.querySelector('.ui-viewer'), 'the viewer is open');
   assert.deepEqual([...doc.querySelectorAll('.ui-viewer-nav')].filter((n) => !n.hidden), [], 'no previous or next with one picture');
@@ -416,7 +416,7 @@ test('one picture on its own: the viewer has no arrows', { skip: dom.skip }, asy
 test('No-Image Mode on its own opens nothing and creates no picture', { skip: dom.skip }, async () => {
   const env = await page({ framed: false, nim: true });
   const { doc } = env;
-  doc.querySelector('.st-open').click();
+  doc.querySelector('.ui-gallery__face').click();
   await flush();
   assert.equal(doc.querySelector('.ui-viewer'), null, 'nothing opens');
   assert.equal(doc.querySelectorAll('img').length, 0, 'and no picture is fetched');
@@ -424,7 +424,7 @@ test('No-Image Mode on its own opens nothing and creates no picture', { skip: do
 
 test('"use as reference" sets the reference (by result id, never by sending bytes)', { skip: dom.skip }, async () => {
   const env = await page({ generate: () => [200, { images: [], asked: 1 }] });
-  env.doc.querySelectorAll('.st-tile')[1].querySelectorAll('.st-icon')[2].click();
+  env.doc.querySelectorAll('.ui-gallery__tile')[1].querySelectorAll('.ui-gallery__tool')[2].click();
   const box = env.doc.getElementById('st-prompt');
   box.value = 'again';
   box.dispatchEvent(new env.win.Event('input', { bubbles: true }));
@@ -438,7 +438,7 @@ test('copy prompt puts the prompt on the clipboard', { skip: dom.skip }, async (
   const env = await page();
   let copied = '';
   Object.defineProperty(env.win.navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { copied = s; } } });
-  env.doc.querySelectorAll('.st-tile')[0].querySelectorAll('.st-icon')[1].click();
+  env.doc.querySelectorAll('.ui-gallery__tile')[0].querySelectorAll('.ui-gallery__tool')[1].click();
   await flush();
   assert.equal(copied, 'first');
 });
@@ -447,7 +447,7 @@ test('No-Image Mode: no <img> is created for results, the lightbox is not asked 
   const env = await page({ nim: true });
   assert.equal(env.doc.querySelectorAll('img').length, 0);
   assert.equal(env.doc.querySelectorAll('.st-noimg').length, 2);
-  env.doc.querySelectorAll('.st-open')[0].click();
+  env.doc.querySelectorAll('.ui-gallery__face')[0].click();
   assert.equal(env.posted.filter(([m]) => m.type === 'dispatch:lightbox').length, 0);
   assert.equal(env.calls.filter((c) => c.url.startsWith('/media/')).length, 0);
 });
@@ -472,12 +472,12 @@ test('a 403 shows a locked note, never an empty studio', { skip: dom.skip }, asy
   const mod = await import(`/apps/imagestudio/studio.js?t=${Math.random()}`);
   await mod.mount(env.win.document.getElementById('st-root'));
   assert.equal(env.win.document.querySelector('.st-locked').textContent, EN.locked);
-  assert.equal(env.win.document.querySelectorAll('.st-tile').length, 0);
+  assert.equal(env.win.document.querySelectorAll('.ui-gallery__tile').length, 0);
 });
 
 // ---------------------------------------------------------------- sort, clear, notice
 
-const tiles = (doc) => [...doc.querySelectorAll('.st-tile')].map((t) => t.dataset.id);
+const tiles = (doc) => [...doc.querySelectorAll('.ui-gallery__tile')].map((t) => t.dataset.id);
 const clears = (env) => env.calls.filter((c) => c.key === 'POST /api/apps/imagestudio/clear');
 
 test('the sort control reorders the grid, is remembered per device, and the lightbox follows it', { skip: dom.skip }, async () => {
@@ -493,7 +493,7 @@ test('the sort control reorders the grid, is remembered per device, and the ligh
   sel.dispatchEvent(new win.Event('change', { bubbles: true }));
   assert.deepEqual(tiles(doc), [ID('b'), ID('a')]);
   assert.equal(win.localStorage.getItem('dispatch-imagestudio-sort'), 'newest');
-  doc.querySelectorAll('.st-open')[0].click();
+  doc.querySelectorAll('.ui-gallery__face')[0].click();
   const msg = env.posted.map(([m]) => m).find((m) => m.type === 'dispatch:lightbox');
   assert.equal(msg.index, 0);
   assert.deepEqual(msg.items.map((i) => i.src), [`/media/${ID('b')}.jpg`, `/media/${ID('a')}.png`]);
@@ -521,7 +521,7 @@ test('"Clear from here down" counts first, asks in a danger dialog, then clears 
   const sel = doc.getElementById('st-sort');
   sel.value = 'newest';
   sel.dispatchEvent(new win.Event('change', { bubbles: true }));
-  const btn = doc.querySelectorAll('.st-tile')[0].querySelector('.st-icon-danger');
+  const btn = doc.querySelectorAll('.ui-gallery__tile')[0].querySelector('.ui-gallery__tool--danger');
   assert.ok(btn, 'each tile has the clear action');
   assert.equal(btn.getAttribute('aria-label'), 'Clear from here down');
   btn.click();
@@ -536,25 +536,25 @@ test('"Clear from here down" counts first, asks in a danger dialog, then clears 
   dlg.querySelector('.st-danger').click();
   await flush();
   assert.deepEqual(clears(env)[1].body, { id: ID('b'), order: 'newest', expect: 2 }, 'the confirmed count rides along');
-  assert.equal(doc.querySelectorAll('.st-tile').length, 0, 'the grid reloads from the server');
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile').length, 0, 'the grid reloads from the server');
   assert.match(doc.querySelector('.st-status').textContent, /Pictures deleted: 2/);
 });
 
 test('cancelling the confirmation deletes nothing', { skip: dom.skip }, async () => {
   const env = await page({ state: { ...STATE, can_clear: true }, clear: () => [200, { count: 1, in_chat: 0, dry_run: true }] });
-  env.doc.querySelectorAll('.st-tile')[1].querySelector('.st-icon-danger').click();
+  env.doc.querySelectorAll('.ui-gallery__tile')[1].querySelector('.ui-gallery__tool--danger').click();
   await flush();
   assert.match(env.doc.querySelector('.st-dlg').textContent, /every newer one/);
   [...env.doc.querySelectorAll('.st-dlg .st-btn')].find((b) => b.textContent === 'Cancel').click();
   await flush();
   assert.equal(clears(env).length, 1);
   assert.deepEqual(clears(env)[0].body, { id: ID('b'), order: 'oldest', dry_run: true });
-  assert.equal(env.doc.querySelectorAll('.st-tile').length, 2);
+  assert.equal(env.doc.querySelectorAll('.ui-gallery__tile').length, 2);
 });
 
 test('a profile that may not delete gets no clear action', { skip: dom.skip }, async () => {
   const { doc } = await page({ state: { ...STATE, can_clear: false } });
-  assert.equal(doc.querySelectorAll('.st-icon-danger').length, 0);
+  assert.equal(doc.querySelectorAll('.ui-gallery__tool--danger').length, 0);
 });
 
 test('no host-storage callout on the page (it lives in Settings and the first-load card)', { skip: dom.skip }, async () => {
@@ -573,7 +573,7 @@ test('a 409 (pictures changed since the count) deletes nothing, re-counts and as
     },
   });
   const { doc } = env;
-  doc.querySelectorAll('.st-tile')[1].querySelector('.st-icon-danger').click();
+  doc.querySelectorAll('.ui-gallery__tile')[1].querySelector('.ui-gallery__tool--danger').click();
   await flush();
   assert.match(doc.querySelector('.st-dlg').textContent, /Pictures to delete: 1/);
   doc.querySelector('.st-dlg .st-danger').click();
@@ -598,7 +598,7 @@ test('the other 409 (a generation is running) shows the server message and does 
     },
   });
   const { doc } = env;
-  doc.querySelectorAll('.st-tile')[1].querySelector('.st-icon-danger').click();
+  doc.querySelectorAll('.ui-gallery__tile')[1].querySelector('.ui-gallery__tool--danger').click();
   await flush();
   doc.querySelector('.st-dlg .st-danger').click();
   await flush(30);
@@ -619,7 +619,7 @@ test('a recount whose picture list fails says so instead of throwing', { skip: d
     },
   });
   const { doc } = env;
-  doc.querySelectorAll('.st-tile')[1].querySelector('.st-icon-danger').click();
+  doc.querySelectorAll('.ui-gallery__tile')[1].querySelector('.ui-gallery__tool--danger').click();
   await flush();
   doc.querySelector('.st-dlg .st-danger').click();
   await flush(30);
@@ -646,7 +646,7 @@ test('a picture the retention setting removed (410) becomes the "image expired" 
   const env = await page();
   env.routes[`GET /media/${ID('a')}.png`] = () => [410, {}];
   env.routes[`GET /media/${ID('b')}.jpg`] = () => [404, {}];
-  const imgs = [...env.doc.querySelectorAll('.st-tile img')];
+  const imgs = [...env.doc.querySelectorAll('.ui-gallery__tile img')];
   assert.equal(imgs.length, 2);
   for (const img of imgs) img.dispatchEvent(new env.win.Event('error'));
   await flush();
@@ -654,7 +654,7 @@ test('a picture the retention setting removed (410) becomes the "image expired" 
   assert.equal(ph.length, 1);
   assert.equal(ph[0].getAttribute('aria-label'), EN.expired);
   assert.equal(ph[0].dataset.expiredSrc, `/media/${ID('a')}.png`);
-  assert.equal(env.doc.querySelectorAll('.st-tile img').length, 1, 'the 404 picture is left alone');
+  assert.equal(env.doc.querySelectorAll('.ui-gallery__tile[data-ui-state="broken"]').length, 1, 'the 404 picture is only broken');
   assert.ok(EN.expired, 'the app locale carries the placeholder text');
 });
 
@@ -734,7 +734,7 @@ test('Delete asks for a scope, counts on the server, confirms with the number, t
   dlg.querySelector('.st-danger').click();
   await flush(30);
   assert.deepEqual(clears(env).at(-1).body, { since: 'all', expect: 2 }, 'the confirmed count rides along; no client clock');
-  assert.equal(doc.querySelectorAll('.st-tile').length, 0);
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile').length, 0);
   assert.match(doc.querySelector('.st-status').textContent, /Pictures deleted: 2/);
 });
 
@@ -766,7 +766,7 @@ test('Delete: a 409 re-counts and asks again, Cancel deletes nothing', { skip: d
   [...doc.querySelectorAll('.st-dlg .st-btn')].find((b) => b.textContent === 'Cancel').click();
   await flush();
   assert.equal(clears(env).filter((c) => !c.body.dry_run).length, 1, 'only the refused attempt');
-  assert.equal(doc.querySelectorAll('.st-tile').length, 2);
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile').length, 2);
 });
 
 // ---------------------------------------------------------------- several at once
@@ -776,7 +776,7 @@ function holdGenerate() {
   const fn = (opts) => new Promise((res) => held.push({ opts, ok: (images) => res([200, { images, asked: 1 }]), fail: (code, detail) => res([code, { detail }]) }));
   return { held, fn };
 }
-const pending = (doc) => [...doc.querySelectorAll('.st-tile.st-pending')];
+const pending = (doc) => [...doc.querySelectorAll('.ui-gallery__tile:is([data-ui-state="busy"], [data-ui-state="failed"])')];
 const fill = (env, prompt) => {
   const box = env.doc.getElementById('st-prompt');
   box.value = prompt;
@@ -802,9 +802,9 @@ test('Generate stays usable while earlier ones run: each request gets its own do
   assert.equal(h.held.length, 3, 'three requests overlap');
   const tilesNow = pending(doc);
   assert.equal(tilesNow.length, 3);
-  assert.ok(tilesNow.every((t) => t.querySelectorAll('.st-dots span').length === 3), 'bouncing dots');
+  assert.ok(tilesNow.every((t) => t.querySelector('.ui-spinner')), 'each one waits');
   assert.match(tilesNow[0].textContent, /third cat/, 'newest at the top');
-  assert.equal(doc.querySelector('.st-grid').firstElementChild, tilesNow[0]);
+  assert.equal(doc.querySelector('.ui-gallery__tile'), tilesNow[0]);
   // The middle one lands: only its tile is swapped for a picture.
   h.held[1].ok([newRow('c')]);
   await flush(30);
@@ -822,7 +822,7 @@ test('with oldest first the placeholders sit at the end', { skip: dom.skip }, as
   fill(env, 'x');
   env.doc.getElementById('st-generate').click();
   await flush();
-  assert.equal(env.doc.querySelector('.st-grid').lastElementChild.classList.contains('st-pending'), true);
+  assert.equal([...env.doc.querySelectorAll('.ui-gallery__tile')].pop().dataset.uiState, 'busy');
 });
 
 test('a failed job keeps its tile with the error, Retry re-sends it, Dismiss removes it', { skip: dom.skip }, async () => {
@@ -834,19 +834,43 @@ test('a failed job keeps its tile with the error, Retry re-sends it, Dismiss rem
   await flush();
   h.held[0].fail(429, '4 pictures are already being made; wait for one to finish');
   await flush(30);
-  const tile = doc.querySelector('.st-tile.st-pending');
-  assert.ok(tile.classList.contains('st-failed'));
+  const tile = doc.querySelector('.ui-gallery__tile:is([data-ui-state="busy"], [data-ui-state="failed"])');
+  assert.equal(tile.dataset.uiState, 'failed');
   assert.match(tile.textContent, /already being made/);
-  assert.equal(tile.querySelectorAll('.st-dots').length, 0, 'no dots once it failed');
+  assert.equal(tile.querySelectorAll('.ui-spinner').length, 0, 'no dots once it failed');
   [...tile.querySelectorAll('button')].find((b) => b.textContent === 'Retry').click();
   await flush();
   assert.equal(h.held.length, 2);
   assert.equal(JSON.parse(h.held[1].opts.body).prompt, 'doomed');
-  assert.equal(doc.querySelectorAll('.st-pending .st-dots').length, 1, 'running again');
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile .ui-spinner').length, 1, 'running again');
   h.held[1].fail(502, 'provider said no');
   await flush(30);
-  [...doc.querySelector('.st-tile.st-pending').querySelectorAll('button')].find((b) => b.textContent === 'Dismiss').click();
+  [...doc.querySelector('.ui-gallery__tile:is([data-ui-state="busy"], [data-ui-state="failed"])').querySelectorAll('button')].find((b) => b.textContent === 'Dismiss').click();
   assert.equal(pending(doc).length, 0);
+});
+
+test('several chosen go to a chat one after the other, the caption with the first; a retry goes on where it stopped', { skip: dom.skip }, async () => {
+  let fails = 1;
+  const env = await page({
+    state: { ...STATE, can_send: true },
+    extra: {
+      'GET /api/apps/imagestudio/targets': () => [200, { threads: [{ id: 't1', bot: 'Juniper', title: 'x' }] }],
+      'POST /api/inject': (o) => (JSON.parse(o.body).media_url === ROWS[1].url && fails-- > 0 ? [502, { detail: 'no' }] : [200, { ok: true }]),
+    },
+  });
+  const { doc } = env;
+  doc.getElementById('st-select').click();
+  for (const tile of doc.querySelectorAll('.ui-gallery__face')) tile.click();
+  assert.equal(env.posted.filter(([m]) => m.type === 'dispatch:lightbox').length, 0, 'a press chooses now');
+  [...doc.querySelectorAll('.ui-gallery__bar button')].find((b) => b.textContent === EN['tile.send']).click();
+  await flush();
+  doc.getElementById('st-send-caption').value = 'both';
+  doc.querySelector('.st-dlg .st-primary').click();
+  await flush(30);
+  doc.querySelector('.st-dlg .st-primary').click();
+  await flush(30);
+  assert.deepEqual(env.calls.filter((c) => c.key === 'POST /api/inject').map((c) => [c.body.media_url, c.body.content]), [[ROWS[0].url, 'both'], [ROWS[1].url, ''], [ROWS[1].url, '']]);
+  assert.equal(doc.querySelector('.st-dlg'), null);
 });
 
 test('the page stops at the profile cap before asking the server', { skip: dom.skip }, async () => {
@@ -873,8 +897,8 @@ test('the prompt is captured when Generate is pressed: later typing never relabe
   assert.match(pending(doc)[0].textContent, /a red fox/);
   h.held[0].ok([{ ...newRow('f'), prompt: 'a red fox' }]);
   await flush(30);
-  const tile = doc.querySelector(`.st-tile[data-id="${ID('f')}"]`);
-  assert.match(tile.querySelector('.st-tileprompt').textContent, /a red fox/);
+  const tile = doc.querySelector(`.ui-gallery__tile[data-id="${ID('f')}"]`);
+  assert.match(tile.querySelector('.ui-gallery__name').textContent, /a red fox/);
 });
 
 test('overlapping jobs finishing out of order keep their own prompts', { skip: dom.skip }, async () => {
@@ -887,7 +911,7 @@ test('overlapping jobs finishing out of order keep their own prompts', { skip: d
   await flush(30);
   h.held[0].ok([{ ...newRow('1'), prompt: 'one' }]);
   await flush(30);
-  const prompt = (c) => env.doc.querySelector(`.st-tile[data-id="${ID(c)}"] .st-tileprompt`).textContent;
+  const prompt = (c) => env.doc.querySelector(`.ui-gallery__tile[data-id="${ID(c)}"] .ui-gallery__name`).textContent;
   assert.equal(prompt('1'), 'one');
   assert.equal(prompt('2'), 'two');
 });
@@ -901,7 +925,7 @@ test('sending a picture to a chat carries its prompt, model and seed so Details 
     },
   });
   const { doc } = env;
-  doc.querySelectorAll('.st-tile')[1].querySelectorAll('.st-actions .st-icon')[3].click();   // oldest first: tile 1 = b
+  doc.querySelectorAll('.ui-gallery__tile')[1].querySelectorAll('.ui-gallery__tool')[3].click();   // oldest first: tile 1 = b
   await flush();
   doc.querySelector('.st-dlg .st-primary').click();
   await flush(30);
@@ -923,6 +947,8 @@ test('A failed job shows its reason once (on its tile), not again in the status 
   await flush();
   h.held[0].fail(502, 'The picture server answered: not found');
   await flush(30);
+  assert.match(doc.querySelector('.st-sr[role="alert"]').textContent, /not found/, 'spoken, not shown');
+  doc.querySelectorAll('.st-sr').forEach((n) => n.remove());
   const hits = (doc.body.textContent.match(/answered: not found/g) || []).length;
   assert.equal(hits, 1);
 });
@@ -1386,7 +1412,7 @@ test('the image server: a count of three starts three jobs, one picture each', {
   assert.equal(jobs.length, 3, 'one job per picture');
   assert.deepEqual(jobs.map((j) => j.body.n), [1, 1, 1], 'each job asks for one picture');
   assert.equal(jobs[0].body.model, 'wf-alpha', 'the workflow rides along');
-  assert.equal(doc.querySelectorAll('.st-pending').length, 3, 'each job has its own tile');
+  assert.equal(doc.querySelectorAll('.ui-gallery__tile[data-ui-state="busy"]').length, 3, 'each job has its own tile');
   assert.match(doc.querySelector('.st-status').textContent, /3 jobs started/);
 });
 
@@ -2608,7 +2634,7 @@ test('notes from a generate answer are shown once; the size rides beside the rat
   await flush();
   const toasts = posted.map(([m]) => m).filter((m) => m.type === 'dispatch:toast' && /3:2 ratio/.test(m.text));
   assert.equal(toasts.length, 1);
-  assert.match([...doc.querySelectorAll('.st-tilemeta .st-muted')].map((n) => n.textContent).join('|'), /2:3 · 1024x1536/);
+  assert.match([...doc.querySelectorAll('.ui-gallery__meta')].map((n) => n.textContent).join('|'), /2:3 · 1024x1536/);
 });
 
 test('the new fields are saved with the draft', { skip: dom.skip }, async () => {

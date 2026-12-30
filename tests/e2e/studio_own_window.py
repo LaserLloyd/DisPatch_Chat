@@ -22,13 +22,13 @@ from playwright.sync_api import sync_playwright
 
 STUDIO = "/apps/imagestudio/"
 COVERED = "() => document.body.classList.contains('revalidating')"
-OLD = "dialog[open], .st-tile"
+OLD = "dialog[open], .ui-gallery__tile"
 #: Frames of the old pictures or viewer once the cover has been up. Kept over a reload.
 PEEK = """() => { sessionStorage.setItem('peek', 'never covered'); let seen = false; const look = () => {
   const on = document.body.classList.contains('revalidating');
   if (on && !seen) { seen = true; sessionStorage.setItem('peek', '0'); }
   if (seen && !on
-      && [...document.querySelectorAll('dialog[open], .st-tile img')].some((n) => n.getClientRects().length && getComputedStyle(n).visibility === 'visible'))
+      && [...document.querySelectorAll('dialog[open], .ui-gallery__tile img')].some((n) => n.getClientRects().length && getComputedStyle(n).visibility === 'visible'))
     sessionStorage.setItem('peek', String(+sessionStorage.getItem('peek') + 1));
   requestAnimationFrame(look); }; look(); }"""
 
@@ -37,10 +37,10 @@ def studio(d: Dev, viewer: bool = True):
     """Studio on its own with its pictures, and one of them open."""
     pg = d.ctx.new_page()
     pg.goto(d.base + STUDIO)
-    pg.wait_for_selector(".st-tile .st-open img", state="visible")
+    pg.wait_for_selector(".ui-gallery__tile .ui-gallery__pic", state="visible")
     pg.wait_for_timeout(700)
     if viewer:
-        pg.locator(".st-tile .st-open").first.click()
+        pg.locator(".ui-gallery__tile .ui-gallery__face").first.click()
         pg.wait_for_selector("dialog[open] img", state="visible")
         pg.wait_for_timeout(500)
     return pg
@@ -55,8 +55,8 @@ def without_the_sheet(d: Dev, w: str) -> None:
     pg = d.ctx.new_page()
     pg.route("**/wake-cover.css*", lambda r: r.abort("connectionfailed"))
     pg.goto(d.base + STUDIO)
-    pg.wait_for_selector(".st-tile .st-open img", state="visible")
-    pg.locator(".st-tile .st-open").first.click()
+    pg.wait_for_selector(".ui-gallery__tile .ui-gallery__pic", state="visible")
+    pg.locator(".ui-gallery__tile .ui-gallery__face").first.click()
     pg.wait_for_selector("dialog[open] img", state="visible")
     pg.route("**/api/auth/status", lambda r: r.abort("internetdisconnected"))
     back(pg)
@@ -74,7 +74,7 @@ def gone(pg, w: str, what: str, portal: bool) -> None:
         pg.wait_for_url("**/auth/portal**", timeout=15000)
         pg.wait_for_selector(".signin-tile", state="visible", timeout=15000)
     else:
-        pg.wait_for_function("() => !document.querySelector('dialog[open]') && !document.querySelector('.st-tile')", timeout=15000)
+        pg.wait_for_function("() => !document.querySelector('dialog[open]') && !document.querySelector('.ui-gallery__tile')", timeout=15000)
     pg.wait_for_timeout(700)
     check(f"{w}: {what}: {'on the sign-in page' if portal else 'loaded again for who is there now'}, not one frame of the old pictures",
           pg.evaluate("() => sessionStorage.getItem('peek')") == "0" and pg.locator(OLD).count() == 0,
@@ -145,7 +145,7 @@ def drive(browser, s: Scratch, seed: dict, phone: bool, portal: bool) -> None:
     pg = d.ctx.new_page()
     pg.clock.install()
     pg.goto(d.base + STUDIO)
-    pg.wait_for_selector(".st-tile .st-open img", state="visible")
+    pg.wait_for_selector(".ui-gallery__tile .ui-gallery__pic", state="visible")
     pg.clock.run_for(2000)
     d.ctx.clear_cookies()
     pg.clock.run_for(31000)
@@ -153,7 +153,7 @@ def drive(browser, s: Scratch, seed: dict, phone: bool, portal: bool) -> None:
     if portal:
         pg.wait_for_url("**/auth/portal**", timeout=15000)
     else:
-        pg.wait_for_function("() => !document.querySelector('.st-tile')", timeout=15000)
+        pg.wait_for_function("() => !document.querySelector('.ui-gallery__tile')", timeout=15000)
     check(f"{w}: signed out while in view: gone within half a minute", True)
     pg.close()
 
@@ -167,7 +167,7 @@ def drive(browser, s: Scratch, seed: dict, phone: bool, portal: bool) -> None:
     pg.evaluate("(a) => fetch('/api/auth/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(a)}).then((r) => r.status)",
                 {"profile_id": seed["profiles"]["User"]["id"], "pin": seed["profiles"]["User"]["pin"]})
     back(pg)
-    pg.wait_for_function("() => document.body.classList.contains('st-ready') && !document.querySelector('.st-tile')", timeout=15000)
+    pg.wait_for_function("() => document.body.classList.contains('st-ready') && !document.querySelector('.ui-gallery__tile')", timeout=15000)
     check(f"{w}: another profile: Studio is loaded again as theirs, not one frame of the old pictures",
           pg.evaluate("() => sessionStorage.getItem('peek')") == "0")
     pg.close()
