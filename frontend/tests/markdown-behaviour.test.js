@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadMarkdown } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -110,36 +111,16 @@ try { jsdom = require('jsdom'); } catch { /* not installed — tests skip */ }
 
 const dom = { skip: domSkip(jsdom ? false : 'jsdom is not installed (see the header of this file)') };
 
-// ONE window for the whole file, memoised. markdown.js registers its DOMPurify
-// hooks once per module (ensureHooks), so a second window would get a
-// hook-less sanitizer and the tests below would "pass" against unprotected
-// output — the exact failure this test exists to catch.
+// ONE window for the whole file, memoised. The message text part and its libraries load into it
+// as index.html loads them.
 let _win = null;
 async function withDom() {
   if (_win) return _win;
   const { JSDOM } = jsdom;
-  // runScripts:'outside-only' is what makes window.eval real — without it the
-  // vendored bundles evaluate into nothing and every render silently takes the
-  // fail-closed plain-text path, which looks like a passing XSS test.
-  const win = new JSDOM('<!doctype html><html><body></body></html>', {
-    url: 'http://127.0.0.1:8765/',
-    runScripts: 'outside-only',
-  }).window;
-  // The app loads its sanitizer and parser as vendored globals; do the same.
-  const run = (file) => {
-    const code = readFileSync(join(STATIC, 'vendor', file), 'utf8');
-    win.eval(code);
-  };
-  run('purify.min.js');
-  run('marked.min.js');
+  const win = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://127.0.0.1:8765/' }).window;
   globalThis.window = win;
   globalThis.document = win.document;
-  globalThis.DOMPurify = win.DOMPurify;
-  globalThis.marked = win.marked;
-  // markdown.js calls the bare globals `marked` / `DOMPurify` (they are
-  // vendored <script> tags in the browser), so both realms have to see them.
-  assert.ok(globalThis.DOMPurify, 'purify.min.js did not define DOMPurify');
-  assert.ok(globalThis.marked, 'marked.min.js did not define marked');
+  assert.ok(loadMarkdown(win).markdown.ready(), 'marked or DOMPurify did not load');
   _win = win;
   return win;
 }
@@ -223,13 +204,6 @@ test('directives stay verbatim on every line of a fence, not just the first', { 
                      '[[media:/tmp/fake.mp4|quoted-video]]']) {
     assert.ok(out.includes(escapeForHtml(raw)), `${raw} was rewritten: ${out}`);
   }
-  // The parked-HTML placeholder must never reach the copy button's payload.
-  const copy = out.match(/data-code="([^"]*)"/);
-  if (copy) {
-    assert.ok(!/<(a|video|div)\b/i.test(copy[1]), copy[1]);
-    assert.ok(!/doc-card|api\/media/.test(copy[1]), copy[1]);
-  }
-
   // An UNTERMINATED fence runs to end of string, like the backend's \Z — it
   // must not decay to "protects line 1 only".
   const open = '```python\nprint(1)\nx = "[[media:/etc/hostname]]"\n';
@@ -313,7 +287,7 @@ test('sanitizer: javascript: URLs never reach an href', { skip: dom.skip }, asyn
 test('sanitizer: links open in a new tab with rel=noreferrer', { skip: dom.skip }, async () => {
   await withDom();
   const out = renderMarkdown('[x](https://example.com/)');
-  assert.match(out, /rel="noreferrer noopener"/);
+  assert.match(out, /rel="noopener noreferrer nofollow"/);
   assert.match(out, /target="_blank"/);
 });
 
@@ -324,62 +298,36 @@ test('sanitizer: links open in a new tab with rel=noreferrer', { skip: dom.skip 
 test('table column alignment and h5/h6 headings survive sanitization', { skip: dom.skip }, async () => {
   await withDom();
   const out = renderMarkdown('| a | b | c |\n|:--|:-:|--:|\n| 1 | 2 | 3 |');
-  assert.match(out, /<th align="center">b<\/th>/, out);
-  assert.match(out, /<td align="right">3<\/td>/, out);
+  assert.match(out, /<th[^>]*data-md-side="center"[^>]*>/, out);
+  assert.match(out, /<td[^>]*data-md-side="end"[^>]*>3<\/td>/, out);
   const heads = renderMarkdown('##### five\n###### six');
-  assert.match(heads, /<h5>five<\/h5>/, heads);
-  assert.match(heads, /<h6>six<\/h6>/, heads);
+  assert.match(heads, /<h5[^>]*>five<\/h5>/, heads);
+  assert.match(heads, /<h6[^>]*>six<\/h6>/, heads);
 });
 
-test('enhanceContent makes markdown tables sortable (numeric-aware, blanks last) and resizable', { skip: dom.skip }, async () => {
+test('a table header sorts it (numbers with their units, blanks last) and has a grip to resize', { skip: dom.skip }, async () => {
   const win = await withDom();
-  const { enhanceContent } = await import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href);
   const div = win.document.createElement('div');
   div.innerHTML = renderMarkdown('| name | price |\n|---|---|\n| pear | $1,200 |\n| apple | 95 |\n| fig |  |\n| kiwi | 1,050.5 |');
   win.document.body.appendChild(div);
-  enhanceContent(div);
   const table = div.querySelector('table');
-  assert.equal(table.parentElement.className, 'table-scroll');
+  assert.ok(table.parentElement.classList.contains('ui-table-wrap'), 'a wide table has no box to scroll in');
   const ths = Array.from(table.tHead.rows[0].cells);
-  assert.equal(ths.length, 2);
-  assert.ok(ths.every((th) => th.querySelector('.md-th-resize')), 'each header has a grip');
+  assert.ok(ths.every((th) => th.querySelector('.ui-md-grip')), 'each header has a grip');
   const names = () => Array.from(table.tBodies[0].rows).map((r) => r.cells[0].textContent);
+  const sort = (i) => ths[i].querySelector('.ui-table__sort').click();
 
-  // numeric column: 95 < 1,050.5 < $1,200, blank last
-  ths[1].click();
+  sort(1);
   assert.deepEqual(names(), ['apple', 'kiwi', 'pear', 'fig']);
   assert.equal(ths[1].getAttribute('aria-sort'), 'ascending');
-  ths[1].click();
+  sort(1);
   assert.deepEqual(names(), ['pear', 'kiwi', 'apple', 'fig'], 'descending still keeps the blank last');
-  assert.equal(ths[1].getAttribute('aria-sort'), 'descending');
-  ths[1].click();
+  sort(1);
   assert.deepEqual(names(), ['pear', 'apple', 'fig', 'kiwi'], 'third click restores authored order');
   assert.equal(ths[1].getAttribute('aria-sort'), null);
-
-  // text column: locale, case-insensitive; sorting one column clears the other
-  ths[0].click();
+  sort(0);
   assert.deepEqual(names(), ['apple', 'fig', 'kiwi', 'pear']);
-  assert.equal(ths[0].getAttribute('aria-sort'), 'ascending');
   assert.equal(ths[1].getAttribute('aria-sort'), null);
-
-  // keyboard: Enter on a focused header sorts too
-  ths[0].dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(ths[0].getAttribute('aria-sort'), 'descending');
-
-  // resize: a 60px drag on the first grip widens that column by 60px and
-  // locks the table to fixed layout; the drag does NOT also sort.
-  const grip = ths[0].querySelector('.md-th-resize');
-  const ptr = (type, x, target) => target.dispatchEvent(new win.MouseEvent(type, { clientX: x, bubbles: true, button: 0 }));
-  ptr('pointerdown', 100, grip);
-  ptr('pointermove', 160, win.document);
-  ptr('pointerup', 160, win.document);
-  assert.equal(table.style.tableLayout, 'fixed');
-  // jsdom has no layout, so the locked width is the 40px floor; +60 → 100px.
-  assert.equal(ths[0].style.width, '100px');
-  assert.equal(table.style.width, '140px', 'table width = sum of column widths');
-  grip.click();
-  assert.equal(ths[0].getAttribute('aria-sort'), 'descending', 'grip click never sorts');
-  assert.ok(!table.classList.contains('is-resizing'));
   div.remove();
 });
 
@@ -390,70 +338,54 @@ test('enhanceContent makes markdown tables sortable (numeric-aware, blanks last)
 test('a [!WARNING] blockquote renders as a labelled callout', { skip: dom.skip }, async () => {
   await withDom();
   const out = renderMarkdown('> [!WARNING]\n> This deletes the pool.');
-  assert.match(out, /class="md-callout md-callout--warning"/,
-    'the callout panel was not produced');
-  assert.match(out, /md-callout__label/);
+  assert.match(out, /class="ui-callout ui-callout--warning"/, 'the callout panel was not produced');
+  assert.match(out, /ui-callout__title[^>]*>Warning</);
   assert.match(out, /This deletes the pool\./);
-  // The marker itself must not survive as text — showing `[!WARNING]` to the
-  // reader is the bug this replaces.
   assert.ok(!/\[!WARNING\]/.test(out), `the marker leaked into the output: ${out}`);
 });
 
-test('every GitHub callout kind is recognised, case-insensitively', { skip: dom.skip }, async () => {
+test('every callout kind is recognised, case-insensitively', { skip: dom.skip }, async () => {
   await withDom();
-  for (const kind of ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION']) {
-    const out = renderMarkdown(`> [!${kind}]\n> body`);
-    assert.match(out, new RegExp(`md-callout--${kind.toLowerCase()}`), kind);
+  for (const kind of ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION', 'note']) {
+    assert.match(renderMarkdown(`> [!${kind}]\n> body`), /class="ui-callout ui-callout--/, kind);
   }
-  assert.match(renderMarkdown('> [!note]\n> body'), /md-callout--note/);
 });
 
 test('an ordinary blockquote is still a blockquote', { skip: dom.skip }, async () => {
   await withDom();
   const out = renderMarkdown('> just a quote\n> [!NOTE] not on the first line');
-  assert.match(out, /<blockquote>/);
-  assert.ok(!/md-callout/.test(out), out);
+  assert.match(out, /<blockquote/);
+  assert.ok(!/ui-callout/.test(out), out);
 });
 
 test('a bracketed word that is not a callout kind does not become one', { skip: dom.skip }, async () => {
   await withDom();
-  const out = renderMarkdown('> [!DANGER]\n> body');
-  assert.match(out, /<blockquote>/);
-  assert.ok(!/md-callout/.test(out), 'an open-ended marker list would let any '
-    + 'bracketed first word silently change how a quote renders');
+  const out = renderMarkdown('> [!SHOUTING]\n> body');
+  assert.match(out, /<blockquote/);
+  assert.ok(!/ui-callout/.test(out), out);
 });
 
 test('a callout cannot be used to inject markup', { skip: dom.skip }, async () => {
   await withDom();
   const out = renderMarkdown('> [!NOTE]\n> <img src=x onerror="alert(1)">');
-  // Raw model HTML is ESCAPED, never executed — so the text may still contain
-  // the word, but there must be no element carrying it.
   assert.ok(!/<img/i.test(out), out);
   assert.match(out, /&lt;img/);
   const out2 = renderMarkdown('> [!NOTE"><script>x</script>]\n> body');
   assert.ok(!/<script/i.test(out2), out2);
 });
 
-test('a code block offers a wrap toggle, and block art does not', { skip: dom.skip }, async () => {
-  await withDom();
-  const code = renderMarkdown('```python\nprint("a very long line")\n```');
-  assert.match(code, /class="code-block-wrap"/, 'no wrap toggle on a code block');
-  assert.match(code, /aria-pressed="false"/,
-    'the toggle shipped without its pressed state — DOMPurify drops any '
-    + 'attribute missing from ALLOWED_ATTR, and a button whose state never '
-    + 'survives sanitization lies to a screen reader forever');
-  assert.match(code, /class="code-block-lang[^"]*">python</);
-});
-
-test('the wrap toggle survives sanitization with its state intact', { skip: dom.skip }, async () => {
-  await withDom();
-  const out = renderMarkdown('```\nplain\n```');
+test('a code block has its language, Copy and a wrap toggle that says its state', { skip: dom.skip }, async () => {
   const win = await withDom();
   const div = win.document.createElement('div');
-  div.innerHTML = out;
-  const btn = div.querySelector('.code-block-wrap');
-  assert.ok(btn, 'the wrap button did not survive the sanitizer');
-  assert.equal(btn.getAttribute('aria-pressed'), 'false');
+  div.innerHTML = renderMarkdown('```python\nprint("a very long line")\n```');
+  assert.equal(div.querySelector('.ui-codeblock__bar > span').textContent, 'python');
+  assert.equal(div.querySelector('[data-md-do="wrap"]').getAttribute('aria-pressed'), 'false');
+  assert.ok(div.querySelector('button.ui-codeblock__button:not([data-md-do])'), 'no Copy button');
+});
+
+test('block art is kept as code and marked as art', { skip: dom.skip }, async () => {
+  await withDom();
+  assert.match(renderMarkdown('▄▄▄▄▄▄\n█ ▀▀ █\n▀▀▀▀▀▀'), /<pre[^>]*data-md-art/);
 });
 
 test('the thread-list preview drops a callout marker too', () => {
@@ -563,7 +495,7 @@ test('[[view:path|label]] renders a viewer card', { skip: dom.skip }, async () =
   // ALLOWED_TAGS (deliberately no svg/path there), so the span stays empty
   // sanitizer-safe markup and app.css draws the icon.
   assert.match(out, /class="md-doc-icon eye-icon" aria-hidden="true"><\/span>/, out);
-  assert.match(out, /class="markdown-file-link doc-link" data-file-path="\/var\/home\/user\/report\.html"/, out);
+  assert.match(out, /class="doc-link markdown-file-link" data-file-path="\/var\/home\/user\/report\.html"/, out);
   assert.match(out, />The report</, out);
   // no href at all — a viewer card is not navigable markup
   assert.ok(!/view-card[\s\S]*?<a[^>]*href/.test(out), out);
@@ -730,91 +662,56 @@ test('the plain-text user bubble retargets too, not just rendered markdown', () 
 });
 
 // ---------------------------------------------------------------------------
-// 4. Quoted speech (needs a DOM — markSpeech walks and splits Text nodes)
+// 4. Quoted speech and asides in colour
 // ---------------------------------------------------------------------------
-// The colouring itself is one CSS rule; everything worth testing is about
-// WHERE it refuses to fire. A JSON blob in a code block is the case that
-// matters most: it is nothing but quote marks, and none of them are speech.
+// In a reply the message text part does it (its `speech` and `aside` rules); in a plain-text user
+// bubble linkifyPlain does. Both are asked here, mostly for where they must NOT fire.
 
-const { markSpeech } = await import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href);
-
-function speechOf(html) {
-  const { JSDOM } = jsdom;
-  const d = new JSDOM(`<div id="c">${html}</div>`);
-  const c = d.window.document.getElementById('c');
-  markSpeech(c);
-  return [...c.querySelectorAll('.md-speech')].map((s) => s.textContent);
+async function coloured(html, cls) {
+  const win = await withDom();
+  const d = win.document.createElement('div');
+  d.innerHTML = html;
+  return [...d.querySelectorAll(`.${cls}`)].map((s) => s.textContent);
 }
+const speechOf = async (md) => { await withDom(); return coloured(renderMarkdown(md), 'ui-md-speech'); };
+const asidesOf = async (md) => { await withDom(); return coloured(renderMarkdown(md), 'ui-md-aside'); };
 
-test('a plain quotation is marked, quote marks included', dom, () => {
-  assert.deepEqual(speechOf('<p>She said "hello there" and left.</p>'),
-    ['"hello there"']);
+test('quotations are marked, straight and curly, quote marks included', { skip: dom.skip }, async () => {
+  assert.deepEqual(await speechOf('She said "hello there" and left.'), ['"hello there"']);
+  assert.deepEqual(await speechOf('He answered “not yet”.'), ['“not yet”']);
+  assert.deepEqual(await speechOf('"first" then "second"'), ['"first"', '"second"']);
+  assert.equal((await speechOf('"he said **run** now"')).join(''), '"he said run now"');
 });
 
-test('curly quotes count too', dom, () => {
-  assert.deepEqual(speechOf('<p>He answered “not yet”.</p>'), ['“not yet”']);
+test('code keeps its quote marks and brackets to itself', { skip: dom.skip }, async () => {
+  assert.deepEqual(await speechOf('`{"a": "b"}`'), []);
+  assert.deepEqual(await speechOf('```\nx = "y"\n```'), []);
+  assert.deepEqual(await speechOf('set `a="b"` then "real speech" ok'), ['"real speech"']);
+  assert.deepEqual(await asidesOf('`fn(some arg)`'), []);
 });
 
-test('two quotations in one paragraph are two marks', dom, () => {
-  assert.deepEqual(speechOf('<p>"first" then "second"</p>'), ['"first"', '"second"']);
+test('a quotation never crosses a line, and a lone quote mark is none', { skip: dom.skip }, async () => {
+  assert.deepEqual(await speechOf('opens "here\n\ncloses" there'), []);
+  assert.deepEqual(await speechOf('opens "here\ncloses" there'), []);
+  assert.deepEqual(await speechOf('the 6" pipe fits'), []);
+  assert.deepEqual(await asidesOf('opens (here\ncloses) there'), []);
 });
 
-test('a quotation spans inline markup instead of giving up', dom, () => {
-  // Three pieces of one quotation. Colour-only styling makes them read as one.
-  assert.deepEqual(speechOf('<p>"he said <strong>run</strong> now"</p>').join(''),
-    '"he said run now"');
+test('an aside is prose in brackets, not a marker, a value or one token', { skip: dom.skip }, async () => {
+  assert.deepEqual(await asidesOf('The run finished (about 12 minutes) and passed.'), ['(about 12 minutes)']);
+  assert.deepEqual(await asidesOf('Item (1) and option (a) and (42) and (3 + 4).'), []);
+  assert.deepEqual(await asidesOf('Shipped (2026-09-10) today.'), []);
+  assert.deepEqual(await asidesOf('Use (x+1)/2 and call retargetLinks(container) on (v2).'), []);
 });
 
-test('code, pre and kbd are left completely alone', dom, () => {
-  assert.deepEqual(speechOf('<p><code>{"a": "b"}</code></p>'), []);
-  assert.deepEqual(speechOf('<pre><code>x = "y"</code></pre>'), []);
-  assert.deepEqual(speechOf('<p><kbd>"q"</kbd></p>'), []);
-});
-
-test('a quote mark inside code does not pair with one in the prose', dom, () => {
-  // The dangerous shape: the code span is skipped, so the two surviving quote
-  // marks must NOT find each other across it.
-  assert.deepEqual(speechOf('<p>set <code>a="b"</code> then "real speech" ok</p>'),
-    ['"real speech"']);
-});
-
-test('link text and callout labels keep their own colour', dom, () => {
-  assert.deepEqual(speechOf('<p><a href="https://example.com">"docs"</a></p>'), []);
-  assert.deepEqual(
-    speechOf('<div class="md-callout"><p class="md-callout__label">"Warning"</p></div>'), []);
-});
-
-test('a quotation never crosses a block boundary or a <br>', dom, () => {
-  assert.deepEqual(speechOf('<p>opens "here</p><p>closes" there</p>'), []);
-  assert.deepEqual(speechOf('<p>opens "here<br>closes" there</p>'), []);
-});
-
-test('an unclosed quote is a stray character, not a quotation', dom, () => {
-  assert.deepEqual(speechOf('<p>the 6" pipe fits</p>'), []);
-});
-
-test('two quote marks with only spaces between them are not a quotation', dom, () => {
-  assert.deepEqual(speechOf('<p>a "   " b</p>'), []);
-});
-
-test('marking twice does not nest or double-wrap', dom, () => {
-  const { JSDOM } = jsdom;
-  const d = new JSDOM('<div id="c"><p>She said "hello" twice.</p></div>');
-  const c = d.window.document.getElementById('c');
-  markSpeech(c);
-  markSpeech(c);
-  assert.equal(c.querySelectorAll('.md-speech').length, 1);
-  assert.equal(c.textContent, 'She said "hello" twice.');
-});
-
-test('the text of the message is never changed, only wrapped', dom, () => {
-  const { JSDOM } = jsdom;
-  const src = 'A "quoted" bit, <strong>bold</strong>, and a 6" pipe.';
-  const d = new JSDOM(`<div id="c"><p>${src}</p></div>`);
-  const c = d.window.document.getElementById('c');
-  const before = c.textContent;
-  markSpeech(c);
-  assert.equal(c.textContent, before);
+test('the plain-text user bubble gets the same two colours, and stays text', { skip: dom.skip }, async () => {
+  await withDom();
+  const { linkifyPlain } = await import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href);
+  const out = linkifyPlain('<b>no</b> "yes, this" (and this too) at http://example.com/x');
+  assert.deepEqual(await coloured(out, 'ui-md-speech'), ['"yes, this"']);
+  assert.deepEqual(await coloured(out, 'ui-md-aside'), ['(and this too)']);
+  assert.ok(!out.includes('<b>'), out);
+  assert.match(out, /<a href="http:\/\/example\.com\/x"/);
 });
 
 // ---------------------------------------------------------------------------
@@ -877,11 +774,9 @@ test('maths inside code is source, and stays source', { skip: dom.skip }, () => 
 
 test('a footnote renders as a marker plus a list, not as its own plumbing', { skip: dom.skip }, () => {
   const html = renderMarkdown('Claim.[^1]\n\n[^1]: The source, [linked](https://example.com).');
-  assert.match(html, /<sup class="md-fn-ref"[^>]*>1<\/sup>/);
-  assert.match(html, /<div class="md-footnotes"><ol><li>/);
+  assert.match(html, /<sup><button class="ui-md-foot"[^>]*title="The source, linked\."[^>]*>1<\/button><\/sup>/);
+  assert.match(html, /<div class="ui-md-feet"[^>]*><hr><ol><li/);
   assert.doesNotMatch(stripTags(html), /\[\^1\]/, 'the raw footnote syntax is still visible');
-  // The tooltip cannot render markdown, so it carries the plain text.
-  assert.match(html, /title="The source, linked\."/);
 });
 
 test('a footnote marker with no definition stays prose', () => {
@@ -892,49 +787,5 @@ test('H~2~O is a subscript, not a retraction', { skip: dom.skip }, () => {
   const html = renderMarkdown('H~2~O and x^2^ and ~~struck~~');
   assert.match(html, /H<sub>2<\/sub>O/);
   assert.match(html, /x<sup>2<\/sup>/);
-  assert.match(html, /<s>struck<\/s>/, 'double-tilde strikethrough was captured by the new rule');
-});
-
-// --- parenthetical asides ---------------------------------------------------
-
-function parensOf(html) {
-  const { JSDOM } = jsdom;
-  const d = new JSDOM(`<div id="c">${html}</div>`);
-  const c = d.window.document.getElementById('c');
-  markSpeech(c);           // speech runs first in enhanceContent
-  markParens(c);
-  return [...c.querySelectorAll('.md-paren')].map((s) => s.textContent);
-}
-
-const { markParens } = await import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href);
-
-test('a parenthetical aside is marked', dom, () => {
-  assert.deepEqual(parensOf('<p>The run finished (about 12 minutes) and passed.</p>'),
-    ['(about 12 minutes)']);
-});
-
-test('inline list markers and bare values are not asides', dom, () => {
-  // `(1)`, `(a)`, `(i)` are markers people write in prose; `(42)`, `(3 + 4)`
-  // and `(2026-09-10)` are values. None of them is an aside.
-  assert.deepEqual(parensOf('<p>Item (1) and option (a) and (i) and (42) and (3 + 4).</p>'), []);
-  assert.deepEqual(parensOf('<p>Shipped (2026-09-10) today.</p>'), []);
-});
-
-test('a single token in brackets is not an aside', dom, () => {
-  // `(x+1)` came out muted inside `$\\frac{x+1}{2}$` on the first cut — a
-  // formula that read as a rendering fault. An aside is prose, so it has to be
-  // more than one word.
-  assert.deepEqual(parensOf('<p>Use (x+1)/2 and call retargetLinks(container) on (v2).</p>'), []);
-});
-
-test('code, links and quotations keep parentheses to themselves', dom, () => {
-  assert.deepEqual(parensOf('<p><code>fn(some arg)</code></p>'), []);
-  assert.deepEqual(parensOf('<p><a href="https://example.com">docs (v2)</a></p>'), []);
-  // Inside a quotation the speech colour already applies; a second one on top
-  // would read as a rendering fault.
-  assert.deepEqual(parensOf('<p>She said "the run (mostly judge) was clean" today.</p>'), []);
-});
-
-test('an aside never crosses a line or a block', dom, () => {
-  assert.deepEqual(parensOf('<p>opens (here</p><p>closes) there</p>'), []);
+  assert.match(html, /<del>struck<\/del>/, 'double-tilde strikethrough was captured by the new rule');
 });

@@ -369,19 +369,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* Markdown content */
 .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
-/* A streaming reply: finished blocks and the open tail lay out as one flow (main.js
-   renderStreamMarkdown). The wrappers are invisible to layout but not to :first-child /
-   :last-child, so the seam keeps the margins the whole text would have: the finished
-   part's last paragraph keeps its gap while a tail follows, and a heading that opens
-   the tail is not the reply's first. */
-.stream-done, .stream-tail { display: contents; }
-.bubble .stream-done:has(+ .stream-tail:not(:empty)) > p:last-child { margin-bottom: 8px; }
-.bubble .stream-done:not(:empty) + .stream-tail > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 12px; }
 .bubble ul, .bubble ol { margin: 4px 0 8px; padding-inline-start: 22px; }
 .bubble li { margin: 2px 0; }
 .bubble a { color: var(--accent-text); text-decoration: underline; }
 .bubble code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-inline); padding: 1px 5px; border-radius: 5px; }
-.bubble pre { background: var(--code-card-bg); color: var(--code-block-text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px 12px 12px; overflow-x: auto; margin: 8px 0; position: relative; }
 .bubble pre code { background: none; padding: 0; font-size: 0.8125rem; line-height: 1.45; }
 /* Quotes, and the emphasis ladder.
    Borrowed from a chat formatting pack, trimmed to the parts that earn
@@ -424,21 +415,14 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
    pack's body text is dimmer than ours, and against near-white body text a
    cream is invisible, which is the whole complaint it was meant to fix.)
    Not underlined and not purple, so it is never mistaken for a link. */
-.bubble .md-speech { color: var(--md-quote-text); }
+.bubble .ui-md-speech, .bubble .ui-md-speech :is(em, strong), .bubble :is(em, strong) > .ui-md-speech { color: var(--md-quote-text); }
 /* A parenthetical aside, dropped to the secondary text colour — quieter than
    the sentence it interrupts, which is what an aside IS. Colour only: no
    italics (that is emphasis's job) and no size change (that would reflow the
    line). --text-secondary is already tuned to pass AA on both bubbles. */
-.bubble .md-paren { color: var(--text-secondary); }
-/* A footnote marker, and the notes themselves under a hairline. Small, muted
-   and out of the way: the note's text is on the marker's tooltip too. */
-.bubble .md-fn-ref { font-size: .75em; line-height: 0; color: var(--accent-text); }
-.bubble .md-footnotes {
-  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-strong);
-  font-size: .9em; color: var(--text-secondary);
-}
-.bubble .md-footnotes ol { margin: 0; padding-inline-start: 20px; }
-.bubble .md-footnotes li { margin: 2px 0; }
+.bubble .ui-md-aside { color: var(--text-secondary); }
+/* A link and a quotation keep their one colour over what is inside them. */
+.bubble a :is(.ui-md-speech, .ui-md-aside), .bubble .ui-md-speech .ui-md-aside { color: inherit; }
 /* Keep a sub/superscript from stretching the line it sits in. */
 .bubble sub, .bubble sup { font-size: .75em; line-height: 0; position: relative; vertical-align: baseline; }
 .bubble sup { top: -0.5em; }
@@ -453,27 +437,13 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   padding: 0 3px; border-radius: 3px;
 }
 .bubble s, .bubble del { color: var(--text-muted); text-decoration-thickness: 1px; }
-/* Markdown tables. The old `.bubble table { display:block }` broke the table's
-   intrinsic column sizing and — with the bubble's overflow-wrap:anywhere — split
-   headers mid-word ("Explicit peak" -> "Expli cit"). Tables now stay real tables
-   and are wrapped in a .table-scroll div (added by markdown.js) so a wide table
-   scrolls sideways instead of collapsing its columns. */
-.bubble .table-scroll { max-width: 100%; overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+/* Markdown tables. The kit's wrap around one scrolls sideways and its header buttons sort. */
 .bubble table { border-collapse: collapse; font-size: 0.8125rem; margin: 0; }
-/* Fill the reading width. A markdown table sizes to its content by default,
-   so a 7-column table of short cells drew ~650px of a 1500px pane and read
-   as a cramped block floating in empty space. It still scrolls inside
-   .table-scroll when its content genuinely needs more room, and a table the
-   user has resized (data-fixed="1") keeps the widths they dragged. */
-.bubble .table-scroll > table { width: 100%; }
-.bubble .table-scroll > table[data-fixed="1"] { width: auto; min-width: 100%; }
 .bubble th, .bubble td { border: 1px solid var(--border-strong); padding: 5px 9px; overflow-wrap: normal; word-break: normal; }
-.bubble th { background: var(--bg-hover); white-space: nowrap; }
+.bubble th { background: var(--bg-hover); white-space: nowrap; text-transform: none; letter-spacing: normal; font-size: inherit; color: inherit; }
 .bubble tbody tr:nth-child(even) { background: color-mix(in oklab, var(--bg-hover) 45%, transparent); }
-/* Sortable + resizable headers (markdown.js enhanceTable). The sort glyph sits
-   in reserved padding so the header does not jump when it changes; the grip is
-   a hit area on the trailing edge (wider on coarse pointers) whose visible line
-   only shows on hover/active so the table reads as a table, not a spreadsheet. */
+/* The sortable headers of a checklist table (checklist.js). The glyph sits in reserved padding so
+   the header does not jump when it changes. */
 .bubble th.md-th { position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; padding-inline-end: 22px; }
 .bubble th.md-th:hover, .bubble th.md-th:focus-visible { background: color-mix(in oklab, var(--bg-hover) 70%, var(--accent) 30%); }
 .bubble th.md-th:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -484,19 +454,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 }
 .bubble th.md-th[aria-sort="ascending"]::after { opacity: 1; background: var(--accent-text); -webkit-mask-image: var(--ico-arrow-up); mask-image: var(--ico-arrow-up); }
 .bubble th.md-th[aria-sort="descending"]::after { opacity: 1; background: var(--accent-text); -webkit-mask-image: var(--ico-arrow-down); mask-image: var(--ico-arrow-down); }
-/* The grip sits MOSTLY inside its own header (12 of 16px; 20 of 26px on touch):
-   a grip centred on the column border lost to Chrome's touch-target adjustment,
-   which snapped the finger to the neighbouring header and sorted instead. */
-.bubble .md-th-resize { position: absolute; top: 0; bottom: 0; inset-inline-end: -4px; width: 16px; cursor: col-resize; touch-action: none; z-index: 1; }
-.bubble .md-th-resize::before { content: ''; position: absolute; top: 20%; bottom: 20%; inset-inline-end: 3px; width: 2px; border-radius: 1px; background: var(--accent); opacity: 0; transition: opacity .12s; }
-.bubble th.md-th:hover .md-th-resize::before, .bubble table.is-resizing .md-th-resize::before { opacity: .6; }
-@media (pointer: coarse) { .bubble .md-th-resize { width: 26px; inset-inline-end: -6px; } .bubble .md-th-resize::before { inset-inline-end: 5px; } }
-.bubble table.is-resizing { cursor: col-resize; }
-.bubble table.is-resizing, .bubble table.is-resizing * { user-select: none; -webkit-user-select: none; }
-/* Once a column has been resized the table is fixed-layout: headers ellipsise,
-   long words in cells wrap instead of pushing the column back out. */
-.bubble table[data-fixed="1"] th.md-th { overflow: hidden; text-overflow: ellipsis; }
-.bubble table[data-fixed="1"] td { overflow-wrap: anywhere; word-break: break-word; }
 /* Checklist tables (```checklist fence): a leading checkbox column is injected
    by js/checklist.js. Completed rows dim + strike through so "what's left"
    reads at a glance, and the check column stays narrow and non-sortable. */
@@ -525,7 +482,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   background: var(--bg-hover); border: 1px solid var(--border-light); border-radius: 6px;
   color: var(--text-secondary); opacity: 0; transition: opacity .12s;
 }
-.bubble pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
+.copy-btn:focus-visible { opacity: 1; }
 .copy-btn.copied { color: var(--success-text); }
 
 /* Thinking indicator (click to expand live working panel) */
@@ -2680,137 +2637,12 @@ body.tool-full #collapse-threads { display: none; }
   }
 }
 
-/* ===================================================================== *
- * MARKDOWN CHROME — ported from the OpenClaw Control UI (2026-07-17)
- * Code blocks carry a header (language + copy), JSON collapses behind a
- * <details>, block art keeps its grid, and oversized text degrades to a
- * plain-text block. Class names match upstream so the two are diffable.
- * ===================================================================== */
-
-.code-block-wrapper {
-  margin: 10px 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  overflow: hidden;
-  /* Code stays DARK in both themes (matches --code-block-text and the vendored
-     github-dark highlight palette). bg-tertiary here turned light-mode code
-     into pale-gray-on-white — the header/copy chrome below is fixed-dark too. */
-  background: var(--code-card-bg);
-}
-.code-block-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 4px; padding-inline: 12px 6px;
-  min-height: 32px;
-  background: rgba(255,255,255,.05);
-  border-bottom: 1px solid rgba(255,255,255,.08);
-}
-.code-block-lang {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--code-card-chrome);
-}
-.code-block-header:not(:has(.code-block-lang)) { justify-content: flex-end; }
-.code-block-copy {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--code-card-chrome);   /* fixed-dark chrome — sits on the always-dark code card */
-  font: inherit;
-  font-size: 0.6875rem;
-  padding: 3px 9px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s;
-}
-/* Night themes: the comment colour is too dim for words 11px tall. */
-:root[data-contrast-profile="night"] :is(.code-block-lang, .code-block-copy, .code-block-wrap) { color: var(--code-block-text); }
-.code-block-copy:hover { background: rgba(255,255,255,.08); color: #e6edf3; border-color: rgba(255,255,255,.15); }
-.code-block-copy:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }   /* fixed-dark chrome */
-.code-block-copy__done { display: none; }
-.code-block-copy.copied .code-block-copy__idle { display: none; }
-.code-block-copy.copied .code-block-copy__done { display: inline; color: #a78bfa; }   /* fixed: --accent is too dark for the dark card in light theme */
-
-/* The wrapper owns the frame, so the inner <pre> drops its own. */
-.code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
-
-/* An auto-DETECTED language is marked as a guess, not stated as a fact:
-   highlight.js decides from the text, and on a five-line block it is often
-   wrong. Dimmer, italic, and it carries a title explaining itself. */
-.code-block-lang--detected { opacity: .65; font-style: italic; }
-
-/* Header actions: wrap toggle + copy, grouped so the language badge keeps the
-   far edge to itself. */
-.code-block-actions { display: inline-flex; align-items: center; gap: 2px; }
-.code-block-wrap {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--code-card-chrome);   /* fixed-dark chrome, same as copy — the card is always dark */
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1;
-  padding: 4px 7px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s;
-}
-.code-block-wrap:hover { background: rgba(255,255,255,.08); color: #e6edf3; border-color: rgba(255,255,255,.15); }
-.code-block-wrap:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
-.code-block-wrap[aria-pressed="true"] {
-  background: rgba(167,139,250,.18);
-  color: #d8ccff;
-  border-color: rgba(167,139,250,.35);
-}
-/* The toggle itself. `overflow-wrap: anywhere` as well as pre-wrap, because a
-   base64 blob or a 400-character URL has no whitespace to break at and would
-   otherwise still push the block sideways. */
-/* Phone: Wrap and Copy were 28x22 and 46x26, the smallest targets in a chat.
-   Full finger size; the header loses its own padding so the bar grows only to
-   the buttons' height. */
-@media (max-width: 599px), (pointer: coarse) {
-  .code-block-actions > :is(.code-block-wrap, .code-block-copy) { min-width: 44px; min-height: 44px; }
-  .code-block-copy, .code-block-lang { font-size: 0.75rem; }
-  .code-block-header { padding-block: 0; }
-}
-.code-block-wrapper.wrapped pre code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.code-block-wrapper.wrapped pre { overflow-x: hidden; }
-
-/* ---------------------------------------------------------------------------
-   GitHub-style callouts (> [!NOTE] and friends).
-   Agents write this syntax constantly — it is what every README taught them —
-   and until now `[!WARNING]` rendered as the literal text of a quote's first
-   line, so the one marker meant to stop a reader skimming past was the part
-   that looked like a mistake. Colour is a bar and a label, never a background
-   wash: these appear inside chat bubbles that already carry a background, and
-   two tinted surfaces stacked read as a rendering fault.
-   --------------------------------------------------------------------------- */
-.md-callout {
-  margin: 10px 0;
-  padding: 8px 12px;
-  border-inline-start: 3px solid var(--callout-color, var(--border-strong));
-  border-radius: 0 8px 8px 0;
-  background: color-mix(in srgb, var(--callout-color, transparent) 7%, transparent);
-}
-.md-callout__label {
-  margin: 0 0 4px;
-  font-weight: 600;
-  font-size: .92em;
-  color: var(--callout-color, var(--text-secondary));
-}
-.md-callout > :last-child { margin-bottom: 0; }
-/* The theme's status text colours (each checked for text contrast on its theme), not
-   GitHub's fixed dark-mode hues, which were too faint on the light themes. */
-.md-callout--note      { --callout-color: var(--info-text); }
-.md-callout--tip       { --callout-color: var(--success-text); }
-.md-callout--important { --callout-color: var(--text-link); }
-.md-callout--warning   { --callout-color: var(--warning-text); }
-.md-callout--caution   { --callout-color: var(--danger-text); }
+/* What DisPatch adds to the kit's message text (ui-theme/parts/ui-markdown.css). */
+.ui-md .md-media { display: block; margin: 0 0 8px; }
+.ui-md .md-media:last-child { margin-bottom: 0; }
+.ui-md .doc-card { display: flex; width: fit-content; max-width: 100%; }
+.md-lang-detected { opacity: .65; font-style: italic; }
+@media (pointer: coarse) { .ui-md .ui-codeblock__button { min-width: 44px; min-height: 44px; } }
 
 /* JSON collapse — the payloads that used to unroll as walls of text. */
 details.json-collapse {
@@ -2843,24 +2675,7 @@ details.json-collapse > summary::before {
 details.json-collapse[open] > summary::before { transform: rotate(90deg); }
 details.json-collapse > summary:hover { background: var(--bg-hover); color: var(--text-primary); }
 details.json-collapse > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-details.json-collapse .code-block-wrapper { margin: 0; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; }
-
-/* Block art (▀▄█): never reflow or ligature it. */
-code.markdown-block-art {
-  font-variant-ligatures: none;
-  line-height: 1.05;
-  white-space: pre;
-  letter-spacing: 0;
-}
-
-/* Oversized text: shown verbatim, parser skipped. */
-.markdown-plain-text-fallback {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.7812rem;
-  color: var(--text-primary);
-}
+details.json-collapse > .ui-codeblock { margin: 0; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; }
 
 /* File paths in inline code — clickable, copies the path. */
 a.markdown-file-link {
@@ -2871,11 +2686,6 @@ a.markdown-file-link {
 a.markdown-file-link:hover { border-bottom-color: var(--accent); }
 a.markdown-file-link:hover > code { color: var(--accent-text); }
 a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-
-/* Task lists — upstream's classes, checkboxes are display-only. */
-.contains-task-list { list-style: none; padding-inline-start: 1.1em; }
-.task-list-item { list-style: none; }
-.task-list-item-checkbox { margin-inline-end: .45em; vertical-align: middle; accent-color: var(--accent); }
 
 /* ===================== Reaction images ===================== *
  * An ephemeral overlay: pops on a `reaction` WS frame, holds for its duration
@@ -3132,14 +2942,7 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
 
 /* ===== LTR islands: program output is an LTR artefact regardless of UI language ===== */
 pre,
-.bubble pre,
 .bubble pre code,
-.code-block-wrapper,
-.code-block-header,
-.code-block-lang,
-.code-block-copy,
-code.markdown-block-art,
-.markdown-plain-text-fallback,
 .progress-panel,
 .progress-item,
 .tx-item .tx-body,
@@ -3285,11 +3088,6 @@ body.popout .back-btn,
 body.popout .expand-btn,
 body.popout #popout-btn { display: none !important; }
 body.popout .app { grid-template-columns: 1fr; padding-bottom: 0; }
-
-/* An agent's `http://…` in backticks is now a real link — keep the code-chip
-   look but make the affordance visible. */
-.code-url-link { text-decoration: none; }
-.code-url-link code { text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ============================ No-Image Mode =============================
    Every picture gone. NIM also sets data-avatar-style="minimal" (see
@@ -4180,24 +3978,6 @@ body.tools-sheet-open::after {
  * the core themes are untouched by construction.
  * ========================================================================= */
 
-/* Code card chrome (the card, its text and its muted chrome follow the
-   night tokens in theme.css). */
-:root[data-contrast-profile="night"] .code-block-header {
-  background: color-mix(in srgb, var(--syn-fg) 5%, transparent);
-  border-bottom-color: var(--border-light);
-}
-:root[data-contrast-profile="night"] :is(.code-block-copy, .code-block-wrap):hover {
-  background: color-mix(in srgb, var(--syn-fg) 8%, transparent);
-  color: var(--syn-fg); border-color: var(--border-strong);
-}
-:root[data-contrast-profile="night"] :is(.code-block-copy, .code-block-wrap):focus-visible {
-  outline-color: var(--focus-ring);
-}
-:root[data-contrast-profile="night"] .code-block-copy.copied .code-block-copy__done { color: var(--text-link); }
-:root[data-contrast-profile="night"] .code-block-wrap[aria-pressed="true"] {
-  background: var(--accent-wash); color: var(--text-link); border-color: var(--border-strong);
-}
-
 /* Syntax: the vendored github-dark theme loads on demand, after every
    stylesheet here, so each group is wrapped in :is() with the night prefix —
    that out-specifies github-dark's most specific selector without an
@@ -4226,11 +4006,6 @@ body.tools-sheet-open::after {
 }
 
 /* GitHub callout hues → the contract's status roles. */
-:root[data-contrast-profile="night"] .md-callout--note      { --callout-color: var(--info); }
-:root[data-contrast-profile="night"] .md-callout--tip       { --callout-color: var(--success); }
-:root[data-contrast-profile="night"] .md-callout--important { --callout-color: var(--accent-2); }
-:root[data-contrast-profile="night"] .md-callout--warning   { --callout-color: var(--warning); }
-:root[data-contrast-profile="night"] .md-callout--caution   { --callout-color: var(--danger); }
 
 /* The boot mark is inline SVG with presentation attributes (white strokes on
    a black tile); CSS outranks presentation attributes. */
@@ -5284,7 +5059,6 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 @media (min-width: 600px) { .rail-first-hint { display: none; } }
 /* The letters keyboard for a PIN: only where the keyboard is on the screen. */
 @media (hover: hover) and (pointer: fine) { .signin-keys { display: none; } }
-.code-block-wrapper :is(pre, code):focus-visible, .bubble pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Access for programs: how long the replaced key lives (machine-access.js). */
 .cxn-keep { display: grid; gap: 4px; font-size: 0.8125rem; color: var(--text-secondary); }
 

@@ -19,7 +19,6 @@ const DYNAMIC_PREFIXES = [
   'cxn-',             // connections.js: `cxn-${kind}`
   'harness-',         // main.js: 'harness-' + harnessServiceState()
   'studioforge-',     // main.js: same builder for the StudioForge dot
-  'md-callout--',     // markdown.js: `md-callout--${kind}`
   'notice-',          // main.js: `notice-${notice.level}`
   'people-role-',     // people.js: `people-role-${role}`
   'plugins-state-',   // plugins.js: `plugins-state-${ext.state}`

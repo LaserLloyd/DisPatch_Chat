@@ -19,6 +19,7 @@ export function loadKit(win) {
   // own timer, unref'd: a menu a test leaves open must not keep the run alive.
   win.requestAnimationFrame ||= (fn) => { const id = setTimeout(() => fn(win.performance.now()), 16); id.unref(); return id; };
   win.cancelAnimationFrame ||= (id) => clearTimeout(id);
+  // CustomEvent is named too: the kit's own events must be this window's, not node's.
   const names = ['window', 'document', 'globalThis', 'self', 'CustomEvent'];
   for (const src of SOURCES) new Function(...names, src)(win, win.document, win, win, win.CustomEvent);
   return win.UIComponents;
@@ -82,4 +83,17 @@ export const menuRows = (doc, selector) => [...doc.querySelectorAll(`${selector}
 export async function allowMenus() {
   const v = /'\.\/menu\.js\?v=(\d+)'/.exec(readFileSync(join(KIT, '..', 'js', 'main.js'), 'utf8'))[1];
   (await import(`../../static/js/menu.js?v=${v}`)).setScreenTest(() => false);
+}
+
+const TEXT = ['vendor/marked/marked.umd.js', 'vendor/dompurify/purify.min.js', 'parts/ui-thinking.js', 'parts/ui-markdown.js']
+  .map((f) => readFileSync(join(KIT, f), 'utf8'));
+
+/** The same, with the message text part and its two libraries, as index.html loads them. */
+export function loadMarkdown(win) {
+  const UI = loadKit(win);
+  if (!UI.markdown?.modes) {
+    const names = ['window', 'document', 'globalThis', 'self'];
+    for (const src of TEXT) new Function(...names, src)(win, win.document, win, win);
+  }
+  return win.UIComponents;
 }

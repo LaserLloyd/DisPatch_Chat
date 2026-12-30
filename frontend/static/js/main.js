@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=41';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, streamSplit, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, markSpeech, markParens, stripMediaSource, toPlainPreview } from './markdown.js?v=44';
-import { installChecklists, applyChecklistState } from './checklist.js?v=24';
+import { renderMarkdown, markdownStream, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=45';
+import { installChecklists, applyChecklistState } from './checklist.js?v=25';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadScript, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=25';
 import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=2';
@@ -102,7 +102,7 @@ import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=20';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=21';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -132,7 +132,7 @@ import { mountAgentsSettings } from './agents.js?v=10';
 import { pushRow, rebindPushAfterResume } from './push.js?v=7';
 import { imageJobMessageEl } from './imagejobs.js?v=10';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=7';
-import { setHTML, insertHTML } from './trusted-html.js?v=1';
+import { setHTML } from './trusted-html.js?v=1';
 import {
   THINKING_LEVELS, normalizeModelOptions, meterText, prefsPatchFrom, latestContextBudget,
 } from './modelchip.js?v=3';
@@ -2356,8 +2356,6 @@ function messageEl(msg) {
     // (linkifyPlain escapes everything else exactly as escapeHtml did).
     setHTML(bubble, linkifyPlain(text).replace(/\n/g, '<br>'));
     retargetLinks(bubble);
-    markSpeech(bubble);
-    markParens(bubble);
     // A message that is only attachments has no text to frame: without this a
     // document-only message drew an empty bubble under its card.
     if (!text && (media.length || (docs && docs.length))) bubble.classList.add('media-only');
@@ -7453,40 +7451,23 @@ function beginStream(id) {
   else { showScrollButton(true); bumpUnseen(); }
 }
 
-// .stream-md node -> {text, optKey} already rendered into its .stream-done (a WeakMap:
+// .stream-md node -> {optKey, writer}: one writer of message text per streaming bubble (a WeakMap:
 // it leaves with the node when stream_done swaps in the final message).
-const streamFrozen = new WeakMap();
+const streamWriters = new WeakMap();
 function renderStreamMarkdown(id) {
-  const msgEl = dom['messages'].querySelector(`[data-id="${CSS.escape(id)}"]`);
-  if (!msgEl) return;
-  const md = msgEl.querySelector('.stream-md');
+  const md = dom['messages'].querySelector(`[data-id="${CSS.escape(id)}"] .stream-md`);
   if (!md) return;
-  // noMedia in No-Image Mode (same as the final render). Code highlight is deferred
-  // to stream_done (messageEl + enhanceContent) — too costly per frame.
-  // Finished blocks render once (streamSplit); only the open tail re-renders.
-  const text = streamBuffers[id] || '';
+  // noMedia in No-Image Mode (same as the final render). Code is coloured at stream_done
+  // (messageEl + enhanceContent) — too costly per frame.
   const opts = { noMedia: mediaHidden(), noLocal: noLocalPaths() };
   const optKey = `${opts.noMedia}|${opts.noLocal}`;
-  let done = md.firstElementChild, tail = md.lastElementChild;
-  let frozen = streamFrozen.get(md);
-  if (!done || !done.classList.contains('stream-done')) {
-    done = el('div', { class: 'stream-done' }); tail = el('div', { class: 'stream-tail' });
-    md.replaceChildren(done, tail); frozen = null;
+  let stream = streamWriters.get(md);
+  if (stream?.optKey !== optKey) {
+    md.replaceChildren();
+    stream = { optKey, writer: markdownStream(md, opts) };
+    streamWriters.set(md, stream);
   }
-  const cut = streamSplit(text);
-  // Start over when the frozen part may no longer be right: a `replace` frame (the whole
-  // text re-sent) changed it, a later line moved the safe cut back (a reference
-  // definition that applies to text above), or the render options changed.
-  if (frozen && (!text.startsWith(frozen.text) || cut < frozen.text.length || frozen.optKey !== optKey)) {
-    done.replaceChildren(); frozen = null; streamFrozen.delete(md);
-  }
-  let at = frozen ? frozen.text.length : 0;
-  if (cut > at) {
-    insertHTML(done, 'beforeend', renderMarkdown(text.slice(at, cut), opts));
-    at = cut;
-    streamFrozen.set(md, { text: text.slice(0, at), optKey });
-  }
-  setHTML(tail, renderMarkdown(text.slice(at), opts));
+  stream.writer.set(streamBuffers[id] || '');
   // Instant scroll — smooth would fight itself across rapid streaming frames.
   if (isNearBottom(220)) scrollToBottom(true);
 }

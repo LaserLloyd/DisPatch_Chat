@@ -18,16 +18,12 @@ const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
 const read = (rel) => readFileSync(join(STATIC, rel), 'utf8');
 
 test('callouts take the theme status text colours, never a fixed hue', () => {
-  const app = read('app.css');
-  const want = { note: '--info-text', tip: '--success-text', important: '--text-link', warning: '--warning-text', caution: '--danger-text' };
-  for (const [kind, token] of Object.entries(want)) {
-    const m = new RegExp(`\\.md-callout--${kind}\\s*\\{([^}]*)\\}`).exec(app);
-    assert.ok(m, kind);
-    assert.match(m[1], new RegExp(`--callout-color:\\s*var\\(${token}\\)`), `${kind} uses ${token}`);
-    assert.doesNotMatch(m[1], /#[0-9a-f]{3,8}\b/i, `${kind} has no hex literal`);
+  // The callout panel is the kit's: its stylesheet colours each kind from the theme's status tokens.
+  const kit = readFileSync(join(STATIC, 'ui-theme', 'parts', 'ui-markdown.css'), 'utf8');
+  for (const kind of ['info', 'success', 'warning', 'danger']) {
+    assert.match(kit, new RegExp(`\\.ui-callout--${kind}[^{]*\\{[^}]*color:\\s*var\\(--${kind}-text\\)`), kind);
   }
 });
-
 test('the System dashboard levels use the status text tokens on every theme', () => {
   const dash = read('dashboard.css');
   for (const [lvl, token] of [['ok', '--success-text'], ['warn', '--warning-text'], ['fail', '--danger-text']]) {

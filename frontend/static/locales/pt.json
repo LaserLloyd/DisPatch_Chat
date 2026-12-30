@@ -214,14 +214,8 @@
     "view_raw": "Abrir este ficheiro num novo separador",
     "image_alt": "imagem",
     "fullsize_alt": "Imagem em tamanho real",
-    "code_wrap": "Quebrar linhas longas",
     "code_lang_detected": "Linguagem detectada automaticamente",
     "announce_responding": "{name} está respondendo…",
-    "callout_note": "Nota",
-    "callout_tip": "Dica",
-    "callout_important": "Importante",
-    "callout_warning": "Aviso",
-    "callout_caution": "Cuidado",
     "link_retargeted": "Abre na rede deste dispositivo — escrito como {url}",
     "reply_action_title": "Responder a esta mensagem",
     "reply_jump_title": "Ir para a mensagem citada",
@@ -244,9 +238,7 @@
     "open_picture": "Abrir a imagem completa",
     "unanswered": "Esta mensagem não teve resposta. Nada se perdeu: carrega em Repetir para voltar a perguntar.",
     "previous_back": "Parado. A resposta anterior voltou.",
-    "previous_back_failed": "Não foi possível gerar outra resposta. A anterior voltou.",
-    "copy_code": "Copiar código",
-    "code": "Código"
+    "previous_back_failed": "Não foi possível gerar outra resposta. A anterior voltou."
   },
   "progress": {
     "hint_show": "ver o trabalho",
@@ -2956,9 +2948,6 @@
     "chat_untitled": "Chat sem título",
     "chat_option": "{bot} · {title}",
     "limits_link": "Os limites dos agentes estão em Definições → IA e ligações → Agentes"
-  },
-  "md": {
-    "resize_column": "Arrastar para mudar a largura da coluna"
   },
   "hostcheck": {
     "title": "Endereços a que este DisPatch responde",

@@ -386,9 +386,9 @@ def c_doc(browser, s, fails):
 def c_code(browser, s, fails):
     p = Page(browser, s, "phone")
     p.open_thread("Atlas", "Trail notes")
-    p.pg.evaluate("() => document.querySelector('#messages .code-block-wrapper').scrollIntoView({block: 'center'})")
+    p.pg.evaluate("() => document.querySelector('#messages .ui-codeblock').scrollIntoView({block: 'center'})")
     p.wait(400)
-    for sel in (".code-block-wrap", ".code-block-copy"):
+    for sel in ('.ui-codeblock__button[data-md-do="wrap"]', ".ui-codeblock__button:not([data-md-do])"):
         r = p.pg.eval_on_selector(f"#messages {sel}", RECT)
         check(round(r["w"]) >= 44 and round(r["h"]) >= 44, f"code/phone: {sel} is {r['w']:.0f}x{r['h']:.0f} (< 44)", fails)
     over = p.pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
@@ -706,8 +706,8 @@ STREAM_REPLY = ("Here is the plan for the beds this spring, in order.\n\n## Step
 
 
 def c_stream(browser, s, fails):
-    """A streamed reply: finished blocks are painted once and kept (the same nodes frame after
-    frame), only the open tail is re-rendered, nothing shows twice, and the end matches."""
+    """A streamed reply: a finished block keeps its node frame after frame, nothing shows twice,
+    and the end matches."""
     srv = s.stub._srv
     srv.reply, srv.word_delay = STREAM_REPLY, 0.04
     try:
@@ -721,8 +721,8 @@ def c_stream(browser, s, fails):
                 await new Promise((r) => setTimeout(r, 60));
                 const md = document.querySelector('#messages .stream-md');
                 if (!md) { if (out.length) break; continue; }
-                const done = md.querySelector(':scope > .stream-done');
-                const first = done && done.firstElementChild;
+                const done = md.querySelector('.ui-markdown');
+                const first = done && done.children.length > 1 && done.firstElementChild;
                 if (first && !tagged) { tagged = first; first.dataset.probe = '1'; }
                 out.push({ done: done ? done.children.length : -1,
                            kept: tagged ? (tagged.isConnected && tagged.dataset.probe === '1') : null,
@@ -735,13 +735,13 @@ def c_stream(browser, s, fails):
         final = p.pg.evaluate("""() => { const m = [...document.querySelectorAll('#messages .msg.assistant')].pop();
             const md = m && m.querySelector('.md, .bubble'); if (!md) return null;
             return {h2: md.querySelectorAll('h2').length, li: md.querySelectorAll('li').length, pre: md.querySelectorAll('pre').length,
-                    quote: md.querySelectorAll('blockquote').length, streamLeft: !!document.querySelector('#messages .stream-done')}; }""")
+                    quote: md.querySelectorAll('blockquote').length, streamLeft: !!document.querySelector('#messages .stream-md')}; }""")
         p.close()
     finally:
         srv.reply, srv.word_delay = STUB_REPLY, 0.0
     check(len(samples) >= 5, f"stream: too few frames seen while streaming ({len(samples)})", fails)
     if samples:
-        check(max(x["done"] for x in samples) >= 3, f"stream: finished blocks were not kept apart ({samples[-3:]})", fails)
+        check(max(x["done"] for x in samples) >= 3, f"stream: the reply did not grow block by block ({samples[-3:]})", fails)
         tagged = [x["kept"] for x in samples if x["kept"] is not None]
         check(tagged and all(tagged), "stream: a finished block was re-rendered during the stream", fails)
         check(max(x["h2"] for x in samples) <= 1 and max(x["li"] for x in samples) <= 3 and max(x["pre"] for x in samples) <= 1,
@@ -911,7 +911,7 @@ TT_JS = """
 # index.html's inline script, the on-demand vendor script loader (util.js loadScript) and
 # i18n.js's data-i18n-html.
 TT_KNOWN = (("/", "ServiceWorkerContainer register|/static/sw.js"),
-            ("/static/js/util.js", "HTMLScriptElement src|/static/vendor/"),
+            ("/static/js/util.js", "HTMLScriptElement src|/static/ui-theme/vendor/"),
             ("/static/js/i18n.js", "Element innerHTML|"))
 
 

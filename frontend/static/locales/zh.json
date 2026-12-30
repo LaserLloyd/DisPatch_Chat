@@ -210,14 +210,8 @@
     "view_raw": "在新标签页中打开此文件",
     "image_alt": "图片",
     "fullsize_alt": "原图",
-    "code_wrap": "折行显示长行",
     "code_lang_detected": "语言为自动识别",
     "announce_responding": "{name} 正在回复…",
-    "callout_note": "注意",
-    "callout_tip": "提示",
-    "callout_important": "重要",
-    "callout_warning": "警告",
-    "callout_caution": "小心",
     "link_retargeted": "通过本设备所在网络打开 — 原文为 {url}",
     "reply_action_title": "回复此消息",
     "reply_jump_title": "跳转到被引用的消息",
@@ -240,9 +234,7 @@
     "open_picture": "打开完整图片",
     "unanswered": "这条消息没有得到回答。没有丢失任何内容：点“重试”再问一次。",
     "previous_back": "已停止。上一条回复已恢复。",
-    "previous_back_failed": "新回复没有成功。上一条回复已恢复。",
-    "copy_code": "复制代码",
-    "code": "代码"
+    "previous_back_failed": "新回复没有成功。上一条回复已恢复。"
   },
   "progress": {
     "hint_show": "显示过程",
@@ -2885,9 +2877,6 @@
     "chat_untitled": "未命名聊天",
     "chat_option": "{bot} · {title}",
     "limits_link": "智能体限额在 设置 → AI 与连接 → 智能体 中"
-  },
-  "md": {
-    "resize_column": "拖动以更改列宽"
   },
   "hostcheck": {
     "title": "这个 DisPatch 响应的地址",

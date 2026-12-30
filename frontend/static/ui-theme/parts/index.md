@@ -18,6 +18,8 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | live | a log that follows, jobs with progress, a lost connection | core |
 | update | "a new version is ready, reload" in an open tab, and the service worker registered | core |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | core |
+| thinking | a model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in | core |
+| markdown | the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives | thinking |
 | chat | a conversation with a model: growing replies, tools, versions, following the end | waits |
 | forms | a field for a secret, a form in steps | core |
 | board | a surface to arrange things on: drag, resize, line up, undo | layers, menus |
@@ -34,7 +36,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 
 | Pack | For | Parts |
 |---|---|---|
-| chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, waits, menus, viewer, files |
+| chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, markdown, waits, menus, viewer, files |
 | files | an app full of files: drop, sort, look at anything | viewer, files, lists |
 | data | tables, drop-downs, logs and jobs side by side | lists, select, live, panes |
 

@@ -3,8 +3,7 @@
 //
 // These need a real render, not a string scan, because the thing under test is
 // a marked tokenizer — so the test builds the same stack the browser does: a
-// jsdom window, the vendored marked and DOMPurify from frontend/static/vendor,
-// then markdown.js on top. That is also why this lives in its own file rather
+// jsdom window, the kit's message text part with its libraries, then markdown.js on top. That is also why this lives in its own file rather
 // than in markdown-behaviour.test.js, which deliberately imports markdown.js
 // under bare node and can only exercise the DOM-free half.
 //
@@ -30,11 +29,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadMarkdown } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -47,67 +46,13 @@ try {
   JSDOM = null;
 }
 
-/** Build a window with marked + DOMPurify on it, exactly as index.html does,
- *  and return markdown.js bound to that window. */
+/** Build a window with the message text part on it, as index.html does, and return markdown.js. */
 async function loadRenderer() {
-  // `runScripts: 'dangerously'` is required, not incidental: without it jsdom
-  // gives `window.eval` a realm where a UMD bundle's global assignment goes
-  // nowhere, and `window.marked` stays undefined — which would silently skip
-  // every test below. There is no untrusted input here; the only scripts run
-  // are this repo's own vendored files.
-  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
-    url: 'http://localhost/',
-    pretendToBeVisual: true,
-    runScripts: 'dangerously',
-  });
-  const { window } = dom;
-
-  // markdown.js reads these off the global `window` at call time. Assigning
-  // the globals BEFORE importing it is what lets the module's own
-  // `typeof window` guards pass.
-  //
-  // defineProperty rather than plain assignment: on node >= 21 some of these
-  // (`navigator` in particular) exist on globalThis as accessor properties
-  // with no setter, so `globalThis.navigator = …` throws TypeError. That throw
-  // used to be swallowed by the caller's catch and every test below silently
-  // SKIPPED — a green run that tested nothing.
-  for (const [key, value] of Object.entries({
-    window,
-    document: window.document,
-    navigator: window.navigator,
-    Node: window.Node,
-    NodeFilter: window.NodeFilter,
-    Element: window.Element,
-    DocumentFragment: window.DocumentFragment,
-  })) {
-    Object.defineProperty(globalThis, key, {
-      value, writable: true, configurable: true, enumerable: false,
-    });
-  }
-
-  // The vendored libraries are plain UMD bundles. `window.eval` runs them in
-  // the jsdom realm so their global assignment lands on THIS window, which is
-  // how the browser loads them too. (`new window.Function(src)()` looks
-  // equivalent and is not — the bundle's global detection finds nothing and
-  // the library never attaches.)
-  for (const lib of ['marked.min.js', 'purify.min.js']) {
-    window.eval(readFileSync(join(STATIC, 'vendor', lib), 'utf8'));
-  }
-  if (!window.marked || !window.DOMPurify) return null;
-
-  // markdown.js guards with `window.marked` but then calls BARE `marked`
-  // (markdown.js:84-85) — legal in a browser, where the window IS the global
-  // scope, and a ReferenceError under node, where it is not. Mirror the
-  // browser by publishing both names.
-  for (const name of ['marked', 'DOMPurify', 'hljs']) {
-    if (window[name] === undefined) continue;
-    Object.defineProperty(globalThis, name, {
-      value: window[name], writable: true, configurable: true, enumerable: false,
-    });
-  }
-
-  const mod = await import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href + `?scripts=${Date.now()}`);
-  return mod;
+  const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
+  globalThis.window = window;
+  globalThis.document = window.document;
+  if (!loadMarkdown(window).markdown.ready()) return null;
+  return import(pathToFileURL(join(STATIC, 'js', 'markdown.js')).href);
 }
 
 // A loader failure must not look like "jsdom is not installed". It is reported

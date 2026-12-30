@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadMarkdown } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -70,16 +71,7 @@ let _win = null;
 async function withDom() {
   if (_win) return _win;
   const { JSDOM } = jsdom;
-  const win = new JSDOM('<!doctype html><html><body></body></html>', {
-    url: 'http://127.0.0.1:8765/',
-    runScripts: 'outside-only',
-  }).window;
-  const run = (file) => {
-    const code = readFileSync(join(STATIC, 'vendor', file), 'utf8');
-    win.eval(code);
-  };
-  run('purify.min.js');
-  run('marked.min.js');
+  const win = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://127.0.0.1:8765/' }).window;
   // The widget PATCHes on every click. Without a stub this reached a real
   // socket and the assertions raced the revert handler.
   globalThis.fetch = async () => ({
@@ -87,10 +79,7 @@ async function withDom() {
   });
   globalThis.window = win;
   globalThis.document = win.document;
-  globalThis.DOMPurify = win.DOMPurify;
-  globalThis.marked = win.marked;
-  assert.ok(globalThis.DOMPurify, 'purify.min.js did not define DOMPurify');
-  assert.ok(globalThis.marked, 'marked.min.js did not define marked');
+  assert.ok(loadMarkdown(win).markdown.ready(), 'marked or DOMPurify did not load');
   _win = win;
   return win;
 }

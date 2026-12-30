@@ -212,14 +212,8 @@
     "view_raw": "Open this file in a new tab",
     "image_alt": "image",
     "fullsize_alt": "Full-size image",
-    "code_wrap": "Wrap long lines",
     "code_lang_detected": "Language detected automatically",
     "announce_responding": "{name} is responding…",
-    "callout_note": "Note",
-    "callout_tip": "Tip",
-    "callout_important": "Important",
-    "callout_warning": "Warning",
-    "callout_caution": "Caution",
     "link_retargeted": "Opens on this device's network — written as {url}",
     "reply_action_title": "Reply to this message",
     "reply_jump_title": "Jump to the quoted message",
@@ -242,9 +236,7 @@
     "open_picture": "Open the full picture",
     "unanswered": "This message got no answer. Nothing was lost: press Retry to ask again.",
     "previous_back": "Stopped. The previous reply is back.",
-    "previous_back_failed": "A new reply did not work. The previous one is back.",
-    "copy_code": "Copy code",
-    "code": "Code"
+    "previous_back_failed": "A new reply did not work. The previous one is back."
   },
   "progress": {
     "hint_show": "show work",
@@ -2903,9 +2895,6 @@
     "chat_untitled": "Untitled chat",
     "chat_option": "{bot} · {title}",
     "limits_link": "Agent limits are in Settings → AI & Connections → Agents"
-  },
-  "md": {
-    "resize_column": "Drag to change the column width"
   },
   "hostcheck": {
     "title": "Addresses this DisPatch answers to",

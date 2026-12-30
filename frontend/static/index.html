@@ -36,7 +36,7 @@
          attributes that existed were moved into app.css.
        · img-src/media-src allow data: and blob: — inline data: pictures from
          agent markdown, and object URLs for composer previews. markdown.js
-         confines data: to real image/video/audio types (see its DOMPurify hook).
+         confines data: to real image/video/audio types (see mediaUrl).
        · connect-src allows ws:/wss: for the live socket. It cannot be narrowed
          to the page origin here: DisPatch is reached by IP, by LAN hostname and
          over the tailnet, and the scheme-only form is what covers all three.
@@ -171,8 +171,10 @@
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-waits.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-lists.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-picker.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-thinking.css" />
+  <link rel="stylesheet" href="/static/ui-theme/parts/ui-markdown.css" />
   <link rel="stylesheet" href="/static/theme.css?v=13" />
-  <link rel="stylesheet" href="/static/app.css?v=165" />
+  <link rel="stylesheet" href="/static/app.css?v=166" />
   <link rel="stylesheet" href="/static/wake-cover.css?v=1" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=5" />
@@ -193,6 +195,8 @@
   <script src="/static/ui-theme/parts/ui-waits.js" defer></script>
   <script src="/static/ui-theme/parts/ui-lists.js" defer></script>
   <script src="/static/ui-theme/parts/ui-picker.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-thinking.js" defer></script>
+  <script src="/static/ui-theme/parts/ui-markdown.js" defer></script>
   <script type="module" src="/static/js/theme.js?v=30"></script>
 </head>
 <body>
@@ -1423,8 +1427,8 @@
          · highlight.js (127KB)  → fetched on the first code block.
        That is 127KB removed from every cold start, including phones that never
        open a code block. -->
-  <script defer src="/static/vendor/marked.min.js"></script>
-  <script defer src="/static/vendor/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=244"></script>
+  <script defer src="/static/ui-theme/vendor/marked/marked.umd.js"></script>
+  <script defer src="/static/ui-theme/vendor/dompurify/purify.min.js"></script>
+  <script type="module" src="/static/js/main.js?v=245"></script>
 </body>
 </html>

@@ -214,14 +214,8 @@
     "view_raw": "Ouvrir ce fichier dans un nouvel onglet",
     "image_alt": "image",
     "fullsize_alt": "Image en taille réelle",
-    "code_wrap": "Renvoyer les lignes longues",
     "code_lang_detected": "Langage détecté automatiquement",
     "announce_responding": "{name} répond…",
-    "callout_note": "Note",
-    "callout_tip": "Astuce",
-    "callout_important": "Important",
-    "callout_warning": "Avertissement",
-    "callout_caution": "Attention",
     "link_retargeted": "Ouvert via le réseau de cet appareil — écrit {url}",
     "reply_action_title": "Répondre à ce message",
     "reply_jump_title": "Aller au message cité",
@@ -244,9 +238,7 @@
     "open_picture": "Ouvrir l’image complète",
     "unanswered": "Ce message n’a pas eu de réponse. Rien n’est perdu : appuie sur Réessayer pour reposer la question.",
     "previous_back": "Arrêté. La réponse précédente est de retour.",
-    "previous_back_failed": "La nouvelle réponse a échoué. La précédente est de retour.",
-    "copy_code": "Copier le code",
-    "code": "Code"
+    "previous_back_failed": "La nouvelle réponse a échoué. La précédente est de retour."
   },
   "progress": {
     "hint_show": "voir le travail",
@@ -2956,9 +2948,6 @@
     "chat_untitled": "Discussion sans titre",
     "chat_option": "{bot} · {title}",
     "limits_link": "Les limites des agents sont dans Réglages → IA et connexions → Agents"
-  },
-  "md": {
-    "resize_column": "Faire glisser pour changer la largeur de la colonne"
   },
   "hostcheck": {
     "title": "Adresses auxquelles ce DisPatch répond",

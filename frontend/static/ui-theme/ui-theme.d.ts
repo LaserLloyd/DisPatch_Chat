@@ -324,8 +324,12 @@ declare global {
     chat?(host: HTMLElement, options?: UIChatOptions): UIChat;
     /** Part chat: keeps the end in view until the person scrolls up. */
     followEnd?(scroller: HTMLElement, options?: { jump?: boolean; near?: number; onFollow?: (following: boolean) => void }): UIFollow;
-    /** Part chat: Markdown as elements, never as HTML; open while more is coming. */
-    markdown?(element: HTMLElement, options?: { highlight?: (code: HTMLElement, language: string) => void; images?: boolean; breaks?: boolean }): { el: HTMLElement; set(text: string, open?: boolean): HTMLElement };
+    /** Part markdown: the text of a message. With the part chat alone: plain Markdown, set(text, open) only. */
+    markdown?: UIMarkdownPart;
+    /** Part thinking: a reply taken apart into reasoning, tools and answer. */
+    splitThinking?: { (text: string, options?: { open?: boolean; markers?: UIThinkingMarker[]; onProblem?: (p: { marker: UIThinkingMarker; message: string }) => void }): UITextPiece[]; readonly markers: UIThinkingMarker[] };
+    /** Part thinking: the box the reasoning is shown in. */
+    thinkingBox?(options?: { open?: boolean; write?: (element: HTMLElement, text: string, live: boolean) => void }): { el: HTMLElement; set(now: UIThinkingStats & { text: string; state?: 'live' | 'done' | 'stopped' | 'failed'; only?: boolean }): void; say(): void; destroy(): void };
     /** Part chat: keeps what was typed and not sent. */
     draft?(field: HTMLTextAreaElement | HTMLInputElement, key: string): { save(): void; clear(): void; readonly kept: boolean; destroy(): void };
     /** Part forms: a field for a key or password: hidden, shown for a moment, copied. */
@@ -477,6 +481,32 @@ declare global {
     set(changes: Pick<UIWaitOptions, 'state' | 'label' | 'detail' | 'value' | 'position' | 'usual'>): UIWait; beat(): UIWait; level(level: number): UIWait; fail(message?: string): UIWait;
     done(content?: Node | string | (Node | string)[]): unknown; destroy(): void;
   }
+  interface UITextPiece { kind: 'text' | 'thinking' | 'tool'; text: string; closed: boolean; name?: string; result?: boolean }
+  interface UIThinkingMarker { kind: 'thinking' | 'tool' | 'answer' | 'drop'; tag?: string; open?: string; close?: string; end?: string; answer?: string; pattern?: boolean; first?: boolean; claims?: boolean; wrapper?: boolean; result?: boolean; strike?: boolean }
+  interface UIThinkingStats { seconds?: number; tokens?: number; words?: number }
+  interface UIMarkdownRule {
+    name?: string; on?: boolean; open?: string | string[]; close?: string | string[]; pattern?: string; flags?: string; tag?: 'em' | 'strong' | 'code' | 'del' | 'a'; mark?: '*' | '_';
+    block?: boolean; across?: boolean; loose?: boolean; solid?: boolean; edges?: 'any' | 'begin'; inside?: string; outside?: string; phrase?: boolean; match?: string;
+    style?: string; color?: string; class?: string; hide?: boolean; alone?: boolean; voice?: boolean;
+  }
+  interface UIMarkdownMode { name?: string; extends?: string | null; rules?: UIMarkdownRule[]; breaks?: boolean; sloppy?: boolean; look?: string }
+  interface UIMarkdownProblem { rule?: unknown; name?: string; message: string }
+  interface UIMarkdownOptions {
+    mode?: string | UIMarkdownMode | UIMarkdownRule[]; thinking?: 'closed' | 'open' | 'hidden' | 'text'; markers?: UIThinkingMarker[]; images?: boolean | ((url: string) => boolean); link?: (url: string) => string | false | void; media?: (url: string) => string;
+    voices?: Record<string, string>; breaks?: boolean; html?: false; highlight?: false | ((code: HTMLElement, language: string) => void); maths?: (tex: string, block: boolean) => Node | string | null; embeds?: { pattern: RegExp; render: (match: RegExpMatchArray) => Node | string | null }[];
+    fences?: Record<string, (text: string) => HTMLElement | null>; fold?: number; album?: string; onQuote?: (markdown: string) => void; onProblem?: (problem: UIMarkdownProblem) => void;
+  }
+  interface UIMarkdown {
+    readonly el: HTMLElement; readonly text: string; readonly open: boolean; readonly mode: string; readonly problems: UIMarkdownProblem[];
+    set(text: string, open?: boolean, extra?: { thinking?: string; stats?: UIThinkingStats | UIThinkingStats[]; ended?: 'done' | 'stopped' | 'failed' }): HTMLElement;
+    push(piece: string): UIMarkdown; think(piece: string): UIMarkdown; tool(call: { id?: string | number; name?: string; text?: string; state?: 'running' | 'done' | 'failed'; result?: boolean }): UIMarkdown;
+    done(stats?: UIThinkingStats | UIThinkingStats[]): UIMarkdown; stop(): UIMarkdown; fail(): UIMarkdown; options(change: UIMarkdownOptions): UIMarkdown; redraw(): UIMarkdown;
+    plain(): string; copy(as?: 'markdown' | 'plain'): Promise<boolean>; source(on?: boolean): UIMarkdown; quote(): string; find(words: string): number; destroy(): void;
+  }
+  interface UIMarkdownPart {
+    (element: HTMLElement, options?: UIMarkdownOptions): UIMarkdown;
+    html(text: string, options?: UIMarkdownOptions): string; check(mode: UIMarkdownOptions['mode']): UIMarkdownProblem[]; ready(): boolean; readonly modes: Record<string, UIMarkdownMode>; readonly styles: string[];
+  }
   interface UIFollow { readonly following: boolean; toEnd(smooth?: boolean): void; grew(count?: number): void; destroy(): void }
   interface UIChatStep { id: string | number; label?: string; detail?: unknown; state?: 'running' | 'done' | 'failed' | 'denied' | 'ask' }
   interface UIChatMeta { time?: string; model?: string; note?: string; tokens?: number; seconds?: number; context?: [used: number, total: number] }
@@ -491,7 +521,7 @@ declare global {
   }
   interface UIChatNote { readonly id: string; readonly role: 'note'; readonly el: HTMLElement; text: string; remove(): void }
   interface UIChatOptions {
-    label?: string; markdown?: boolean | ((element: HTMLElement, text: string, open: boolean) => void); highlight?: (code: HTMLElement, language: string) => void; images?: boolean; breaks?: boolean;
+    label?: string; markdown?: boolean | ((element: HTMLElement, text: string, open: boolean) => void); highlight?: (code: HTMLElement, language: string) => void; images?: boolean; breaks?: boolean; /** Options for the part markdown, when it is loaded. */ text?: UIMarkdownOptions;
     onRegenerate?: (reply: UIChatMessage) => void; onEdit?: (question: UIChatMessage, text: string) => boolean | void; onAllow?: (reply: UIChatMessage, step: string, yes: boolean) => void;
     onVersion?: (reply: UIChatMessage, n: number) => void; onBusy?: (busy: boolean, reply: UIChatMessage) => void; onFollow?: (following: boolean) => void;
   }

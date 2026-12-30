@@ -212,14 +212,8 @@
     "view_raw": "Diese Datei in einem neuen Tab öffnen",
     "image_alt": "Bild",
     "fullsize_alt": "Bild in voller Größe",
-    "code_wrap": "Lange Zeilen umbrechen",
     "code_lang_detected": "Sprache automatisch erkannt",
     "announce_responding": "{name} antwortet …",
-    "callout_note": "Hinweis",
-    "callout_tip": "Tipp",
-    "callout_important": "Wichtig",
-    "callout_warning": "Warnung",
-    "callout_caution": "Achtung",
     "link_retargeted": "Wird über das Netzwerk dieses Geräts geöffnet — geschrieben als {url}",
     "reply_action_title": "Auf diese Nachricht antworten",
     "reply_jump_title": "Zur zitierten Nachricht springen",
@@ -242,9 +236,7 @@
     "open_picture": "Ganzes Bild öffnen",
     "unanswered": "Diese Nachricht hat keine Antwort bekommen. Es ist nichts verloren: Mit „Nochmal“ fragst du noch einmal.",
     "previous_back": "Gestoppt. Die vorherige Antwort ist wieder da.",
-    "previous_back_failed": "Eine neue Antwort hat nicht geklappt. Die vorherige ist wieder da.",
-    "copy_code": "Code kopieren",
-    "code": "Code"
+    "previous_back_failed": "Eine neue Antwort hat nicht geklappt. Die vorherige ist wieder da."
   },
   "progress": {
     "hint_show": "Arbeit zeigen",
@@ -2926,9 +2918,6 @@
     "chat_untitled": "Chat ohne Titel",
     "chat_option": "{bot} · {title}",
     "limits_link": "Limits für Agenten findest du unter Einstellungen → KI & Verbindungen → Agenten"
-  },
-  "md": {
-    "resize_column": "Ziehen, um die Spaltenbreite zu ändern"
   },
   "hostcheck": {
     "title": "Adressen, auf die dieses DisPatch antwortet",

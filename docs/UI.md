@@ -22,6 +22,8 @@ Copied from ThemeForge 2.5.0 into `frontend/static/ui-theme/`. **Never edit file
 | rigs | two ready characters for the stage: a person and a pixel frog | `frontend/static/ui-theme/parts/rigs.md` |
 | animals | eleven more characters for the stage: owl, penguin, tortoise, bee, bat, octopus, lobster, duck, cat, dog, robot | `frontend/static/ui-theme/parts/animals.md` |
 | maker | make such a character from one picture, with or without an image service | `frontend/static/ui-theme/parts/maker.md` |
+| thinking | a model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in | `frontend/static/ui-theme/parts/thinking.md` |
+| markdown | the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives | `frontend/static/ui-theme/parts/markdown.md` |
 
 - Read the one page above that you need, never the scripts and stylesheets themselves.
 - Something else needed? `frontend/static/ui-theme/parts/index.md` lists every part; add its name to `parts` in `forgeui.json`.

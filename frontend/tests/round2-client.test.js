@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');
 const read = (f) => readFileSync(join(STATIC, f), 'utf8');
@@ -35,9 +36,10 @@ async function boot(html = '<main></main>') {
 const v = (f, m) => new RegExp(`${m.replace('.', '\\.')}\\?v=(\\d+)`).exec(read(f))[1];
 
 test('a code block wider than its box is a named Tab stop; one that fits is not', dom, async () => {
-  const win = await boot('<div id="b"><div class="code-block-wrapper"><span class="code-block-lang">python</span><pre><code data-hl="1">x</code></pre></div></div>');
+  const win = await boot('<div id="b"><figure class="ui-codeblock"><figcaption class="ui-codeblock__bar"><span>python</span></figcaption><pre><code data-hl="1">x</code></pre></figure></div>');
   let fire = null;
   globalThis.ResizeObserver = win.ResizeObserver = class { constructor(cb) { fire = cb; } observe(n) { this.n = n; } };
+  loadKit(win);
   const md = await import(`../static/js/markdown.js?v=${v('js/main.js', 'markdown.js')}`);
   const box = win.document.getElementById('b');
   md.enhanceContent(box, {});
@@ -47,8 +49,8 @@ test('a code block wider than its box is a named Tab stop; one that fits is not'
   assert.equal(pre.hasAttribute('tabindex'), false);
   size(900, 300);
   assert.equal(pre.getAttribute('tabindex'), '0');
-  assert.equal(pre.getAttribute('role'), 'region');
-  assert.equal(pre.getAttribute('aria-label'), 'Code: python');
+  assert.equal(pre.getAttribute('role'), 'group');
+  assert.equal(pre.getAttribute('aria-label'), 'python');
   size(300, 300);
   for (const a of ['tabindex', 'role', 'aria-label']) assert.equal(pre.hasAttribute(a), false, a);
 });

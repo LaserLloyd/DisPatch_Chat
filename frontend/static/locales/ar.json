@@ -220,14 +220,8 @@
     "view_raw": "فتح هذا الملف في تبويب جديد",
     "image_alt": "صورة",
     "fullsize_alt": "صورة بالحجم الكامل",
-    "code_wrap": "التفاف الأسطر الطويلة",
     "code_lang_detected": "تم اكتشاف اللغة تلقائيًا",
     "announce_responding": "{name} يكتب ردًا…",
-    "callout_note": "ملاحظة",
-    "callout_tip": "نصيحة",
-    "callout_important": "مهم",
-    "callout_warning": "تحذير",
-    "callout_caution": "تنبيه",
     "link_retargeted": "يُفتح عبر شبكة هذا الجهاز — مكتوب بصيغة {url}",
     "reply_action_title": "الرد على هذه الرسالة",
     "reply_jump_title": "الانتقال إلى الرسالة المقتبسة",
@@ -250,9 +244,7 @@
     "open_picture": "فتح الصورة الكاملة",
     "unanswered": "لم تحصل هذه الرسالة على رد. لم يُفقد شيء: اضغط «إعادة المحاولة» للسؤال مجددًا.",
     "previous_back": "تم الإيقاف. عاد الرد السابق.",
-    "previous_back_failed": "لم ينجح إنشاء رد جديد. عاد الرد السابق.",
-    "copy_code": "نسخ الشيفرة",
-    "code": "شيفرة"
+    "previous_back_failed": "لم ينجح إنشاء رد جديد. عاد الرد السابق."
   },
   "progress": {
     "hint_show": "عرض العمل",
@@ -3090,9 +3082,6 @@
     "chat_untitled": "محادثة بلا عنوان",
     "chat_option": "{bot} · {title}",
     "limits_link": "حدود الوكلاء في الإعدادات ← الذكاء الاصطناعي والاتصالات ← الوكلاء"
-  },
-  "md": {
-    "resize_column": "اسحب لتغيير عرض العمود"
   },
   "hostcheck": {
     "title": "العناوين التي يستجيب لها DisPatch هذا",

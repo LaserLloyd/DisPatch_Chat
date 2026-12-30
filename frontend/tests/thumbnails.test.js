@@ -140,7 +140,7 @@ test('an image the AGENT sent is clickable too', () => {
   // all, so the delegated listener skipped it and clicking did nothing.
   // Measured on a real install: 6 of 20 inline images were dead.
   const MD = readFileSync(join(HERE, '..', 'static', 'js', 'markdown.js'), 'utf8');
-  assert.match(MD, /img\.dataset\.full = norm/,
+  assert.match(MD, /item\.dataset\.full = item\.getAttribute\('src'\)/,
     'markdown-rendered images no longer carry their full-resolution original');
 });
 
