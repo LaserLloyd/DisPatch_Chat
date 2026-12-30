@@ -123,14 +123,15 @@ declare global {
     'themesDay' | 'themesNight' |
     'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget'
     | 'galleryLabel' | 'galleryEnd' | 'galleryMoreFailed'
-    | 'compareLabel' | 'compareBefore' | 'compareAfter' | 'compareSlide' | 'compareSide' | 'compareOver' | 'compareFlicker' | 'compareDifference' | 'compareAmount' | 'comparePace' | 'compareSwap' | 'compareWith' | 'compareOther';
+    | 'compareLabel' | 'compareBefore' | 'compareAfter' | 'compareSlide' | 'compareSide' | 'compareOver' | 'compareFlicker' | 'compareDifference' | 'compareAmount' | 'comparePace' | 'compareSwap' | 'compareWith' | 'compareOther'
+    | 'cropLabel' | 'cropCrop' | 'cropLight' | 'cropMask' | 'cropFile' | 'cropMove' | 'cropPaint' | 'cropShape' | 'cropFree' | 'cropOriginal' | 'cropSquare' | 'cropCircle' | 'cropTurnShape' | 'cropLeft' | 'cropRight' | 'cropFlipX' | 'cropFlipY' | 'cropStraighten' | 'cropEdgeLeft' | 'cropEdgeRight' | 'cropEdgeTop' | 'cropEdgeBottom' | 'cropBright' | 'cropContrast' | 'cropColour' | 'cropWarmth' | 'cropBefore' | 'cropBrush' | 'cropLasso' | 'cropErase' | 'cropInvert' | 'cropSoft' | 'cropWidth' | 'cropHeight' | 'cropType' | 'cropQuality' | 'cropReset';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -320,6 +321,8 @@ declare global {
     gallery?: { <Item extends UIGalleryItem = UIGalleryItem>(host: HTMLElement, options?: UIGalleryOptions<Item>): UIGallery<Item>; of(host: Element): UIGallery | undefined };
     /** Part compare: two pictures, or two videos in step. */
     compare?: { (host: HTMLElement, options?: UICompareOptions): UICompare; /** Over the whole screen. */ open(options: UICompareOptions & { onClose?: () => void }): HTMLDialogElement & { compare: UICompare; dismiss(): void }; of(host: Element): UICompare | undefined; fits(a: UICompareItem, b: UICompareItem): boolean };
+    /** Part crop: cut, turn, light and mask of a picture. */
+    crop?: { (host: HTMLElement, options: UICropOptions): UICrop; /** Over the whole screen; null when it was left. */ open(options: UICropOptions & { title?: string; done?: string; /** The dialog waits for it, and stays when it fails. */ onDone?: (result: UICropResult) => unknown }): Promise<UICropResult | null>; of(host: Element): UICrop | undefined };
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -400,6 +403,8 @@ declare global {
       hear(native: HTMLElement, props: string[], changed: () => void, also?: Node | null): () => void;
       nameOf(native: HTMLElement): { text: string; by?: string };
     };
+    /** Part charts: numbers drawn as bars, lines, rings, gauges and maps of heat, into an element or in the place of a table. */
+    chart?(host: HTMLElement, options?: UIChartOptions): UIChart;
     /** Part picker: the bar to choose a character, a voice, a model or an account with. */
     picker?(host: HTMLElement, options: { items: UIPickerItem[]; value?: string | number | null; label?: string; name?: string; size?: 'sm' | 'md' | 'lg'; orientation?: 'horizontal' | 'vertical' | 'grid'; /** true, or the headings in their order: those stand also with nothing in them. */ groups?: boolean | string[]; face?: (item: UIPickerItem) => Node | null | undefined; dot?: (item: UIPickerItem) => Node | null | undefined; order?: boolean | 'keep'; tab?: 'one' | 'each'; search?: boolean | 'auto'; recent?: number; addLabel?: string; addTile?: 'start' | 'end'; /** The group the tile stands in. */ addGroup?: string; add?: () => void; menu?: (item: UIPickerItem) => UIMenuList; onPick?: (item: UIPickerItem, before: string | number | undefined) => void; onOrder?: (ids: (string | number)[]) => void }): { /** null: nothing chosen. */ value: string | number | null; items: UIPickerItem[]; update(id: string | number, change: Partial<UIPickerItem>): void; next(by?: number): void; orientation: 'horizontal' | 'vertical' | 'grid'; search(): Promise<void>; destroy(): void };
     /** Part files: files dropped, pasted or chosen. */
@@ -500,6 +505,42 @@ declare global {
   /** '24:00' is the end of a day. */
   type UIWeekHours = Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', [string, string][]>>;
   interface UIPanel { node: HTMLElement; readonly sheet: boolean; readonly open: boolean; place(): void; close(): void }
+  /** A place in the theme's series (1, 2, …), a status, 'muted', a token ('--accent') or any CSS colour. */
+  type UIChartColor = number | string;
+  type UIChartValue = number | null | undefined;
+  interface UIChartSeries {
+    name?: string; values: UIChartValue[]; color?: UIChartColor; type?: 'bar' | 'line' | 'area'; dash?: boolean;
+    /** Points on top of the value: a hashed piece at the end of the bar. */
+    bonus?: UIChartValue[]; bonusName?: string;
+    /** From and to of what is usual, for each value or one pair for all. */
+    range?: ([number, number] | null)[] | [number, number]; rangeName?: string;
+    target?: UIChartValue[] | number; targetName?: string; colors?: (UIChartColor | null | undefined)[];
+  }
+  type UIChartData = number | string | UIChartValue[] | [string | number | Date, ...UIChartValue[]][] | Record<string, UIChartValue> | Map<string, UIChartValue>
+    | { label?: string | number | Date; value?: UIChartValue; x?: string | number | Date; y?: UIChartValue; bonus?: UIChartValue; range?: [number, number]; target?: number; color?: UIChartColor }[]
+    | (UIChartSeries & { labels?: (string | number | Date)[] }) | { labels?: (string | number | Date)[]; series: (UIChartSeries | UIChartValue[])[] };
+  interface UIChartLevel { from: number; color: UIChartColor; label?: string }
+  interface UIChartPick { index: number; label: string | number | Date; title: string; rows: { name: string; value: string }[] }
+  interface UIChartOptions {
+    type?: 'bar' | 'line' | 'area' | 'spark' | 'gauge' | 'meter' | 'stat' | 'donut' | 'heatmap' | 'calendar';
+    data?: UIChartData | null | Promise<UIChartData | null> | (() => UIChartData | null | Promise<UIChartData | null>);
+    title?: string; note?: string; label?: string; unit?: string; labels?: (string | number)[]; names?: string[]; labelName?: string; file?: string;
+    format?: Intl.NumberFormatOptions | ((value: number) => string); labelFormat?: (label: string | number | Date, index: number, short: boolean) => string;
+    height?: number; color?: UIChartColor; horizontal?: boolean; stacked?: boolean; smooth?: boolean; points?: boolean | number[];
+    values?: boolean | ((index: number, value: number | null, series: string) => boolean);
+    min?: number; max?: number; zero?: boolean; marks?: (number | { value: number; label?: string; color?: UIChartColor })[]; bands?: { from?: string | number; to?: string | number; label?: string }[];
+    bonusName?: string; rangeName?: string; targetName?: string; legend?: boolean; hidden?: string[]; actions?: boolean; keys?: boolean; empty?: string; failed?: string;
+    /** gauge, meter */ value?: number | string; levels?: UIChartLevel[]; target?: number; text?: string;
+    /** stat */ delta?: number | string; deltaFormat?: Intl.NumberFormatOptions; good?: 'up' | 'down' | 'none'; spark?: 'line' | 'area' | 'bar';
+    /** donut */ center?: string;
+    /** heatmap, calendar */ steps?: number[]; diverging?: boolean; year?: number; from?: string | Date; to?: string | Date; cell?: number; gaps?: boolean;
+    onPick?: (value: UIChartPick) => void; onHide?: (names: string[]) => void;
+  }
+  interface UIChart {
+    data: UIChartData | null | undefined; hidden: string[]; table: boolean; readonly state: '' | 'loading' | 'ready' | 'empty' | 'failed'; readonly host: HTMLElement;
+    update(data?: UIChartOptions['data'], options?: UIChartOptions): Promise<void>; set(options: UIChartOptions): Promise<void>; redraw(): void; destroy(): void;
+    svg(): string | null; png(scale?: number): Promise<Blob>; csv(): string; download(kind: 'png' | 'svg' | 'csv'): Promise<void>;
+  }
   interface UISelectItem { value: string | number; label?: string; hint?: string; icon?: UIIconName | Node; image?: string; picture?: (item: UISelectItem) => Node; badge?: string | number; group?: string; disabled?: boolean; words?: string; [more: string]: unknown }
   /** `more`: there are further pages, asked for as the list is scrolled. */
   type UISelectAnswer = (UISelectItem | string | number)[] | { items: (UISelectItem | string | number)[]; more?: boolean };
@@ -779,10 +820,30 @@ declare global {
   interface UICompareItem { src?: string; type?: string; mime?: string; label?: string; name?: string; alt?: string; poster?: string; width?: number; height?: number }
   type UICompareMode = 'slide' | 'side' | 'over' | 'flicker' | 'difference';
   interface UICompareOptions {
-    items?: (string | UICompareItem)[]; mode?: UICompareMode; modes?: UICompareMode[]; labels?: [string, string]; /** Where the divider stands, 0 to 100. */ at?: number; /** ms between two turns. */ pace?: number;
+    items?: (string | UICompareItem)[]; mode?: UICompareMode; modes?: UICompareMode[]; labels?: [string, string]; /** Where the divider stands, 0 to 100. */ at?: number; /** 'y': the divider lies flat, the first above it. */ along?: 'x' | 'y'; /** ms between two turns. */ pace?: number;
     /** The wheel zooms without Ctrl. */ wheel?: boolean; autoplay?: boolean; loop?: boolean; tools?: boolean; onMode?: (mode: UICompareMode) => void;
   }
   interface UICompare { readonly node: HTMLElement; get items(): UICompareItem[]; set items(items: (string | UICompareItem)[]); mode: UICompareMode; at: number; zoom: number; swap(): void; play(): void; pause(): void; seek(seconds: number): void; destroy(): void }
+  type UICropTool = 'crop' | 'light' | 'mask' | 'file';
+  type UICropShape = 'free' | 'original' | 'square' | 'circle' | `${number}:${number}`;
+  type UICropType = 'image/jpeg' | 'image/png' | 'image/webp';
+  interface UICropSize { width?: number; height?: number; /** The longer side. */ long?: number }
+  /** Plain numbers: turn by quarters, flip, turn by `angle`, cut at x, y (from the corner of the picture as it lies then), `matrix` for the colours, `size`. */
+  interface UICropEdit {
+    turn: 0 | 90 | 180 | 270; flipX: boolean; flipY: boolean; angle: number; x: number; y: number; width: number; height: number; shape: UICropShape;
+    light: number; contrast: number; colour: number; warmth: number; /** Three rows of red, green, blue and what is added, or null. */ matrix: number[] | null; original: { width: number; height: number }; size: { width: number; height: number };
+  }
+  type UICropStroke = { size: number; soft: number; erase: boolean; fill: boolean; points: number[] } | { invert: true };
+  interface UICropResult { blob: Blob; mask: Blob | null; edit: UICropEdit; strokes: UICropStroke[] }
+  interface UICropOptions extends UICropSize {
+    src: string | Blob | HTMLImageElement | HTMLCanvasElement | ImageBitmap; tools?: UICropTool[]; tool?: UICropTool; shapes?: UICropShape[]; shape?: UICropShape; edit?: Partial<UICropEdit>; strokes?: UICropStroke[];
+    type?: UICropType; quality?: number; maskAs?: 'white' | 'black' | 'clear'; brush?: number; soft?: number; wheel?: boolean; onChange?: (edit: UICropEdit) => void;
+  }
+  interface UICrop {
+    readonly node: HTMLElement; readonly ready: Promise<void>; get edit(): UICropEdit; set edit(edit: Partial<UICropEdit>); strokes: UICropStroke[]; tool: UICropTool; shape: UICropShape; readonly canUndo: boolean; readonly canRedo: boolean;
+    turn(way?: 1 | -1): void; flip(upDown?: boolean): void; undo(): void; redo(): void; reset(): void; load(src: UICropOptions['src']): Promise<void>;
+    blob(ask?: UICropSize & { type?: UICropType; quality?: number }): Promise<Blob>; mask(ask?: UICropSize & { as?: 'white' | 'black' | 'clear'; whole?: boolean; type?: UICropType }): Promise<Blob | null>; result(): Promise<UICropResult>; destroy(): void;
+  }
   /** What is chosen: everything there is but `except`, or `ids`. */
   type UIGalleryChosen = { all: true; except: string[] } | { all: false; ids: string[] };
   interface UIGalleryItem extends UIViewerItem {

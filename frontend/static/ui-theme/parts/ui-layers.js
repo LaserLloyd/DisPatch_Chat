@@ -1,7 +1,7 @@
 /* GENERATED part ui-layers.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 483c5a865b72a47d */
+   body sha256: c49de2617ef23fe0 */
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
    page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
 
@@ -265,7 +265,9 @@
     if (native.hasAttribute('aria-label') || !label) return { text: native.getAttribute('aria-label') || native.title || '' };
     const own = label.contains(native) ? label.querySelector('.ui-label') : label;
     if (own) { if (!own.id) own.id = 'ui-label-' + (++labels); return { by: own.id, text: own.textContent.trim() }; }
-    return { text: [...label.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim() };
+    const words = label.cloneNode(true);
+    words.querySelectorAll('select, input, textarea, button, .ui-combo, .ui-date, .ui-help, .ui-error').forEach((n) => n.remove());
+    return { text: words.textContent.replace(/\s+/g, ' ').trim() };
   }
 
   // hear(native, props, sync): a script that sets the value tells nobody, nor does a form that is reset. Returns what ends it.
