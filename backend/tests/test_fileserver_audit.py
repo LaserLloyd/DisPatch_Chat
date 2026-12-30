@@ -212,6 +212,19 @@ def test_html_as_png_spoof_not_executable(fs_env):
     assert "sandbox" in raw.headers.get("content-security-policy", "")
 
 
+def test_pdf_raw_is_inline_and_others_stay_refused(fs_env):
+    make_client, _ = fs_env
+    client = make_client()
+    pdf = client.post("/api/files", files={"file": ("report.pdf", b"%PDF-1.4", "application/pdf")})
+    raw = client.get(f"/api/files/{pdf.json()['id']}/raw")
+    assert raw.status_code == 200
+    assert raw.headers["content-type"] == "application/pdf"
+    assert raw.headers["content-disposition"] == 'inline; filename="report.pdf"'
+    assert raw.headers.get("x-content-type-options") == "nosniff"
+    zipped = client.post("/api/files", files={"file": ("plan.zip", b"PK", "application/zip")})
+    assert client.get(f"/api/files/{zipped.json()['id']}/raw").status_code == 403
+
+
 def test_download_is_attachment_octet_stream(fs_env):
     make_client, _ = fs_env
     client = make_client()

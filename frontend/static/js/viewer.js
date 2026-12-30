@@ -226,7 +226,8 @@ export async function textNode(url, { markdown = false, noMedia = false, noLocal
 
 /** The kit's item for a stat payload whose pane is not this module's own.
  *  No-Image Mode, a text too large to preview and an unknown type are a card
- *  with the name, the size, Open and Download: no picture or video is fetched. */
+ *  with the name, the size, why (for the first two), Open and Download: no
+ *  picture or video is fetched. */
 export function kitItem(stat, { nim = false } = {}) {
   const pane = paneForStat(stat, { nim });
   const item = {
@@ -238,13 +239,15 @@ export function kitItem(stat, { nim = false } = {}) {
     item.render = () => textNode(stat.url, { markdown: pane === 'markdown', noMedia: nim });
   } else {
     item.type = ['image', 'video', 'audio', 'pdf'].includes(pane) ? pane : 'file';
+    if (pane === 'nim') item.note = t('viewer.nim_hidden');
+    if (pane === 'too_large') item.note = t('viewer.too_large', { size: fileSize(stat.size) });
   }
   return item;
 }
 
-/** Close the kit's viewer, whoever opened it (its own ✕: at once, frames and all). */
+/** Close the kit's viewer, whoever opened it: at once, frames and all. */
 function closeKitViewer() {
-  document.querySelector?.('dialog.ui-viewer .ui-viewer-close')?.click();
+  document.querySelector?.('dialog.ui-viewer')?.dismiss();
 }
 
 // ---------------------------------------------------------------------------

@@ -293,7 +293,8 @@ test('a File Server thumbnail keeps its own click, so Download saves the file un
 });
 
 test('every File Server file has an item for the viewer, under its name; No-Image Mode asks for no picture', () => {
-  const fn = /function fileViewerItem\(f, img\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0];
+  const fn = /function fileViewerItem\(f, img\) \{[\s\S]*?\n\}\n/.exec(MAIN)[0]
+    + /const EXT_MIME = \{[\s\S]*?\n\};\n/.exec(MAIN)[0];
   const item = (name, mime, nim = false) => new Function('nimEnabled', 't', 'textNode', 'mediaHidden', 'noLocalPaths',
     `${fn}; return fileViewerItem;`)(() => nim, (k) => k, () => {}, () => nim, () => false)({ id: '7', name, mime, size: 3 });
   const of = (name, mime, nim) => [item(name, mime, nim).type, item(name, mime, nim).src.split('/').pop()];
@@ -302,7 +303,8 @@ test('every File Server file has an item for the viewer, under its name; No-Imag
   assert.deepEqual(of('a.ogg', 'audio/ogg'), ['audio', 'download']);
   assert.deepEqual(of('a.md', 'text/markdown'), ['view', 'download']);
   assert.deepEqual(of('a.log', 'application/octet-stream'), ['view', 'download']);
-  assert.deepEqual(of('a.pdf', 'application/pdf'), ['file', 'download']);
+  assert.deepEqual(of('a.pdf', 'application/pdf'), ['pdf', 'raw']);
+  assert.deepEqual(of('a.pdf', ''), ['pdf', 'raw'], 'no type: the name says it');
   assert.deepEqual(of('a.svg', 'image/svg+xml'), ['file', 'download']);
   assert.deepEqual(of('a.gif', 'image/gif', true), ['file', 'download']);
   assert.deepEqual(of('a.webm', 'video/webm', true), ['file', 'download']);

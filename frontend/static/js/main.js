@@ -5993,22 +5993,27 @@ async function renderFileServer() {
   });
 }
 
-/** One File Server record as the viewer's item. `raw` serves pictures and video
- *  inline; sound and text are read from the download address, which sends the
- *  bytes under the same rules. A PDF has no inline address, so it is a card. */
+/** One file of /api/files as the viewer's item. `raw` serves pictures, video and
+ *  PDF inline; sound and text are read from the download address, which sends
+ *  the bytes under the same rules. A record without a type goes by its name. */
 function fileViewerItem(f, img) {
-  const mime = (f.mime || '').split(';')[0].trim().toLowerCase();
+  const ext = /\.([a-z0-9]+)$/i.exec(f.name)?.[1].toLowerCase();
+  const mime = (f.mime || EXT_MIME[ext] || '').split(';')[0].trim().toLowerCase();
   const rawUrl = `/api/files/${f.id}/raw`;
   const dlUrl = `/api/files/${f.id}/download`;
   const item = { src: dlUrl, downloadUrl: dlUrl, downloadName: f.name, mime, size: f.size, type: 'file' };
   const picture = mime.startsWith('image/') && mime !== 'image/svg+xml';
   if (picture || mime.startsWith('video/')) {
-    if (nimEnabled()) return item;
+    if (nimEnabled()) return { ...item, note: t('viewer.nim_hidden') };
     item.src = rawUrl;
     item.type = picture ? 'image' : 'video';
     // The neighbour's preview, only when the row has loaded it.
     if (picture && img?.complete && img.naturalWidth) item.thumb = rawUrl;
     if (picture) item.info = { source: t('files.title') };
+  } else if (mime === 'application/pdf') {
+    // Open shows it in the browser's reader; Download still saves it, by name.
+    item.src = item.downloadUrl = rawUrl;
+    item.type = 'pdf';
   } else if (mime.startsWith('audio/')) {
     item.type = 'audio';
   } else if (mime.startsWith('text/') || /\.(txt|md|markdown|log|csv|json|ya?ml|xml|py|js|ts|sh|c|cpp|rs|go|java|html|css)$/i.test(f.name)) {
@@ -6017,6 +6022,37 @@ function fileViewerItem(f, img) {
     item.render = () => textNode(dlUrl, { markdown, noMedia: mediaHidden(), noLocal: noLocalPaths() });
   }
   return item;
+}
+
+/** What a name says about its type, for a file that carries none. */
+const EXT_MIME = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
+  bmp: 'image/bmp', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+  ogv: 'video/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav',
+  flac: 'audio/flac', aac: 'audio/aac', opus: 'audio/opus', pdf: 'application/pdf',
+};
+
+/** The eye on a document card opens the file in the viewer, like a File Server
+ *  row. The card knows only an id and a label, so the download address is asked
+ *  for one byte: its headers give the file's real name and size. */
+function installDocPreview() {
+  document.addEventListener('click', async (e) => {
+    const link = e.target.closest?.('a.doc-preview-link');
+    if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const id = link.getAttribute('href').split('/')[3];
+    const asked = overlayGen;
+    const r = await fetch(`/api/files/${id}/download`, { credentials: 'same-origin', headers: { Range: 'bytes=0-0' } });
+    if (asked !== overlayGen) return;       // locked or signed out meanwhile
+    const said = r.headers.get('content-disposition') || '';
+    const utf8 = /filename\*=utf-8''([^;]+)/i.exec(said)?.[1];
+    const name = utf8 ? decodeURIComponent(utf8) : /filename="([^"]*)"/i.exec(said)?.[1]
+      || link.closest('.doc-card').querySelector('.doc-name').textContent;
+    const size = Number(r.headers.get('content-range')?.split('/')[1]) || undefined;
+    closeMenu();
+    openGallery({ items: [fileViewerItem({ id, name, size })] },
+      { t, isVideoUrl, hidden: nimEnabled(), onHidden: () => toast(t('lightbox.nim_blocked')) });
+  });
 }
 
 async function uploadToFileServer(files) {
@@ -11453,6 +11489,7 @@ async function init() {
   initNim();
   adoptDetailsChoice();
   installThumbnailLightbox();
+  installDocPreview();
   wireEvents();
   syncCommands();
   // Reactions hold no app state of their own — everything they need about the

@@ -36,6 +36,7 @@ test('a file opened directly is the kit viewer alone; No-Image Mode gets a card'
   assert.equal(kit(), null);
   const card = viewer.kitItem(STATS['~/clip.mp4'], { nim: true });
   assert.equal(card.type, 'file');
+  assert.ok(card.note, 'the card says why');
   assert.equal(viewer.kitItem({ ...STATS['~/notes.txt'], text_ok: false }).type, 'file');
   assert.equal(typeof viewer.kitItem(STATS['~/notes.txt']).render, 'function');
   await flush();

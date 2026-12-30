@@ -11985,7 +11985,7 @@ async def file_download(file_id: str, request: Request):
 
 @app.get("/api/files/{file_id}/raw")
 async def file_raw(file_id: str, request: Request):
-    """Inline serving for previews (images, videos, and text documents)."""
+    """Inline serving for previews (images, videos, PDF and text documents)."""
     rec = await _file_access(request, file_id)
     # Bare type only (a stored `image/svg+xml; charset=…` is still SVG).
     mime = (rec.get("mime") or "").split(";")[0].strip().lower()
@@ -11996,6 +11996,10 @@ async def file_raw(file_id: str, request: Request):
         return FileResponse(p, media_type=mime)
     if mime.startswith("video/"):
         return FileResponse(p, media_type=mime)
+    if mime == "application/pdf":      # read in the viewer; nosniff keeps it a PDF
+        # The name too: without it the reader titles and saves the file as "raw".
+        return FileResponse(p, media_type="application/pdf", filename=rec["name"],
+                            content_disposition_type="inline")
     if mime.startswith("text/") or mime in _TEXT_MIMES:
         return FileResponse(p, media_type="text/plain; charset=utf-8")
     raise HTTPException(403, "Preview not available for this type")

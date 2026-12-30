@@ -121,7 +121,7 @@ export function viewerItem(item, t, isVideoUrl) {
   // What a record knows about its kind goes through; the kit reads the address
   // and name for the rest. `video` only when it is known: unsaid is not "no".
   const known = {};
-  for (const k of ['mime', 'size', 'type', 'render']) if (item[k] != null && item[k] !== '') known[k] = item[k];
+  for (const k of ['mime', 'size', 'type', 'render', 'note']) if (item[k] != null && item[k] !== '') known[k] = item[k];
   if (item.video != null) known.video = !!item.video;
   else if (isVideoUrl && isVideoUrl(item.src)) known.video = true;
   return {
