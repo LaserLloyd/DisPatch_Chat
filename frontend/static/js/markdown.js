@@ -563,6 +563,12 @@ export function renderMarkdown(text, { noMedia = false, noLocal = false, style, 
   const opts = { noMedia, noLocal, style, voices };
   const host = document.createElement('div');
   window.UIComponents.markdown(host, kitOptions(opts)).set(src);
+  // A formula travels as its source and is drawn where it is put (enhanceContent). As HTML it would
+  // carry style attributes, which the page's policy refuses, and it could not see how wide its place is.
+  host.querySelectorAll('.ui-maths[data-ui-state="done"]').forEach((m) => {
+    m.dataset.uiState = 'waiting';
+    m.replaceChildren(window.UIComponents.node('code', { dir: 'ltr', text: m.dataset.raw || m.dataset.tex }));
+  });
   const box = document.createElement('template');
   setHTML(box, host.innerHTML);
   finish(box.content, opts);

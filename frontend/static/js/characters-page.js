@@ -907,7 +907,7 @@ export function mountCharactersPage(host, opts = {}) {
     f.description = txt('description', orig.description || row.description, 400);
     const identity = [srow({ label: t('cpage.field_name'), control: f.name }), srow({ label: t('cpage.field_emoji'), control: f.emoji }),
       srow({ label: t('cpage.field_description'), control: f.description })];
-    const { textStyleField } = await import('./text-style.js?v=1');   // the message text and its rules: only here
+    const { textStyleField } = await import('./text-style.js?v=2');   // the message text and its rules: only here
     f.text_style = textStyleField({ id: `${uid}-style`, value: orig.text_style, disabled: ro });
     identity.push(f.text_style.node);
     // Its picture, for every character whose picture this person may change, agent and app bots

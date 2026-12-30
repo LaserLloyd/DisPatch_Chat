@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=41';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, markdownStream, thinkingEl, thinkingPref, setThinkingPref, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=46';
-import { installChecklists, applyChecklistState } from './checklist.js?v=26';
+import { renderMarkdown, markdownStream, thinkingEl, thinkingPref, setThinkingPref, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=47';
+import { installChecklists, applyChecklistState } from './checklist.js?v=27';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadScript, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=25';
 import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=2';
@@ -102,7 +102,7 @@ import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=22';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=23';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -122,7 +122,7 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=26';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=27';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=8';
 import { initAccountReset } from './account-reset.js?v=10';

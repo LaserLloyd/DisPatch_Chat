@@ -16,7 +16,7 @@ and update the version in the table below.
 
 ### Notes on versions
 
-* highlight.js, marked and DOMPurify are not here: they come with the kit, in `ui-theme/vendor/`,
+* highlight.js, marked, DOMPurify and Temml (formulas, with the STIX Two Math font, OFL-1.1) are not here: they come with the kit, in `ui-theme/vendor/`,
   each with its own `LICENSE` and `SOURCE.json`.
 * `github-dark.min.css` is a theme shipped inside the highlight.js distribution; its own
   header carries only a theme "Updated: 2021-05-15" date, not a library version, so it is

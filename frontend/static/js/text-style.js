@@ -5,7 +5,7 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { setHTML } from './trusted-html.js?v=1';
-import { renderMarkdown } from './markdown.js?v=46';
+import { renderMarkdown } from './markdown.js?v=47';
 import { row } from './settings-ui.js?v=2';
 
 const START = { extends: 'roleplay', rules: [{ name: 'plan', open: '||', close: '||', style: 'accent', hide: true }] };

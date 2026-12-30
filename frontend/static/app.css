@@ -4,6 +4,8 @@
 @import "./theme.css";
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
+/* A formula keeps the browser's own spacing (the rows of a matrix); its stylesheet still wins. */
+:where(math, math *) { margin: revert; padding: revert; box-sizing: revert; }
 
 /* The root keeps the browser's own size (times Settings -> Appearance -> Text size, below), so a
    rem is the reader's size and every text size in DisPatch, written in rem, follows it. The body
