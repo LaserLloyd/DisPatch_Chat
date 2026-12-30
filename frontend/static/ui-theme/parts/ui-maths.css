@@ -1,0 +1,25 @@
+/* GENERATED part ui-maths.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: 862269191f71cf76 */
+/* ui-maths.css: how ui-maths.js looks (optional part of ThemeForge). Directions: docs/parts/maths.md
+   What a formula is made of is laid out by vendor/temml/Temml-STIX2.css and by the browser. Yours to set: --ui-maths-size. */
+
+.ui-maths math { font-family: 'STIX Two Math', STIX2, math; font-size: var(--ui-maths-size, 1.12em); color: inherit; }   /* its small letters as high as those around it; the device's own font before the one that is fetched */
+.ui-maths[data-block] { margin-block: .8em; text-align: center; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.ui-maths[data-block] > math { display: block math; width: max-content; min-width: 100%; }
+.ui-maths:not([data-block]) > math { display: inline math; }
+.ui-maths[data-ui-wide="breaks"] > math { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+.ui-maths[data-ui-wide="scrolls"]:not([data-block]) { display: block; margin-block: .4em; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.ui-maths msqrt { margin-inline-end: var(--ui-maths-root, 0); }
+.ui-maths:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
+.ui-maths > code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ui-maths[data-block][data-ui-state="broken"], .ui-maths[data-block][data-ui-state="waiting"] { text-align: start; }
+.ui-maths-copy { position: fixed; inset-block-start: 0; inset-inline-start: -200vw; inline-size: 100vw; }
+
+/* In a message. */
+.ui-md-maths[data-md-half] { text-align: start; }
+.ui-md-maths:has(> .ui-maths) { margin: 0; overflow: visible; font: inherit; text-align: inherit; }
+@media print { .ui-maths[data-block], .ui-maths[data-ui-wide] { overflow: visible; } }
+
+:root { --ui-file-maths: "2.6.1"; }

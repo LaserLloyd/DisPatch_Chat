@@ -1,0 +1,67 @@
+/* GENERATED part ui-approvals.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: ac0d6056fbc05e2d */
+/* ui-approvals.css: how ui-approvals.js looks (optional part of ThemeForge). Directions: docs/parts/approvals.md */
+
+.ui-approvals, .ui-approvals__list { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+.ui-approvals__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); }
+.ui-approvals__bar[hidden] { display: none; }
+.ui-approvals__bar > strong { margin-inline-end: auto; }
+
+.ui-approval { --ui-approval-tone: var(--warning); display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--border-strong); border-inline-start: 4px solid var(--ui-approval-tone); border-radius: var(--radius-container); background: var(--surface-2); color: var(--text-primary); font-size: var(--fs-sm); }
+.ui-approval[data-ui-danger] { --ui-approval-tone: var(--danger); }
+.ui-approval__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.ui-approval__mark { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--radius-control); background: var(--warning-subtle); color: var(--warning-text); }
+.ui-approval[data-ui-danger] .ui-approval__mark { background: var(--danger-subtle); color: var(--danger-text); }
+.ui-approval__names { flex: 1; min-inline-size: 0; }
+.ui-approval__who { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-xs); }
+.ui-approval__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); }
+.ui-approval__title { font-size: var(--fs-base); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.ui-approval__tool { padding: 1px 6px; border-radius: var(--radius-xs); background: var(--surface-4); color: var(--text-secondary); font-size: var(--fs-micro); overflow-wrap: anywhere; }
+.ui-approval__left { flex: none; color: var(--text-secondary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.ui-approval p { margin: 0; text-align: -webkit-match-parent; text-align: match-parent; }
+.ui-approval__why { color: var(--text-secondary); overflow-wrap: anywhere; }
+.ui-approval__note { color: var(--text-secondary); font-size: var(--fs-xs); }
+
+/* What it is about. */
+.ui-approval__body { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+.ui-approval__body:empty { display: none; }
+.ui-approval__target { display: flex; align-items: flex-start; gap: var(--space-2); }
+.ui-approval__target > .ui-icon { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 3px; color: var(--text-tertiary); }
+.ui-approval code { font-family: var(--font-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.ui-approval__code { max-block-size: 240px; margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--code-stroke); border-radius: var(--radius-control); background: var(--syn-bg); color: var(--syn-fg); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.6; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+.ui-approval__command::before { content: "$ "; color: var(--syn-comment); user-select: none; }
+.ui-approval__facts { margin: 0; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-1); }
+.ui-approval__facts > div { display: grid; grid-template-columns: minmax(72px, 22%) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.ui-approval__facts > div + div { border-block-start: 1px solid var(--border-subtle); }
+.ui-approval__facts dt { color: var(--text-secondary); font-size: var(--fs-xs); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.ui-approval__facts dd { margin: 0; min-inline-size: 0; }
+
+.ui-approval__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ui-approval__no { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-inline-start: auto; }
+.ui-approval__reply { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Answered: one line, the rest opens. */
+.ui-approval:not([data-ui-state="waiting"]) { --ui-approval-tone: var(--border-strong); gap: var(--space-2); padding: var(--space-2) var(--space-3); border-color: var(--border); border-inline-start-color: var(--ui-approval-tone); background: var(--surface-1); }
+.ui-approval[data-ui-state="allowed"] { --ui-approval-tone: var(--success); }
+.ui-approval[data-ui-state="denied"] { --ui-approval-tone: var(--danger); }
+.ui-approval__past > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-2); min-block-size: 32px; list-style: none; cursor: pointer; }
+.ui-approval__past > summary::-webkit-details-marker { display: none; }
+.ui-approval__past .ui-approval__title { font-size: var(--fs-sm); }
+.ui-approval__past .ui-approval__mark, .ui-approval[data-ui-danger] .ui-approval__past .ui-approval__mark { inline-size: 24px; block-size: 24px; background: transparent; color: var(--text-tertiary); }
+.ui-approval[data-ui-state="allowed"] .ui-approval__past .ui-approval__mark { color: var(--success-text); }
+.ui-approval[data-ui-state="denied"] .ui-approval__past .ui-approval__mark { color: var(--danger-text); }
+.ui-approval__state { margin-inline-start: auto; color: var(--text-secondary); font-size: var(--fs-xs); }
+.ui-approval__past[open] > summary { margin-block-end: var(--space-2); }
+.ui-approval__past > .ui-approval__why { margin-block-end: var(--space-2); }
+.ui-approval__reason { padding-inline-start: 32px; color: var(--text-secondary); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .ui-approval { padding: var(--space-3); }
+  .ui-approval__acts > .ui-btn, .ui-approval__no { flex: 1 1 auto; }
+  .ui-approval__no { margin-inline-start: 0; }
+  .ui-approval__no > .ui-btn { flex: 1 1 auto; }
+  .ui-approval__facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+:root { --ui-file-approvals: "2.6.1"; }

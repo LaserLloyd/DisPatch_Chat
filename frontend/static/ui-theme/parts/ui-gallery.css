@@ -1,7 +1,7 @@
-/* GENERATED part ui-gallery.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-gallery.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9cf6a590a421f531 */
+   body sha256: 1ed684f4ccf0cb0e */
 /* ui-gallery.css: how ui-gallery.js looks (optional part of ThemeForge). Directions: docs/parts/gallery.md
    The script gives every tile its place and size; --ui-gallery-top is what stands at the top of the window
    over the page (a header), so that the headings of the days stop under it. */
@@ -100,4 +100,4 @@ html[data-motion="reduce"] [data-ui-state="loading"] > .ui-gallery__face { anima
 @media (forced-colors: active) { [data-ui-chosen] .ui-gallery__face::after { border-color: Highlight; } .ui-gallery__badge, .ui-gallery__tick .ui-icon { border: 1px solid CanvasText; } }
 @media print { .ui-gallery__bar, .ui-gallery__nudge, .ui-gallery__tick { display: none; } }
 
-:root { --ui-file-gallery: "2.6.0"; }
+:root { --ui-file-gallery: "2.6.1"; }

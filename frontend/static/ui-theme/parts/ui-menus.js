@@ -1,7 +1,7 @@
-/* GENERATED part ui-menus.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-menus.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e6d90baf5858640e */
+   body sha256: ee58e5d45a3ee9f7 */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -565,6 +565,7 @@
   UI.menu = menu;
   UI.contextMenu = contextMenu;
   UI.pick = pick;
+  UI.pick.sums = { fold, score };
   UI.commands = api;
-  UI.part('menus', /*@version*/'2.6.0', true);
+  UI.part('menus', /*@version*/'2.6.1', true);
 })(window);

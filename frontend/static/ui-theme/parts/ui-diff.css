@@ -1,0 +1,71 @@
+/* GENERATED part ui-diff.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: cc6aef5356fe130e */
+/* ui-diff.css: how ui-diff.js looks (optional part of ThemeForge). Directions: docs/parts/diff.md */
+
+.ui-diff { --ui-diff-add: color-mix(in srgb, var(--syn-addition) 11%, var(--syn-bg)); --ui-diff-del: color-mix(in srgb, var(--syn-deletion) 11%, var(--syn-bg)); display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--code-stroke); border-radius: var(--radius-control); background: var(--syn-bg); color: var(--syn-fg); overflow: clip; }
+.ui-diff__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-block-size: 44px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-block-end: 1px solid var(--code-stroke); background: var(--code-header-bg); }
+.ui-diff__bar[hidden] { display: none; }
+[dir="rtl"] .ui-diff__bar { padding-inline: var(--space-3) var(--space-2); }
+.ui-diff__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.ui-diff__space { flex: 1; }
+.ui-diff__bar .ui-btn { color: var(--syn-fg); }
+.ui-diff__bar .ui-btn[data-act="wrap"] > .ui-icon { scale: 1 -1; }
+.ui-diff__bar .ui-btn[aria-pressed="true"] { background-color: color-mix(in srgb, var(--syn-fg) 16%, var(--syn-bg)); }
+.ui-diff__counts { flex: none; display: inline-flex; gap: var(--space-2); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; direction: ltr; }
+.ui-diff__counts > [data-kind="add"] { color: var(--syn-addition); }
+.ui-diff__counts > [data-kind="del"] { color: var(--syn-deletion); }
+.ui-diff__body[data-ui-inside] { overflow: auto; overscroll-behavior: contain; }
+
+/* Several files. */
+.ui-diff__one + .ui-diff__one { border-block-start: 1px solid var(--code-stroke); }
+.ui-diff__file { display: flex; align-items: center; gap: var(--space-2); inline-size: 100%; min-block-size: 40px; padding: var(--space-1) var(--space-3); border: 0; border-block-end: 1px solid var(--code-stroke); background: var(--code-header-bg); color: var(--syn-fg); font: inherit; text-align: start; cursor: pointer; }
+.ui-diff__file:focus-visible { outline-offset: -2px; }
+.ui-diff__file > .ui-icon { flex: none; transition: rotate var(--dur-fast) var(--ease-standard); }
+.ui-diff__file[aria-expanded="false"] > .ui-icon { rotate: -90deg; }
+.ui-diff__file > .ui-diff__counts { margin-inline-start: auto; }
+.ui-diff__file[aria-expanded="false"] { border-block-end: 0; }
+
+/* The lines. Code reads left to right on every page. */
+.ui-diff__scroll { overflow-x: auto; overflow-y: clip; direction: ltr; }
+.ui-diff__scroll:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.ui-diff__table { inline-size: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.65; tab-size: 4; text-align: left; }
+.ui-diff__head th { padding: 0; border: 0; height: 0; line-height: 0; }
+.ui-diff__cn { width: calc(var(--ui-diff-digits) * 1ch + 16px); }
+.ui-diff__n { position: sticky; left: 0; z-index: 1; padding: 0 8px; border: 0; background: var(--syn-bg); color: var(--syn-comment); text-align: right; vertical-align: top; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
+.ui-diff__n::before { content: attr(data-n); }
+.ui-diff__table[data-view="one"] .ui-diff__n + .ui-diff__n { left: calc(var(--ui-diff-digits) * 1ch + 16px); }
+.ui-diff__table[data-view="side"] .ui-diff__n ~ .ui-diff__n { position: static; border-left: 1px solid var(--code-stroke); }
+.ui-diff__text { position: relative; padding: 0 12px 0 22px; border: 0; vertical-align: top; white-space: pre; }
+.ui-diff__table[data-wrap] .ui-diff__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-diff__text::before { content: attr(data-sign); position: absolute; left: 8px; color: var(--syn-comment); user-select: none; }
+.ui-diff__sign::before { content: attr(data-sign); color: var(--syn-comment); }
+.ui-diff__text:empty::after { content: "\200b"; }
+.ui-diff [data-kind="add"]:is(td) { background: var(--ui-diff-add); }
+.ui-diff [data-kind="del"]:is(td) { background: var(--ui-diff-del); }
+.ui-diff__text[data-kind="add"]::before { color: var(--syn-addition); font-weight: var(--fw-bold); }
+.ui-diff__text[data-kind="del"]::before { color: var(--syn-deletion); font-weight: var(--fw-bold); }
+.ui-diff__n:is([data-kind="add"], [data-kind="del"]) { color: var(--syn-fg); }
+.ui-diff [data-kind="none"] { background: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--syn-fg) 7%, transparent) 5px 6px), var(--syn-bg); }
+.ui-diff__word { border-radius: 3px; text-decoration: none; color: inherit; }
+ins.ui-diff__word { background: color-mix(in srgb, var(--syn-addition) 26%, var(--syn-bg)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--syn-addition) 70%, var(--syn-bg)); }
+del.ui-diff__word { background: color-mix(in srgb, var(--syn-deletion) 26%, var(--syn-bg)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--syn-deletion) 70%, var(--syn-bg)); }
+.ui-diff__body[data-ui-side="old"] td:nth-child(4), .ui-diff__body[data-ui-side="new"] td:nth-child(2):not(:last-child) { user-select: none; -webkit-user-select: none; }
+.ui-diff tr[data-ui-at] > .ui-diff__n:first-child { box-shadow: inset 3px 0 0 var(--focus-ring); }
+
+/* What is folded away. */
+.ui-diff__fold > td { padding: 0; border: 0; border-block: 1px solid var(--code-stroke); background: var(--code-header-bg); }
+.ui-diff__fold:first-child > td { border-block-start: 0; }
+.ui-diff__gap { position: sticky; left: 0; display: flex; align-items: center; gap: 2px; inline-size: max-content; max-inline-size: 100%; padding-inline: 6px; font-family: var(--font-sans); }
+.ui-diff__gap .ui-btn { min-block-size: 28px; color: var(--syn-fg); }
+.ui-diff__all > .ui-icon { inline-size: 14px; block-size: 14px; color: var(--syn-comment); }
+.ui-diff__all { display: inline-flex; align-items: center; gap: 6px; min-block-size: 30px; padding: 0 8px; border: 0; background: transparent; color: var(--syn-fg); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.ui-diff__all:hover { text-decoration: underline; }
+.ui-diff__at { position: sticky; left: 0; display: inline-block; padding: 4px 12px; color: var(--syn-fg); white-space: pre; }
+.ui-diff__none { margin: 0; padding: var(--space-5); color: var(--syn-fg); font-family: var(--font-sans); font-size: var(--fs-sm); text-align: center; }
+@media (pointer: coarse) { .ui-diff__all, .ui-diff__gap .ui-btn { min-block-size: 44px; } }
+@media (forced-colors: active) { ins.ui-diff__word, del.ui-diff__word { text-decoration: underline 2px; } .ui-diff__text[data-kind="add"], .ui-diff__text[data-kind="del"] { outline: 1px solid; outline-offset: -1px; } }
+@media print { .ui-diff__bar button, .ui-diff__bar .ui-segmented { display: none; } .ui-diff__body { max-block-size: none !important; } }
+
+:root { --ui-file-diff: "2.6.1"; }

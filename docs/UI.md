@@ -3,10 +3,10 @@
 One page of plain modules, no build step: `frontend/static/index.html` and `frontend/static/js/`.
 [development.md](development.md) has the rules for versions and the offline cache.
 
-<!-- themeforge:start 2.6.0, generated: change ThemeForge, not this -->
+<!-- themeforge:start 2.6.1, generated: change ThemeForge, not this -->
 ## Shared parts in this repository
 
-Copied from ThemeForge 2.6.0 into `frontend/static/ui-theme/`. **Never edit files there.**
+Copied from ThemeForge 2.6.1 into `frontend/static/ui-theme/`. **Never edit files there.**
 
 | Part | Use it for | Directions |
 |---|---|---|
@@ -31,11 +31,14 @@ Copied from ThemeForge 2.6.0 into `frontend/static/ui-theme/`. **Never edit file
 | gallery | a grid of pictures, videos and files: loads as you scroll, opens in the viewer, choosing several, days, a strip | `frontend/static/ui-theme/parts/gallery.md` |
 | compare | two pictures or videos against each other: a divider, side by side, see-through, by turns, what differs | `frontend/static/ui-theme/parts/compare.md` |
 | crop | cut, turn, straighten and flip a picture, light and colours, a painted mask; a file field that crops | `frontend/static/ui-theme/parts/crop.md` |
+| diff | what changed between two texts or in a patch: one column or side by side, words marked, the rest folded | `frontend/static/ui-theme/parts/diff.md` |
+| approvals | what an agent wants to do, for a person to allow once, always or not, with the command or the change it is about | `frontend/static/ui-theme/parts/approvals.md` |
+| maths | formulas in TeX, in messages by itself and anywhere on a page; an add-on to markdown | `frontend/static/ui-theme/parts/maths.md` |
 
 - Read the one page above that you need, never the scripts and stylesheets themselves.
 - Something else needed? `frontend/static/ui-theme/parts/index.md` lists every part; add its name to `parts` in `forgeui.json`.
 - Colours, sizes and order on the page: only the `var(--...)` names in `core.md`.
 - Wrong in a shared part? Fix it in ThemeForge, then refresh. Needed only here? This app's own files.
 - `python scripts/themeforge/check.py`: finds a copied file that was edited, is missing or is out of date.
-- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout. Undo: revert that one commit. `forgeui.lock.json` says what is here.
+- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout or the installed package. Undo: revert that one commit. `forgeui.lock.json` says what is here.
 <!-- themeforge:end -->

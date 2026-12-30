@@ -1,7 +1,7 @@
-/* GENERATED part ui-layers.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-layers.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c49de2617ef23fe0 */
+   body sha256: 246033b0cbbd3bc3 */
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
    page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
 
@@ -159,8 +159,8 @@
   const reducedMotion = UI.still;
 
   /* ---- A panel at a field --------------------------------------------------
-     panel(at, { content, label, title, className, sheet, match, focus, onClose }): what a field or a button opens, beside
-     it, or on a phone as a sheet from below with `title` over it. A second press on `at` is the caller's to
+     panel(at, { content, label, title, className, sheet, match, above, focus, onClose }): what a field or a button opens, under
+     it (above: over it where there is room), or on a phone as a sheet from below with `title` over it. A second press on `at` is the caller's to
      answer. Returns { node, sheet, place(), close() }. */
 
   const phone = () => global.matchMedia('(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px)').matches;
@@ -191,7 +191,7 @@
       if (options.match) st.minWidth = Math.min(a.width, view.w - 16) + 'px';
       st.maxHeight = 'none';
       // The side it opened to stays, or it would jump while a search makes it shorter.
-      if (up === null) up = pop.offsetHeight > below && above > below;
+      if (up === null) up = options.above ? above > Math.min(below, 240) : pop.offsetHeight > below && above > below;
       st.maxHeight = Math.max(120, up ? above : below) + 'px';
       const w = pop.offsetWidth, x = rtl ? a.right - w : a.left;
       st.left = Math.max(view.x + 8, Math.min(x, view.x + view.w - w - 8)) + 'px';
@@ -356,5 +356,5 @@
       }
     });
   }).observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  UI.part('layers', /*@version*/'2.6.0', false);
+  UI.part('layers', /*@version*/'2.6.1', false);
 })(window);

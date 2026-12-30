@@ -1,0 +1,31 @@
+{
+  "name": "temml",
+  "version": "0.14.1",
+  "license": "MIT (temml.min.js, Temml-STIX2.css), OFL-1.1 (STIXTwoMath.woff2)",
+  "author": "Ron Kok; the font by the STIX Fonts Project Authors",
+  "source": "https://github.com/ronkok/Temml",
+  "npm": "temml-0.14.1",
+  "changed": "nothing; the font has the name that Temml-STIX2.css asks for. Not taken over: Temml.woff2, which says of itself that it is not for commercial use",
+  "files": {
+    "LICENSE": {
+      "from": "LICENSE",
+      "sha256": "12b4e5592a12baaf50637881f2cb9d66667b26b8d51a73cd8f0d6bcefe176ab6"
+    },
+    "temml.min.js": {
+      "from": "dist/temml.min.js",
+      "sha256": "1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af"
+    },
+    "Temml-STIX2.css": {
+      "from": "dist/Temml-STIX2.css",
+      "sha256": "6fe8288570d15303ca0117f339c5c34028f21def4371885ee2a5c801d73ff01e"
+    },
+    "STIXTwoMath.woff2": {
+      "from": "https://github.com/stipub/stixfonts v2.13b171: fonts/static_otf_woff2/STIXTwoMath-Regular.woff2",
+      "sha256": "094191335def3f0452c81ec0713cfc2f29bb6af8cecbf79b60881fbf2db97562"
+    },
+    "OFL.txt": {
+      "from": "https://github.com/stipub/stixfonts v2.13b171: OFL.txt",
+      "sha256": "0c8825913b60d858aacdb33c4ca6660a7d64b0d6464702efbb19313f5765861a"
+    }
+  }
+}

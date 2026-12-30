@@ -22,6 +22,7 @@ const box = UIComponents.panel(button, {                   // opens at a button;
   content: list, title: 'Columns',                         // an element or several
   focus: list.querySelector('input'),                      // what gets the focus; else nothing does
   match: true,                                             // at least as wide as the button
+  above: true,                                             // over the button where there is room, else under it
   sheet: false,                                            // true or false: always, never
   onClose: () => {}
 });                                                        // { node, sheet, open, place(), close() }
