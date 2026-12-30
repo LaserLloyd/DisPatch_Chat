@@ -19,8 +19,8 @@ export function loadKit(win) {
   // own timer, unref'd: a menu a test leaves open must not keep the run alive.
   win.requestAnimationFrame ||= (fn) => { const id = setTimeout(() => fn(win.performance.now()), 16); id.unref(); return id; };
   win.cancelAnimationFrame ||= (id) => clearTimeout(id);
-  const names = ['window', 'document', 'globalThis', 'self'];
-  for (const src of SOURCES) new Function(...names, src)(win, win.document, win, win);
+  const names = ['window', 'document', 'globalThis', 'self', 'CustomEvent'];
+  for (const src of SOURCES) new Function(...names, src)(win, win.document, win, win, win.CustomEvent);
   return win.UIComponents;
 }
 
