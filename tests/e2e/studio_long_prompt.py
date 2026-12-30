@@ -133,8 +133,12 @@ class LongRun(Run):
             pg.wait_for_timeout(400)
             self.check(not ok.is_checked() and go.is_disabled(), f"{tag}: the box unticks after the send")
             self.check(box.input_value() == LONG, f"{tag}: the prompt is still in the box")
-            failed = fr.locator("[data-ui-state="failed"] .ui-gallery__words")
+            failed = fr.locator('[data-ui-state="failed"] .ui-gallery__words')
+            self.check("could not be reached" in fr.locator(".st-results .st-sr[role=alert]").inner_text(), f"{tag}: the failure is spoken")
+            fr.locator(".st-results").evaluate("(n) => n.scrollIntoView(false)")      # its tile is the last one (oldest first), and only tiles near the window are in the page
+            pg.wait_for_timeout(300)
             self.check(failed.count() >= 1, f"{tag}: the failure is said on the picture's tile")
+            box.scroll_into_view_if_needed()
 
             box.fill(SENTENCE * 10)
             pg.wait_for_timeout(150)

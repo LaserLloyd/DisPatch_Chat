@@ -324,7 +324,7 @@ class Run:
             self.check(self.state(pg) is None, f"{tag}: Back again closes the viewer")
             self.check(pg.url.endswith("/apps/imagestudio/"), f"{tag}: Back never leaves the window's page ({pg.url})")
             # the last picture: no next arrow, the key stops
-            tiles.nth(11).click(); pg.wait_for_selector(".ui-viewer")
+            tiles.nth(0).focus(); pg.keyboard.press("End"); pg.keyboard.press("Enter"); pg.wait_for_selector(".ui-viewer")   # only tiles near the window are in the page
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(300)
             st = self.state(pg)
             self.check(st["src"] == rows[11]["url"] and st["nextHidden"] is True, f"{tag}: the end stops, no next arrow")
