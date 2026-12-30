@@ -11,9 +11,9 @@
 // renderAccountReset() when Account mounts. Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { section, card, row, button, actions, result } from './settings-ui.js?v=1';
-import { profileReq, withShell, initBotEditor } from './bot-editor.js?v=7';
+import { el } from './util.js?v=25';
+import { section, card, row, button, actions, result } from './settings-ui.js?v=2';
+import { profileReq, withShell, initBotEditor } from './bot-editor.js?v=8';
 
 let shell = {};
 /** Called once at boot with the shell's helpers. */

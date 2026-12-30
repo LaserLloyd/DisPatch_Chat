@@ -180,6 +180,6 @@ test('main.js calls it on a successful resume only, behind the new version numbe
   const body = fn.slice(0, fn.indexOf('\n}\n'));
   assert.ok(body.indexOf('rebindPushAfterResume') > body.indexOf('refreshAuthQuiet();\n  armSignIn'));
   assert.ok(body.indexOf('rebindPushAfterResume') > body.indexOf("return false;"), 'after the failure path');
-  assert.match(MAIN, /import \{ pushRow, rebindPushAfterResume \} from '\.\/push\.js\?v=6'/);
-  assert.match(SW, /'\/static\/js\/push\.js': '6'/);
+  assert.match(MAIN, /import \{ pushRow, rebindPushAfterResume \} from '\.\/push\.js\?v=7'/);
+  assert.match(SW, /'\/static\/js\/push\.js': '7'/);
 });

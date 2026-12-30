@@ -14,7 +14,7 @@
 // What it deliberately does NOT do: hide anything from the server, or from
 // anyone who opens devtools. See canDisableNim() below.
 
-import { row, toggle } from './settings-ui.js?v=1';
+import { row, toggle } from './settings-ui.js?v=2';
 
 const FLAG_KEY = 'dispatch-nim';
 

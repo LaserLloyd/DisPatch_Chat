@@ -24,7 +24,7 @@
 //     them (here two cards in the middle, the hint under), its own icons, and nothing that keeps
 //     clear of a docked tool (app.css .chat-drop).
 
-import { el, railIcon, RAIL_ICONS } from './util.js?v=24';
+import { el, railIcon, RAIL_ICONS } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
 
 /** Is this a drag of files (not text, a link or an element of the page)? */

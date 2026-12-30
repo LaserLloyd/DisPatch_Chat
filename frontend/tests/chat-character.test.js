@@ -30,7 +30,7 @@ if (jsdom) {
   globalThis.window ??= w; globalThis.document ??= w.document; globalThis.Node ??= w.Node;
 }
 const G = await import('../static/js/chat-character-gate.js?v=1');
-const C = await import('../static/js/chat-character.js?v=3');
+const C = await import('../static/js/chat-character.js?v=4');
 
 // ------------------------------------------------------------------ eligibility and the lock
 
@@ -641,7 +641,7 @@ test('a reply begun before a reconnect is not said again from the start', { ...d
 // ------------------------------------------------------------------ the shell around it
 
 test('both device keys are wiped with the rest', async () => {
-  const { APP_KEYS } = await import('../static/js/privacy.js?v=29');
+  const { APP_KEYS } = await import('../static/js/privacy.js?v=30');
   for (const k of [G.SETTING_KEY, G.HIDDEN_KEY]) assert.ok(APP_KEYS.includes(k), k);
 });
 
@@ -660,7 +660,7 @@ test('menu entries, the Appearance row, the voice hand-over and the words', () =
   assert.match(menu, /chatCharacter\.menu\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
   assert.match(fnSource('threadAction'), /act === 'picture'[\s\S]*openLightbox[\s\S]*act === 'character'[\s\S]*chatCharacter\.toggle\(\)/);
   assert.match(MAIN, /label: t\('settings\.chat_character'\), hint: t\('settings\.chat_character_desc'\)/);
-  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=2'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
+  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=3'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
   assert.match(MAIN, /const own = bot \? botById\(bot\.id\) : null;/);
   const en = JSON.parse(read('locales/en.json'));
   const get = (o, k) => o[k] ?? k.split('.').reduce((x, p) => x?.[p], o);

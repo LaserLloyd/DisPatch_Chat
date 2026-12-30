@@ -21,7 +21,7 @@
 // out). Every string goes through t(); every node is built with el() and
 // textContent, never innerHTML, because the labels come from an operator file.
 
-import { el, railIcon, RAIL_ICONS, ICON_MAP } from './util.js?v=24';
+import { el, railIcon, RAIL_ICONS, ICON_MAP } from './util.js?v=25';
 import { openMenu, closeMenu } from './menu.js?v=4';
 import { t } from './i18n.js?v=5';
 

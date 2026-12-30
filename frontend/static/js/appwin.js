@@ -20,7 +20,7 @@
 // registers itself with setHost). No side effects at import time.
 
 import { t } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=24';
+import { el, spriteIcon } from './util.js?v=25';
 import * as S from './appwin-state.js?v=2';
 import { openMenu, closeMenu } from './menu.js?v=4';
 

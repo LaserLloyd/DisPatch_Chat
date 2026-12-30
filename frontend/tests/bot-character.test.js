@@ -27,7 +27,7 @@ const mem = new Map();
 globalThis.localStorage ??= {
   getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k),
 };
-const C = await import('../static/js/bot-character.js?v=2');
+const C = await import('../static/js/bot-character.js?v=3');
 
 const ownRig = { kind: 'saved', source: 'own', url: '/api/bots/robin/rig?v=1-2' };
 const PNG = 'data:image/png;base64,AAAA';
@@ -539,7 +539,7 @@ test('Details: leaving Settings (which is what a lock does) and No-Image Mode de
   await q.open('robin');
   q.handles[0].o.onMake(q.handles[0].o.row);
   await settle();
-  const nim = await import('../static/js/nim.js?v=9');
+  const nim = await import('../static/js/nim.js?v=10');
   nim.setNim(true);
   try {
     q.mod.refreshCharactersPage();

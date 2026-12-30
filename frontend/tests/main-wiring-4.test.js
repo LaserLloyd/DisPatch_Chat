@@ -41,7 +41,7 @@ test('Settings shell: voice status bar, connections overview, characters reactio
   // The band says what is true while the add-on does not run (voice-absent.js voiceBand); none once it runs.
   assert.match(MAIN, /const next = voiceBand\(currentVoiceState\(\)\);/);
   assert.doesNotMatch(MAIN, /voicebar\.found/);
-  assert.match(MAIN, /import\('\.\/cxn-overview\.js\?v=3'\)/);
+  assert.match(MAIN, /import\('\.\/cxn-overview\.js\?v=4'\)/);
   assert.match(MAIN, /ov\.mountCxnOverview\(pane, \{[\s\S]*?voiceState: \(\) => currentVoiceState\(\)/);
   assert.match(MAIN, /pane, isProtected: !!state\.auth\.protected, mountSchema: \(el\) => mountSchemaHosts\(el\)/);
   assert.match(MAIN, /mountReactions: \(h\) => mountReactionManager\(h\), unmountReactions: \(\) => unmountReactionManager\(\)/);

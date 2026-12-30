@@ -16,11 +16,11 @@
 // clicks but never moves focus, so a reaction landing mid-sentence doesn't eat
 // your keystrokes. The chat carries on underneath; dismissing takes one click.
 //
-import { api } from './api.js?v=40';
-import { el, RAIL_ICONS, iconLabel, glyphless, spriteIcon } from './util.js?v=24';
+import { api } from './api.js?v=41';
+import { el, RAIL_ICONS, iconLabel, glyphless, spriteIcon } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
-import { nimEnabled } from './nim.js?v=9';
-import { card, row, toggle, more, actions } from './settings-ui.js?v=1';
+import { nimEnabled } from './nim.js?v=10';
+import { card, row, toggle, more, actions } from './settings-ui.js?v=2';
 
 // ===================== State =====================
 

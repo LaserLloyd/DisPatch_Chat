@@ -4,8 +4,8 @@
 // the way of reading. The drawing itself is ThemeForge's stage (ui-theme/parts/stage.chat.md).
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { characterFor, loadKit } from './bot-character.js?v=2';
+import { el } from './util.js?v=25';
+import { characterFor, loadKit } from './bot-character.js?v=3';
 
 // ------------------------------------------------------------------ pure decisions
 

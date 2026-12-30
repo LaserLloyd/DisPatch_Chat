@@ -141,7 +141,7 @@ test('wiring: the head follows every section change, in the shell and precached'
   assert.match(read('index.html'), /id="settings-pane-title"[\s\S]{0,120}id="settings-toc"/);
   const sw = read('sw.js');
   assert.ok(sw.includes("'/static/js/settings-head.js', "));
-  assert.ok(sw.includes("'/static/js/settings-head.js': '1'"));
+  assert.ok(sw.includes("'/static/js/settings-head.js': '2'"));
 });
 
 test('themes: the opt-in set has its own radio group behind More themes', () => {

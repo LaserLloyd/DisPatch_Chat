@@ -13,8 +13,8 @@
 //   PUT          /api/llm/image/plan-key             "the key in use belongs to a subscription"
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { nimEnabled } from './nim.js?v=9';
+import { el } from './util.js?v=25';
+import { nimEnabled } from './nim.js?v=10';
 
 const enc = encodeURIComponent;
 const noImages = () => { try { return nimEnabled(); } catch { return false; } };

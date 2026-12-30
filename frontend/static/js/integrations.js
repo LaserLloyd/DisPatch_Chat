@@ -13,8 +13,8 @@
 // (the server answers `has_key` only).
 
 import { t } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=24';
-import { actions, button, card, check, checks, more, result, row } from './settings-ui.js?v=1';
+import { el, spriteIcon } from './util.js?v=25';
+import { actions, button, card, check, checks, more, result, row } from './settings-ui.js?v=2';
 
 async function json(url, opts = {}) {
   const r = await fetch(url, { headers: { Accept: 'application/json' }, ...opts });

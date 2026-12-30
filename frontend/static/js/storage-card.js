@@ -12,7 +12,7 @@
 // No work at import time. `deps` = {api, t, el, toast} so tests can hand in stubs. Both cards are
 // built with the Settings builders (settings-ui.js, UI-STANDARD.md): a titled section and one card.
 
-import { section, card as cardOf, row, button, actions, result } from './settings-ui.js?v=1';
+import { section, card as cardOf, row, button, actions, result } from './settings-ui.js?v=2';
 
 /** 1536 -> "1.5 KB". Binary units; whole numbers from MB up read cleaner without a decimal at 100+. */
 export function formatBytes(n) {

@@ -1,5 +1,5 @@
 // Settings builders (UI-STANDARD.md); callers pass translated text.
-import { el } from './util.js?v=24';
+import { el } from './util.js?v=25';
 
 const isField = (n) => /^(INPUT|SELECT|TEXTAREA)$/.test(n?.tagName);
 const kids = (a) => a.flat().filter((c) => c != null);

@@ -19,8 +19,8 @@
 // refused read (403) hides the section it feeds.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { button, card, more, pill, result, row } from './settings-ui.js?v=1';
+import { el } from './util.js?v=25';
+import { button, card, more, pill, result, row } from './settings-ui.js?v=2';
 
 // ---------------------------------------------------------------- requests
 

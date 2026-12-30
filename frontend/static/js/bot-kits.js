@@ -15,10 +15,10 @@
 // Nothing runs at import time.
 
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { profileReq } from './bot-editor.js?v=7';
-import { askDialog } from './people-perms.js?v=13';
-import { card, row, toggle, check } from './settings-ui.js?v=1';
+import { el } from './util.js?v=25';
+import { profileReq } from './bot-editor.js?v=8';
+import { askDialog } from './people-perms.js?v=14';
+import { card, row, toggle, check } from './settings-ui.js?v=2';
 
 const base = (id) => `/api/characters/${encodeURIComponent(id)}/kit`;
 

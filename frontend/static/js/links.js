@@ -24,8 +24,8 @@
 // not an account preference. The key is in privacy.js APP_KEYS — privacy
 // mode's wipe must forget a device's links like everything else it forgets.
 
-import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=24';
-import { card, row, check, button, actions, more } from './settings-ui.js?v=1';
+import { el, railIcon, RAIL_ICONS, spriteIcon } from './util.js?v=25';
+import { card, row, check, button, actions, more } from './settings-ui.js?v=2';
 
 const KEY = 'dispatch-custom-links';
 

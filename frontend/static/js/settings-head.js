@@ -6,7 +6,7 @@
 // later gets one without being listed anywhere. A short page shows only its name.
 // On a phone the window's own header carries the name, so only the links are drawn.
 
-import { el } from './util.js?v=24';
+import { el } from './util.js?v=25';
 
 /** Fewer parts than this need no links. */
 export const MIN_PARTS = 4;

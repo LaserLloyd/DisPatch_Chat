@@ -26,20 +26,20 @@
 // cards are not here: main.js mounts them in the page-level drop-down.
 
 import { t } from './i18n.js?v=5';
-import { el, spriteIcon } from './util.js?v=24';
+import { el, spriteIcon } from './util.js?v=25';
 import { openMenu, closeMenu, closeStaleMenu } from './menu.js?v=4';
-import { nimEnabled } from './nim.js?v=9';
+import { nimEnabled } from './nim.js?v=10';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
-import { askDialog, errorText } from './people-perms.js?v=13';
-import { kitSection } from './bot-kits.js?v=14';
+import { askDialog, errorText } from './people-perms.js?v=14';
+import { kitSection } from './bot-kits.js?v=15';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
-} from './bot-editor.js?v=7';
+} from './bot-editor.js?v=8';
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
-import { packDialog, packSummary } from './pack-dialog.js?v=3';
-import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=1';
-import { pictureRow } from './profile-picture.js?v=11';
+import { packDialog, packSummary } from './pack-dialog.js?v=4';
+import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=2';
+import { pictureRow } from './profile-picture.js?v=12';
 
 // ------------------------------------------------------------------ pure
 
@@ -366,7 +366,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=2'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=3'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();
@@ -980,7 +980,7 @@ export function mountCharactersPage(host, opts = {}) {
       det.addEventListener('toggle', async () => {
         if (!det.open || host.dataset.mounted) return;
         host.dataset.mounted = '1';
-        try { (await import('./pool-setup.js?v=2'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
+        try { (await import('./pool-setup.js?v=3'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
       });
       return el('div', { class: 'ui-setting cp-block cp-more-row' }, [det]);
     };

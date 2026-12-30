@@ -15,7 +15,7 @@
 // DOM through the Settings builders (settings-ui.js) + fetch: the module is precached by sw.js
 // like the rest of the shell and can be unit-tested with a fake window.
 
-import { row, toggle } from './settings-ui.js?v=1';
+import { row, toggle } from './settings-ui.js?v=2';
 
 const ENDPOINT = '/api/push';
 

@@ -10,7 +10,7 @@
 // a same-origin JSON fetch so the module needs nothing from api.js (tests hand in stubs).
 // The card is one form card of the Settings standard (UI-STANDARD 5b), built with settings-ui.js.
 
-import { section, card as cardOf, row, check, button, actions, result, band } from './settings-ui.js?v=1';
+import { section, card as cardOf, row, check, button, actions, result, band } from './settings-ui.js?v=2';
 
 /** A same-origin JSON call: resolves the body, rejects with an Error carrying status/code. */
 export async function defaultRequest(method, url, body) {

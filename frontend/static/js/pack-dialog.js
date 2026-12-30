@@ -9,8 +9,8 @@
 //
 // Pure helpers first (tested without a DOM), then the dialog.
 import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=24';
-import { nimEnabled } from './nim.js?v=9';
+import { el } from './util.js?v=25';
+import { nimEnabled } from './nim.js?v=10';
 
 // ------------------------------------------------------------------ pure
 

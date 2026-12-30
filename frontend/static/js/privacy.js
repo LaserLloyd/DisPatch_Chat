@@ -12,7 +12,7 @@
 // forget itself on reload and the device would silently start caching again.
 // It is stored alone, under a key that reveals nothing about the account.
 
-import { row, toggle } from './settings-ui.js?v=1';
+import { row, toggle } from './settings-ui.js?v=2';
 
 const FLAG_KEY = 'dispatch-privacy';
 

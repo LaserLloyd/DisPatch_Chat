@@ -12,10 +12,10 @@
 // searchSettings) so the tests need no DOM; mountSettingsSearch is the DOM half.
 // Nothing runs at import time.
 
-import { el } from './util.js?v=24';
-import { renderAccountReset } from './account-reset.js?v=9';
-import { renderProfilePicture } from './profile-picture.js?v=11';
-import { renderPeoplePerms } from './people-perms.js?v=13';
+import { el } from './util.js?v=25';
+import { renderAccountReset } from './account-reset.js?v=10';
+import { renderProfilePicture } from './profile-picture.js?v=12';
+import { renderPeoplePerms } from './people-perms.js?v=14';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),
  *  household
