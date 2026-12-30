@@ -53,7 +53,7 @@ safer, and works everywhere DisPatch works.
 | **OpenRouter** | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` | One key, many models |
 | **Mistral** | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | |
 | **xAI (Grok)** | `https://api.x.ai/v1` | `XAI_API_KEY` | Suggested model `grok-4.7` |
-| **MiniMax** | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `MiniMax-M3.1-Flash`, `MiniMax-M4` or `DeepSeek-Flash` (DeepSeek V4.1-Flash-1214 on the same plan); reasoning comes back separately and is never shown; one key also draws pictures |
+| **MiniMax** | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `MiniMax-M3.1-Flash`, `MiniMax-M4` or `DeepSeek-Flash` (DeepSeek V4.1-Flash-1214 on the same plan); reasoning comes back separately and is shown in a box above the reply; one key also draws pictures |
 | **Together AI** | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` | |
 | **Custom** | you supply it | optional | Anything speaking OpenAI's `/chat/completions` |
 

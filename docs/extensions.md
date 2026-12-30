@@ -470,7 +470,7 @@ logged), never a bare 1006. A websocket to a name
 |---|---|
 | `thinking` | `thread_id, bot_id, status: started \| stopped` |
 | `stream_start` | `thread_id, bot_id, message_id` (provisional `run:…` or the row id) |
-| `stream_chunk` | `thread_id, bot_id, message_id, text` (a delta) · `replace: true` (snapshot only) |
+| `stream_chunk` | `thread_id, bot_id, message_id, text` (a delta) · `replace: true` (snapshot only) · `reasoning` (a delta of the model's thinking, with an empty `text`; not for speaking) · `reasoning_replace: true` |
 | `stream_done` | `thread_id, bot_id, message_id, message, provisional_id?` |
 | `message` | `thread_id, bot_id, message` (rows that never streamed) |
 | `message_update` | `thread_id, bot_id, message_id, message` |

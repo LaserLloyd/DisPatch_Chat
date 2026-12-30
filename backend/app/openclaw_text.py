@@ -410,6 +410,15 @@ _THINKING_CHANNEL_RE = re.compile(
     r"(?is)<[|｜]channel[|｜]?>\s*(?:thought|thinking|reasoning)\b.*?"
     r"(?:<channel[|｜]>|<[|｜]channel[|｜]>|$)")
 
+# The Harmony format whole: `<|channel|>analysis<|message|>…<|end|>` is thinking, and the
+# headers of the answer that follows it are not words. (`commentary to=…` is a tool call and
+# has its own rule.)
+_HARMONY_THOUGHT_RE = re.compile(
+    r"(?is)<\|channel\|>\s*analysis\b.*?(?:<\|end\|>|(?=<\|(?:start|return|channel)\|>|\Z))")
+_HARMONY_HEAD_RE = re.compile(
+    r"(?i)<\|start\|>\s*assistant\b(?=\s*(?:<\|(?:channel|message)\|>|\Z))"
+    r"|<\|channel\|>\s*(?:final|commentary)\s*(?:<\|message\|>|\Z)")
+
 # Explicit open/close thinking fences some templates emit.
 _THINKING_FENCED_RE = re.compile(
     r"(?is)<\|start_thinking\|>.*?(?:<\|end_thinking\|>|$)")
@@ -553,8 +562,9 @@ def strip_citation_markers(text: str) -> str:
     return _CITATION_RE.sub("", _CITATION_LINE_RE.sub("", text))
 
 
-def _strip_outside_code(text: str, pattern: re.Pattern) -> str:
-    """Apply ``pattern`` removal only outside fenced/inline code regions."""
+def _strip_outside_code(text: str, pattern: re.Pattern, cut: list[str] | None = None) -> str:
+    """Apply ``pattern`` removal only outside fenced/inline code regions. ``cut`` is given
+    what was removed."""
     if not text:
         return text
     regions = _find_code_regions(text)
@@ -564,9 +574,19 @@ def _strip_outside_code(text: str, pattern: re.Pattern) -> str:
         if _is_inside_code(m.start(), regions):
             continue
         out.append(text[last:m.start()])
+        if cut is not None:
+            cut.append(m.group(0))
         last = m.end()
     out.append(text[last:])
     return "".join(out)
+
+
+# For app/reasoning.py, which reads a direct model's text.
+CHANNEL_THOUGHTS = (_HARMONY_THOUGHT_RE, _THINKING_CHANNEL_RE)
+CHANNEL_HEAD = _HARMONY_HEAD_RE
+cut_outside_code = _strip_outside_code
+find_code_regions = _find_code_regions
+is_inside_code = _is_inside_code
 
 
 def _strip_internal_trace_lines(text: str) -> str:
@@ -1311,7 +1331,7 @@ def _is_reasoning_tail(text: str) -> bool:
     return len(text) >= _REASONING_TAIL_MIN_CHARS
 
 
-def sanitize_assistant_visible_text(text: str) -> str:
+def sanitize_assistant_visible_text(text: str, cut: list[str] | None = None) -> str:
     """OpenClaw's "delivery" profile: keep prose, remove internal scaffolding.
 
     This is what the gateway runs before delivering assistant text, so applying
@@ -1321,7 +1341,8 @@ def sanitize_assistant_visible_text(text: str) -> str:
     On top of the upstream profile, thinking content that arrives mislabelled
     as ordinary text is removed: inline reasoning-channel sections and the
     unlabelled tail of a split thinking stream. Both were observed reaching
-    the family chat as visible "replies" (2026-08-19).
+    the family chat as visible "replies" (2026-08-19). ``cut`` is given every piece of
+    reasoning that was removed (app/reasoning.py keeps it beside the message).
     """
     if not text:
         return text
@@ -1338,8 +1359,10 @@ def sanitize_assistant_visible_text(text: str) -> str:
     # DisPatch-local, wedged in ahead of the special-token strip: that strip would
     # otherwise eat a `<|channel|>thought` fence marker at a time and leave the
     # reasoning text behind.
-    cleaned = _strip_outside_code(cleaned, _THINKING_CHANNEL_RE)
-    cleaned = _strip_outside_code(cleaned, _THINKING_FENCED_RE)
+    cleaned = _strip_outside_code(cleaned, _HARMONY_THOUGHT_RE, cut)
+    cleaned = _strip_outside_code(cleaned, _HARMONY_HEAD_RE)
+    cleaned = _strip_outside_code(cleaned, _THINKING_CHANNEL_RE, cut)
+    cleaned = _strip_outside_code(cleaned, _THINKING_FENCED_RE, cut)
     cleaned = _strip_model_special_tokens(cleaned)
     cleaned = _strip_relevant_memories_tags(cleaned)
     cleaned = _strip_tool_call_xml_tags(
@@ -1348,9 +1371,11 @@ def sanitize_assistant_visible_text(text: str) -> str:
     cleaned = _strip_legacy_bracket_tool_call_blocks(cleaned)
     cleaned = strip_plain_text_tool_call_blocks(cleaned)
     cleaned = _strip_downgraded_tool_call_text(cleaned)
-    cleaned = _strip_outside_code(cleaned, _REASONING_TAG_RE)
+    cleaned = _strip_outside_code(cleaned, _REASONING_TAG_RE, cut)
     cleaned = cleaned.strip()
     if _is_reasoning_tail(cleaned):
+        if cut is not None:
+            cut.append(cleaned)
         return ""
     return cleaned
 

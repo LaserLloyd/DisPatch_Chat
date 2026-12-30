@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
-import { loadKit, allowMenus } from './helpers/kit.js';
+import { loadMarkdown, allowMenus } from './helpers/kit.js';
 
 await allowMenus();   // no sign-in screen in these pages
 
@@ -194,7 +194,7 @@ const DETAIL = (name) => [200, { name, emoji: '', description: 'd', backend: { k
 
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
-  loadKit(win);
+  loadMarkdown(win);   // the kit, with the message text a Details panel shows a sample of
   // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
   win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };

@@ -35,7 +35,7 @@ const SINK = /\.innerHTML\s*=(?!=)|\.outerHTML\s*=(?!=)|\.insertAdjacentHTML\(|\
 // output, or a template whose variables are escaped (clients.js). A new call changes a count
 // here, which is the moment to check what it feeds in.
 const DOOR_CALLS = {
-  'clients.js': 6, 'main.js': 7, 'markdown.js': 3, 'viewer.js': 1, 'voice-heard.js': 2,
+  'clients.js': 6, 'main.js': 8, 'markdown.js': 3, 'text-style.js': 1, 'viewer.js': 1, 'voice-heard.js': 2,
 };
 
 function code(src) {

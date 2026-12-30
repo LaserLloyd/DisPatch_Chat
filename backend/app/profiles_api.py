@@ -51,6 +51,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from . import characters, config, policy, profiles_service
 from .api_common import audit, caller, fail
 from .contracts.permissions import Permission
+from .models import TextStyle
 from .profiles_service import ProfileServiceError
 
 log = logging.getLogger("local-chat.profiles.api")
@@ -103,6 +104,7 @@ class MyCharacterCreateIn(BaseModel):
     connection: str | None = Field(default=None, max_length=48)
     model: str | None = Field(default=None, max_length=200)
     tools: bool = True
+    text_style: TextStyle = "standard"
     quick_actions: bool = True
 
     @field_validator("name", "emoji")
@@ -133,6 +135,7 @@ class MyCharacterPatchIn(BaseModel):
     connection: str | None = Field(default=None, max_length=48)
     model: str | None = Field(default=None, max_length=200)
     tools: bool | None = None
+    text_style: TextStyle | None = None
     quick_actions: bool | None = None
 
     @model_validator(mode="after")

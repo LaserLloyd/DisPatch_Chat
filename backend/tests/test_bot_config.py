@@ -97,6 +97,8 @@ def _non_default(f):
         return {"name": "Otter", "picture": "abc123"}
     if f.name == "give_to":
         return ["p1", "p2"]          # a template's recipients ("everyone" is the other shape)
+    if f.name == "text_style":
+        return {"name": "mine", "extends": "roleplay", "rules": [{"name": "plan", "open": "{{", "close": "}}"}]}
     if f.name == "advisor":
         return {"owner": "Sam", "providers": [{"provider": "custom", "model": "m"}],
                 "agents": ["worker"]}

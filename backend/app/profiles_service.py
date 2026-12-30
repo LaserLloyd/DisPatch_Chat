@@ -1641,7 +1641,7 @@ def create_personal(profile_id: str, fields: Mapping[str, Any]) -> Any:
     with LOCK:
         prof = _profile(profile_id)
         _require_owner_of_bots(prof)
-        allowed = {"name", "emoji", "description", "color", "quick_actions", "tools", "persona",
+        allowed = {"name", "emoji", "description", "color", "text_style", "quick_actions", "tools", "persona",
                    "personality", "voice", "connection", "model"}
         extra = sorted(set(fields) - allowed)
         if extra:

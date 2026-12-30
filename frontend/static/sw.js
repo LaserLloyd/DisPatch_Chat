@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v285';  // v285: message text is the kit's markdown part (ui-markdown, ui-thinking; marked, DOMPurify and highlight.js now under ui-theme/vendor/).
+const CACHE = 'local-chat-v286';  // v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
+// v285: message text is the kit's markdown part (ui-markdown, ui-thinking; marked, DOMPurify and highlight.js now under ui-theme/vendor/).
 // v284: every file opens in the kit's one viewer (ThemeForge 2.5.0): the File Server list and the Local Viewer hand it their files (gallery.js?v=2->3, viewer.js?v=19->20, main.js?v=243->244, app.css?v=164->165).
 // v283: every module and stylesheet the wording pass touched has its own new ?v= (and so has each file that imports one), so a warm browser cannot mix old and new files.
 // v282: neutral wording for the Clients preview links and the advisor's hand-offs (clients.js?v=20->21, main.js?v=241->242, locales).
@@ -420,7 +421,7 @@ const SHELL = [
   // 4.4 settings standard: the Settings looks (settings.css) and their builders (settings-ui.js).
   '/static/settings.css', '/static/js/settings-ui.js',
   '/static/js/main.js', '/static/js/api.js', '/static/js/ws.js',
-  '/static/js/markdown.js', '/static/js/checklist.js', '/static/js/util.js', '/static/js/theme.js',
+  '/static/js/markdown.js', '/static/js/text-style.js', '/static/js/checklist.js', '/static/js/util.js', '/static/js/theme.js',
   '/static/js/reactions.js', '/static/js/i18n.js',
   '/static/js/dashboard.js', '/static/js/privacy.js', '/static/js/llm.js',
   '/static/js/nim.js', '/static/js/about.js', '/static/js/pins.js',
@@ -532,7 +533,7 @@ const SHELL = [
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '166',
+  '/static/app.css': '167',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -552,11 +553,11 @@ const VERSIONS = {
   '/static/js/bot-kits.js': '15',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '12',
-  '/static/js/characters-page.js': '24',
+  '/static/js/characters-page.js': '25',
   '/static/js/chat-character-gate.js': '1',
   '/static/js/chat-character.js': '4',
   '/static/js/chatdrop.js': '10',
-  '/static/js/checklist.js': '25',
+  '/static/js/checklist.js': '26',
   '/static/js/clients.js': '21',
   '/static/js/connections.js': '13',
   '/static/js/cxn-overview.js': '4',
@@ -575,8 +576,8 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '5',
-  '/static/js/main.js': '245',
-  '/static/js/markdown.js': '45',
+  '/static/js/main.js': '246',
+  '/static/js/markdown.js': '46',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
   '/static/js/menubots.js': '4',
@@ -589,10 +590,10 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '4',
   '/static/js/people-perms.js': '14',
   '/static/js/people.js': '27',
-  '/static/js/pins.js': '39',
+  '/static/js/pins.js': '40',
   '/static/js/plugins.js': '36',
   '/static/js/pool-setup.js': '3',
-  '/static/js/privacy.js': '30',
+  '/static/js/privacy.js': '31',
   '/static/js/profile-picture.js': '12',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '7',
@@ -601,7 +602,7 @@ const VERSIONS = {
   '/static/js/railmenu.js': '9',
   '/static/js/reactions.js': '39',
   '/static/js/settings-head.js': '2',
-  '/static/js/settings-nav.js': '26',
+  '/static/js/settings-nav.js': '27',
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '2',
   '/static/js/settings_schema.js': '16',
@@ -610,6 +611,7 @@ const VERSIONS = {
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '6',
   '/static/js/tasks.js': '10',
+  '/static/js/text-style.js': '1',
   '/static/js/theme.js': '30',
   '/static/js/thread-pager.js': '5',
   '/static/js/thread-sections.js': '5',
@@ -617,14 +619,14 @@ const VERSIONS = {
   '/static/js/trusted-html.js': '1',
   '/static/js/turn-wait.js': '3',
   '/static/js/util.js': '25',
-  '/static/js/viewer.js': '21',
+  '/static/js/viewer.js': '22',
   '/static/js/voice-absent.js': '27',
   '/static/js/voice-heard.js': '3',
   '/static/js/w5-api.js': '8',
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '14',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '22',
+  '/static/profiles.css': '23',
   '/static/settings.css': '3',
   '/static/tasks.css': '5',
   '/static/theme.css': '13',

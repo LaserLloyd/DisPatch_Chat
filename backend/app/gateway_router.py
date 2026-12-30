@@ -39,6 +39,9 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from . import reasoning
+from .gateway_ws import TRUNCATION_MARKER
+
 log = logging.getLogger("local-chat.gateway_router")
 
 # How many per-session cursors to keep. Bounded because the map is keyed by
@@ -133,6 +136,7 @@ class _ChatRun:
         "settle",
         "started",
         "target",
+        "thoughts_sent",
     )
 
     def __init__(self, target: tuple[str, str] | None) -> None:
@@ -144,6 +148,7 @@ class _ChatRun:
         self.flush: asyncio.Task | None = None
         self.started: bool = False   # stream_start has been broadcast
         self.settle: asyncio.Task | None = None
+        self.thoughts_sent: str = ""
 
 
 def text_of(message: dict) -> str:
@@ -162,6 +167,16 @@ def text_of(message: dict) -> str:
         return "\n\n".join(p for p in parts if p.strip())
     txt = message.get("text")
     return txt if isinstance(txt, str) else ""
+
+
+def thinking_of(message: dict) -> str:
+    """What the model thought before this message: its ``thinking`` blocks."""
+    content = message.get("content")
+    if not isinstance(content, list):
+        return ""
+    return "\n\n".join(b["thinking"].strip() for b in content
+                       if isinstance(b, dict) and b.get("type") == "thinking"
+                       and isinstance(b.get("thinking"), str) and b["thinking"].strip())
 
 
 def merge_delta_text(previous: str | None, payload: dict) -> str | None:
@@ -287,6 +302,9 @@ class SessionRouter:
         # sessionKey -> last messageSeq we processed. The gap detector.
         # sessionKey -> highest messageSeq seen. LRU-bounded (see _record_seq).
         self._seq: OrderedDict[str, int] = OrderedDict()
+        # sessionKey -> what the turn has thought so far. A turn thinks, calls a tool and
+        # thinks again; only its last message has words, and that row takes all of it.
+        self._thoughts: OrderedDict[str, reasoning.Thoughts] = OrderedDict()
         # sessionKey -> the held error placeholder (see ERROR_PLACEHOLDER_GRACE_S).
         self._held_errors: dict[str, asyncio.Task] = {}
         # sessionKey -> (thread_id, bot_id, lowest missed seq): gaps noticed but
@@ -324,7 +342,10 @@ class SessionRouter:
             await self._handle_chat(payload)
             return
         if event in ("session.tool", "agent"):
-            await self._handle_tool(payload)
+            if payload.get("stream") == "thinking":
+                await self._handle_thinking(payload)
+            else:
+                await self._handle_tool(payload)
             return
         if event != "session.message":
             return
@@ -381,6 +402,8 @@ class SessionRouter:
             # The reply is the urgent thing; the repair is not.
             self._schedule_gap(session_key, thread_id, bot_id, last)
 
+        if message.get("role") == "user":
+            self._thoughts.pop(session_key, None)       # a new turn
         if message.get("role") != "assistant":
             # The user's own message is already in the thread — DisPatch put it
             # there before dispatching the turn. Re-delivering it would show
@@ -474,6 +497,8 @@ class SessionRouter:
             if text is None:
                 return                      # nothing new, or no baseline yet
             run.raw = text
+            if text.strip() and session_key in self._thoughts:
+                self._thoughts[session_key].pause()
             if payload.get("replace"):
                 run.replace = True
             await self._queue_chunk(run_id, run, text)
@@ -511,6 +536,18 @@ class SessionRouter:
         run.sent = clean
         if not chunk:
             return
+        if not await self._open_bubble(run_id, run):
+            return
+        thread_id, bot_id = run.target            # type: ignore[misc]
+        self.stats["chunks_sent"] += 1
+        await self._emit({"type": "stream_chunk", "thread_id": thread_id,
+                          "bot_id": bot_id, "message_id": self.provisional_id(run_id),
+                          "text": chunk, **frame_extra})
+        if not force:
+            run.flush = asyncio.create_task(self._flush_later(run_id))
+
+    async def _open_bubble(self, run_id: str, run: _ChatRun) -> bool:
+        """The run's bubble is on screen after this. False: it was, and its row has landed."""
         thread_id, bot_id = run.target            # type: ignore[misc]
         prov = self.provisional_id(run_id)
         if (run.started and self._stream_open is not None
@@ -525,7 +562,7 @@ class SessionRouter:
             self.stats["late_chunks_dropped"] += 1
             self._runs.pop(run_id, None)
             self._cancel_run_tasks(run)
-            return
+            return False
         if not run.started:
             run.started = True
             self.stats["streams_started"] += 1
@@ -533,12 +570,54 @@ class SessionRouter:
                 self._open_stream(thread_id, prov)
             await self._emit({"type": "stream_start", "thread_id": thread_id,
                               "bot_id": bot_id, "message_id": prov})
-        self.stats["chunks_sent"] += 1
-        await self._emit({"type": "stream_chunk", "thread_id": thread_id,
-                          "bot_id": bot_id, "message_id": prov,
-                          "text": chunk, **frame_extra})
-        if not force:
-            run.flush = asyncio.create_task(self._flush_later(run_id))
+        return True
+
+    def _thoughts_for(self, session_key: str) -> reasoning.Thoughts:
+        thoughts = self._thoughts.setdefault(session_key, reasoning.Thoughts())
+        self._thoughts.move_to_end(session_key)
+        while len(self._thoughts) > RUN_CACHE_MAX:
+            self._thoughts.popitem(last=False)
+        return thoughts
+
+    async def _handle_thinking(self, payload: dict) -> None:
+        """A model's thinking while it happens. ``data.text`` is all of the current message's."""
+        run_id, session_key = payload.get("runId"), payload.get("sessionKey") or ""
+        text = (payload.get("data") or {}).get("text")
+        if not isinstance(run_id, str) or not run_id or not session_key \
+                or not isinstance(text, str) or not text:
+            return
+        run = await self._run_for(run_id, session_key)
+        if run is None or run.target is None:
+            return
+        if not await self._open_bubble(run_id, run):
+            return
+        thoughts = self._thoughts_for(session_key)
+        thoughts.set(text)
+        if thoughts.text == run.thoughts_sent:
+            return
+        sent, run.thoughts_sent = run.thoughts_sent, thoughts.text
+        thread_id, bot_id = run.target
+        await self._emit({"type": "stream_chunk", "thread_id": thread_id, "bot_id": bot_id,
+                          "message_id": self.provisional_id(run_id), "text": "",
+                          **reasoning.delta(sent, run.thoughts_sent)})
+
+    def _take_thoughts(self, session_key: str, message: dict, text: str, live: bool) -> dict | None:
+        """``metadata.reasoning`` for this message, once it has words. Until then its thinking
+        waits for the one that does."""
+        said = thinking_of(message)
+        if not live:                    # history, one message at a time
+            return reasoning.record(said) if text.strip() else None
+        if not said and session_key not in self._thoughts:
+            return None
+        thoughts = self._thoughts_for(session_key)
+        # The stored text counts, unless the gateway cut it short and the live one is whole.
+        if said and not (TRUNCATION_MARKER in said and thoughts.now):
+            thoughts.now = said
+        thoughts.next()
+        if not text.strip():
+            return None
+        del self._thoughts[session_key]
+        return thoughts.record()
 
     async def _flush_later(self, run_id: str) -> None:
         """Hold the next chunk for one interval, then send whatever arrived."""
@@ -762,7 +841,8 @@ class SessionRouter:
 
     async def _deliver_refetched(self, session_key: str, thread_id: str,
                                  bot_id: str, message: dict, mid: str,
-                                 projected: str, live: bool) -> None:
+                                 projected: str, live: bool,
+                                 thought: dict | None = None) -> None:
         """Refetch a body the projection cut short, then deliver it."""
         try:
             full = await self._client.full_text(session_key, mid)
@@ -778,13 +858,14 @@ class SessionRouter:
                       session_key, mid, len(projected))
             text = projected
         await self._deliver_and_count(session_key, thread_id, bot_id, message,
-                                      text, live)
+                                      text, live, thought)
 
     async def _deliver_message(self, session_key: str, thread_id: str,
                                bot_id: str, message: dict,
                                *, live: bool = False,
                                defer_refetch: bool = False) -> Any:
         text = text_of(message)
+        thought = self._take_thoughts(session_key, message, text, live)
         if not text.strip():
             return None
 
@@ -805,7 +886,7 @@ class SessionRouter:
                 # source_id, so nothing can be duplicated by the reordering.
                 self.stats["refetch_pending"] += 1
                 self._spawn(self._deliver_refetched(
-                    session_key, thread_id, bot_id, message, mid, text, live))
+                    session_key, thread_id, bot_id, message, mid, text, live, thought))
                 return None
             full = await self._client.full_text(session_key, mid) if mid else None
             if full:
@@ -821,11 +902,11 @@ class SessionRouter:
                           session_key, mid, len(text))
 
         return await self._deliver_and_count(session_key, thread_id, bot_id,
-                                             message, text, live)
+                                             message, text, live, thought)
 
     async def _deliver_and_count(self, session_key: str, thread_id: str,
                                  bot_id: str, message: dict, text: str,
-                                 live: bool) -> Any:
+                                 live: bool, thought: dict | None = None) -> Any:
         # `live` travels with the message: a backfilled reply is history being
         # replayed, and the deliverer needs to know — it may sit behind later
         # turns (trailing-run dedup cannot see it) and its `:react:` markers
@@ -834,7 +915,7 @@ class SessionRouter:
             thread_id, text,
             source_id=source_id_of(message, session_key),
             created_at=created_at_of(message),
-            bot_id=bot_id, live=live,
+            bot_id=bot_id, live=live, **({"thought": thought} if thought else {}),
         )
         # The funnel returns the persisted row, or None when it recognised the
         # message as one the thread already has. COUNT THE LANDINGS, not the

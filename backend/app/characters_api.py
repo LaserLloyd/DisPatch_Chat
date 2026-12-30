@@ -47,7 +47,7 @@ from . import (
 )
 from .api_common import audit, caller, fail
 from .contracts.permissions import Permission
-from .models import AGENT_ID_PATTERN, BOT_ID_PATTERN, UpdateBotOrderIn
+from .models import AGENT_ID_PATTERN, BOT_ID_PATTERN, TextStyle, UpdateBotOrderIn
 from .profiles_service import ProfileServiceError
 from .ws import manager
 
@@ -80,6 +80,7 @@ class CharacterCreateIn(BaseModel):
     color: str = Field(default="", max_length=32)
     voice: str = Field(default="", max_length=80)
     voice_rp: str = Field(default="", max_length=32)
+    text_style: TextStyle = "standard"
     quick_actions: bool = True
     tools: bool | None = None
     hidden: bool = False                 # keep it off the rail; an explicit list on a profile still shows it
@@ -111,6 +112,7 @@ class CharacterPatchIn(BaseModel):
     emoji: str | None = Field(default=None, max_length=8)
     model_hint: str | None = Field(default=None, max_length=60)
     description: str | None = Field(default=None, max_length=400)
+    text_style: TextStyle | None = None
     quick_actions: bool | None = None
     reactions: bool | None = None
     reaction_autopilot: bool | None = None

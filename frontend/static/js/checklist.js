@@ -23,7 +23,7 @@
 import { api } from './api.js?v=41';
 import { spriteIcon } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
-import { cellSortValue, compareCells } from './markdown.js?v=45';
+import { cellSortValue, compareCells } from './markdown.js?v=46';
 
 // The checkbox column is always column 0; data columns start at 1.
 const CHECK_COL = 0;

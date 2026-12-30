@@ -41,12 +41,12 @@ OWNED_FIELDS = frozenset(characters.PERSONAL_PATCH_FIELDS)
 #: reactions (a template has no chats and copies never inherit them, so there is nothing to set).
 TEMPLATE_FIELDS = frozenset({
     "name", "emoji", "model_hint", "description", "quick_actions", "image_jobs", "tools", "persona",
-    "personality", "connection", "model", "color", "voice", "voice_rp"})
+    "personality", "connection", "model", "color", "text_style", "voice", "voice_rp"})
 #: A pre-4.2 household direct bot (not yet a template): the whole household set.
 HOUSEHOLD_FIELDS = frozenset({
     "name", "emoji", "model_hint", "description", "quick_actions", "reactions", "reaction_autopilot",
     "avatar_pool", "image_jobs", "tools", "persona", "personality", "connection", "model", "color",
-    "agent", "voice", "voice_rp", "hidden"})
+    "text_style", "agent", "voice", "voice_rp", "hidden"})
 #: The protected Admin's agent / app / legacy-api bots: no connection, model or lookups switch
 #: (an agent runtime answers; those are direct-only), so a body carrying one is a 422.
 AGENT_FIELDS = HOUSEHOLD_FIELDS - {"connection", "model", "tools"}

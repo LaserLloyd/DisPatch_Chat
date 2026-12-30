@@ -563,6 +563,7 @@ def parse_progress_line(line: str) -> list[dict]:
     if m.get("role") != "assistant":
         return []
     items: list[dict] = []
+    thought: list[str] = []         # goes with the text of the same message that follows it
     content = m.get("content")
     if not isinstance(content, list):
         return []
@@ -573,7 +574,8 @@ def parse_progress_line(line: str) -> list[dict]:
         if bt == "thinking":
             t = (b.get("thinking") or "").strip()
             if t:
-                items.append({"kind": "thinking", "text": t[:300]})
+                items.append({"kind": "thinking", "text": t[:300], "full_text": t})
+                thought.append(t)
         elif bt == "toolCall":
             name = b.get("name") or b.get("toolName") or "tool"
             args = b.get("arguments") or b.get("input") or {}
@@ -588,7 +590,9 @@ def parse_progress_line(line: str) -> list[dict]:
                 # text kept in full too: the post-turn follower delivers these
                 # as real messages, not just progress snippets.
                 items.append(_with_source(_base, len(items),
-                                          {"kind": "text", "text": t[:300], "full_text": t}))
+                                          {"kind": "text", "text": t[:300], "full_text": t,
+                                           **({"reasoning": "\n\n".join(thought)} if thought else {})}))
+                thought = []
     return items
 
 

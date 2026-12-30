@@ -53,7 +53,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import config, knowledge, livetools, llm_api, personas
+from . import config, knowledge, livetools, llm_api, personas, reasoning
 from . import tools as tools_mod
 from .closed_re import ClosedPattern
 
@@ -232,12 +232,24 @@ def neutralise(text: str) -> str:
     return _REACT_RE.sub(": ", _DOUBLE_BRACKET_RE.sub("[ ", text))
 
 
+def split_reasoning(raw: str, *, live: bool = False) -> tuple[str, str]:
+    """``(thinking, answer)``. Thinking is: whole ``<think>`` blocks, a leading block that only
+    has its CLOSING tag, a block still open at the end, and what :func:`reasoning.split` knows."""
+    cut: list[str] = []
+
+    def take(m: re.Match) -> str:
+        cut.append(m.group(0))
+        return ""
+    text = _THINK_BLOCK_RE.sub(take, raw or "")
+    text = _THINK_ORPHAN_CLOSE_RE.sub(take, text)
+    text = _THINK_OPEN_RE.sub(take, text)
+    more, text = reasoning.split(text, live=live)
+    return reasoning.join([*cut, more]), text
+
+
 def strip_reasoning(raw: str) -> str:
-    """Remove reasoning: whole ``<think>`` blocks, a leading block that only
-    has its CLOSING tag, and a block still open at the end."""
-    text = _THINK_BLOCK_RE.sub("", raw or "")
-    text = _THINK_ORPHAN_CLOSE_RE.sub("", text)
-    return _THINK_OPEN_RE.sub("", text)
+    """The answer alone."""
+    return split_reasoning(raw)[1]
 
 
 # --------------------------------------------------------------------------- #
@@ -929,8 +941,11 @@ def visible_text(raw: str) -> str:
     only its closing tag), finished advisor markers, and a marker that has
     started but not closed yet.
     """
-    text = _MARKER_RE.sub("", strip_reasoning(raw))
-    return _PARTIAL_MARKER_RE.sub("", text)
+    return _without_markers(strip_reasoning(raw))
+
+
+def _without_markers(text: str) -> str:
+    return _PARTIAL_MARKER_RE.sub("", _MARKER_RE.sub("", text))
 
 
 def _norm(text: str) -> str:
@@ -1161,7 +1176,7 @@ async def _complete_whole(cfg: llm_api.Resolved, messages: list[dict],
                              max_history_chars=cfg.max_history_chars), history)
     except llm_api.ApiError as e:
         raise StreamFailed(e, started=False) from e
-    await on_text(reply.text)
+    await on_text(reply.text, **({"reasoning": reply.reasoning} if reply.reasoning else {}))
     return reply.text
 
 
@@ -1174,7 +1189,7 @@ class _Emitter(llm_api.StreamEmitter):
     """Turns cumulative raw text into provisional-bubble frames, throttled.
 
     The advisor's flavour of :class:`llm_api.StreamEmitter`: hooks resolved at
-    use (``bind`` may come later), and reasoning + markers never shown."""
+    use (``bind`` may come later), and markers never shown."""
 
     prefix = "advisor"
 
@@ -1184,8 +1199,9 @@ class _Emitter(llm_api.StreamEmitter):
     def _stream_hooks(self) -> Any:
         return _h()
 
-    def _visible(self, raw: str) -> str:
-        return visible_text(raw)
+    def _split(self, raw: str) -> tuple[str, str]:
+        thinking, text = split_reasoning(raw, live=True)
+        return thinking, _without_markers(text)
 
     def _interval(self) -> float:
         return STREAM_EMIT_INTERVAL_S
@@ -1212,7 +1228,7 @@ async def generate(cfg: AdvisorConfig, messages: list[dict],
             last_error = e
             continue
         if i:
-            emitter.restart()
+            emitter.restart(again=True)
         try:
             if res.provider.kind == "anthropic":
                 raw = await _complete_whole(res, messages, emitter.push)
@@ -1233,7 +1249,7 @@ async def generate(cfg: AdvisorConfig, messages: list[dict],
                 raise e.error from e
             continue
         if not visible_text(raw).strip() and not _MARKER_RE.search(raw):
-            last_error = llm_api.ApiError(
+            last_error = llm_api.EmptyReply(
                 "The model replied with nothing",
                 f"{res.model} returned only reasoning or an empty reply.")
             continue
@@ -1432,31 +1448,34 @@ class _SpecSink:
     def __init__(self, run: _AdvisorSpeculation) -> None:
         self.run = run
         self.target: _Emitter | None = None
+        self.thought: dict[str, Any] = {}       # the thinking so far (llm_api.stream_chat)
         self._lock = asyncio.Lock()
 
     @property
     def started(self) -> bool:
         return bool(self.target is not None and self.target.started)
 
-    async def push(self, raw: str, *, force: bool = False) -> None:
+    async def push(self, raw: str, *, force: bool = False, **thought: Any) -> None:
         self.run.raw = raw
         self.run.text = visible_text(raw)
+        self.thought.update(thought)
         if self.target is not None:
             async with self._lock:
-                await self.target.push(raw, force=force)
+                await self.target.push(raw, force=force, **thought)
 
-    def restart(self) -> None:
+    def restart(self, *, again: bool = False) -> None:
         self.run.raw = self.run.text = ""
+        self.thought = {}
         if self.target is not None:
-            self.target.restart()
+            self.target.restart(again=again)
 
     async def attach(self, emitter: _Emitter) -> None:
         async with self._lock:
             self.target = emitter
-            if self.run.raw:
+            if self.run.raw or self.thought:
                 # The NEWEST raw at the moment the lock is held: a delta that
                 # arrived while we waited for it is included, not reordered.
-                await emitter.push(self.run.raw, force=True)
+                await emitter.push(self.run.raw, force=True, **self.thought)
 
 
 class _AdvisorSpeculation(llm_api.SpeculativeRun):
@@ -1590,6 +1609,8 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
             *prompt.tool_texts,
             *(r["brief"] for r in prompt.open_reqs)])
         meta: dict[str, Any] = {"model": model, "provider": provider}
+        if thought := emitter.thoughts.record():
+            meta["reasoning"] = thought
         if prompt.hits:
             meta["knowledge"] = sorted({hit.path for hit in prompt.hits})
         msg = None
@@ -1651,6 +1672,8 @@ async def run_turn(thread_id: str, bot_id: str, text: str, *,
     except llm_api.ApiError as e:
         log.warning("advisor turn failed (%s/%s): %s — %s",
                     bot_id, thread_id, e.message, e.detail)
+        if isinstance(e, llm_api.EmptyReply):
+            await llm_api.keep_thoughts(h, emitter)
         await emitter.retire()
         await h.set_status(thread_id, "error")
         await h.broadcast({"type": "error", "thread_id": thread_id,
@@ -1712,7 +1735,9 @@ async def _keep_partial(thread_id: str, emitter: _Emitter,
     if emitter.started and emitter.sent.strip():
         msg = await h.deliver(
             thread_id, emitter.sent,
-            metadata={"voice_heard": {"interrupted": True}}, stream=True,
+            metadata={"voice_heard": {"interrupted": True},
+                      **({"reasoning": thought} if (thought := emitter.thoughts.record()) else {})},
+            stream=True,
             provisional=emitter.prov, source_id=f"advisor:partial:{emitter.prov}",
             dedup_recent_window=False)
         row_id = getattr(msg, "id", None) if msg is not None else None
@@ -1921,7 +1946,8 @@ async def _dispatch(cfg: AdvisorConfig, req: dict, excerpt: str) -> None:
     # note on disk, the next turn's retrieval and the chat message are all
     # inert — the persist chokepoint would otherwise act on a `[[pic:…]]` or
     # `:react:…:` in it as if the advisor had written it.
-    answer = neutralise(strip_reasoning(answer or "")).strip()
+    thinking, answer = split_reasoning(answer or "")
+    answer = neutralise(answer).strip()
     if answer and research:
         # Label what the note and the chat carry: a research report is built from
         # fetched text, and later turns read it back through retrieval.
@@ -1966,7 +1992,8 @@ async def _dispatch(cfg: AdvisorConfig, req: dict, excerpt: str) -> None:
     await h.deliver(req["thread_id"],
                     f"{lead} — {title}** (from {req['agent']})\n\n{summary}{saved}",
                     metadata={"advisor_report": _public(
-                        {**req, "state": "done", "result_path": rel})},
+                        {**req, "state": "done", "result_path": rel}),
+                        **({"reasoning": reasoning.record(thinking)} if thinking else {})},
                     source_id=_source_id(req["id"], "report"),
                     provisional=False, dedup_recent_window=False)
 
@@ -2206,10 +2233,10 @@ async def digest(day: str | None = None, *, force: bool = False) -> list[dict]:
 class _NullEmitter:
     """Digest generation has no bubble to paint."""
 
-    async def push(self, raw: str, *, force: bool = False) -> None:
+    async def push(self, raw: str, **_: Any) -> None:
         return None
 
-    def restart(self) -> None:
+    def restart(self, **_: Any) -> None:
         return None
 
 

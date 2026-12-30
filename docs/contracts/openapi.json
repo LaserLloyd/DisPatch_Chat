@@ -1016,6 +1016,27 @@
             "title": "Quick Actions",
             "type": "boolean"
           },
+          "text_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "roleplay"
+                ],
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "default": "standard",
+            "title": "Text Style"
+          },
           "tools": {
             "anyOf": [
               {
@@ -1236,6 +1257,29 @@
               }
             ],
             "title": "Reactions"
+          },
+          "text_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "roleplay"
+                ],
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Style"
           },
           "tools": {
             "anyOf": [
@@ -2650,6 +2694,27 @@
             "title": "Quick Actions",
             "type": "boolean"
           },
+          "text_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "roleplay"
+                ],
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "default": "standard",
+            "title": "Text Style"
+          },
           "tools": {
             "default": true,
             "title": "Tools",
@@ -2779,6 +2844,29 @@
               }
             ],
             "title": "Quick Actions"
+          },
+          "text_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "roleplay"
+                ],
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Style"
           },
           "tools": {
             "anyOf": [
@@ -10741,7 +10829,7 @@
     },
     "/api/files/{file_id}/raw": {
       "get": {
-        "description": "Inline serving for previews (images, videos, and text documents).",
+        "description": "Inline serving for previews (images, videos, PDF and text documents).",
         "operationId": "file_raw_api_files__file_id__raw_get",
         "parameters": [
           {

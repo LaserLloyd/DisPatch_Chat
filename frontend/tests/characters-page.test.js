@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
-import { loadKit, allowMenus } from './helpers/kit.js';
+import { loadMarkdown, allowMenus } from './helpers/kit.js';
 
 await allowMenus();   // no sign-in screen in these pages
 
@@ -221,7 +221,7 @@ const manage = (over = {}) => ({
 
 async function mount(data, extra = {}, deps = {}) {
   const win = await boot();
-  loadKit(win);
+  loadMarkdown(win);   // the kit, with the message text a Details panel shows a sample of
   // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
   win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data], ...extra };
@@ -467,7 +467,7 @@ test('Details: a profile that cannot list connections sees its choice locked, an
   rowEl(host, 'poet').querySelector('.cp-details-btn').click();
   await settle();
   const d = rowEl(host, 'poet').querySelector('.cp-details');
-  const sel = d.querySelector('select');
+  const sel = d.querySelector('select[id$="-conn"]');
   assert.equal(sel.disabled, true);
   assert.equal(sel.value, 'c1', 'the current connection stays selected');
   d.querySelector('input[id$="-name"]').value = 'Poet II';
@@ -523,7 +523,7 @@ test('every new cpage / perms string exists in all eight locales with the same p
 
 test('remount: the household Add toolbar is still in the page the second time Settings opens (H5)', { skip: dom.skip }, async () => {
   const win = await boot();
-  loadKit(win);
+  loadMarkdown(win);   // the kit, with the message text a Details panel shows a sample of
   // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
   win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, manage()] };
@@ -767,7 +767,7 @@ test('On the shared default profile the lead and the copy note say everyone on i
     mine: [row({ id: 'copy1', name: 'Atlas', kind: 'copy', template: { id: 'atlas', name: 'Atlas' } })],
   });
   const win = await boot();
-  loadKit(win);
+  loadMarkdown(win);   // the kit, with the message text a Details panel shows a sample of
   // Settings is open on Characters, as when its ☰ and Add buttons can be pressed.
   win.document.querySelectorAll('#botmanager-backdrop, #spane-characters').forEach((el) => el.classList.remove('hidden'));
   routes = { ...routes, 'GET /api/characters/manage': () => [200, data],

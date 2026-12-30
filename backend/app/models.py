@@ -25,6 +25,11 @@ def turn_elapsed_ms(since: float) -> int:
     return max(0, int((turn_clock() - since) * 1000))
 
 
+#: A bot's ``text_style``: a name, or a rule set (checked for its shape alone; what is wrong
+#: inside one is said by the page, which reads it).
+TextStyle = Literal["standard", "roleplay"] | dict[str, Any] | list[Any]
+
+
 class BotOut(BaseModel):
     id: str
     name: str

@@ -7,6 +7,16 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **What a model thinks, in a box above its reply.** While it thinks the box is alive, and it folds to one quiet line
+  with the time and the tokens when the answer starts; open it at any time. It comes from the API's own field, from marks
+  inside the text (`<think>`, channels and others) and from OpenClaw agents, and is stored beside the message
+  (`metadata.reasoning`), never in its text: search, previews, speech and what goes back to a model are as before.
+  A reply that was only thinking keeps its error and shows the box. Settings, Appearance, Thinking: Collapsed, Open or Hidden.
+- **A text style per bot:** Standard, Role play, or rules of your own in JSON, with a sample and the mistakes shown while
+  you type (Settings, Bots, Details; `text_style` in the API).
+
 ### Changed
 
 - **Message text is drawn by the shared interface kit.** Replies look and work as before, with a few differences: a

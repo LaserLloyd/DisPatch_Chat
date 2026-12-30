@@ -123,6 +123,7 @@ export const STATIC_ROWS = [
   { section: 'appearance', anchor: 'avatar-style', label: 'settings.avatar_style', terms: 'minimal pictures names sidebar' },
   { section: 'appearance', anchor: 'text-size', label: 'settings.text_size', terms: 'font bigger larger zoom read accessibility' },
   { section: 'appearance', anchor: 'motion', label: 'settings.motion', terms: 'animation reduce motion accessibility' },
+  { section: 'appearance', anchor: 'thinking', label: 'settings.thinking', terms: 'reasoning thoughts box collapsed hidden' },
   { section: 'appearance', anchor: 'chat-character', label: 'settings.chat_character', terms: 'animation face moving bot talk' },
   { section: 'appearance', anchor: 'menu-bar', label: 'settings.dev_bar', terms: 'pin shortcut button rail' },
   { section: 'account', anchor: 'notice', label: 'host_notice.title', terms: 'privacy private stored host encrypted who can read' },

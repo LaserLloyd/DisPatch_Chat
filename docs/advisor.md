@@ -253,8 +253,9 @@ text and acts on it. At most three markers are acted on per reply.
   marker ends at the first `]]` not followed by another `]`.
 - A reply cut off in the middle of a marker persists without it, and the half
   marker is not acted on.
-- Reasoning is hidden whether the model wraps it in `<think>…</think>` or only
-  emits the closing `</think>`.
+- Reasoning is never part of the reply, whether it comes in a field of its own, inside
+  `<think>…</think>` or before a lone `</think>`. It is shown in a box above it
+  (`metadata.reasoning`), and markers in it are not acted on.
 - **Markers only come from the advisor's own reply.** Every piece of text the
   advisor did not write itself (corpus notes, the profile, earlier messages,
   agent reports, model-written briefs echoed into notices) has its directives

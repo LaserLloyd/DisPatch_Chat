@@ -176,12 +176,12 @@ class _Rec:
         self.restarts = 0
         self.started = False
 
-    async def push(self, raw, *, force=False):
+    async def push(self, raw, *, force=False, **thought):
         self.pushes.append(raw)
         if advisor.visible_text(raw).strip():
             self.started = True
 
-    def restart(self):
+    def restart(self, *, again=False):
         self.restarts += 1
 
 

@@ -258,6 +258,7 @@ export function detailPatch(row, orig, form) {
   if (form.name !== undefined && form.name.trim() !== (orig.name || '')) out.name = form.name.trim();
   if (form.emoji !== undefined && form.emoji.trim() !== (orig.emoji || '')) out.emoji = form.emoji.trim();
   if (form.description !== undefined && form.description.trim() !== (orig.description || '').trim()) out.description = form.description.trim();
+  if (form.text_style !== undefined && JSON.stringify(form.text_style) !== JSON.stringify((orig && orig.text_style) || 'standard')) out.text_style = form.text_style;
   if (form.persona !== undefined && form.persona.trim() !== (((orig.personality || {}).text) || '').trim()) out.persona = form.persona.trim();
   if (!isAgentish(row)) {
     if (form.connection !== undefined && (form.connection || '') !== (be.connection || '')) {
@@ -906,6 +907,9 @@ export function mountCharactersPage(host, opts = {}) {
     f.description = txt('description', orig.description || row.description, 400);
     const identity = [srow({ label: t('cpage.field_name'), control: f.name }), srow({ label: t('cpage.field_emoji'), control: f.emoji }),
       srow({ label: t('cpage.field_description'), control: f.description })];
+    const { textStyleField } = await import('./text-style.js?v=1');   // the message text and its rules: only here
+    f.text_style = textStyleField({ id: `${uid}-style`, value: orig.text_style, disabled: ro });
+    identity.push(f.text_style.node);
     // Its picture, for every character whose picture this person may change, agent and app bots
     // included. The route (POST/DELETE /api/me/characters/{id}/avatar) takes a personal bot its
     // caller owns, from a profile that may create characters: in the row's actions that is
@@ -1055,6 +1059,7 @@ export function mountCharactersPage(host, opts = {}) {
       const res = result();
       const save = el('button', { type: 'button', class: 'btn-primary', text: t('chars.save') });
       save.addEventListener('click', async () => {
+        if (f.text_style.error) { res.say(f.text_style.error, false); return; }
         const form = {};
         for (const k of Object.keys(f)) form[k] = (f[k].type === 'checkbox') ? f[k].checked : f[k].value;
         const patch = detailPatch(row, orig, form);

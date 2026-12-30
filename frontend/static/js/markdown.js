@@ -427,6 +427,8 @@ function fileLink(a, path, line) {
 
 // --- what the part is told --------------------------------------------------
 const MODE = { extends: 'standard', rules: [{ name: 'speech', on: true }, { name: 'aside', on: true }] };
+// A bot's `text_style`: 'standard' (or none), 'roleplay', or a rule set of its own.
+const plain = (style) => !style || style === 'standard';
 const mediaUrl = (url) => {
   const u = normalizeMediaUrl(url);
   return /^(?:https?:|blob:|data:(?:image|video|audio)\/|\/(?!\/)|[.#?])/i.test(u) ? u : '';
@@ -474,9 +476,9 @@ function directives({ noMedia, noLocal }) {
   return list;
 }
 
-function kitOptions({ noMedia, noLocal }) {
+function kitOptions({ noMedia, noLocal, style, voices }) {
   return {
-    mode: MODE, breaks: true, html: false, images: true, thinking: 'text',
+    mode: plain(style) ? MODE : style, voices, breaks: true, html: false, images: true, thinking: 'text',
     // false: no link. A string: that address. Nothing: the part's own rule (http, mailto, tel).
     link: (url) => {
       if (url.startsWith(FILE_HREF)) return noLocal ? false : url;
@@ -555,20 +557,72 @@ function finish(root, opts) {
   });
 }
 
-export function renderMarkdown(text, { noMedia = false, noLocal = false } = {}) {
+export function renderMarkdown(text, { noMedia = false, noLocal = false, style, voices } = {}) {
   const src = prepare(text, noMedia);
   if (!src) return '';
-  const opts = { noMedia, noLocal };
+  const opts = { noMedia, noLocal, style, voices };
+  const host = document.createElement('div');
+  window.UIComponents.markdown(host, kitOptions(opts)).set(src);
   const box = document.createElement('template');
-  setHTML(box, window.UIComponents.markdown.html(src, kitOptions(opts)));
+  setHTML(box, host.innerHTML);
   finish(box.content, opts);
-  return `<div class="ui-markdown ui-md" data-ui-mode="standard">${box.innerHTML}</div>`;
+  return box.innerHTML;
 }
 
-/** A reply while it arrives: set() takes the whole text so far; only what changed is redrawn. */
-export function markdownStream(el, { noMedia = false, noLocal = false } = {}) {
-  const writer = window.UIComponents.markdown(el, kitOptions({ noMedia, noLocal }));
-  return { set: (text) => writer.set(prepare(text, noMedia), true) };
+/** A reply while it arrives: set() takes the whole text so far; only what changed is redrawn.
+ *  `thinking` is the reasoning so far; it has the box above the text. `live`: it is what is coming
+ *  now. `ended`: 'failed' or 'stopped', nothing more comes. */
+export function markdownStream(el, { noMedia = false, noLocal = false, style, voices } = {}) {
+  const writer = window.UIComponents.markdown(el, kitOptions({ noMedia, noLocal, style, voices }));
+  let box = null;
+  return {
+    set(text, { thinking = '', live = false, ended = '' } = {}) {
+      if (thinking && !box && thinkingPref() !== 'hidden') el.before((box = thinkingBox()).el);
+      if (box) box.set({ text: thinking, state: live && ended ? ended : live ? 'live' : 'done', only: !!ended && !text.trim() });
+      writer.set(prepare(text, noMedia), !ended);
+      return !!box;
+    },
+    end() { box?.destroy(); },
+  };
+}
+
+// --- a model's reasoning ----------------------------------------------------
+// It comes beside the answer (`metadata.reasoning`, `reasoning` of a stream frame), so the text is
+// not searched for it here ('text' above) and the box is the kit's, put above an answer that is
+// drawn as ever. How it starts is a preference of this device.
+export const THINKING_KEY = 'dispatch-thinking';
+const THINKING = ['closed', 'open', 'hidden'];
+export function thinkingPref() {
+  let v = null;
+  try { v = localStorage.getItem(THINKING_KEY); } catch { /* private mode */ }
+  return THINKING.includes(v) ? v : 'closed';
+}
+export function setThinkingPref(v) {
+  try { if (v === 'closed') localStorage.removeItem(THINKING_KEY); else localStorage.setItem(THINKING_KEY, v); } catch { /* private mode */ }
+}
+
+function thinkingBox() {
+  let pen = null;
+  return window.UIComponents.thinkingBox({
+    open: thinkingPref() === 'open',
+    write(body, text, live) {
+      if (!pen) {
+        const host = document.createElement('div');
+        body.append(host);
+        pen = window.UIComponents.markdown(host, { ...kitOptions({ noMedia: true, noLocal: true }), images: false, embeds: [] });
+      }
+      pen.set(prepare(text, true), live);
+    },
+  });
+}
+
+/** The box for a stored message's reasoning, or null: there is none, or it is not to be shown.
+ *  `only`: the model never got to an answer, so the box starts open. */
+export function thinkingEl(reasoning, { only = false } = {}) {
+  if (!reasoning?.text || thinkingPref() === 'hidden') return null;
+  const box = thinkingBox();
+  box.set({ text: reasoning.text, seconds: reasoning.seconds, tokens: reasoning.tokens, state: 'done', only });
+  return box.el;
 }
 
 // --- code colours -----------------------------------------------------------

@@ -66,7 +66,7 @@ from urllib.parse import urlparse, urlunparse
 
 import httpx
 
-from . import config, http_body, personas
+from . import config, http_body, personas, reasoning
 
 log = logging.getLogger("local-chat.llm")
 
@@ -712,6 +712,24 @@ def _openai_message_text(message: dict) -> str:
     return ""
 
 
+def _reasoning_of(message: Any) -> str:
+    """What the server sends as thinking in a field of its own, whole or one delta of it.
+    Some send the same text as ``reasoning_content`` and as ``reasoning``: the first counts."""
+    if not isinstance(message, dict):
+        return ""
+    for key in ("reasoning_content", "reasoning"):
+        value = message.get(key)
+        if isinstance(value, str) and value:
+            return value
+    content = message.get("content")
+    if isinstance(content, list):           # Mistral: {"type": "thinking", "thinking": [{"text": …}]}
+        found = (b.get("thinking") for b in content
+                 if isinstance(b, dict) and b.get("type") == "thinking")
+        return "".join(v if isinstance(v, str) else _text_blocks(v)
+                       for v in found if isinstance(v, (str, list)))
+    return ""
+
+
 def _text_blocks(content: list) -> str:
     """The text of a multimodal block list; anything that is not text is left out."""
     parts = [b.get("text") for b in content
@@ -1076,6 +1094,12 @@ class Reply:
     model: str = ""
     provider: str = ""
     tokens: int | None = None
+    reasoning: str = ""         # what came in a field of its own; never part of `text`
+    reasoning_tokens: int | None = None
+
+
+class EmptyReply(ApiError):
+    """The model answered nothing. It may have thought: see app/reasoning.py ``only``."""
 
 
 async def complete(cfg: Resolved, history: list[dict]) -> Reply:
@@ -1128,7 +1152,9 @@ def _whole_reply(payload: Any, url: str, status: int, cfg: Resolved) -> StreamRe
         tokens=_total_tokens(payload.get("usage")),
         finish_reason=str(first.get("finish_reason") or ""),
         streamed=False,
-        tool_calls=_message_tool_calls(message))
+        tool_calls=_message_tool_calls(message),
+        reasoning=_reasoning_of(message),
+        reasoning_tokens=_reasoning_tokens(payload.get("usage")))
 
 
 def _total_tokens(usage: Any) -> int | None:
@@ -1137,19 +1163,26 @@ def _total_tokens(usage: Any) -> int | None:
     return None
 
 
+def _reasoning_tokens(usage: Any) -> int | None:
+    details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
+    n = details.get("reasoning_tokens") if isinstance(details, dict) else None
+    return n if isinstance(n, int) and n > 0 else None
+
+
 def _require_text(res: StreamResult, cfg: Resolved) -> Reply:
     """A Reply, or the error an empty one deserves."""
     text = res.text.strip()
-    if not text:
+    if not reasoning.split(text)[1].strip():
         # A finish_reason of "length" with empty content is the classic
         # symptom of a reasoning model whose whole budget went to thinking.
-        raise ApiError(
+        raise EmptyReply(
             "The model replied with nothing",
             f"The response was empty (finish_reason: {res.finish_reason or 'unknown'}). "
             "If this is a reasoning model, it may have spent its whole output "
             "budget thinking — try a different model.")
     return Reply(text=text, model=res.model or cfg.model,
-                 provider=cfg.provider.id, tokens=res.tokens)
+                 provider=cfg.provider.id, tokens=res.tokens,
+                 reasoning=res.reasoning, reasoning_tokens=res.reasoning_tokens)
 
 
 # --------------------------------------------------------------------------- #
@@ -1182,6 +1215,8 @@ class StreamResult:
     #: The stream ended with neither ``[DONE]`` nor a finish_reason: the server went away in the
     #: middle of its answer. On a connection that closes tidily nothing else tells.
     broke_off: bool = False
+    reasoning: str = ""
+    reasoning_tokens: int | None = None
 
 
 CUT_BROKE_OFF = "*(The answer broke off here: the connection to the model ended early. Ask again to get all of it.)*"
@@ -1301,7 +1336,8 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
     """Stream one OpenAI-compatible chat completion.
 
     ``messages`` is the full list (system first). ``on_text`` gets the
-    CUMULATIVE raw text after every delta. Failures raise :class:`StreamFailed`
+    CUMULATIVE raw text after every delta; what the server sends as thinking in a field of its
+    own comes as ``reasoning=`` (cumulative too) and ``reasoning_tokens=``. Failures raise :class:`StreamFailed`
     wrapping the same :class:`ApiError` a whole-reply call would have raised.
 
     One retry, before any text: a 429/502/503/504 answer is retried once after
@@ -1321,6 +1357,7 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
         body["tool_choice"] = "auto"
     _finish_body(body, cfg, extra_body)
     raw = ""
+    thought: dict[str, Any] = {}
     for attempt in (0, 1):
         retry_in: float | None = None
         try:
@@ -1341,8 +1378,12 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                  cfg.provider.id, resp.status_code, retry_in)
                     elif "json" in (resp.headers.get("content-type") or "").lower():
                         # The server ignored `stream: true`. Still a reply.
-                        return _whole_reply(_decode_json(await _read_capped(resp), url),
-                                            url, resp.status_code, cfg)
+                        res = _whole_reply(_decode_json(await _read_capped(resp), url),
+                                           url, resp.status_code, cfg)
+                        if res.reasoning and on_text is not None:
+                            await on_text(res.text, reasoning=res.reasoning,
+                                          reasoning_tokens=res.reasoning_tokens)
+                        return res
                     else:
                         model, tokens, reason = cfg.model, None, ""
                         done = False
@@ -1366,6 +1407,8 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                     str(obj["error"])[:300]), started=bool(raw))
                             model = str(obj.get("model") or model)
                             tokens = _total_tokens(obj.get("usage")) or tokens
+                            if spent := _reasoning_tokens(obj.get("usage")):
+                                thought["reasoning_tokens"] = spent
                             choices = obj.get("choices")
                             for ch in choices if isinstance(choices, list) else []:
                                 if not isinstance(ch, dict):
@@ -1375,14 +1418,18 @@ async def stream_chat(cfg: Resolved, messages: list[dict],
                                 if isinstance(delta, dict) and isinstance(
                                         delta.get("tool_calls"), list):
                                     tool_deltas.extend(delta["tool_calls"])
-                                piece = _delta_text(delta)
-                                if piece:
+                                piece, idea = _delta_text(delta), _reasoning_of(delta)
+                                if idea:
+                                    thought["reasoning"] = thought.get("reasoning", "") + idea
+                                if piece or idea:
                                     raw += piece
                                     if on_text is not None:
-                                        await on_text(raw)
+                                        await on_text(raw, **thought)
+                        if "reasoning_tokens" in thought and on_text is not None:
+                            await on_text(raw, **thought)       # the count comes after the last word
                         return StreamResult(text=raw, model=model, tokens=tokens,
                                             finish_reason=reason,
-                                            broke_off=not (done or reason),
+                                            broke_off=not (done or reason), **thought,
                                             tool_calls=merge_tool_call_deltas(tool_deltas))
                 finally:
                     _note_person_model(body, cfg)
@@ -1439,7 +1486,10 @@ class StreamEmitter:
     ``hooks`` must offer broadcast / open_stream / close_stream /
     sanitize_delta (main.py's provisional-bubble registry and delta sanitizer);
     subclasses may resolve them lazily (:meth:`_stream_hooks`) and decide what
-    part of the raw text is visible (:meth:`_visible`).
+    part of the raw text is thinking and what is visible (:meth:`_split`).
+
+    ``started``: words of the answer are on screen. ``opened``: the bubble is, if only with
+    the model's thinking in it.
     """
 
     prefix = "api"
@@ -1448,8 +1498,11 @@ class StreamEmitter:
         self.thread_id, self.bot_id = thread_id, bot_id
         self._hooks_obj = hooks
         self.prov = f"run:{self.prefix}-{uuid.uuid4().hex[:12]}"
-        self.started = False
+        self.started = self.opened = False
         self.sent = ""
+        self.thoughts = reasoning.Thoughts()
+        self.thoughts_sent = ""
+        self.field = ""             # thinking the server sent in a field of its own
         self.pending: str | None = None
         self.last = 0.0
         self.replace_next = False
@@ -1457,14 +1510,17 @@ class StreamEmitter:
     def _stream_hooks(self) -> Any:
         return self._hooks_obj
 
-    def _visible(self, raw: str) -> str:
-        return raw
+    def _split(self, raw: str) -> tuple[str, str]:
+        return reasoning.split(raw, live=True)
 
     def _interval(self) -> float:
         return STREAM_EMIT_INTERVAL_S
 
-    async def push(self, raw: str, *, force: bool = False) -> None:
+    async def push(self, raw: str, *, force: bool = False, reasoning: str | None = None,
+                   reasoning_tokens: int | None = None) -> None:
         self.pending = raw
+        self.field = reasoning or self.field
+        self.thoughts.tokens = reasoning_tokens or self.thoughts.tokens
         now = time.monotonic()
         if force or now - self.last >= self._interval():
             self.last = now
@@ -1475,7 +1531,13 @@ class StreamEmitter:
             return
         raw, self.pending = self.pending, None
         h = self._stream_hooks()
-        clean = h.sanitize_delta(self._visible(raw))
+        inline, visible = self._split(raw)
+        clean = h.sanitize_delta(visible)
+        self.thoughts.set(inline if inline.strip() == self.field.strip()
+                          else "\n\n".join(p for p in (self.field, inline) if p))
+        if clean.strip():
+            self.thoughts.pause()
+        await self._send_thoughts(h)
         if not clean.strip() or clean == self.sent:
             return
         extra: dict = {}
@@ -1485,24 +1547,39 @@ class StreamEmitter:
         else:
             chunk = clean[len(self.sent):]
         self.sent = clean
-        if not self.started:
-            self.started = True
+        self.started = True
+        await self._chunk(h, {"text": chunk, **extra})
+
+    async def _send_thoughts(self, h: Any) -> None:
+        text, sent = self.thoughts.text, self.thoughts_sent
+        if text != sent:
+            self.thoughts_sent = text
+            await self._chunk(h, {"text": "", **reasoning.delta(sent, text)})
+
+    async def _chunk(self, h: Any, what: dict) -> None:
+        if not self.opened:
+            self.opened = True
             h.open_stream(self.thread_id, self.prov)
             await h.broadcast({"type": "stream_start", "thread_id": self.thread_id,
                                "bot_id": self.bot_id, "message_id": self.prov})
         await h.broadcast({"type": "stream_chunk", "thread_id": self.thread_id,
-                           "bot_id": self.bot_id, "message_id": self.prov,
-                           "text": chunk, **extra})
+                           "bot_id": self.bot_id, "message_id": self.prov, **what})
 
-    def restart(self) -> None:
-        """A fallback provider is about to write over what is on screen."""
+    def restart(self, *, again: bool = False) -> None:
+        """The next text writes over what is on screen: another round after a tool ran, or
+        (``again``) another provider from the beginning, whose thinking replaces this one's."""
         self.replace_next = True
         self.pending = None
+        self.field = ""
+        if again:
+            self.thoughts = reasoning.Thoughts()
+        else:
+            self.thoughts.next()
 
     async def retire(self) -> None:
         """Close the bubble when no row is coming (the turn failed)."""
         h = self._stream_hooks()
-        if self.started and h.close_stream(self.thread_id, self.prov):
+        if self.opened and h.close_stream(self.thread_id, self.prov):
             await h.broadcast({"type": "stream_done", "thread_id": self.thread_id,
                                "bot_id": self.bot_id, "message_id": self.prov,
                                "message": None, "provisional_id": self.prov})
@@ -1563,7 +1640,9 @@ async def _complete_anthropic(cfg: Resolved, history: list[dict]) -> Reply:
         if all(isinstance(p, int) for p in parts):
             tokens = sum(p for p in parts if isinstance(p, int))
     return Reply(text=text, model=str(getattr(resp, "model", "") or cfg.model),
-                 provider=cfg.provider.id, tokens=tokens)
+                 provider=cfg.provider.id, tokens=tokens, reasoning="\n\n".join(
+                     b.thinking for b in getattr(resp, "content", None) or []
+                     if getattr(b, "type", None) == "thinking" and getattr(b, "thinking", "")))
 
 
 # --------------------------------------------------------------------------- #
@@ -2210,9 +2289,14 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
                 emitter = StreamEmitter(thread_id, bot_id, hooks)
             reply, _streamed = await complete_streaming(
                 cfg, history, bot.api, emitter.push if emitter else None)
-            if emitter is not None and emitter.started:
+            if emitter is not None and emitter.opened:
                 await emitter.push(reply.text, force=True)
+        thinking, answer = reasoning.split(reply.text)
         meta: dict[str, Any] = {"model": reply.model, "provider": reply.provider}
+        thought = (emitter.thoughts.record() if emitter is not None and emitter.opened
+                   else reasoning.record(reply.reasoning or thinking, tokens=reply.reasoning_tokens))
+        if thought:
+            meta["reasoning"] = thought
         if reply.tokens is not None:
             meta["tokens"] = reply.tokens
         # A reply that streamed live lands as the row that claims ITS bubble
@@ -2220,9 +2304,9 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
         # simulated streaming (stream=True), so it appears like an agent one.
         # Shielded: once the row is being written, an interruption must not
         # leave it half-delivered (the cancel path decides whether to wait).
-        live = emitter.prov if emitter is not None and emitter.started else None
+        live = emitter.prov if emitter is not None and emitter.opened else None
         deliver_task = asyncio.ensure_future(hooks.deliver(
-            thread_id, reply.text, metadata=meta, stream=True,
+            thread_id, answer, metadata=meta, stream=True,
             source_id=reply_source_id("api"),
             **({"provisional": live} if live else {})))
         _track_background(deliver_task)
@@ -2237,6 +2321,8 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
                     bot_id, thread_id, e.message, e.detail)
         if emitter is not None:
             with contextlib.suppress(Exception):
+                if isinstance(e, EmptyReply):
+                    await keep_thoughts(hooks, emitter)
                 await emitter.retire()
         await hooks.set_status(thread_id, "error")
         await hooks.broadcast({"type": "error", "thread_id": thread_id,
@@ -2284,6 +2370,16 @@ async def run_api_turn(thread_id: str, bot_id: str, text: str, *,
         # reason the turn ended with a "background task died" traceback.
         # CancelledError is deliberately not caught — it still propagates.
         await finish_uncancellable(_stop_thinking(hooks, thread_id, bot_id))
+
+
+async def keep_thoughts(hooks: Any, emitter: StreamEmitter) -> None:
+    """The model thought and then answered nothing: what it thought stays in the chat, above
+    the error, as a row that is not a reply (app/reasoning.py ``only``)."""
+    await emitter.flush()
+    thought = emitter.thoughts.record()
+    if thought:
+        await hooks.deliver(emitter.thread_id, "", metadata={"sub": True, "reasoning": thought},
+                            source_id=reply_source_id(emitter.prefix), provisional=False)
 
 
 async def _stop_thinking(hooks: Any, thread_id: str, bot_id: str) -> None:

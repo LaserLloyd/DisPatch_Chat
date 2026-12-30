@@ -1557,13 +1557,15 @@ class _Streams:
             mid = frame.get("message_id")
             if isinstance(mid, str):
                 self.open.setdefault(tid, OrderedDict())[mid] = {
-                    "bot_id": frame.get("bot_id"), "text": "", "t": time.monotonic()}
+                    "bot_id": frame.get("bot_id"), "text": "", "reasoning": "", "t": time.monotonic()}
         elif t == "stream_chunk":
             mid = frame.get("message_id")
             if not isinstance(mid, str):
                 return
             row = self.open.setdefault(tid, OrderedDict()).setdefault(
-                mid, {"bot_id": frame.get("bot_id"), "text": "", "t": time.monotonic()})
+                mid, {"bot_id": frame.get("bot_id"), "text": "", "reasoning": "", "t": time.monotonic()})
+            if isinstance(frame.get("reasoning"), str):
+                row["reasoning"] = ("" if frame.get("reasoning_replace") else row["reasoning"]) + frame["reasoning"]
             piece = frame.get("text") or ""
             if not isinstance(piece, str):
                 return
@@ -1598,14 +1600,23 @@ class _Streams:
         for mid, row in streams.items():
             out.append({"type": "stream_start", "thread_id": thread_id,
                         "bot_id": row["bot_id"], "message_id": mid})
-            if row["text"]:
+            if row["text"] or row["reasoning"]:
+                thought = {"reasoning": row["reasoning"], "reasoning_replace": True}
                 out.append({"type": "stream_chunk", "thread_id": thread_id,
                             "bot_id": row["bot_id"], "message_id": mid,
-                            "text": row["text"], "replace": True})
+                            "text": row["text"], "replace": True,
+                            **(thought if row["reasoning"] else {})})
         return out
 
 
 _streams = _Streams()
+
+
+def open_streams(thread_id: str) -> list[dict]:
+    """The replies being written in a thread right now, as the frames a late joiner needs."""
+    return _streams.snapshot(thread_id)
+
+
 #: thread ids deleted since start (bounded) — ThreadSocket.session_live reads it.
 _deleted_threads: OrderedDict[str, None] = OrderedDict()
 

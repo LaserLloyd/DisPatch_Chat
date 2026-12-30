@@ -123,6 +123,7 @@ from . import (
     quick_actions,
     quicksetup,
     reactions,
+    reasoning,
     recovery,
     route_policy,
     statefile,
@@ -3110,9 +3111,11 @@ async def _prepare_persist(
             thread_id, content,
             allow_current=not bool((metadata or {}).get("followup")
                                    or (metadata or {}).get("recovered")))
+        thinking: list[str] = []
         content = _salvage_media_refs(
             openclaw_text.sanitize_assistant_visible_text(
-                _strip_reply_directive(_strip_no_reply(content))))
+                _strip_reply_directive(_strip_no_reply(content)), thinking))
+        metadata = reasoning.with_cut(metadata, thinking)
         if reply_target is not None:
             metadata = dict(metadata or {})
             metadata["reply_to"] = reply_target.id
@@ -3229,7 +3232,7 @@ async def _prepare_persist(
     # Deliberately role-agnostic: the guard used to apply to assistants only,
     # so `POST /api/inject` with a user/system body of just `:react:random:`
     # dropped a blank bubble into the thread.
-    skip = not (content or "").strip() and not media_url
+    skip = not (content or "").strip() and not media_url and not reasoning.only(metadata)
     return _Prepared(content, metadata, bot_id, fired, autopilot, skip,
                      pic_specs, pic_drops)
 
@@ -5511,11 +5514,19 @@ async def _watch_progress(
                     # intermediate ones (deduped) once the turn returns, so order
                     # is preserved and nothing the agent says is lost. Tool calls
                     # and thinking stay ephemeral (live panel only).
+                    # What was thought before a text goes with that text.
+                    if item.get("kind") == "thinking":
+                        handoff.setdefault("thoughts", reasoning.Thoughts()).set(item["full_text"])
+                        handoff["thoughts"].next()
                     if item.get("kind") == "text":
                         ft = item.get("full_text") or item.get("text") or ""
                         if _strip_reply_directive(_strip_no_reply(ft)).strip():
                             handoff.setdefault("texts", []).append(ft)
-                    slim = {k: v for k, v in item.items() if k != "full_text"}
+                            thoughts = handoff.pop("thoughts", None)
+                            if thoughts:
+                                handoff.setdefault("reasoning", {})[_canon_msg(ft)] = \
+                                    reasoning.record(thoughts.text)
+                    slim = {k: v for k, v in item.items() if k not in ("full_text", "reasoning")}
                     await manager.broadcast(
                         {"type": "progress", "thread_id": thread_id, "item": slim}
                     )
@@ -6032,7 +6043,8 @@ async def _deliver_unlocked(
     # persisted: a transcript row that is nothing but a runtime-context block
     # sanitizes to "" and must post nothing rather than an empty bubble.
     if not openclaw_text.sanitize_assistant_visible_text(
-            _strip_reply_directive(_strip_no_reply(text or ""))).strip() and not has_media:
+            _strip_reply_directive(_strip_no_reply(text or ""))).strip() and not has_media \
+            and not reasoning.only(metadata):
         return None
     key = _canon_msg(text) if (text or "").strip() else None
     # -----------------------------------------------------------------------
@@ -6127,6 +6139,13 @@ async def _deliver_unlocked(
                         existing = None
                 if existing is not None:
                     if len(key) <= len(_canon_msg_cached(existing.content or "")):
+                        # The copy that came first may be the one without the thinking (a
+                        # turn's own reply carries none, the gateway's event does).
+                        thought = reasoning.of(metadata)
+                        if thought and not reasoning.of(existing.metadata):
+                            fresh = await db.merge_message_metadata(existing.id, {"reasoning": thought})
+                            if fresh:
+                                await _broadcast_message_update(fresh, thread_id)
                         return None            # shorter/equal twin — keep the
                                                # longer/earlier copy; keep the claim
                     # Upgrade: the ABRIDGED copy was persisted first; the complete
@@ -6213,7 +6232,9 @@ async def _reconcile_transcript(
             if item.get("kind") != "text":
                 continue
             txt = item.get("full_text") or item.get("text") or ""
-            msg = await _deliver_assistant_text(thread_id, txt)
+            thought = reasoning.record(item.get("reasoning") or "")
+            msg = await _deliver_assistant_text(
+                thread_id, txt, metadata={"reasoning": thought} if thought else None)
             if msg:
                 log.info("transcript reconcile recovered a message (%s/%s)",
                          bot_id, thread_id)
@@ -6288,8 +6309,10 @@ async def _follow_session(
                     text = item.get("full_text") or item.get("text") or ""
                     if not await db.get_thread(thread_id):
                         return                      # thread deleted — stop
+                    thought = reasoning.record(item.get("reasoning") or "")
                     msg = await _deliver_assistant_text(
-                        thread_id, text, metadata={"followup": True})
+                        thread_id, text, metadata={
+                            "followup": True, **({"reasoning": thought} if thought else {})})
                     if msg:
                         log.info("follow-up delivery (%s/%s): %d chars",
                                  bot_id, thread_id, len(text))
@@ -6397,7 +6420,8 @@ async def _gateway_resolve_thread(session_key: str) -> tuple[str, str] | None:
 
 async def _gateway_shadow_deliver(thread_id: str, text: str, *,
                                   source_id: str | None, created_at: str | None,
-                                  bot_id: str | None, live: bool = True) -> Any:
+                                  bot_id: str | None, live: bool = True,
+                                  thought: dict | None = None) -> Any:
     """Record what WOULD have been delivered. Persist nothing, broadcast nothing.
 
     A separate function, not a branch inside the live one, so a shadow router
@@ -6425,7 +6449,7 @@ async def _gateway_shadow_deliver(thread_id: str, text: str, *,
 
 async def _gateway_deliver(thread_id: str, text: str, *, source_id: str | None,
                            created_at: str | None, bot_id: str | None,
-                           live: bool = True) -> Any:
+                           live: bool = True, thought: dict | None = None) -> Any:
     """Hand a gateway-sourced reply to the one funnel every path shares.
 
     A NON-live delivery (the router's gap/reconnect backfill) is history being
@@ -6449,7 +6473,8 @@ async def _gateway_deliver(thread_id: str, text: str, *, source_id: str | None,
     # missing (the normal outcome of a tool-call seq gap).
     return await _deliver_assistant_text(
         thread_id, text, source_id=source_id, created_at=created_at,
-        metadata=None if live else {"followup": True},
+        metadata={**({} if live else {"followup": True}),
+                  **({"reasoning": thought} if thought else {})} or None,
         dedup_whole_thread=not live)
 
 
@@ -8162,13 +8187,18 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
             narrations = handoff.get("texts", [])
             settled = [_settle_payload(p, narrations) for p in reply.payloads]
             final_keys = {_canon_msg(t) for t, _ in settled if t.strip()}
+
+            def _thinking_too(meta: dict | None, said: str) -> dict | None:
+                thought = handoff.get("reasoning", {}).get(_canon_msg(said))
+                return {**(meta or {}), "reasoning": thought} if thought else meta
             for narr in handoff.get("texts", []):
                 # The final block(s) come from the CLI payload below (with full
                 # metadata); skip them here. Everything else goes out instantly,
                 # in transcript order, through the shared funnel (deduped).
                 if _canon_msg(narr) in final_keys:
                     continue
-                msg = await _deliver_assistant_text(thread_id, narr, metadata=slim)
+                msg = await _deliver_assistant_text(thread_id, narr,
+                                                    metadata=_thinking_too(slim, narr))
                 if msg:
                     persisted.append(msg)
 
@@ -8203,7 +8233,7 @@ async def _run_agent_turn(thread_id: str, bot_id: str, text: str,
                 msg = await _deliver_assistant_text(
                     thread_id, text,
                     media_url=_normalize_media(media_url),
-                    metadata=meta, stream=True,
+                    metadata=_thinking_too(meta, text), stream=True,
                 )
                 if msg:
                     persisted.append(msg)
@@ -11231,11 +11261,15 @@ async def get_messages(request: Request, thread_id: str,
                                             since=since_iso, until=until_iso)
     out = [m.model_dump() for m in msgs]
     total = await db.count_thread_messages(thread_id, since=since_iso, until=until_iso)
+    # A page opened (or reconnected) while a reply is being written: the frames that bring it
+    # to where the reply is now.
+    live = [] if before or before_id else extensions.open_streams(thread_id)
     return {
         "thread_id": thread_id,
         "messages": out,
         "has_more": has_more,
         "total": total,
+        **({"streams": live} if live else {}),
     }
 
 
@@ -15169,8 +15203,9 @@ def _alternate_record(msg: MessageOut) -> dict:
     meta = dict(msg.metadata or {})
     rec: dict = {"id": msg.id, "content": msg.content or "",
                  "created_at": msg.created_at}
-    if meta.get("model"):
-        rec["model"] = meta["model"]
+    for key in ("model", "reasoning"):
+        if meta.get(key):
+            rec[key] = meta[key]
     return rec
 
 

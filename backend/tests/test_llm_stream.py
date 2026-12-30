@@ -66,7 +66,7 @@ def no_sleep(monkeypatch):
 def _stream(cfg, **kw):
     seen: list[str] = []
 
-    async def on_text(raw):
+    async def on_text(raw, **_):
         seen.append(raw)
 
     async def go():

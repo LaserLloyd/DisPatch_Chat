@@ -916,6 +916,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 .turn-phase .ui-wait { max-width: 100%; flex-wrap: nowrap; color: inherit; font-size: inherit; }
 .turn-phase .ui-wait__text { color: inherit; }
 .msg.streaming .bubble { padding-bottom: 8px; }
+/* No word of the answer yet: the thinking box, or nothing but the line that says it is working. */
+.msg.streaming.waits .bubble, .msg.streaming.thinks .stream-cursor { display: none; }
 .stream-cursor {
   display: inline-block; width: 2px; height: 1.1em;
   background: var(--text-secondary); opacity: 0.8; vertical-align: text-bottom;

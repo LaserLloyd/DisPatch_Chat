@@ -38,7 +38,7 @@ function fn(name) {
 
 test('the working bot always has a status line in words', () => {
   assert.match(fn('paintTurnPhase'),
-    /turnPhaseText\(phase\) \|\| \(box\.querySelector\('\.typing-col'\) \? t\('turn\.phase_generic'\) : ''\)/);
+    /turnPhaseText\(phase\) \|\| \(box\.querySelector\('\.typing-col, \.msg\.streaming\.waits'\) \? t\('turn\.phase_generic'\) : ''\)/);
 });
 
 test('the composer foot keeps only the offline note', () => {

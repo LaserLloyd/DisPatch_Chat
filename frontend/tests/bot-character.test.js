@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { domSkip } from './_require-dom.js';
-import { loadKit as kitInto } from './helpers/kit.js';
+import { loadMarkdown as kitInto } from './helpers/kit.js';
 import { startupGraph } from '../scripts/startup-graph.mjs';
 
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'static');

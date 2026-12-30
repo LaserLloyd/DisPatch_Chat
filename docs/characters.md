@@ -19,6 +19,7 @@ to their `/api/characters` successor; `GET /api/bots` and `/api/bots/all` are no
 | `personality` | `{preset, custom, text}`; pick a preset (`default`, `warm-friend`, `tutor`, ...) or write your own |
 | `voice`, `voice_rp` | owned by the voice add-on, which validates them; see below |
 | `pack` | the starter pack it came from |
+| `text_style` | how its messages are drawn: `"standard"`, `"roleplay"`, or a rule set of its own in JSON (`frontend/static/ui-theme/parts/markdown.rules.md`); checked for its shape only |
 | flags | `reactions`, `reaction_autopilot`, `avatar_pool`, `image_jobs`, `quick_actions`, `tools` (built-in lookups), `hidden` |
 
 There is no audience, Restricted or Safe Mode setting any more. The 3.x keys `audience`, `safe`, `hide_unlocked`,

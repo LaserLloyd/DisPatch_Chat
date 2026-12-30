@@ -465,3 +465,13 @@
   .cp-btn { min-width: 44px; min-height: 44px; padding: 0 10px; }
   .cp-details-btn .cp-btn-text, .cp-btn--primary .cp-btn-text { position: static; width: auto; height: auto; clip-path: none; overflow: visible; }
 }
+/* A bot's text style: the choice, its rules when they are its own, and a sample drawn with them. */
+#botmanager .ui-setting[data-feature="text_style"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+#botmanager .ui-setting[data-feature="text_style"] > .ui-setting__control { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; max-width: none; margin: 0; justify-self: stretch; }
+#botmanager .ui-setting[data-feature="text_style"] > .ui-setting__control > * { width: 100%; max-width: none; min-width: 0; }
+#botmanager .ui-setting[data-feature="text_style"] > .ui-setting__control > select { max-width: 18rem; }
+#botmanager .ui-setting[data-feature="text_style"] > .ui-setting__control > textarea { height: 12rem; }
+#botmanager .ui-setting[data-feature="text_style"] > .ui-setting__control > [hidden] { display: none; }
+.cp-style-rules { width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.cp-style-said > p { margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.cp-style-sample { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); overflow-wrap: anywhere; }

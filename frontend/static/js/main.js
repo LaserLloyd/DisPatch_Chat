@@ -4,8 +4,8 @@
 
 import { api, setOnLocked, setOnSignInRequired } from './api.js?v=41';
 import { ChatSocket } from './ws.js?v=11';
-import { renderMarkdown, markdownStream, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=45';
-import { installChecklists, applyChecklistState } from './checklist.js?v=25';
+import { renderMarkdown, markdownStream, thinkingEl, thinkingPref, setThinkingPref, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=46';
+import { installChecklists, applyChecklistState } from './checklist.js?v=26';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadScript, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=25';
 import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=2';
@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=25';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=30';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=31';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=13';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=10';
-import { renderPinnedRail, pinToggle } from './pins.js?v=39';
+import { renderPinnedRail, pinToggle } from './pins.js?v=40';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -72,7 +72,7 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=26';
+} from './settings-nav.js?v=27';
 import { mountSettingsResize } from './settings-resize.js?v=3';
 import { mountSettingsHead } from './settings-head.js?v=2';
 import { mountConnections } from './connections.js?v=13';
@@ -102,7 +102,7 @@ import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice
 // The local viewer owns its own overlay (built like openLightbox, closed by the
 // same closeAllOverlays route). main.js only decides WHEN it may open: host paths
 // are an Admin surface, so refuse() is a live callback ("not an Admin") rather than a boolean.
-import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=21';
+import { openViewer, installViewerHandlers, closeViewer, viewerOpen, textNode } from './viewer.js?v=22';
 import { aboutRow } from './about.js?v=28';
 // Profiles (Admin / User / Basic): pure decisions (profiles.js), the sign-in /
 // setup DOM (signin.js) and Settings -> People (people.js).
@@ -122,7 +122,7 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=24';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=25';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=8';
 import { initAccountReset } from './account-reset.js?v=10';
@@ -1156,7 +1156,7 @@ function restoreAfterTool(prev, { stay = false } = {}) {
  */
 function changedBotLooks(prev, next) {
   if (!Array.isArray(prev) || !prev.length) return null;
-  const key = (b) => [b.avatar_url, b.name, b.emoji, b.model_hint, b.avatar_style].join(' ');
+  const key = (b) => [b.avatar_url, b.name, b.emoji, b.model_hint, b.avatar_style, b.color, JSON.stringify(b.text_style)].join(' ');
   const before = new Map(prev.map((b) => [b.id, key(b)]));
   const changed = new Set();
   for (const b of next) {
@@ -1961,7 +1961,7 @@ function altPagerEl(msg, bubble, mdOpts) {
   const alts = (msg.metadata && Array.isArray(msg.metadata.alternates))
     ? msg.metadata.alternates : [];
   if (!alts.length) return null;
-  const pages = alts.concat([{ content: msg.content || '' }]);
+  const pages = alts.concat([{ content: msg.content || '', reasoning: msg.metadata.reasoning }]);
   let idx = pages.length - 1;
   const label = el('span', { class: 'alt-pos' });
   const prev = el('button', { class: 'alt-btn', type: 'button', title: t('msg.alt_prev'), 'aria-label': t('msg.alt_prev') }, [spriteIcon('chevron-left', 14)]);
@@ -1971,6 +1971,8 @@ function altPagerEl(msg, bubble, mdOpts) {
     msg._shownContent = pages[idx].content || '';
     setHTML(bubble, renderMarkdown(pages[idx].content || '', mdOpts));
     enhanceContent(bubble, { noLocal: noLocalPaths() });
+    const thought = thinkingEl(pages[idx].reasoning);
+    if (thought) bubble.prepend(thought);
     label.textContent = t('msg.alt_pos', { n: idx + 1, total: pages.length });
     prev.disabled = idx === 0;
     next.disabled = idx === pages.length - 1;
@@ -2227,6 +2229,14 @@ function wireMessageTouch(box) {
 // markdown's noMedia strip, the reaction trace thumb, media-only row dropping —
 // asks this and nothing else, so the pieces can never drift apart.
 function mediaHidden() { return nimEnabled(); }
+/** How message text is drawn in a chat: what this profile may see, and the bot's own text style. */
+function messageTextOptions(threadId) {
+  const bot = botById(state.threadBot[threadId]) || botById(state.activeThread?.bot_id) || botById(state.selectedBotId);
+  const opts = { noMedia: mediaHidden(), noLocal: noLocalPaths(), style: bot?.text_style };
+  if (styled(opts) && bot.color) opts.voices = { [bot.name]: bot.color };
+  return opts;
+}
+const styled = ({ style }) => !!style && style !== 'standard';
 
 function messageEl(msg) {
   // NIM drops a picture-only message ENTIRELY: no bubble, no sender, no
@@ -2254,6 +2264,12 @@ function messageEl(msg) {
   const notice = classifyNotice(msg);
   if (notice) return noticeMessageEl(msg, notice);
 
+  // Nothing but reasoning: the model never got to an answer. The row is the box (the error card
+  // says what went wrong), and with the box hidden there is no row.
+  const thought = msg.metadata?.reasoning;
+  const onlyThought = !!thought && !!msg.metadata.sub && !(msg.content || '').trim();
+  if (onlyThought && thinkingPref() === 'hidden') return null;
+
   const wrap = el('div', { class: `msg ${role}`, dataset: { id: msg.id } });
 
   if (role !== 'user') {
@@ -2263,7 +2279,7 @@ function messageEl(msg) {
   }
 
   const col = el('div', { class: 'msg-col' });
-  const isSub = !!(msg.metadata && msg.metadata.sub);
+  const isSub = !!(msg.metadata && msg.metadata.sub) && !onlyThought;
   // Full-width assistant rows get a small name header; the model still shows in
   // the time line below. User / system / sub messages keep their compact look.
   if (role === 'assistant' && !isSub) {
@@ -2300,7 +2316,7 @@ function messageEl(msg) {
   // browser never even requests it) and img/video tags are forbidden in sanitization; it
   // covers sub bubbles too. noLocal: local-path affordances (bare paths, [[view:]] cards,
   // local markdown links) open files on the DisPatch host, which only an Admin may do.
-  const mdOpts = { noMedia: mediaHidden(), noLocal: noLocalPaths() };
+  const mdOpts = messageTextOptions(msg.thread_id);
   if (isSub) {
     // Intermediate / working output: collapsed by default, click to expand.
     wrap.classList.add('sub-msg');
@@ -2346,6 +2362,8 @@ function messageEl(msg) {
         dismiss: (rid, mid) => api.advisorDismiss(rid, mid),
       });
       if (handoff) bubble.append(handoff);
+      const box = thinkingEl(thought, { only: onlyThought });
+      if (box) bubble.prepend(box);
     }
   } else {
     // User / system: plain text with preserved line breaks; attachments
@@ -2354,8 +2372,13 @@ function messageEl(msg) {
     userMedia = media;
     // Plain text with line breaks — but a pasted URL becomes a real link
     // (linkifyPlain escapes everything else exactly as escapeHtml did).
-    setHTML(bubble, linkifyPlain(text).replace(/\n/g, '<br>'));
-    retargetLinks(bubble);
+    if (role === 'user' && text && styled(mdOpts)) {      // role play: "*waves*" is an action here too
+      setHTML(bubble, renderMarkdown(text, mdOpts));
+      enhanceContent(bubble, mdOpts);
+    } else {
+      setHTML(bubble, linkifyPlain(text).replace(/\n/g, '<br>'));
+      retargetLinks(bubble);
+    }
     // A message that is only attachments has no text to frame: without this a
     // document-only message drew an empty bubble under its card.
     if (!text && (media.length || (docs && docs.length))) bubble.classList.add('media-only');
@@ -2429,7 +2452,7 @@ function messageEl(msg) {
   col.append(foot);
 
   // Superseded generations, if this reply replaced one.
-  if (role === 'assistant' && !isSub && !bubble.classList.contains('image-job-bubble')) {
+  if (role === 'assistant' && !isSub && !onlyThought && !bubble.classList.contains('image-job-bubble')) {
     const pager = altPagerEl(msg, bubble, mdOpts);
     if (pager) col.append(pager);
   }
@@ -2441,17 +2464,17 @@ function messageEl(msg) {
   // tap-reachable (touch).
   const actions = el('div', { class: 'msg-actions' });
   const items = [];
-  if (role !== 'system') actions.append(copyMsgBtn(msg));
+  if (role !== 'system' && !onlyThought) actions.append(copyMsgBtn(msg));   // the box has its own Copy
   // Reply/quote (Feature 5) and thumbs feedback (Feature 28) are conversation, so neither sits
   // inside the mutations block below.
-  if (!isSub) {
+  if (!isSub && !onlyThought) {
     if (role !== 'system' && quotePreview(msg.content)) {
       items.push({ icon: 'reply', label: t('msg.reply'), title: t('msg.reply_action_title'), fn: () => setReplyTarget(msg) });
     }
     if (role === 'assistant') items.push(...feedbackMenuItems(msg));
   }
   const mut = [];
-  if (role === 'assistant' && !isSub && state.messages[state.messages.length - 1]?.id === msg.id) {
+  if (role === 'assistant' && !isSub && !onlyThought && state.messages[state.messages.length - 1]?.id === msg.id) {
     mut.push({ icon: 'regenerate', label: t('msg.regenerate'), title: t('msg.regenerate_title'), fn: () => regenerateLast() });
   }
   if (role === 'user') {
@@ -2476,7 +2499,7 @@ function messageEl(msg) {
     fn: () => deleteMessage(msg.id, msg.thread_id) });
   items.push(...mut);
   if (items.length) actions.append(moreMsgBtn(items));
-  if (role !== 'system') wrap._sheetItems = () => [{ icon: 'copy', label: t('msg.copy'), fn: () => copyMsgText(msg) }, ...items];
+  if (role !== 'system' && !onlyThought) wrap._sheetItems = () => [{ icon: 'copy', label: t('msg.copy'), fn: () => copyMsgText(msg) }, ...items];
   if (actions.childElementCount) foot.append(actions);
 
   wrap.append(col);
@@ -2693,6 +2716,7 @@ function renderMessages(stick = true) {
   }
   if (state.thinking[state.activeThreadId]) box.append(typingEl());
   else paintFailure();
+  restoreStreams();
 
   // Bug 1: Restore saved scroll position if available (and user wasn't at the
   // bottom), otherwise scroll to bottom if stick is true.
@@ -2885,8 +2909,10 @@ function paintTurnPhase() {
   const box = dom['messages'];
   if (!box) return;
   const phase = state.activeThreadId ? state.turnPhase[state.activeThreadId] : null;
-  // No named phase (a direct model) still says it is working, in words.
-  const text = turnPhaseText(phase) || (box.querySelector('.typing-col') ? t('turn.phase_generic') : '');
+  // No named phase (a direct model) still says it is working, in words. While the thinking box
+  // is all there is of the reply it says that itself: then only a tool is worth a line.
+  const thinks = !!box.querySelector('.msg.streaming.thinks') && !String(phase || '').startsWith('tool:');
+  const text = thinks ? '' : turnPhaseText(phase) || (box.querySelector('.typing-col, .msg.streaming.waits') ? t('turn.phase_generic') : '');
   const host = box.querySelector('.msg.streaming .msg-col') || box.querySelector('.typing-col');
   let line = box.querySelector('.turn-phase');
   if (!state.thinking[state.activeThreadId]) delete state.turnSince[state.activeThreadId];
@@ -4098,8 +4124,11 @@ async function openThread(id, { background = false, botId = null } = {}) {
 
   let keptCachedView = false;
   const profileAtFetch = profileKey();
+  let streams = null;
+  const since = (sinceFetch = {});
   try {
     const r = await api.messages(id);
+    streams = r.streams;
     if (state.activeThreadId !== id) { releaseScrollSave(); return; }   // switched away
     // A lock or a profile switch during the fetch: these rows belong to the previous
     // profile and must not be painted or cached for the next one.
@@ -4143,6 +4172,9 @@ async function openThread(id, { background = false, botId = null } = {}) {
     if (background && !wasNearBottom && messageWindow().isWindowed()) messageWindow().repaintKeeping();
     else renderMessages((!background || wasNearBottom) && !hasSavedPos);
   }
+  resumeStreams(streams, since);
+  if (sinceFetch === since) sinceFetch = null;
+  restoreStreams();
   if (background && !wasNearBottom) box.scrollTop = savedTop;
   // Let the swap-induced scroll events (clamp + restore/stick) flush before
   // re-enabling position saving.
@@ -4577,6 +4609,15 @@ function mountLanguagePicker(section = null) {
     cRow.id = 'chat-character-row';
     cRow.dataset.anchor = 'chat-character';
     document.getElementById('bm-motion-row')?.after(cRow);
+    document.getElementById('thinking-row')?.remove();
+    const sel = el('select', { class: 'ui-select', id: 'bm-thinking' }, [['closed', t('settings.thinking_closed')],
+      ['open', t('settings.thinking_open')], ['hidden', t('settings.thinking_hidden')]].map(([value, text]) => el('option', { value, text })));
+    sel.value = thinkingPref();
+    sel.addEventListener('change', () => { setThinkingPref(sel.value); if (state.activeThreadId) renderMessages(false); });
+    const tRow = setRow({ label: t('settings.thinking'), hint: t('settings.thinking_desc'), control: sel });
+    tRow.id = 'thinking-row';
+    tRow.dataset.anchor = 'thinking';
+    cRow.before(tRow);
   }
 
   if (want('account')) {
@@ -7358,6 +7399,19 @@ async function openThreadInSplit(id, { botId = null, hint = null, appId = null }
 // Render the accumulating reply as MARKDOWN while it streams (rAF-coalesced),
 // so it looks identical to the finalized row — no plain-text→formatted snap.
 const streamBuffers = {};
+// Beside it, by the same id: the reasoning so far, and whether it is what is coming now.
+const streamThoughts = {};
+const streamThread = {};        // id -> the thread it is written in
+/** A reply's stream is over: forget it. */
+function dropStream(id) {
+  streamWriters.get(streamNode(id))?.writer.end();
+  state.streamingIds.delete(id);
+  delete streamBuffers[id];
+  delete streamThoughts[id];
+  delete streamThread[id];
+  streamPainted.delete(id);
+}
+const streamNode = (id) => dom['messages']?.querySelector(`[data-id="${CSS.escape(id)}"] .stream-md`);
 // Ids whose stream_done already landed. A late stream_start/stream_chunk for
 // one of these (the router's terminal flush racing the persisted row) must
 // NOT rebuild the bubble the stream_done just retired — that is exactly the
@@ -7391,7 +7445,7 @@ function scheduleStreamRender(id) {
     const ids = [...streamPending]; streamPending.clear();
     for (const sid of ids) {
       const last = streamPainted.get(sid) || { at: 0, len: 0 };
-      const len = (streamBuffers[sid] || '').length;
+      const len = (streamBuffers[sid] || '').length + (streamThoughts[sid]?.text.length || 0);
       if (now - last.at < STREAM_PAINT_MS && len - last.len < STREAM_PAINT_CHARS) {
         // Too soon and too little new text — keep it queued rather than drop it,
         // or a stream that ends inside the window would never paint its tail.
@@ -7420,9 +7474,11 @@ function beginStream(id) {
   const box = dom['messages'];
   if (!box) return;
   // Already open (a duplicate start, or a chunk racing its own start).
-  if (id in streamBuffers) return;
+  if (id in streamBuffers && streamNode(id)) return;
   state.streamingIds.add(id);
-  streamBuffers[id] = '';
+  streamBuffers[id] ??= '';
+  streamThoughts[id] ??= { text: '', live: false };
+  streamThread[id] = state.activeThreadId;
   // Remove the typing indicator — streaming is the new visual feedback.
   const typing = box.querySelector('.typing');
   const bot = botById(state.activeThread?.bot_id) || botById(state.selectedBotId);
@@ -7431,7 +7487,7 @@ function beginStream(id) {
   // dir="auto" here too, or a streaming reply flips direction the moment it
   // is replaced by the final persisted bubble (which has it).
   const streamBubble = el('div', { class: 'bubble', dir: 'auto' }, [contentDiv, el('span', { class: 'stream-cursor' })]);
-  const msgEl = el('div', { class: 'msg assistant streaming', dataset: { id } }, [
+  const msgEl = el('div', { class: 'msg assistant streaming waits', dataset: { id } }, [
     av,
     el('div', { class: 'msg-col' }, [
       el('div', { class: 'msg-head' }, [
@@ -7454,22 +7510,73 @@ function beginStream(id) {
 // .stream-md node -> {optKey, writer}: one writer of message text per streaming bubble (a WeakMap:
 // it leaves with the node when stream_done swaps in the final message).
 const streamWriters = new WeakMap();
-function renderStreamMarkdown(id) {
-  const md = dom['messages'].querySelector(`[data-id="${CSS.escape(id)}"] .stream-md`);
+function renderStreamMarkdown(id, ended = '') {
+  const md = streamNode(id);
   if (!md) return;
   // noMedia in No-Image Mode (same as the final render). Code is coloured at stream_done
   // (messageEl + enhanceContent) — too costly per frame.
-  const opts = { noMedia: mediaHidden(), noLocal: noLocalPaths() };
-  const optKey = `${opts.noMedia}|${opts.noLocal}`;
+  const opts = messageTextOptions(streamThread[id]);
+  const optKey = JSON.stringify([opts, thinkingPref()]);
   let stream = streamWriters.get(md);
   if (stream?.optKey !== optKey) {
+    stream?.writer.end();
     md.replaceChildren();
     stream = { optKey, writer: markdownStream(md, opts) };
     streamWriters.set(md, stream);
   }
-  stream.writer.set(streamBuffers[id] || '');
+  const text = streamBuffers[id] || '', thought = streamThoughts[id] || { text: '', live: false };
+  const boxed = stream.writer.set(text, { thinking: thought.text, live: thought.live, ended });
+  // Until there are words: `thinks` with the box to look at, `waits` with nothing.
+  const row = md.closest('.msg'), was = row.className;
+  row.classList.toggle('thinks', boxed && !text.trim());
+  row.classList.toggle('waits', !boxed && !text.trim());
+  if (row.className !== was) paintTurnPhase();
   // Instant scroll — smooth would fight itself across rapid streaming frames.
   if (isNearBottom(220)) scrollToBottom(true);
+}
+
+function addThought({ message_id: id, text, reasoning, reasoning_replace: whole }) {
+  const thought = streamThoughts[id];
+  if (typeof reasoning === 'string') {
+    thought.text = whole ? reasoning : thought.text + reasoning;
+    thought.live = true;
+  }
+  if (text) thought.live = false;
+}
+
+// A chat that is opened (or fetched again after a lost connection) while a reply is being written:
+// the server's answer carries the reply so far. What came over the socket since the question was
+// asked is kept beside it, for the two overlap.
+let sinceFetch = null;
+function noteWhileFetching({ message_id: id, text = '', replace, reasoning = '', reasoning_replace: whole }) {
+  if (!sinceFetch) return;
+  const s = (sinceFetch[id] ||= { text: '', thought: '', whole: false });
+  s.text = replace ? text : s.text + text;
+  s.thought = whole ? reasoning : s.thought + reasoning;
+  s.whole ||= !!replace;
+}
+/** `now` plus the end of `since` that is not in it yet. */
+function catchUp(now, since) {
+  let k = Math.min(now.length, since.length);
+  while (k > 0 && !now.endsWith(since.slice(0, k))) k -= 1;
+  return now + since.slice(k);
+}
+function resumeStreams(frames, since) {
+  for (const f of frames || []) {
+    const id = f.message_id, late = since[id] || { text: '', thought: '' };
+    if (f.type !== 'stream_chunk' || late.whole || streamIsSettled(id) || state.messages.some((m) => m.id === id)) continue;
+    beginStream(id);
+    streamBuffers[id] = catchUp(f.text || '', late.text);
+    streamThoughts[id] = { text: catchUp(f.reasoning || '', late.thought), live: !streamBuffers[id] };
+  }
+}
+/** The replies being written here, drawn again after the list was rebuilt. */
+function restoreStreams() {
+  for (const id of state.streamingIds) {
+    if (streamThread[id] !== state.activeThreadId) continue;
+    beginStream(id);
+    renderStreamMarkdown(id);
+  }
 }
 
 // A push ping names a thread - or, for an agent task, `task:<id>`, which opens the Tasks page on it
@@ -7583,7 +7690,8 @@ function handleWs(data) {
             // too. Threads with a pin are immune — their faces are frozen.
             // Only the OPEN thread's own bot can change them, so another bot's
             // nightly avatar draw no longer rebuilds this transcript.
-            if (state.activeThread && !state.activeThread.avatar_snapshot) {
+            const textOf = (bots) => { const b = bots.find((x) => x.id === activeBotId); return b && JSON.stringify([b.text_style, b.color]); };
+            if (state.activeThread && (!state.activeThread.avatar_snapshot || textOf(prevBots) !== textOf(state.bots))) {
               renderMessages(false);
             }
           }
@@ -7766,12 +7874,11 @@ function handleWs(data) {
       // drop the blinking cursor so it doesn't sit "alive" above the error.
       if (data.thread_id === state.activeThreadId) {
         dom['messages'].querySelectorAll('.msg.streaming').forEach((m) => {
+          renderStreamMarkdown(m.dataset.id, 'failed');
           m.classList.remove('streaming');
           const c = m.querySelector('.stream-cursor'); if (c) c.remove();
           // No stream_done will follow this turn — release the buffer now.
-          delete streamBuffers[m.dataset.id];
-          streamPainted.delete(m.dataset.id);
-          state.streamingIds.delete(m.dataset.id);
+          dropStream(m.dataset.id);
         });
       }
       // Clear the working state for ANY thread — a background-thread error
@@ -7817,8 +7924,10 @@ function handleWs(data) {
       // everything before the gap.
       if (data.replace) streamBuffers[data.message_id] = data.text || '';
       else streamBuffers[data.message_id] += data.text || '';
+      addThought(data);
+      noteWhileFetching(data);
       scheduleStreamRender(data.message_id);
-      chatCharacter.call('delta', data.message_id, data.text || '', !!data.replace);
+      if (data.text || data.replace) chatCharacter.call('delta', data.message_id, data.text || '', !!data.replace);
       break;
     }
     case 'stream_done': {
@@ -7834,9 +7943,7 @@ function handleWs(data) {
       // provisional case, but a defensive delete costs nothing and a leaked
       // streamPainted entry is exactly the per-reply leak its comment warns of.
       for (const id of new Set([streamId, data.message_id].filter(Boolean))) {
-        state.streamingIds.delete(id);
-        delete streamBuffers[id];
-        streamPainted.delete(id);
+        dropStream(id);
         markStreamSettled(id);
       }
       setTurnPhase(data.thread_id, null);
@@ -7879,6 +7986,9 @@ function handleWs(data) {
           const finalEl = messageEl(fullMsg);
           chatCharacter.call('streamDone', streamId, fullMsg.id);
           if (finalEl) {
+            // Somebody is reading the thinking: it stays open.
+            const box = finalEl.querySelector('.ui-think');
+            if (box && existingEl.querySelector('.ui-think')?.open) box.open = true;
             existingEl.replaceWith(finalEl);
             maybeFlashMoodFace(fullMsg, finalEl);
           } else {
@@ -10019,7 +10129,7 @@ async function reboot({ resumed = false } = {}) {
   appBadgeShown = -1; syncAppBadge();
   state.streamingIds = new Set();
   // Partial reply text must not survive a lock or a profile switch.
-  Object.keys(streamBuffers).forEach((k) => delete streamBuffers[k]);
+  for (const kept of [streamBuffers, streamThoughts, streamThread]) Object.keys(kept).forEach((k) => delete kept[k]);
   streamPending.clear();
   streamPainted.clear();
   progressOpen = false;

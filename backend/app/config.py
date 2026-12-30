@@ -636,6 +636,10 @@ class Bot:
     # which path asked for the picture. Empty means the image server's own
     # default.
     image_ratio: str = ""
+    # How this bot's messages are drawn: "standard", "roleplay", or a rule set of its own, which
+    # is the interface kit's JSON (ui-theme/parts/markdown.rules.md) and is read by the page
+    # alone. Written to config.yaml only when it is not "standard".
+    text_style: str | dict | list = "standard"
     # Direct-provider backend ("Connect an AI"). When present this bot does NOT
     # go through the agent CLI at all — its turns are HTTP calls to an LLM API.
     # Shape (every field optional except provider + model):
@@ -797,6 +801,7 @@ class Bot:
             "description": self.description,
             "quick_actions": self.quick_actions,
             "color": self.color,
+            "text_style": self.text_style,
             "reactions": self.reactions,
             "avatar_pool": self.avatar_pool,
             "image_jobs": self.image_jobs,
@@ -938,6 +943,7 @@ def parse_give_to(value) -> str | list | None:
 INHERITED_FIELDS = (
     "name", "emoji", "description", "color", "model_hint", "quick_actions", "voice", "voice_rp",
     "image_jobs", "image_workflow", "image_identity_source", "image_ratio", "advisor",
+    "text_style",
 )
 
 #: Inside `advisor` a copy may override these (`provider0` = providers[0]); the rest follows.
@@ -957,6 +963,11 @@ _BOOL_FIELDS = ("quick_actions", "image_jobs")
 _STR_LIMITS = {"name": None, "emoji": None, "description": 400, "color": None,
                "model_hint": None, "voice": 80, "voice_rp": 32, "image_workflow": None,
                "image_identity_source": None, "image_ratio": None}
+
+
+def parse_text_style(value) -> str | dict | list:
+    """A stored ``text_style``; anything that is none reads as "standard"."""
+    return value if isinstance(value, (dict, list)) or value == "roleplay" else "standard"
 
 
 def _norm_field(name: str, value):
@@ -984,6 +995,8 @@ def _clean_overrides(raw) -> dict:
     for k, v in raw.items():
         if k in _STR_LIMITS or k in _BOOL_FIELDS:
             out[k] = _norm_field(k, v)
+        elif k == "text_style":
+            out[k] = parse_text_style(v)
         elif k == "advisor" and isinstance(v, dict):
             adv = {ak: copy.deepcopy(av) for ak, av in v.items() if ak in _ADVISOR_OVERRIDE_KEYS}
             if isinstance(adv.get("provider0"), dict) is False:
@@ -1146,6 +1159,8 @@ def _bot_entry(b: Bot, template: Bot | None = None) -> dict:
         entry["pack"] = b.pack
     if b.description:
         entry["description"] = b.description
+    if b.text_style != "standard":
+        entry["text_style"] = b.text_style
     if b.scope != "household":
         entry["scope"] = b.scope
     if b.owner_profile:
@@ -1438,6 +1453,7 @@ def _parse_roster(entries: list, defaults: dict[str, Bot]) -> tuple[list[Bot], s
                 quick_actions=bool(e.get("quick_actions",
                                          base.quick_actions if base else True)),
                 color=str(e.get("color", base.color if base else "")),
+                text_style=parse_text_style(e.get("text_style")),
                 reactions=bool(e.get("reactions", base.reactions if base else False)),
                 reaction_autopilot=bool(e.get("reaction_autopilot",
                                               base.reaction_autopilot if base else False)),

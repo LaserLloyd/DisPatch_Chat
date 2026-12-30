@@ -624,3 +624,37 @@ def test_picture_row_rule_matches_the_avatar_route_for_every_kind(hh):
     assert seen[("Max", "copy")] is True and seen[("Max", "own")] is True
     assert seen[("Dee", "copy")] is False, "a Basic profile's managed copy is read-only"
     assert seen[("Eve", "template")] is False and seen[("Olive", "template")] is False
+
+
+# ---- how its messages are drawn ----------------------------------------------------------- #
+
+RULES = {"extends": "roleplay", "rules": [{"name": "plan", "open": "{{", "close": "}}", "style": "accent"}]}
+
+
+def test_a_text_style_is_set_where_a_bot_is_edited_and_a_copy_follows_its_template(hh):
+    copy = _copy(hh.ids["Max"])
+    assert copy.text_style == "standard"
+    assert hh.Olive.patch("/api/characters/tmpl", json={"text_style": "roleplay"}).status_code == 200
+    config._invalidate_bots_cache()
+    assert _copy(hh.ids["Max"]).text_style == "roleplay"
+    # Max's own choice, a rule set, on Max's copy alone.
+    r = hh.Max.patch(f"/api/characters/{copy.id}", json={"text_style": RULES})
+    assert r.status_code == 200, r.text
+    config._invalidate_bots_cache()
+    assert _copy(hh.ids["Max"]).text_style == RULES
+    assert _copy(hh.ids["Dee"]).text_style == "roleplay"
+    assert "text_style" in _row(_manage(hh.Max)["mine"], copy.id)["overridden"]
+    assert hh.Max.get(f"/api/me/characters/{copy.id}").json()["text_style"] == RULES
+    assert next(b for b in hh.Max.get("/api/bots").json()["bots"] if b["id"] == copy.id)["text_style"] == RULES
+
+
+def test_a_text_style_is_checked_for_its_shape_and_follows_the_rights_of_the_other_fields(hh):
+    copy = _copy(hh.ids["Max"])
+    for bad in ("fancy", 7, True, None):
+        assert hh.Max.patch(f"/api/characters/{copy.id}", json={"text_style": bad}).status_code == 422, bad
+    assert hh.Max.patch(f"/api/characters/{copy.id}", json={"text_style": []}).status_code == 200
+    assert hh.Dee.patch(f"/api/characters/{_copy(hh.ids['Dee']).id}", json={"text_style": "roleplay"}).status_code == 403
+    assert hh.Max.patch("/api/characters/tmpl", json={"text_style": "roleplay"}).status_code == 403
+    r = hh.Max.post("/api/me/characters", json={"name": "Mira", "text_style": "roleplay"})
+    assert r.status_code in (200, 201) and r.json()["text_style"] == "roleplay"
+    assert hh.Olive.patch("/api/characters/juniper", json={"text_style": "roleplay"}).status_code == 200

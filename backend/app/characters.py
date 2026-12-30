@@ -540,7 +540,8 @@ def create(*, name: str, backend: str = "direct", id: str | None = None, emoji: 
            agent: str | None = None, model_hint: str = "", quick_actions: bool = True,
            tools: bool | None = None, connection: str | None = None, model: str | None = None,
            description: str = "", pack: str = "",
-           persona: str | None = None, color: str = "", voice: str = "", voice_rp: str = "",
+           persona: str | None = None, color: str = "", text_style: str | dict | list = "standard",
+           voice: str = "", voice_rp: str = "",
            hidden: bool = False, give_to: str | list | None = None) -> Bot:
     """Create a household character. A direct one is a template when ``give_to`` is given (4.2:
     nobody chats with a household bot, every profile chats with its own copy of it); an agent /
@@ -568,7 +569,7 @@ def create(*, name: str, backend: str = "direct", id: str | None = None, emoji: 
     bot = Bot(
         id=bot_id, name=name, emoji=emoji or ("🌍" if backend == "direct" else "🤖"),
         model_hint=model_hint or ("Direct API" if backend == "direct" else ""),
-        quick_actions=quick_actions, color=color, description=description[:400], pack=pack, **kw)
+        quick_actions=quick_actions, color=color, text_style=text_style, description=description[:400], pack=pack, **kw)
     if persona is not None and persona.strip():
         try:
             bot = personas.apply(bot, persona)
@@ -724,7 +725,7 @@ MAX_PERSONAL_BOTS = 50
 #: ``voice_rp`` (4.3): the voice add-on's per-bot role-play style, checked by the add-on's
 #: validator; on a copy it is an override like ``voice``.
 PERSONAL_PATCH_FIELDS = frozenset({
-    "name", "emoji", "description", "color", "quick_actions", "tools", "persona", "personality",
+    "name", "emoji", "description", "color", "text_style", "quick_actions", "tools", "persona", "personality",
     "voice", "voice_rp", "connection", "model", "hidden", "image_jobs"})
 AVATAR_ROLES = ("face", "full", "thumb")
 AVATAR_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -815,7 +816,8 @@ def _connect_personal(bot: Bot, profile, connection: str | None, model: str | No
 def create_personal(profile, *, name: str, emoji: str = "", description: str = "",
                     persona: str | None = None, personality: str | None = None,
                     voice: str = "", connection: str | None = None, model: str | None = None,
-                    tools: bool = True, color: str = "", quick_actions: bool = True,
+                    tools: bool = True, color: str = "", text_style: str | dict | list = "standard",
+                    quick_actions: bool = True,
                     avatar: str = "", may_choose_backend: bool = True, fallback_ok: bool = False,
                     soft_connection: bool = False) -> Bot:
     """Make a personal character for ``profile`` (an ``accounts.Profile``) and save it.
@@ -833,7 +835,7 @@ def create_personal(profile, *, name: str, emoji: str = "", description: str = "
     bot = Bot(
         id=bot_id, name=name, emoji=(emoji or "🌍").strip()[:8], model_hint="Direct API",
         quick_actions=bool(quick_actions), color=str(color or "").strip()[:32],
-        description=str(description or "")[:400], avatar=avatar,
+        text_style=text_style, description=str(description or "")[:400], avatar=avatar,
         scope="personal", owner_profile=profile.id,
         advisor={"providers": [], "tools": bool(tools)})
     text = _personal_text(persona, personality)
