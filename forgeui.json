@@ -1,7 +1,7 @@
 {
   "dest": "frontend/static/ui-theme",
   "version": "2.6",
-  "parts": ["menus", "viewer", "files", "waits", "lists", "picker", "stage", "rigs", "animals", "maker", "thinking", "markdown", "finder", "themes", "colour", "comfort"],
+  "parts": ["menus", "viewer", "files", "waits", "lists", "picker", "stage", "rigs", "animals", "maker", "thinking", "markdown", "finder", "themes", "colour", "comfort", "gallery", "compare", "crop"],
   "test": ["npm --prefix frontend run test:ci"],
   "adapters": [],
   "extra_files": {
