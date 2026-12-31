@@ -31,6 +31,8 @@ ALLOWED: dict[tuple[str, str, str], str] = {
     ("apps/imagestudio/backend.py", "targets", "all_threads"): _OWNED,
     ("backend/app/main.py", "_warn_image_server_unset", "load_bots"): "boot log line: counts bots with image_jobs on and logs up to five ids; nothing is served to a caller",
     ("apps/imagestudio/backend.py", "targets", "load_bots"): _FILTER,
+    ("apps/imagestudio/backend.py", "_style_of", "load_bots"):
+        "the bot of one of the caller's own chats (may_see_thread), and only which workflow it draws with",
     ("backend/app/bot_builder_api.py", "provider_chain", "load_bots"):
         "household bots' provider entries only (never personal); nothing about any bot is returned",
     ("backend/app/characters.py", "_drop_voice_ack_entries", "load_bots"): _HOUSE,

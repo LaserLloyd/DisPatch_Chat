@@ -180,14 +180,17 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`imagestudio_pins_not_saved`](#imagestudio_pins_not_saved) | 503 | The pins could not be saved just now |
 | [`imagestudio_prompt_too_long`](#imagestudio_prompt_too_long) | 422 | The prompt is {} characters; Image Studio sends at most {}, even with Send anyway |
 | [`imagestudio_prompt_too_long_for_model`](#imagestudio_prompt_too_long_for_model) | 422 | The prompt is too long for the chosen image model |
+| [`imagestudio_say_which_picture_the_painted_part`](#imagestudio_say_which_picture_the_painted_part) | 422 | Say which picture the painted part belongs to |
 | [`imagestudio_server_has_no_options`](#imagestudio_server_has_no_options) | 404 | The image server has no options |
 | [`imagestudio_server_sent_no_picture`](#imagestudio_server_sent_no_picture) | 502 | The image server sent something that is not a picture |
 | [`imagestudio_server_timeout`](#imagestudio_server_timeout) | 504 | The image server did not answer in time. It may still be working on it. |
 | [`imagestudio_server_token_refused`](#imagestudio_server_token_refused) | 403 | The image server refused: this install's control token is missing or wrong. |
 | [`imagestudio_that_chat_image_is_not_in`](#imagestudio_that_chat_image_is_not_in) | 404 | That chat image is not in the media store |
+| [`imagestudio_that_edit_is_gone`](#imagestudio_that_edit_is_gone) | 404 | That edit is gone |
 | [`imagestudio_that_is_not_a_picture`](#imagestudio_that_is_not_a_picture) | 502 | That is not a picture |
 | [`imagestudio_that_is_not_a_picture_path`](#imagestudio_that_is_not_a_picture_path) | 422 | That is not a picture path |
 | [`imagestudio_that_model_name_is_not_valid`](#imagestudio_that_model_name_is_not_valid) | 422 | That model name is not valid |
+| [`imagestudio_that_picture_is_gone`](#imagestudio_that_picture_is_gone) | 404 | That picture is gone |
 | [`imagestudio_that_picture_is_too_large`](#imagestudio_that_picture_is_too_large) | 502 | That picture is too large |
 | [`imagestudio_that_provider_has_no_api_key`](#imagestudio_that_provider_has_no_api_key) | 409 | That provider has no API key yet (Settings → AI & Connections → Image generation) |
 | [`imagestudio_that_result_is_gone`](#imagestudio_that_result_is_gone) | 404 | That result is gone |
@@ -1690,6 +1693,14 @@ HTTP **422** - The prompt is too long for the chosen image model
 
 **Fix:** Shorten the prompt, or pick a model that takes longer ones.
 
+## imagestudio_say_which_picture_the_painted_part
+
+<a id="imagestudio_say_which_picture_the_painted_part"></a>
+
+HTTP **422** - Say which picture the painted part belongs to
+
+**Fix:** Send the picture as `reference` together with `mask`.
+
 ## imagestudio_server_has_no_options
 
 <a id="imagestudio_server_has_no_options"></a>
@@ -1730,6 +1741,14 @@ HTTP **404** - That chat image is not in the media store
 
 **Fix:** The thing you asked for does not exist; reload and pick it again.
 
+## imagestudio_that_edit_is_gone
+
+<a id="imagestudio_that_edit_is_gone"></a>
+
+HTTP **404** - That edit is gone
+
+**Fix:** The thing you asked for does not exist; reload and pick it again.
+
 ## imagestudio_that_is_not_a_picture
 
 <a id="imagestudio_that_is_not_a_picture"></a>
@@ -1753,6 +1772,14 @@ HTTP **422** - That is not a picture path
 HTTP **422** - That model name is not valid
 
 **Fix:** Fix the request and resend it.
+
+## imagestudio_that_picture_is_gone
+
+<a id="imagestudio_that_picture_is_gone"></a>
+
+HTTP **404** - That picture is gone
+
+**Fix:** The thing you asked for does not exist; reload and pick it again.
 
 ## imagestudio_that_picture_is_too_large
 

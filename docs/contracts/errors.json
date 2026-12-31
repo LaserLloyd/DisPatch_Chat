@@ -1620,6 +1620,16 @@
       "status": 422
     },
     {
+      "code": "imagestudio_say_which_picture_the_painted_part",
+      "docs": "imagestudio_say_which_picture_the_painted_part",
+      "fix": "Send the picture as `reference` together with `mask`.",
+      "message": "Say which picture the painted part belongs to",
+      "patterns": [
+        "Say which picture the painted part belongs to"
+      ],
+      "status": 422
+    },
+    {
       "code": "imagestudio_server_has_no_options",
       "docs": "imagestudio_server_has_no_options",
       "fix": "Nothing to do: this image server offers no options.",
@@ -1670,6 +1680,16 @@
       "status": 404
     },
     {
+      "code": "imagestudio_that_edit_is_gone",
+      "docs": "imagestudio_that_edit_is_gone",
+      "fix": "The thing you asked for does not exist; reload and pick it again.",
+      "message": "That edit is gone",
+      "patterns": [
+        "That edit is gone"
+      ],
+      "status": 404
+    },
+    {
       "code": "imagestudio_that_is_not_a_picture",
       "docs": "imagestudio_that_is_not_a_picture",
       "fix": "The image server sent something that is not a picture. Try again, or pick another picture.",
@@ -1698,6 +1718,16 @@
         "That model name is not valid"
       ],
       "status": 422
+    },
+    {
+      "code": "imagestudio_that_picture_is_gone",
+      "docs": "imagestudio_that_picture_is_gone",
+      "fix": "The thing you asked for does not exist; reload and pick it again.",
+      "message": "That picture is gone",
+      "patterns": [
+        "That picture is gone"
+      ],
+      "status": 404
     },
     {
       "code": "imagestudio_that_picture_is_too_large",

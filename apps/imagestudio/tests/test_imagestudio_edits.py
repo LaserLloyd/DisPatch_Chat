@@ -227,3 +227,26 @@ def test_a_cleared_profile_leaves_no_picture_behind(world):
         (root / n / "picture.png").write_bytes(PICTURE)
     profiles_service._drop_owned_edits("p1")
     assert [p.name for p in root.iterdir()] == ["b" * 32]
+
+
+def test_only_a_chat_of_ones_own_says_how_its_bot_draws(world, monkeypatch):
+    from types import SimpleNamespace as N
+
+    from app import ownership
+    c = world
+    who = {"owner": None}
+
+    async def get_thread(tid):
+        return N(id=tid, bot_id="painter")
+
+    async def thread_owner(tid):
+        return who["owner"]
+    monkeypatch.setattr(c.studio, "CTX", N(db=N(get_thread=get_thread, thread_owner=thread_owner),
+                                           config=N(load_bots=lambda: [N(id="painter", image_workflow="mask-photo")])))
+
+    def style():
+        return c.post(BASE + "/edits/who", json={"reference": {"kind": "media", "url": "/media/x.png", "thread": "t1"}}).json()["style"]
+    who["owner"] = ownership.protected_admin_id()
+    assert style() == "photo"
+    who["owner"] = "somebody-else"
+    assert style() == ""

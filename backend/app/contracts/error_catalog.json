@@ -1211,6 +1211,39 @@
    "seeded": true
   },
   {
+   "code": "imagestudio_say_which_picture_the_painted_part",
+   "status": 422,
+   "message": "Say which picture the painted part belongs to",
+   "fix": "Send the picture as `reference` together with `mask`.",
+   "docs": "imagestudio_say_which_picture_the_painted_part",
+   "patterns": [
+    "Say which picture the painted part belongs to"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "imagestudio_that_edit_is_gone",
+   "status": 404,
+   "message": "That edit is gone",
+   "fix": "The thing you asked for does not exist; reload and pick it again.",
+   "docs": "imagestudio_that_edit_is_gone",
+   "patterns": [
+    "That edit is gone"
+   ],
+   "seeded": true
+  },
+  {
+   "code": "imagestudio_that_picture_is_gone",
+   "status": 404,
+   "message": "That picture is gone",
+   "fix": "The thing you asked for does not exist; reload and pick it again.",
+   "docs": "imagestudio_that_picture_is_gone",
+   "patterns": [
+    "That picture is gone"
+   ],
+   "seeded": true
+  },
+  {
    "code": "imagestudio_cannot_delete_pictures",
    "status": 403,
    "message": "Your profile cannot delete pictures",

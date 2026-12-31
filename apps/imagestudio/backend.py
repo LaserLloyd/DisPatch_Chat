@@ -1168,8 +1168,12 @@ async def _style_of(ref: dict, picture: bytes | None, prompt: str, request: Requ
         workflow = row.get("model") or ""
         said = [row.get("model_name") or "", row.get("prompt") or ""]
     elif ref.get("kind") == "media":
-        thread = await CTX.db.get_thread(str(ref.get("thread") or ""))
-        workflow = next((b.image_workflow for b in CTX.config.load_bots() if thread and b.id == thread.bot_id), "")
+        from app import ownership, policy
+        tid = str(ref.get("thread") or "")
+        thread = await CTX.db.get_thread(tid)
+        # Of a chat of the caller's own only: whose bot draws what is nobody else's business.
+        if thread and ownership.may_see_thread(policy.of(request).principal, await CTX.db.thread_owner(tid)):
+            workflow = next((b.image_workflow for b in CTX.config.load_bots() if b.id == thread.bot_id), "")
     if workflow:
         known = next((w for w in _workflows if w.get("name") == workflow), {})
         said.insert(0, " ".join([workflow, known.get("display_name") or "", known.get("description") or ""]))
