@@ -23,7 +23,7 @@
 
 import { el, spriteIcon } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
-import { approvalCardEl, approvalView } from './approval_card.js?v=7';
+import { approvalCardEl, approvalView } from './approval_card.js?v=8';
 
 export const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 export const ACTIVE = new Set(['running', 'awaiting_approval']);
