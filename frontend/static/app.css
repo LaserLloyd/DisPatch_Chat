@@ -1470,32 +1470,50 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .ui-menu--sheet > [data-quick] { grid-column: auto; justify-content: center; }
 .msg-menu [data-muted] { color: var(--text-muted); }
 
-/* ---- The bot's talking character in the chat (js/chat-character.js) ----
-   A zero-height line above the message list holds it over the column's top corner; the list
-   keeps that much room above its first message. It never takes a tap or a column's width.
-   "Tucked", it sits in the header picture's place (left / top set by script). */
-.chatview { --dp-char-size: 148px; }
-@media (max-width: 599px) { .chatview { --dp-char-size: 96px; } }
-.messages.has-character::before { content: ""; display: block; height: var(--dp-char-size); }
-.chat-character { flex: none; height: 0; position: relative; z-index: var(--dp-z-character); pointer-events: none; }
-.chat-character__slot, .chat-character__face {
-  position: absolute; top: 8px; inset-inline-end: 16px; width: var(--dp-char-size); height: var(--dp-char-size);
+/* ---- The bot's talking character beside its chat (js/chat-dock.js) ----
+   One fixed place outside the messages: at the foot of the chat list, or, where that list is not on
+   the screen, in the chat's header (small, in the picture's place) or in a band under it (large). */
+.app { --dp-dock-size: 168px; }
+@media (max-width: 1023px) { .app { --dp-dock-size: 136px; } }
+@media (max-width: 599px), (max-height: 640px) { .app { --dp-dock-size: 104px; } }
+.chat-dock { position: relative; flex: none; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); }
+.chat-dock[data-place="column"] { border-block-start: 1px solid var(--border-strong); padding: 14px 52px; }
+.chat-dock[data-place="band"] { border-block-end: 1px solid var(--border-strong); padding: 10px 52px; }
+.chat-dock__face { --ui-stage-size: var(--dp-dock-size); width: var(--dp-dock-size); height: var(--dp-dock-size); border-radius: 50%; }
+.chat-dock.is-loading .chat-dock__face { background: var(--bg-tertiary); }
+.chat-dock__controls { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: flex; flex-direction: column; gap: 4px; }
+.chat-dock__size { display: none; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.chat-dock__back { display: none; }
+.chat-dock :is(.chat-dock__back, .chat-dock__hide) .rail-icon { width: 18px; height: 18px; flex: none; }
+.chat-dock :is(.chat-dock__size, .chat-dock__back):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chat-dock.is-covered, :root[data-nim="on"] .chat-dock { display: none; }
+/* its room before it is there: the list does not jump when it comes */
+.threadlist.has-dock:not(:has(> .chat-dock))::after { content: ""; flex: none; height: calc(var(--dp-dock-size) + 29px); }
+
+.chat-dock[data-place="band"] .chat-dock__size { display: block; position: absolute; width: var(--dp-dock-size); height: var(--dp-dock-size); }
+
+.chat-dock[data-place="header"] { background: none; margin: -4px 0; }
+.chat-dock[data-place="header"] .chat-dock__face { --ui-stage-size: 46px; width: 46px; height: 46px; }
+.chat-dock[data-place="header"] .ui-stage__ring { inset: -2px; border-width: 2px; }
+.chat-dock[data-place="header"] .ui-stage__ring::after { display: none; }
+.chat-dock[data-place="header"] .chat-dock__controls { display: none; }
+.chat-dock[data-place="header"] .chat-dock__size { display: block; position: absolute; inset: 0; }
+.chat-header:has(> .chat-dock:not([data-away])) .ch-avatar { display: none; }
+
+/* put away: the same place offers it back */
+.chat-dock[data-away] :is(.chat-dock__face, .chat-dock__size, .chat-dock__controls) { display: none; }
+.chat-dock[data-away] .chat-dock__back {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px;
+  border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.8125rem; cursor: pointer;
 }
-@media (min-width: 900px) { .chat-character__slot, .chat-character__face { inset-inline-end: max(16px, (100% - 864px) / 2); } }
-.chat-character__slot { visibility: hidden; }
-.chat-character__face { --ui-stage-size: var(--dp-char-size); }
-.chat-character.is-loading .chat-character__face { visibility: hidden; }
-.chat-character.is-tucked .chat-character__face { inset-inline-end: auto; }
-.chat-character.is-tucked .ui-stage__ring { inset: -2px; border-width: 2px; }
-.chat-character.is-tucked .ui-stage__ring::after { display: none; }
-.chat-character.is-covered, .chat-character.is-away,
-:root[data-nim="on"] .chat-character, :root[data-nim="on"] .ch-character-switch { display: none; }
-.chat-header.has-tucked-character .ch-avatar { visibility: hidden; }
-/* The header picture as the switch: a button laid over it. */
-.ch-character-switch { position: absolute; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
-.ch-character-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (pointer: coarse) { .ch-character-switch::after { content: ""; position: absolute; inset: -5px; } }
-:root[data-avatar-style="minimal"] .ch-character-switch { display: none; }
+.chat-dock[data-away] .chat-dock__back:hover { color: var(--text-primary); background: var(--bg-hover); }
+.chat-dock[data-place="column"][data-away] { padding: 0; }
+/* in the header that is the picture itself */
+.chat-dock[data-place="header"][data-away] { margin: 0; margin-inline-start: -44px; }
+.chat-dock[data-place="header"][data-away] .chat-dock__back { width: 34px; min-height: 34px; border-radius: 10px; }
+.chat-dock[data-place="header"][data-away] .chat-dock__back:hover { background: none; }
+.chat-dock[data-place="header"][data-away] .chat-dock__back > * { display: none; }
+.chat-dock[data-place="header"][data-away] .chat-dock__back::after { content: ""; position: absolute; inset: -5px; }
 
 /* "New messages": where the unread part of a thread begins (main.js placeUnreadDivider). */
 .unread-sep { display: flex; align-items: center; gap: 12px; margin: 14px 6px 8px; color: var(--accent-text); font-size: 0.75rem; font-weight: 600; }

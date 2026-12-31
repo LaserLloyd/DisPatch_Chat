@@ -193,22 +193,21 @@ before serving it.
 
 ### In the chat
 
-A bot with a character is shown in its open chat, in a circle over the top corner of the message column (smaller on
-a phone). It waits and looks around, listens while you type, thinks while the reply is made, talks while the words
-arrive (no sound; the mouth keeps a reading pace and skips code and web addresses) and shows a failed reply for a
-moment. The chat and the message box keep their width, and a short chat leaves room above its first message.
+A bot with a character is shown beside its open chat, in one fixed place outside the messages, so scrolling never
+moves it: at the foot of the chat list; on a phone, or with the list folded away, small in the chat's header, where one
+press makes it larger in a band under the header (remembered on the device). It waits and looks around, listens while
+you type, thinks while the reply is made, talks while the words arrive (no sound; the mouth keeps a reading pace and
+skips code and web addresses) and shows a failed reply for a moment.
 
-When it would cover what you are reading, and on a phone once the chat is scrolled or the keyboard is up, it goes
-into the header picture. That picture is also its switch: one press hides or shows it on this device. The chat's
-⋯ menu has **Show picture** and **Show / Hide talking character**. With **Names only** there is no header picture:
-the character steps aside instead, and the menu is the switch.
+**✕** on it puts it away for every chat on this device; then it is not drawn at all, and the same place (in the header
+the picture itself) brings it back. The chat's ⋯ menu has **Show picture** and **Show / Hide talking character**.
 
 It is not there:
 
 * for a bot without a character;
 * when **Settings -> Appearance -> Talking character in chats** is off on this device;
 * in No-Image Mode, on a locked device, and while Settings, the picture viewer or a voice chat is over the chat;
-* if its drawing cannot be loaded: then nothing changes and the header picture stays a picture.
+* if its drawing cannot be loaded: then nothing changes.
 
 An older chat shows the character the bot has **today**, although its header and messages keep the picture of then.
 The voice add-on is handed the same character. With its speaker button on, a chat's replies are read aloud and the

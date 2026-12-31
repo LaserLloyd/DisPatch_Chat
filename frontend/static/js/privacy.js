@@ -57,7 +57,8 @@ export const APP_KEYS = [
   'dispatch-motion',          // before the kit's comfort took it over
   'dispatch-thinking',        // markdown.js (Settings → Appearance → Thinking)
   'dispatch-chat-character',        // chat-character-gate.js (Appearance → Talking character in chats)
-  'dispatch-chat-character-hidden', // chat-character-gate.js (the chat header's switch)
+  'dispatch-chat-character-hidden', // chat-character-gate.js (put away)
+  'dispatch-chat-character-large',  // chat-dock.js (a phone: larger, under the header)
   'dispatch-keep-unlocked-offered', // main.js (4.4: the one-time "Keep this device unlocked" offer was shown)
   'dispatch-pinned-settings', // pins.js (which settings are on the rail)
   // pins.js (default-on pins the user turned OFF — e.g. the 🎨 theme button).

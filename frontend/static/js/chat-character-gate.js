@@ -1,9 +1,9 @@
 // Which chat shows its bot's talking character, and the door to js/chat-character.js, which is
 // loaded only then. This small part is on the start-up path because the chat must know before it
-// draws whether to leave the character room, and a lock must work when the drawing never loaded.
+// draws whether to leave it room, and a lock must work when the drawing never loaded.
 
 export const SETTING_KEY = 'dispatch-chat-character';          // Appearance: 'off'; absent = on
-export const HIDDEN_KEY = 'dispatch-chat-character-hidden';    // '1' = the header switch is off
+export const HIDDEN_KEY = 'dispatch-chat-character-hidden';    // '1' = put away
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 export const settingOn = () => read(SETTING_KEY) !== 'off';
@@ -15,14 +15,14 @@ export function setSwitchHidden(hidden) {
   try { if (hidden) localStorage.setItem(HIDDEN_KEY, '1'); else localStorage.removeItem(HIDDEN_KEY); } catch { /* private mode */ }
 }
 
-/** Is there a character to offer here? (The header switch does not count: it needs to be there.) */
+/** Is there a character to offer here? (One that was put away counts: its place offers it back.) */
 export function isOffered({ thread, bot, noImages, setting, signedIn, barred }) {
   return !!(thread && bot && bot.rig && !noImages && setting && signedIn && !barred);
 }
 
 /**
- * `thread()` / `bot()` = the open chat and its bot, or null. `room(on)` keeps the space above the
- * first message. `make()` resolves to a createChatCharacter() instance. Nothing here throws.
+ * `thread()` / `bot()` = the open chat and its bot, or null. `room(on)` keeps its space on the
+ * page. `make()` resolves to a createChatCharacter() instance. Nothing here throws.
  */
 export function createCharacterGate({ thread, bot, noImages, signedIn, room, make, doc = globalThis.document }) {
   let barred = false;     // a lock: only the person opening a chat lifts it
@@ -92,7 +92,8 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
     /** A lock or a profile switch. */
     drop() { barred = true; close(); },
     lift() { barred = false; failed = ''; },
-    /** The header switch and its twin in the chat's menu. */
+    /** Its own buttons, and their twin in the chat's menu. For every chat on this device. */
+    putAway(away) { setSwitchHidden(away); sync(); },
     toggle() { setSwitchHidden(!switchHidden()); sync(); },
     /** Tell or ask the drawing something, if there is one. */
     call(name, ...args) { return safe(() => (!barred && inst ? inst[name](...args) : undefined)); },

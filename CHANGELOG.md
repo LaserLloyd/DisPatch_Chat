@@ -7,6 +7,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (the talking character's place)
+
+- **It has one fixed place beside the chat** and stays there while you scroll: at the foot of the chat list; on a phone, or with the list folded
+  away, in the chat's header, one press larger in a band under it. It used to stand over the messages and leave whenever it was in the way.
+- **✕ puts it away**, for every chat on the device, and the same place brings it back. Put away it is not drawn.
+- An add-on's button for it stands beside it (`shell.replies.addControl`): DisPatch Voice's speaker button does.
+
 ### Fixed (the bar on the left)
 
 - **Settings, Switch profile and Sign out stand on the bar again** instead of inside the profile button's menu, and from 600 to 1023 px the whole bar

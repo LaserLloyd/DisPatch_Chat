@@ -120,6 +120,8 @@
     "character": "Talking character",
     "character_show": "Show talking character",
     "character_hide": "Hide talking character",
+    "character_large": "Show it larger",
+    "character_small": "Show it smaller",
     "show_picture": "Show picture"
   },
   "welcome": {

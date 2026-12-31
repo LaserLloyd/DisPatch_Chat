@@ -49,7 +49,8 @@
   profile's data.
 
 - **Talking characters.** A bot with a character (one you made from its picture, or a ready animal) is shown in
-  its chat, thinking while a reply is made and talking while it arrives. One press on the header picture hides it
+  its chat, thinking while a reply is made and talking while it arrives. It has its
+  place at the foot of the chat list, on a phone in the chat's header, and can be put away there
   ([characters.md](characters.md#talking-character)).
 
 ## Add-ons

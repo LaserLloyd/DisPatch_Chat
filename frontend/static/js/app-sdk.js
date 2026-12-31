@@ -64,7 +64,7 @@ const RTL = new Set(['ar', 'he', 'fa', 'ur', 'yi', 'dv', 'ckb']);
  *  (tokens + the DisPatch adapter). app.css is deliberately NOT here: it is
  *  the shell's own layout, not a theme. */
 const THEME_CSS = [
-  '/static/theme.css?v=15',
+  '/static/theme.css?v=16',
   '/static/ui-theme/ui-theme.css',
   '/static/ui-theme/adapters/dispatch-extra.css',
 ];

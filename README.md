@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** The talking character has a fixed place beside the chat and stays while you scroll: at the foot of the chat list, on a phone in the chat's header (tap it for a larger one). One button puts it away and the same place brings it back.
 - **2027-01-01:** Your bots, Settings and Sign out are directly on the left again, on a small window or a tablet too, not behind another menu.
 - **2026-12-31:** Hear what a bot writes: with an up-to-date DisPatch Voice add-on, a speaker button in the chat reads the replies aloud in the bot's voice while they arrive, and its talking character says them.
 - **2026-12-31:** Talking characters move like someone who is there: they turn their head, look around, their hair swings, and the mouth goes from one shape to the next instead of jumping. In a voice chat, with an up-to-date DisPatch Voice add-on, it follows the words that are spoken. A character that was made elsewhere comes in with "Choose a file" beside "Make one" (Settings, Characters, Details).

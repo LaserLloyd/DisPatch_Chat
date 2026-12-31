@@ -31,6 +31,7 @@ if (jsdom) {
 }
 const G = await import('../static/js/chat-character-gate.js?v=1');
 const C = await import('../static/js/chat-character.js?v=4');
+const D = await import('../static/js/chat-dock.js?v=1');
 
 // ------------------------------------------------------------------ eligibility and the lock
 
@@ -69,7 +70,7 @@ test('the room is left at once, the drawing follows, and the same state twice do
   assert.equal(log.length, 3);
 });
 
-test('a changed character, chat or header switch draws again; the switch off keeps no room', async () => {
+test('a changed character or chat, and being put away or asked back, is told; put away it keeps no room', async () => {
   const { g, log, world } = gate();
   g.sync(); await settle(); log.length = 0;
   world.bot = { id: 'b', rig: { ...RIG, name: 'frog' } };
@@ -137,48 +138,38 @@ test('main.js: the lock takes it down first; only a foreground open lifts the ba
 
 // ------------------------------------------------------------------ where it stands
 
-const box = (top, bottom, left = 0, right = 100) => ({ top, bottom, left, right });
-
-test('tuck rule: what must stay clear touching the slot; a phone when scrolled or typing', () => {
-  const slot = box(0, 148, 700, 848);
-  const clear = { slot, phone: false, scrolled: false, keyboard: false, tucked: false };
-  const under = box(100, 200, 0, 800);
-  const beside = box(100, 200, 0, 600);
-  assert.equal(C.shouldTuck({ ...clear, rows: [beside, under] }), true);
-  assert.equal(C.shouldTuck({ ...clear, rows: [beside] }), false, 'free gutter: it stays large');
-  assert.equal(C.shouldTuck({ ...clear, scrolled: true, keyboard: true }), false, 'a desktop does not care');
-  assert.equal(C.shouldTuck({ ...clear, phone: true, scrolled: true }), true);
-  assert.equal(C.shouldTuck({ ...clear, phone: true, keyboard: true }), true);
-  const near = box(152, 200, 0, 800);
-  assert.equal(C.shouldTuck({ ...clear, rows: [near] }), false);
-  assert.equal(C.shouldTuck({ ...clear, rows: [near], tucked: true }), true, 'a few pixels of hysteresis');
+test('its place: at the foot of the chat list; without a list small in the header, or large under it', () => {
+  assert.equal(D.placeFor({ list: true, large: true, keyboard: true }), 'column');
+  assert.equal(D.placeFor({ list: false, large: false }), 'header');
+  assert.equal(D.placeFor({ list: false, large: true }), 'band');
+  assert.equal(D.placeFor({ list: false, large: true, keyboard: true }), 'header', 'the keyboard needs the room');
 });
 
-test('drawn often while it talks or thinks, seldom while it waits, least in the header', () => {
+test('drawn often while it talks or thinks, seldom while it waits, least when it is small', () => {
   const large = C.rates(false);
   assert.ok(large.talking > large.idle && large.idle > C.rates(true).idle);
   assert.ok(large.idle <= 16, 'not sixty times a second');
   assert.equal(large.thinking, large.talking);
 });
 
-test('at rest it is drawn often while something moves, not in the header', () => {
+test('at rest it is drawn often while something moves, not when it is small', () => {
   const pose = { calm: true };
-  let tucked = false;
-  const fps = C.liveRates({ tucked: () => tucked, pose: () => pose });
+  let small = false;
+  const fps = C.liveRates({ small: () => small, pose: () => pose });
   assert.equal(fps.idle, C.rates().idle);
   assert.equal(fps.talking, C.rates().talking);
-  assert.ok(C.liveRates({ tucked: () => false, pose: () => pose, heard: () => true }).talking > C.rates().talking);
+  assert.ok(C.liveRates({ small: () => false, pose: () => pose, heard: () => true }).talking > C.rates().talking);
   pose.calm = false;
   assert.equal(fps.idle, C.rates().talking);
   pose.calm = true;
   assert.equal(fps.idle, C.rates().idle);
   pose.calm = false;
-  tucked = true;
+  small = true;
   assert.equal(fps.idle, C.rates(true).idle);
 });
 
 test('the kit draws it on its own clock at those rates', { ...dom }, async () => {
-  const c = chat();
+  const c = chat({ phone: false });
   Object.defineProperty(c.d.querySelector('.messages'), 'clientHeight', { value: 500 });
   c.inst.open(c.thread, c.bot);
   await settle();
@@ -188,7 +179,7 @@ test('the kit draws it on its own clock at those rates', { ...dom }, async () =>
 });
 
 test('what covers the chat takes it off the screen, so the kit draws nothing', { ...dom }, () => {
-  assert.match(read('app.css'), /\.chat-character\.is-covered, \.chat-character\.is-away,[^{]*\{ display: none; \}/);
+  assert.match(read('app.css'), /\.chat-dock\.is-covered,[^{]*\{ display: none; \}/);
 });
 
 test('the keyboard: a focused field and a view that lost its height', () => {
@@ -210,8 +201,8 @@ test('a replaced stream: only what is new; one nobody saw start is taken as alre
 
 // ------------------------------------------------------------------ the drawing
 
-function chat({ kitFails = false, find, ready = true, wait, aloud } = {}) {
-  const w = new jsdom.JSDOM(`<!doctype html><body><div id="app"><section class="chatview">
+function chat({ kitFails = false, find, ready = true, wait, aloud, phone = true } = {}) {
+  const w = new jsdom.JSDOM(`<!doctype html><body><div id="app"><section id="list"></section><section class="chatview">
     <header><img id="face"><div></div></header><div class="messages">
     <div class="msg" data-id="run:1"></div><div class="msg" data-id="m2"></div></div><textarea></textarea></section></div></body>`).window;
   globalThis.document = w.document;
@@ -234,11 +225,12 @@ function chat({ kitFails = false, find, ready = true, wait, aloud } = {}) {
       return bot;
     }, { rigs: { owl: { n: 'owl' } } }),
   };
-  const calls = { fail: 0, toggle: 0 };
+  const calls = { fail: 0, away: null, controls: null };
+  d.getElementById('list').getClientRects = () => [1];
   const inst = C.createChatCharacter({
     app: d.getElementById('app'), messages: d.querySelector('.messages'), header: d.querySelector('header'),
-    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => false, wait, aloud,
-    onFail: () => { calls.fail += 1; }, onToggle: () => { calls.toggle += 1; },
+    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => phone, list: d.getElementById('list'), wait, aloud, onControls: (n) => { calls.controls = n; },
+    onFail: () => { calls.fail += 1; }, onAway: (away) => { calls.away = away; },
     deps: {
       characterFor: find || (async () => ({ rig: { n: 'got' }, source: 'pack' })),
       loadKit: async () => { if (kitFails) throw new Error('no script'); return ui; },
@@ -248,42 +240,66 @@ function chat({ kitFails = false, find, ready = true, wait, aloud } = {}) {
 }
 const quietly = async (fn) => { const warn = console.warn; console.warn = () => {}; try { await fn(); } finally { console.warn = warn; } };
 
-test('drawn over the list, decoration only, with the header switch; closed leaves nothing', { ...dom }, async () => {
-  const c = chat();
+test('beside the messages, never among them; put away and asked back in the same place; closed leaves nothing', { ...dom }, async () => {
+  const c = chat({ phone: false });
   c.inst.open(c.thread, c.bot);
   await settle();
-  const host = c.d.querySelector('.chat-character');
-  assert.equal(host.getAttribute('aria-hidden'), 'true');
-  assert.equal(host.nextElementSibling, c.d.querySelector('.messages'));
+  const dock = c.d.querySelector('.chat-dock');
+  assert.equal(dock.parentElement.id, 'list');
+  assert.equal(dock.dataset.place, 'column');
+  assert.equal(dock.querySelector('.chat-dock__face').getAttribute('aria-hidden'), 'true');
   assert.equal(c.stages[0].o.avatar.n, 'owl', 'the animal is looked up on the stage that is there now');
-  const button = c.d.querySelector('.ch-character-switch');
-  assert.equal(button.previousElementSibling.id, 'face', 'the picture itself is untouched');
-  assert.equal(button.getAttribute('aria-pressed'), 'true');
-  assert.ok(button.getAttribute('aria-label'));
-  button.click();
-  assert.equal(c.calls.toggle, 1);
+  assert.ok(c.calls.controls, 'a control of an add-on stands beside it');
+  dock.querySelector('.chat-dock__hide').focus();
+  dock.querySelector('.chat-dock__hide').click();
+  assert.equal(c.calls.away, true);
+  c.inst.open(c.thread, c.bot, { hidden: true });
+  assert.ok(c.log.includes('destroy'), 'put away is not drawn');
+  assert.ok(dock.isConnected && dock.hasAttribute('data-away'));
+  assert.equal(c.d.activeElement, dock.querySelector('.chat-dock__back'), 'the keyboard goes along');
+  assert.equal(c.calls.controls, null);
+  dock.querySelector('.chat-dock__back').click();
+  assert.equal(c.calls.away, false);
   c.inst.close();
-  assert.equal(c.d.querySelector('.chat-character, .ch-character-switch'), null);
-  assert.ok(c.log.includes('destroy'));
+  assert.equal(c.d.querySelector('.chat-dock'), null);
 });
 
-test('the switch keeps the focus when the chat is drawn again', { ...dom }, async () => {
+test('on a phone: in the header, a press makes it larger under it, and that is remembered', { ...dom }, async () => {
+  mem.clear();
   const c = chat();
   c.inst.open(c.thread, c.bot);
   await settle();
-  c.d.querySelector('.ch-character-switch').focus();
-  c.inst.open(c.thread, c.bot, { hidden: true });
-  assert.equal(c.d.activeElement, c.d.querySelector('.ch-character-switch'));
+  const dock = c.d.querySelector('.chat-dock');
+  assert.equal(dock.dataset.place, 'header');
+  assert.equal(dock.previousElementSibling.id, 'face', 'where the picture is');
+  dock.querySelector('.chat-dock__size').click();
+  assert.equal(dock.dataset.place, 'band');
+  assert.equal(dock.previousElementSibling.tagName, 'HEADER');
+  assert.equal(mem.get(D.LARGE_KEY), '1');
+  dock.querySelector('.chat-dock__size').click();
+  assert.equal(dock.dataset.place, 'header');
+  assert.equal(mem.size, 0);
   c.inst.close();
 });
 
-test('switched off in the header: the switch only, and nothing is fetched', { ...dom }, async () => {
+test('the same character in another chat stays as it is; another one is drawn anew', { ...dom }, async () => {
+  const c = chat();
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  c.inst.open({ id: 'u' }, c.bot);
+  await settle();
+  assert.equal(c.stages.length, 1);
+  c.inst.open({ id: 'v' }, { ...c.bot, id: 'other' });
+  await settle();
+  assert.equal(c.stages.length, 2);
+  c.inst.close();
+});
+
+test('put away: nothing is fetched', { ...dom }, async () => {
   let asked = 0;
   const c = chat({ find: async () => { asked += 1; return null; } });
   c.inst.open(c.thread, c.bot, { hidden: true });
   await settle();
-  assert.equal(c.d.querySelector('.ch-character-switch').getAttribute('aria-pressed'), 'false');
-  assert.equal(c.d.querySelector('.chat-character'), null);
   assert.equal(asked, 0);
 });
 
@@ -305,7 +321,7 @@ test('nothing to draw, a part that does not load, a picture the stage refuses: a
       const c = chat(over);
       c.inst.open(c.thread, c.bot);
       await settle();
-      assert.equal(c.d.querySelector('.chat-character, .ch-character-switch'), null, JSON.stringify(Object.keys(over)));
+      assert.equal(c.d.querySelector('.chat-dock'), null, JSON.stringify(Object.keys(over)));
       assert.equal(c.calls.fail, 1);
       assert.doesNotThrow(() => { c.inst.delta('run:1', 'x '); c.inst.failed(); c.inst.stopped(); c.inst.phase('thinking'); c.inst.close(); });
     }
@@ -461,7 +477,7 @@ test('hidden while something covers the page', { ...dom }, async () => {
   await new Promise((r) => setTimeout(r, 60));
   c.inst.refresh();
   await new Promise((r) => setTimeout(r, 60));
-  assert.ok(c.d.querySelector('.chat-character').classList.contains('is-covered'));
+  assert.ok(c.d.querySelector('.chat-dock').classList.contains('is-covered'));
   c.inst.close();
 });
 
@@ -530,9 +546,9 @@ test('a drawing that gives up later goes; its ears failing does not take it', { 
   c.inst.open(c.thread, c.bot);
   await settle();
   c.stages[0].handlers.error({ where: 'audio' });
-  assert.ok(c.d.querySelector('.chat-character'));
+  assert.ok(c.d.querySelector('.chat-dock'));
   c.stages[0].handlers.error({ where: 'drawing' });
-  assert.equal(c.d.querySelector('.chat-character, .ch-character-switch'), null);
+  assert.equal(c.d.querySelector('.chat-dock'), null);
   assert.equal(c.calls.fail, 1);
 });
 
@@ -581,33 +597,6 @@ test('a failed load is final for the chat until one is opened or the link comes 
   assert.match(MAIN, /replyEvent\('reply', fullMsg, streamId\);/);
 });
 
-test('the last exchange stays clear, every part of it; at the end older rows may be stood over', { ...dom }, async () => {
-  const across = (top, bottom) => box(top, bottom, 0, 800);
-  // id -> [class, box]; the slot is 0 to 148 at the right
-  const tucked = async (rows, scroll = {}) => {
-    const c = chat();
-    const list = c.d.querySelector('.messages');
-    list.innerHTML = Object.entries(rows).map(([id, [cls]]) => `<div class="msg ${cls}" data-id="${id}"></div>`).join('');
-    for (const [k, v] of Object.entries({ clientHeight: 500, scrollHeight: 500, ...scroll })) Object.defineProperty(list, k, { value: v });
-    c.w.Element.prototype.getBoundingClientRect = function rect() {
-      const r = this.className === 'chat-character__slot' ? box(0, 148, 700, 848) : rows[this.dataset.id]?.[1] || box(0, 0, 0, 0);
-      return { ...r, width: r.right - r.left, height: r.bottom - r.top };
-    };
-    c.inst.open(c.thread, c.bot);
-    await settle();
-    c.inst.refresh();
-    await new Promise((r) => setTimeout(r, 80));
-    const on = c.d.querySelector('.chat-character').classList.contains('is-tucked');
-    c.inst.close();
-    return on;
-  };
-  assert.equal(await tucked({ q: ['user', across(40, 100)], a: ['assistant', across(300, 900)] }), true, 'the question');
-  assert.equal(await tucked({ q: ['user', across(-90, -20)], a: ['assistant', across(0, 200)], e: ['error', across(210, 300)] }), true, 'an answer with an error card under it');
-  const old = { q0: ['user', across(20, 60)], a0: ['assistant', across(70, 140)], q: ['user', across(200, 260)], a: ['assistant', across(300, 480)] };
-  assert.equal(await tucked(old), false, 'only older rows under it, at the end');
-  assert.equal(await tucked(old, { scrollHeight: 2000 }), true, 'the same rows while reading back');
-});
-
 test('a reply begun before a reconnect is not said again from the start', { ...dom }, async () => {
   const c = chat();
   const list = c.d.querySelector('.messages');
@@ -635,9 +624,9 @@ test('a reply begun before a reconnect is not said again from the start', { ...d
 
 // ------------------------------------------------------------------ the shell around it
 
-test('both device keys are wiped with the rest', async () => {
+test('its device keys are wiped with the rest', async () => {
   const { APP_KEYS } = await import('../static/js/privacy.js?v=30');
-  for (const k of [G.SETTING_KEY, G.HIDDEN_KEY]) assert.ok(APP_KEYS.includes(k), k);
+  for (const k of [G.SETTING_KEY, G.HIDDEN_KEY, D.LARGE_KEY]) assert.ok(APP_KEYS.includes(k), k);
 });
 
 test('setting: absent is on, "off" is off', () => {
@@ -661,18 +650,18 @@ test('menu entries, the Appearance row, the voice hand-over and the words', () =
   const get = (o, k) => o[k] ?? k.split('.').reduce((x, p) => x?.[p], o);
   for (const lang of ['en', 'ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh']) {
     const words = JSON.parse(read(`locales/${lang}.json`));
-    for (const k of ['settings.chat_character', 'settings.chat_character_desc', 'chat.character', 'chat.character_show', 'chat.character_hide', 'chat.show_picture']) {
+    for (const k of ['settings.chat_character', 'settings.chat_character_desc', 'chat.character', 'chat.character_show', 'chat.character_hide', 'chat.character_large', 'chat.character_small', 'chat.show_picture']) {
       assert.ok(get(words, k), `${lang} ${k}`);
       if (lang !== 'en') assert.notEqual(get(words, k), get(en, k), `${lang} ${k} is translated`);
     }
   }
 });
 
-test('both modules are in the offline shell; only the gate is on the start-up path', async () => {
+test('its modules are in the offline shell; only the gate is on the start-up path', async () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("'/static/js/chat-character-gate.js'") && sw.includes("'/static/js/chat-character.js'"));
+  assert.ok(sw.includes("'/static/js/chat-character-gate.js'") && sw.includes("'/static/js/chat-character.js'") && sw.includes("'/static/js/chat-dock.js'"));
   const { startupGraph } = await import('../scripts/startup-graph.mjs');
   const paths = startupGraph().map((m) => m.path);
   assert.ok(paths.includes('/static/js/chat-character-gate.js'));
-  assert.ok(!paths.includes('/static/js/chat-character.js'));
+  assert.ok(!paths.includes('/static/js/chat-character.js') && !paths.includes('/static/js/chat-dock.js'));
 });

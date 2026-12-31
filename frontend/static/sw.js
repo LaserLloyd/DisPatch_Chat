@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v294';  // v294: Settings, Switch profile and Sign out stand on the bar again, and the bar from 600px up (js/rail-drawer.js is gone).
+const CACHE = 'local-chat-v295';  // v295: the talking character has a fixed place beside the chat (new js/chat-dock.js; js/chat-character.js).
+// v294: Settings, Switch profile and Sign out stand on the bar again, and the bar from 600px up (js/rail-drawer.js is gone).
 // v293: replies read aloud (shell.replies; js/ext-sdk.js, js/chat-character.js, js/chat-character-gate.js).
 // v292: ThemeForge 2.6.3, livelier characters, a character from a file (js/bot-character.js, js/chat-character.js).
 // v291: ThemeForge 2.6.2 as released (ui-components.js, parts/ui-composer.js, parts/ui-files.js).
@@ -420,7 +421,7 @@ const SHELL = [
   '/static/ui-theme/parts/ui-lists.css', '/static/ui-theme/parts/ui-lists.js',
   '/static/ui-theme/parts/ui-picker.css', '/static/ui-theme/parts/ui-picker.js', '/static/js/bot-rail.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
-  '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js',
+  '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/ui-theme/parts/ui-finder.js',
@@ -552,7 +553,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '172',
+  '/static/app.css': '173',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -561,7 +562,7 @@ const VERSIONS = {
   '/static/js/advisor.js': '7',
   '/static/js/agents.js': '11',
   '/static/js/api.js': '42',
-  '/static/js/app-sdk.js': '18',
+  '/static/js/app-sdk.js': '19',
   '/static/js/approval_card.js': '8',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
@@ -573,15 +574,16 @@ const VERSIONS = {
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
   '/static/js/characters-page.js': '29',
-  '/static/js/chat-character-gate.js': '2',
-  '/static/js/chat-character.js': '7',
+  '/static/js/chat-character-gate.js': '3',
+  '/static/js/chat-character.js': '8',
+  '/static/js/chat-dock.js': '1',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
   '/static/js/clients.js': '22',
   '/static/js/connections.js': '14',
   '/static/js/cxn-overview.js': '4',
   '/static/js/dashboard.js': '16',
-  '/static/js/ext-sdk.js': '40',
+  '/static/js/ext-sdk.js': '41',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
@@ -594,7 +596,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '252',
+  '/static/js/main.js': '253',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -609,10 +611,10 @@ const VERSIONS = {
   '/static/js/pack-dialog.js': '4',
   '/static/js/people-perms.js': '15',
   '/static/js/people.js': '29',
-  '/static/js/pins.js': '41',
+  '/static/js/pins.js': '42',
   '/static/js/plugins.js': '37',
   '/static/js/pool-setup.js': '4',
-  '/static/js/privacy.js': '32',
+  '/static/js/privacy.js': '33',
   '/static/js/profile-picture.js': '12',
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '7',
@@ -647,7 +649,7 @@ const VERSIONS = {
   '/static/profiles.css': '24',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
-  '/static/theme.css': '15',
+  '/static/theme.css': '16',
   '/static/w5.css': '8',
   '/static/wake-cover.css': '1',
 };

@@ -124,6 +124,8 @@
     "character": "الشخصية المتكلّمة",
     "character_show": "إظهار الشخصية المتكلّمة",
     "character_hide": "إخفاء الشخصية المتكلّمة",
+    "character_large": "عرضها بحجم أكبر",
+    "character_small": "عرضها بحجم أصغر",
     "show_picture": "عرض الصورة"
   },
   "welcome": {

@@ -27,6 +27,8 @@
 //       'start' (id),
 //       'delta' (id, text, replace: text is all of it so far), 'streamDone' (id, messageId),
 //       'reply' (message, streamId: a whole one), 'stopped', 'failed'
+//   replies.addControl(node)            → remove(). A button that belongs to the bot's talking character:
+//                                       it stands beside it, or in the chat's header
 //   replies.aloud(on)                   the add-on reads them aloud: the bot's talking character then
 //                                       waits for the sound instead of moving its mouth by the text
 //   replies.hasMouth()                  is there a drawn character that can speak?
@@ -81,7 +83,7 @@
 
 import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from './util.js?v=25';
 import { t, tHtml, has, applyDom, list, n, lang } from './i18n.js?v=5';
-import { api, DecoyError } from './app-sdk.js?v=18';
+import { api, DecoyError } from './app-sdk.js?v=19';
 import { APP_VERSION } from './about.js?v=28';
 import * as settingsUi from './settings-ui.js?v=2';
 
@@ -206,6 +208,7 @@ export function createShell(owner = null) {
     }),
     replies: Object.freeze({
       listen: listen(replyFns),
+      addControl: own('addReplyControl'),
       aloud: (on) => call('repliesAloud', on),
       hasMouth: () => !!call('replyCharacter', 'hasMouth'),
       speak: (sound) => call('replyCharacter', 'speak', sound),

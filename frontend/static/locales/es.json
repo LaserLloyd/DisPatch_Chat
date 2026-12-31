@@ -121,6 +121,8 @@
     "character": "Personaje que habla",
     "character_show": "Mostrar el personaje que habla",
     "character_hide": "Ocultar el personaje que habla",
+    "character_large": "Mostrarlo más grande",
+    "character_small": "Mostrarlo más pequeño",
     "show_picture": "Ver la imagen"
   },
   "welcome": {

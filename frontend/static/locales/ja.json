@@ -119,6 +119,8 @@
     "character": "おしゃべりキャラクター",
     "character_show": "おしゃべりキャラクターを表示",
     "character_hide": "おしゃべりキャラクターを隠す",
+    "character_large": "大きく表示",
+    "character_small": "小さく表示",
     "show_picture": "画像を表示"
   },
   "welcome": {

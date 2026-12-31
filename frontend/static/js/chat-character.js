@@ -1,50 +1,34 @@
-// The bot's talking character in the open chat: a round drawing over the top corner of the message
-// column that waits, listens, thinks, talks with the reply and shows a failure. Loaded on demand by
-// js/chat-character-gate.js, which decides whether there is one; this draws it and keeps it out of
-// the way of reading. The drawing itself is ThemeForge's stage (ui-theme/parts/stage.chat.md).
+// The bot's talking character in the open chat: it waits, listens, thinks, talks with the reply and
+// shows a failure, in its fixed place beside the chat (js/chat-dock.js). Loaded on demand by
+// js/chat-character-gate.js, which decides whether there is one. The drawing itself is ThemeForge's
+// stage (ui-theme/parts/stage.chat.md).
 
-import { t } from './i18n.js?v=5';
-import { el } from './util.js?v=25';
+import { createChatDock } from './chat-dock.js?v=1';
 import { characterFor, loadKit } from './bot-character.js?v=5';
 
 // ------------------------------------------------------------------ pure decisions
 
 /**
  * How often the kit draws it, by state: often while it talks or thinks, seldom while it only
- * waits, least of all in the header picture. The kit reads this as it goes.
+ * waits, least of all small in the header. The kit reads this as it goes.
  */
-export const rates = (tucked = false) => ({
-  idle: tucked ? 8 : 12, listening: 25, thinking: 25, talking: 25, working: 25, error: 25,
+export const rates = (small = false) => ({
+  idle: small ? 8 : 12, listening: 25, thinking: 25, talking: 25, working: 25, error: 25,
 });
 
 /**
  * `rates()` as the kit reads them, but a little more often while it is heard (`heard()`), and at rest it draws as often as when it talks while something
  * moves. `pose()` = the kit's pose of the moment, whose `calm` says that nothing does.
  */
-export function liveRates({ tucked, pose, heard = () => false }) {
+export function liveRates({ small, pose, heard = () => false }) {
   return {
     ...rates(),
     get talking() { return heard() ? 30 : rates().talking; },
     get idle() {
-      if (tucked()) return rates(true).idle;
+      if (small()) return rates(true).idle;
       return pose() && !pose().calm ? rates().talking : rates().idle;
     },
   };
-}
-
-const HYSTERESIS = 8;   // px a tucked character wants to be clear before it comes back
-
-export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad
-  && a.top < b.bottom + pad && a.bottom > b.top - pad;
-
-/**
- * Does the character go into the header picture? Judged against the fixed large slot, never the
- * drawn element (which moves). `rows` are the boxes of what is said and must stay clear: the last
- * exchange at the end of the chat, everything in view above it.
- */
-export function shouldTuck({ slot, rows = [], phone, scrolled, keyboard, tucked }) {
-  if (phone && (scrolled || keyboard)) return true;
-  return rows.some((r) => overlaps(slot, r, tucked ? HYSTERESIS : 0));
 }
 
 /** The on-screen keyboard: the field is typed in and the view lost a good part of its height. */
@@ -64,14 +48,14 @@ export function nextPiece({ raw, text, replace, fromStart }) {
 // ------------------------------------------------------------------ the drawing in the chat
 
 /**
- * `messages`, `header`, `input`, `app` = the chat's elements; `picture()` = the header picture
- * (main.js replaces it at times). `wait()` = the reply's live waiting line or null. `aloud()` = the
- * replies are read aloud: the sound moves the mouth, not the text. `onToggle()` =
- * the header switch was pressed; `onFail()` = nothing could be drawn.
+ * `list` = the chat list; `messages`, `header`, `input`, `app` = the chat's elements; `picture()` = the
+ * header picture (main.js replaces it at times). `wait()` = the reply's live waiting line or null.
+ * `aloud()` = the replies are read aloud: the sound moves the mouth, not the text. `onAway(away)` = it
+ * was put away or asked back; `onFail()` = nothing could be drawn; `onControls(node)`: js/chat-dock.js.
  */
 export function createChatCharacter({
-  app, messages, header, input, picture, isMobile, wait = () => null, aloud = () => false,
-  onToggle = () => {}, onFail = () => {}, deps = {},
+  app, list, messages, header, input, picture, isMobile, wait = () => null, aloud = () => false,
+  onAway = () => {}, onFail = () => {}, onControls = () => {}, deps = {},
 }) {
   const doc = messages.ownerDocument;
   const win = doc.defaultView;
@@ -79,17 +63,14 @@ export function createChatCharacter({
   const kit = deps.loadKit || loadKit;
 
   let turn = 0;            // a late load for another chat draws nothing
-  let host = null;
-  let slot = null;
-  let face = null;
-  let button = null;
+  let dock = null;
   let bot = null;          // the live stage
+  let drawn = '';          // the character it is
   let watch = null;        // { stop() }
   let frame = 0;
   let pose = null;         // the kit's pose of the moment, one object it keeps up to date
-  const fps = liveRates({ tucked: () => tucked, pose: () => pose, heard: () => speaking });
+  const fps = liveRates({ small: () => dock?.place === 'header', pose: () => pose, heard: () => speaking });
   let missed = false;      // it was not on the screen: what was waiting to be said is old
-  let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
   let width = 0;
 
@@ -152,7 +133,7 @@ export function createChatCharacter({
   // Back on the screen: drop the old words and show what is true now. A reply that is still
   // arriving goes on with its next words. (A hidden tab's time the kit lets go by itself.)
   function catchUp() {
-    if (!missed || host.classList.contains('is-away')) return;
+    if (!missed) return;
     missed = false;
     hush();
     bot.stop();
@@ -162,78 +143,21 @@ export function createChatCharacter({
 
   // ---- where it stands
 
-  function placeSwitch() {
-    if (!button) return;
-    const pic = picture();
-    if (!pic) return;
-    if (button.previousElementSibling !== pic) pic.after(button);
-    Object.assign(button.style, {
-      left: `${pic.offsetLeft}px`, top: `${pic.offsetTop}px`, width: `${pic.offsetWidth}px`, height: `${pic.offsetHeight}px`,
-    });
-  }
-
-  function setTucked(on, pic) {
-    tucked = on;
-    host.classList.toggle('is-tucked', on);
-    header.classList.toggle('has-tucked-character', on && !!pic);
-    if (on && pic) {
-      const at = host.getBoundingClientRect();
-      const to = pic.getBoundingClientRect();
-      Object.assign(face.style, { left: `${to.left - at.left}px`, top: `${to.top - at.top}px`, width: `${to.width}px`, height: `${to.height}px` });
-      face.style.setProperty('--ui-stage-size', `${to.width}px`);
-    } else {
-      for (const p of ['left', 'top', 'width', 'height', '--ui-stage-size']) face.style.removeProperty(p);
-    }
-  }
-
-  const said = (row) => (row.querySelector('.msg-col, .typing-col') || row).getBoundingClientRect();
-
   function layout() {
     frame = 0;
-    placeSwitch();
-    if (button) button.title = t('chat.character');
-    if (button) button.setAttribute('aria-label', t('chat.character'));
-    if (!host) return;
-    // Settings, the voice chat and a lock make the app inert; the picture viewer and the dialogs are modal.
-    let modal = null;
-    try { modal = doc.querySelector('dialog[open]:modal'); } catch { /* an engine without :modal */ }
-    const covered = !!app?.inert || !!modal || doc.body.classList.contains('tool-full');
-    host.classList.toggle('is-covered', covered);                // not shown, so not drawn
-    if (covered || !messages.clientHeight) missed = true;
-    if (covered || !bot || !messages.clientHeight) return;       // nothing to measure against
-    catchUp();
-    const box = slot.getBoundingClientRect();
-    if (!box.width) return;
-
-    const phone = !!isMobile();
+    if (!dock) return;
     const vv = win.visualViewport;
     const height = vv ? vv.height * (vv.scale || 1) : win.innerHeight;
     if (win.innerWidth !== width) { width = win.innerWidth; full = 0; }
     full = Math.max(full, height, win.innerHeight);
-    const atEnd = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
-
-    const nodes = [...messages.querySelectorAll(':scope > .msg, :scope > .typing')];
-    // At the end: from the person's latest message on, with every part and card of the answer.
-    const asked = nodes.findLastIndex((n) => n.classList.contains('user'));
-    const from = !atEnd ? 0 : asked < 0 ? nodes.length - 1 : asked;
-    const rows = [];
-    for (let i = nodes.length - 1; i >= Math.max(from, 0); i -= 1) {
-      const r = nodes[i].getBoundingClientRect();
-      if (r.bottom < box.top - HYSTERESIS) break;
-      if (r.top < box.bottom + HYSTERESIS) rows.push(said(nodes[i]));
-    }
-
-    const want = shouldTuck({
-      slot: box, rows, phone, tucked,
-      scrolled: messages.scrollTop > (tucked ? 4 : 24),
-      keyboard: keyboardUp({ height, full, typing: doc.activeElement === input }),
-    });
-    const pic = picture();
-    const seen = !!pic && pic.getBoundingClientRect().width > 0;
-    // "Names only" has no header picture to go into: then it steps aside altogether.
-    host.classList.toggle('is-away', want && !seen);
-    setTucked(want, seen ? pic : null);
-    if (want && !seen) missed = true; else catchUp();
+    dock.update({ keyboard: keyboardUp({ height, full, typing: doc.activeElement === input }) });
+    // Settings, the voice chat and a lock make the app inert; the picture viewer and the dialogs are modal.
+    let modal = null;
+    try { modal = doc.querySelector('dialog[open]:modal'); } catch { /* an engine without :modal */ }
+    const covered = !!app?.inert || !!modal || doc.body.classList.contains('tool-full');
+    dock.node.classList.toggle('is-covered', covered);           // not shown, so not drawn
+    if (covered || !messages.clientHeight) { missed = true; return; }
+    if (bot) catchUp();
   }
 
   function schedule() {
@@ -248,8 +172,6 @@ export function createChatCharacter({
       target.addEventListener(type, fn, options);
       stops.push(() => target.removeEventListener(type, fn, options));
     };
-    on(messages, 'scroll', schedule, { passive: true });
-    on(messages, 'load', schedule, true);                       // a picture decoded and moved rows
     on(win, 'resize', schedule);
     on(doc, 'visibilitychange', () => { if (!doc.hidden) schedule(); });
     on(win.visualViewport, 'resize', schedule);
@@ -258,16 +180,15 @@ export function createChatCharacter({
     on(input, 'input', () => typing());
     if (win.ResizeObserver) {
       const sizes = new win.ResizeObserver(schedule);
-      sizes.observe(messages);
+      sizes.observe(list);
       sizes.observe(header);
       stops.push(() => sizes.disconnect());
     }
     const changes = new win.MutationObserver(schedule);
-    changes.observe(messages, { childList: true, subtree: true, characterData: true });
     changes.observe(header, { childList: true });
     if (app) changes.observe(app, { attributes: true, attributeFilter: ['inert'] });
     changes.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
-    changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-nim', 'data-avatar-style', 'data-text-size'] });
+    changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-nim', 'lang'] });
     stops.push(() => changes.disconnect());
     const dialogs = new win.MutationObserver(schedule);
     dialogs.observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
@@ -277,24 +198,30 @@ export function createChatCharacter({
 
   // ---- open and close
 
-  function close() {
-    turn += 1;
+  /** What was being said, and to whom: another chat, or none. */
+  function forget() {
     hush();
     live = null;
     speaking = quiet = false;
     win.clearTimeout(errorTimer);
     win.clearTimeout(typingTimer);
     errorTimer = typingTimer = 0;
-    if (watch) { watch.stop(); watch = null; }
     missed = false;
     started.clear();
+  }
+
+  function undraw() {
     if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
-    if (host) host.remove();
-    if (button) button.remove();
-    host = slot = face = button = null;
-    tucked = false;
     pose = null;
-    header.classList.remove('has-tucked-character');
+    drawn = '';
+  }
+
+  function close() {
+    turn += 1;
+    forget();
+    if (watch) { watch.stop(); watch = null; }
+    undraw();
+    if (dock) { dock.destroy(); dock = null; }
   }
 
   /** `problem`: the stage's own { where, word }. */
@@ -314,11 +241,7 @@ export function createChatCharacter({
       // Another copy of the part may have taken the first one's place: ask the stage that is there now.
       const spec = botRecord.rig;
       const rig = spec.kind === 'animal' && ui.stage.rigs && Object.hasOwn(ui.stage.rigs, spec.name) ? ui.stage.rigs[spec.name] : got.rig;
-      slot = el('div', { class: 'chat-character__slot' });
-      face = el('div', { class: 'chat-character__face' });
-      host = el('div', { class: 'chat-character is-loading', 'aria-hidden': 'true' }, [slot, face]);
-      messages.before(host);
-      const made = ui.stage(face, { avatar: rig, name: botRecord.name, fps });
+      const made = ui.stage(dock.face, { avatar: rig, name: botRecord.name, fps });
       bot = made;
       // A drawing that gives up later (not its ears): the header picture and the room go back.
       made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(made.problem); });
@@ -326,7 +249,8 @@ export function createChatCharacter({
       if (mine !== turn) return;
       if (ready === false) { fail(made.problem); return; }
       pose = made.step?.(0) || null;
-      host.classList.remove('is-loading');
+      drawn = keyOf(botRecord);
+      dock.node.classList.remove('is-loading');
       if (wait()) phase('thinking');
       schedule();
     } catch (e) {
@@ -334,20 +258,28 @@ export function createChatCharacter({
     }
   }
 
+  const keyOf = (b) => JSON.stringify([b.id, b.name, b.rig]);
+
+  /** The character of `botRecord` for the chat `thread`; `hidden`: it was put away. */
   function open(thread, botRecord, { hidden = false } = {}) {
-    const focused = !!button && doc.activeElement === button;   // the switch was pressed by keyboard
-    close();
-    const mine = turn;
-    if (!thread || !botRecord || !botRecord.rig) return;
-    button = el('button', {
-      type: 'button', class: 'ch-character-switch', 'aria-pressed': String(!hidden),
-      'aria-label': t('chat.character'), title: t('chat.character'), onclick: () => onToggle(),
-    });
-    picture()?.after(button);
-    if (focused) { placeSwitch(); button.focus({ preventScroll: true }); }
-    watch = observe();
+    if (!thread || !botRecord || !botRecord.rig) { close(); return; }
+    turn += 1;
+    forget();
+    if (!dock) {
+      dock = createChatDock({ list, header, picture, phone: () => !!isMobile(), onAway, onControls });
+      watch = observe();
+    }
+    dock.setAway(hidden);
     schedule();
-    if (!hidden) draw(botRecord, mine);
+    if (bot && !hidden && drawn === keyOf(botRecord)) {         // the same one in another chat stays as it is
+      bot.stop();
+      bot.state('auto');
+      if (wait()) phase('thinking');
+      return;
+    }
+    undraw();
+    dock.node.classList.toggle('is-loading', !hidden);
+    if (!hidden) draw(botRecord, turn);
   }
 
   // ---- what the chat tells it

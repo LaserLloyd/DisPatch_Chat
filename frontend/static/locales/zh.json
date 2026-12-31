@@ -119,6 +119,8 @@
     "character": "会说话的角色",
     "character_show": "显示会说话的角色",
     "character_hide": "隐藏会说话的角色",
+    "character_large": "放大显示",
+    "character_small": "缩小显示",
     "show_picture": "查看图片"
   },
   "welcome": {

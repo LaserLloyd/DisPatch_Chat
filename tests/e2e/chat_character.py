@@ -4,19 +4,15 @@ A scratch instance (``_scratch.Scratch``) is seeded with invented chats for the 
 which gets the kit's frog as its saved character. The model is the local stub, made to answer
 slowly and at length where a reply has to be watched arriving. No model or service is called.
 
-Where the character stands is read from its box against the boxes of the messages, not from
-class names. "In the picture" below means its box is the header picture's box. The checks (exit
+Where the character stands is read from its box against the boxes of the page. The checks (exit
 1 on any failure), at 1366x900 and at 390x844 with touch:
 
-    short      a new chat: large, inside the list, over no message
-    widths     the list, the message column and the composer are as wide as with the setting off
-    switch     the header switch hides and shows it without moving the reader
-    long       a long chat at its end: in the picture, or clear of the last exchange
-    up         scrolled up: in the picture, or over no message at all (a phone: in the picture)
-    stream     a reply longer than the screen: never over the question or the answer, at any sample
-    keyboard   (phone) the field focused and the view short: in the picture; large again after
-    arabic     at the left of the list, over no message
-    names      "Names only": large in a short chat; steps aside where it would go into the picture
+    place      a desk: at the foot of the chat list; a phone: small in the header, over no message
+    larger     (phone) a press makes it larger under the header; not with the keyboard up
+    still      scrolled up and down, and while a reply longer than the screen arrives: the very same place
+    away       put away it is not drawn; the same place brings it back; the reader is not moved
+    folded     (desk) the list folded away: in the header
+    arabic     on the list's side, over no message
     settings   covered: not drawn; back after the reply ended: it says nothing old
     lock       gone, and a later bots frame draws nothing
     no-images  nothing of it, and nothing of it is asked for
@@ -55,13 +51,12 @@ LOOK = """async () => {
   const clip = (b) => (b && b.b > lb.top && b.t < lb.bottom ? { ...b, t: Math.max(b.t, lb.top), b: Math.min(b.b, lb.bottom) } : null);
   const said = (row) => clip(box(row && (row.querySelector('.msg-col, .typing-col') || row)));
   const rows = [...list.querySelectorAll(':scope > .msg, :scope > .typing')];
-  const face = document.querySelector('.chat-character__face');
+  const face = document.querySelector('.chat-dock__face');
   const shown = face && getComputedStyle(face).visibility !== 'hidden' ? box(face) : null;
   const pic = box(document.querySelector('#ch-avatar'));
   return {
-    face: shown, pic, drawn: !!document.querySelector('.chat-character'),
-    switch: !!document.querySelector('.ch-character-switch'),
-    state: document.querySelector('.chat-character .ui-stage')?.dataset.uiState || null,
+    face: shown, pic, drawn: !!document.querySelector('.chat-dock canvas'), dock: document.querySelector('.chat-dock')?.dataset.place || null,
+    state: document.querySelector('.chat-dock .ui-stage')?.dataset.uiState || null,
     list: box(list), composer: box(document.querySelector('#composer')),
     column: box(list.querySelector('.msg.assistant .msg-col'))?.w || null,
     newest: said(rows.at(-1)), asked: said(rows.filter((n) => n.classList.contains('user')).at(-1)),
@@ -85,17 +80,8 @@ def hits(a: dict, b: dict | None) -> bool:
     return bool(b) and a["l"] < b["r"] - 1 and a["r"] > b["l"] + 1 and a["t"] < b["b"] - 1 and a["b"] > b["t"] + 1
 
 
-def in_picture(st: dict) -> bool:
-    face, pic = st["face"], st["pic"]
-    return bool(face and pic) and all(abs(face[k] - pic[k]) < 2 for k in ("l", "t", "w", "h"))
-
-
-def large(st: dict, size: int) -> bool:
-    return bool(st["face"]) and abs(st["face"]["w"] - size) < 1
-
-
-def clear_of_exchange(st: dict) -> bool:
-    return in_picture(st) or st["face"] is None or not (hits(st["face"], st["newest"]) or hits(st["face"], st["asked"]))
+def clear(st: dict) -> bool:
+    return bool(st["face"]) and not any(hits(st["face"], m) for m in st["all"])
 
 
 class Chats:
@@ -118,7 +104,7 @@ class Page:
     def __init__(self, browser, s: Scratch, phone: bool, shots: Path | None, **kw):
         opts = (dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
                 if phone else dict(viewport={"width": 1366, "height": 900}))
-        self.phone, self.size, self.shots, self.base = phone, 96 if phone else 148, shots, s.base
+        self.phone, self.shots, self.base = phone, shots, s.base
         self.tag = "phone" if phone else "desktop"
         self.ctx = browser.new_context(**opts, **kw)
         self.ctx.add_cookies(s.api("Owner").cookies_for_playwright(s.base))
@@ -195,16 +181,13 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
     stub = s.stub._srv
     stub.reply, stub.word_delay, stub.delay = "Short.", 0.0, 0.0
     p = Page(browser, s, phone, shots)
-    tag, size = p.tag, p.size
+    tag, home = p.tag, "header" if phone else "column"
     short = chats.make(f"Short {tag}")
     long = chats.make(f"Long {tag}", 30)
 
     p.open(short)
     st = p.look()
-    check(large(st, size) and st["switch"], f"{tag}: short chat: large, with the switch {st['face']}")
-    check(st["face"] and st["face"]["l"] >= st["list"]["l"] and st["face"]["r"] <= st["list"]["r"]
-          and st["face"]["t"] >= st["list"]["t"] and not any(hits(st["face"], m) for m in st["all"]),
-          f"{tag}: short chat: inside the list, over no message")
+    check(st["dock"] == home and clear(st), f"{tag}: short chat: in its place, over no message ({st['dock']}, {st['face']})")
     check(not st["wider"], f"{tag}: nothing wider than the window")
     p.shot("short")
 
@@ -212,7 +195,7 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
     p.store("dispatch-chat-character", "off")
     p.open(long)
     off = p.look()
-    check(not off["drawn"] and not off["switch"], f"{tag}: setting off: nothing")
+    check(not off["dock"], f"{tag}: setting off: nothing")
     p.store("dispatch-chat-character", None)
     p.open(long)
     on = p.look()
@@ -221,93 +204,84 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
               f"{tag}: {key} width unchanged ({off[key]['w']} -> {on[key]['w']})")
     check(on["column"] == off["column"], f"{tag}: message column unchanged ({off['column']} -> {on['column']})")
     check(on["end"] and off["end"], f"{tag}: long chat opens at its end either way")
-    check(clear_of_exchange(on), f"{tag}: long chat at the end: in the picture or clear of the last exchange")
-    check(in_picture(on) if phone else large(on, size) or in_picture(on), f"{tag}: long chat at the end: placed")
-    p.shot("long-end")
-
-    p.scroll(900)
-    st = p.look()
-    check(in_picture(st) or (not phone and st["face"] and not any(hits(st["face"], m) for m in st["all"])),
-          f"{tag}: scrolled up: in the picture, or over no message")
+    for top in (900, 0):
+        p.scroll(top)
+        st = p.look()
+        check(st["face"] == on["face"] and st["drawn"], f"{tag}: scrolled to {top}: the same place ({on['face']} -> {st['face']})")
     p.shot("long-up")
 
     where = """() => Math.round([...document.querySelectorAll('#messages .msg')]
       .find((n) => n.textContent.includes('Message 15.')).getBoundingClientRect().top)"""
+    if phone:
+        p.pg.locator(".chat-dock__size").tap()
+        p.pg.wait_for_timeout(600)
+        st = p.look()
+        check(st["dock"] == "band" and clear(st) and st["face"]["w"] > 90, f"{tag}: a press makes it larger ({st['dock']}, {st['face']})")
+        p.shot("larger")
+        p.pg.locator("#input").tap()
+        p.pg.set_viewport_size({"width": 390, "height": 500})
+        p.pg.wait_for_timeout(900)
+        check(p.look()["dock"] == "header", f"{tag}: the keyboard is up: small in the header")
+        p.pg.evaluate("() => document.activeElement.blur()")
+        p.pg.set_viewport_size({"width": 390, "height": 844})
+        p.pg.wait_for_timeout(900)
+        check(p.look()["dock"] == "band", f"{tag}: large again without the keyboard")
     p.pg.evaluate("""() => [...document.querySelectorAll('#messages .msg')]
       .find((n) => n.textContent.includes('Message 15.')).scrollIntoView()""")
     p.pg.wait_for_timeout(500)
     before = p.pg.evaluate(where)
-    for wanted in ("hidden", "shown"):
-        button = p.pg.locator(".ch-character-switch")
-        button.tap() if phone else button.click()
+    for sel, shown in ((".chat-dock__hide", False), (".chat-dock__back", True)):
+        p.pg.locator(sel).click()
         p.pg.wait_for_timeout(900)
         st = p.look()
-        check(st["drawn"] == (wanted == "shown"), f"{tag}: the header switch: {wanted}")
-        check(abs(p.pg.evaluate(where) - before) <= 2, f"{tag}: the reader is not moved when it is {wanted}")
+        check(st["drawn"] == shown and st["dock"], f"{tag}: {'brought back' if shown else 'put away'}: drawn {st['drawn']}")
+        if not phone:
+            check(abs(p.pg.evaluate(where) - before) <= 2, f"{tag}: the reader is not moved by it")
+    if phone:
+        p.pg.locator(".chat-dock__size").tap()
+        p.pg.wait_for_timeout(400)
 
     # A reply longer than the screen, looked at all the way down.
     p.open(chats.make(f"Stream {tag}"))
+    first = p.look()["face"]
     stub.reply, stub.word_delay, stub.delay = LONG, 0.02, 0.8
     p.send("Tell me about the beds")
-    samples, bad, states, last = 0, 0, set(), None
+    moved, states = [], set()
     until = time.monotonic() + 40
     while time.monotonic() < until:
         st = p.look()
-        samples += 1
         states.add(st["state"])
-        if not clear_of_exchange(st):
-            bad += 1
-            last = (st["face"], st["asked"], st["newest"])
-        if samples > 8 and p.pg.locator("#stop").is_hidden():
+        if st["face"] != first:
+            moved.append(st["face"])
+        if len(states) > 1 and p.pg.locator("#stop").is_hidden():
             break
         p.pg.wait_for_timeout(250)
-    check(bad == 0, f"{tag}: a long reply: never over the question or the answer ({bad} of {samples} samples) {last or ''}")
+    check(not moved, f"{tag}: a long reply: it stays where it is ({first} -> {moved[:1]})")
     check("talking" in states, f"{tag}: it talks as the reply arrives ({sorted(map(str, states))})")
-    st = p.look()
-    check(in_picture(st) if phone else clear_of_exchange(st), f"{tag}: after the long reply: placed")
     p.shot("streamed")
 
-    if phone:
-        p.open(chats.make("Keys"))
-        check(large(p.look(), size), "phone: large before the keyboard")
-        p.pg.locator("#input").tap()
-        p.pg.set_viewport_size({"width": 390, "height": 500})
-        p.pg.wait_for_timeout(900)
-        check(in_picture(p.look()), "phone: keyboard height: in the picture")
-        p.shot("keyboard")
-        p.pg.evaluate("() => document.activeElement.blur()")
-        p.pg.set_viewport_size({"width": 390, "height": 844})
-        p.pg.wait_for_timeout(900)
-        check(large(p.look(), size), "phone: large again without the keyboard")
+    if not phone:
+        p.pg.locator("#collapse-threads").click()
+        p.pg.wait_for_timeout(700)
+        check(p.look()["dock"] == "header", f"{tag}: the list folded away: in the header")
+        p.pg.locator("#expand-threads").click()
+        p.pg.wait_for_timeout(700)
+        check(p.look()["dock"] == "column", f"{tag}: the list is back: at its foot")
 
     stub.reply, stub.word_delay, stub.delay = "Short.", 0.0, 0.0
     arabic = chats.make(f"Arabic {tag}")
     p.store("dispatch-lang", "ar")
     p.open(arabic)
     st = p.look()
-    check(large(st, size) and st["face"]["r"] < st["list"]["l"] + st["list"]["w"] / 2
-          and not any(hits(st["face"], m) for m in st["all"]), f"{tag}: Arabic: at the left, over no message")
+    check(st["dock"] == home and clear(st), f"{tag}: Arabic: in its place, over no message")
     p.shot("arabic")
     p.store("dispatch-lang", "en")
-
-    names = chats.make(f"Names {tag}")
-    p.store("dispatch-avatar-style", "minimal")
-    p.open(names)
-    st = p.look()
-    check(st["pic"] is None and large(st, size), f"{tag}: Names only: large, no header picture")
-    p.open(long)
-    p.scroll(900)
-    st = p.look()
-    check(st["face"] is None or not (phone or any(hits(st["face"], m) for m in st["all"])),
-          f"{tag}: Names only: steps aside where it would cover")
-    p.shot("names-only")
-    p.store("dispatch-avatar-style", None)
 
     # Settings over a reply: not drawn, and nothing old afterwards.
     p.open(chats.make(f"Covered {tag}"))
     stub.reply, stub.word_delay = " ".join(LONG.split()[:150]), 0.02
     p.send("Say it")
-    p.pg.wait_for_function("() => document.querySelector('.chat-character .ui-stage')?.dataset.uiState === 'talking'")
+    p.pg.wait_for_function("() => document.querySelector('.chat-dock .ui-stage')?.dataset.uiState === 'talking'")
     p.pg.locator("#manage-bots").evaluate("e => e.click()")
     p.pg.wait_for_timeout(600)
     check(p.look()["face"] is None, f"{tag}: Settings open: not drawn")
@@ -327,7 +301,7 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
     p.store("dispatch-nim", "1")
     p.open(short)
     st = p.look()
-    check(not st["drawn"] and not st["switch"], f"{tag}: No-Image Mode: nothing")
+    check(not st["dock"], f"{tag}: No-Image Mode: nothing")
     check(not [u for u in asked if any(w in u for w in ("/rig", "chat-character.js", "ui-stage", "ui-rigs"))],
           f"{tag}: No-Image Mode: nothing of it is asked for")
     p.store("dispatch-nim", None)
@@ -341,7 +315,7 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
     p.pg.evaluate(frame, {"type": "bots", "bots": bots})
     p.pg.wait_for_timeout(800)
     st = p.look()
-    check(not st["drawn"] and not st["switch"], f"{tag}: lock, then a bots frame: nothing drawn")
+    check(not st["dock"], f"{tag}: lock, then a bots frame: nothing drawn")
     p.close()
 
     # The stage part does not load.
@@ -354,7 +328,7 @@ def drive(browser, s: Scratch, chats: Chats, phone: bool, shots: Path | None) ->
     p.store("dispatch-chat-character", None)
     p.open(again)
     st = p.look()
-    check(not st["drawn"] and not st["switch"] and st["pic"], f"{tag}: no stage script: nothing appears, the picture stays")
+    check(not st["dock"] and st["pic"], f"{tag}: no stage script: nothing appears, the picture stays")
     check(st["first"] == off["first"] and st["list"] == off["list"], f"{tag}: no stage script: the chat is as before")
     p.errors = [e for e in p.errors if "ERR_FAILED" not in e]
     p.close()

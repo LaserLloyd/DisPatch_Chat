@@ -120,6 +120,8 @@
     "character": "Sprechende Figur",
     "character_show": "Sprechende Figur anzeigen",
     "character_hide": "Sprechende Figur ausblenden",
+    "character_large": "Größer zeigen",
+    "character_small": "Kleiner zeigen",
     "show_picture": "Bild anzeigen"
   },
   "welcome": {

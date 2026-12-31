@@ -29,7 +29,7 @@ import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
 } from './llm.js?v=25';
-import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=32';
+import { initPrivacy, privacyRow, allowsPersistentSession, privacyEnabled, wipeStudioKeys } from './privacy.js?v=33';
 import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
@@ -37,7 +37,7 @@ import {
   setAllowed as setQuickAllowed, isAllowed as quickAllowed, chooseAction as chooseQuickAction, setUpload as setQuickUpload, getActions as quickActionList,
 } from './quick-actions.js?v=14';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=10';
-import { renderPinnedRail, pinToggle } from './pins.js?v=41';
+import { renderPinnedRail, pinToggle } from './pins.js?v=42';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
 // DisPatch Voice add-on — mounted into the shell by the loader, through the
 // SDK's frozen shell object. With none installed, Settings → Voice explains
@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=41';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange, emitReply,
-} from './ext-sdk.js?v=40';
+} from './ext-sdk.js?v=41';
 import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -97,7 +97,7 @@ import {
 } from './tools.js?v=47';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=18';
+import { forApp, api as appApi } from './app-sdk.js?v=19';
 import { renderLinkRail, linksSection } from './links.js?v=15';
 import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=3';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -119,7 +119,7 @@ import { createTasksUi } from './tasks.js?v=13';
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=4';
-import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=2';
+import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=3';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
@@ -2859,10 +2859,11 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=7')).then((m) => m.createChatCharacter({
-    app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=8')).then((m) => m.createChatCharacter({
+    app: dom.app, list: document.getElementById('threadlist'), messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
-    wait: () => turnLine.current(), aloud: () => repliesAloud, onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
+    wait: () => turnLine.current(), aloud: () => repliesAloud, onAway: (away) => chatCharacter.putAway(away), onFail: () => chatCharacter.fail(),
+    onControls: (node) => { if (node !== characterControls) { characterControls = node; placeReplyControls(); } },
   })),
 });
 
@@ -2873,20 +2874,25 @@ function replyEvent(name, ...args) {
 }
 let repliesAloud = false;   // an add-on reads the open chat's replies aloud (shell.replies.aloud)
 
-/** The space above the first message that keeps a short chat clear of the character. Adding or
- *  taking it away moves nobody: a reader at the end stays there, one further up keeps their place. */
-function setCharacterRoom(on) {
-  const box = dom['messages'];
-  if (!box || box.classList.contains('has-character') === on) return;
-  const atEnd = isNearBottom(40);
-  const flip = () => box.classList.toggle('has-character', on);
-  if (atEnd || !box.scrollTop) flip(); else messageWindow()._keepAnchor(flip);
-  if (atEnd && box.scrollHeight > box.clientHeight) {
-    const prev = box.style.scrollBehavior;
-    box.style.scrollBehavior = 'auto';
-    box.scrollTop = box.scrollHeight;
-    box.style.scrollBehavior = prev;
+/** The room for the character at the foot of the chat list, before its file is there. */
+function setCharacterRoom(on) { document.getElementById('threadlist').classList.toggle('has-dock', on); }
+
+/** An add-on's control for the character (shell.replies.addControl): beside it, or in the chat's
+ *  header where the character has no room for buttons. */
+const replyControls = new Map();     // node -> where it stands in the header
+let characterControls = null;
+function placeReplyControls() {
+  for (const [node, mark] of replyControls) {
+    if (characterControls) characterControls.prepend(node); else mark.after(node);
   }
+}
+function addReplyControl(owner, node) {
+  const mark = document.createComment('');
+  const remove = addHeaderAction(owner, node);
+  node.before(mark);
+  replyControls.set(node, mark);
+  placeReplyControls();
+  return () => { replyControls.delete(node); mark.remove(); node.remove(); remove(); };
 }
 
 /** Paint (or clear) the active thread's phase line.
@@ -8921,6 +8927,7 @@ installShell({
   openSettings: (id) => openSettingsTab(id),
   closeSettings: () => { if (settingsOpen()) closeBotManager(); },
   addHeaderAction, addComposerAction, addComposerBar, composerField: () => dom['input'], editDraft,
+  addReplyControl,
   repliesAloud: (on) => { repliesAloud = !!on; },
   replyCharacter: (name, ...args) => chatCharacter.call(name, ...args),
   settingsPane: extSettingsPane, botRowExtra, registerTools, openToolPane,
