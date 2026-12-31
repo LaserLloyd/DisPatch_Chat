@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v291';  // v291: ThemeForge 2.6.2 as released (ui-components.js, parts/ui-composer.js, parts/ui-files.js).
+const CACHE = 'local-chat-v292';  // v292: ThemeForge 2.6.3, livelier characters, a character from a file (js/bot-character.js, js/chat-character.js).
+// v291: ThemeForge 2.6.2 as released (ui-components.js, parts/ui-composer.js, parts/ui-files.js).
 // v290: the message box is ThemeForge's (parts/ui-composer.* and new js/message-box.js join SHELL).
 // v289: the message box has a place for an add-on's button and line (shell.composer).
 // v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
@@ -563,15 +564,15 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '4',
+  '/static/js/bot-character.js': '5',
   '/static/js/bot-editor.js': '8',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '16',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/characters-page.js': '28',
+  '/static/js/characters-page.js': '29',
   '/static/js/chat-character-gate.js': '1',
-  '/static/js/chat-character.js': '5',
+  '/static/js/chat-character.js': '6',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
   '/static/js/clients.js': '22',
@@ -591,7 +592,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '250',
+  '/static/js/main.js': '251',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',

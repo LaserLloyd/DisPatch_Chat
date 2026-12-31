@@ -7,6 +7,15 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added (talking characters)
+
+- **A character from a file.** Settings, Characters, Details has **Choose a file** beside **Make one**: the character is shown first and kept by
+  *Use this one*, exactly as the file has it. Same rights and same check as for one made here.
+- **Livelier characters** (ThemeForge 2.6.3): a head that is drawn from several sides turns while it waits, listens and thinks, and speaks from the
+  front; mouths and lids go through drawn in-between pictures; hair and ears swing. Characters that were saved before play as they did.
+- **Drawn more often only while something moves:** 25 pictures a second then, 12 at rest as before, 8 in the header picture.
+- **An add-on's web worker may load the add-on's own scripts** (`script-src 'self'` on `/ext/` files). DisPatch Voice needs it to hear mouth shapes.
+
 ### Changed (the message box)
 
 - **Files upload while you write**, each with its progress and a button to try again. A message sent before they are there waits for them and then

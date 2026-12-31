@@ -17,7 +17,7 @@ further plugin licensed GPL-3.0-or-later. DisPatch never downloads, imports
 or redistributes any of them.
 
 **ThemeForge (themes and icons).** `frontend/static/ui-theme/` is the
-ThemeForge 2.0.1 drop-in bundle (https://github.com/LaserLloyd/ThemeForge),
+ThemeForge 2.6.3 drop-in bundle (https://github.com/LaserLloyd/ThemeForge),
 vendored whole and checked by `python -m forgeui vendor --check`. The code,
 tokens and the 105 line icons in `icons.svg` are licensed MIT-0 (no conditions,
 no notice needed); the licence text ships beside them in `icons-LICENSE.txt`.

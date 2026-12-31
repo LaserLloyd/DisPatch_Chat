@@ -5,7 +5,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { characterFor, loadKit } from './bot-character.js?v=4';
+import { characterFor, loadKit } from './bot-character.js?v=5';
 
 // ------------------------------------------------------------------ pure decisions
 

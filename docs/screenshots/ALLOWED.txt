@@ -98,6 +98,8 @@ readme/tools.png
 readme/phone.png
 readme/connections.png
 readme/characters.png
+# 2026-12-31, a scratch instance: a made-up bot (Nova) with a made-up drawn character, invented chatter.
+readme/talking-character.png
 
 # Re-shot 2026-12-24 for the Settings and chat column layout, same invented data, opened one
 # by one: readme/{chat,tools,connections,characters,people-profiles}, welcome, quick-actions,

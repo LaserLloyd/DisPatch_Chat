@@ -223,8 +223,9 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
     try {
       await call('PUT', base, { json: tried, timeoutMs: 120000 });
       say(t('rig.saved'));
+      tried = null;                        // the circle goes on with it until the row says so too
+      paint();
       if (onChanged) await onChanged();
-      if (!gone) { endTrial(); make.focus(); }
     } catch (e) {
       say(words(e), true);
     } finally {
