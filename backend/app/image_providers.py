@@ -741,7 +741,14 @@ def supports(res: Resolved) -> dict:
         return {"reference": False, "optimizer": True, "seed": False,
                 "max_n": H3_MAX_N}
     return {"reference": mm, "optimizer": mm,
-            "seed": mm or res.preset.shape == "civitai", "max_n": max_batch(res)}
+            "seed": mm or res.preset.shape == "civitai", "max_n": max_batch(res),
+            **({"mask": True} if _takes_mask(res) else {})}
+
+
+def _takes_mask(res: Resolved) -> bool:
+    """Whether the model draws only a painted part anew: OpenAI's picture models, at OpenAI or
+    behind a compatible address."""
+    return res.preset.size_mode == "openai" and res.model.startswith(("gpt-image", "chatgpt-image"))
 
 
 async def generate_batch(res: Resolved, spec: image_jobs.ImageSpec, *, n: int = 1,
@@ -834,6 +841,36 @@ async def generate_batch(res: Resolved, spec: image_jobs.ImageSpec, *, n: int = 
             raise image_jobs.ImageJobError(
                 f"{label} returned something that is not an image ({why})")
     return blobs
+
+
+async def edit_masked(res: Resolved, picture: bytes, mask: bytes, prompt: str, size: str) -> bytes:
+    """``picture`` with the part drawn anew where ``mask`` (a PNG of the same size) is
+    see-through. One request, sent once. Raises ImageJobError."""
+    label = res.preset.label
+
+    def data(png: bytes) -> dict:
+        return {"image_url": "data:image/png;base64," + base64.b64encode(png).decode()}
+
+    headers = {"Authorization": f"Bearer {res.api_key}"} if res.api_key else {}
+    body = {"model": res.model, "prompt": prompt, "n": 1, "size": size, "output_format": "png",
+            "images": [data(picture)], "mask": data(mask)}
+    async with _client(H3_TIMEOUT_S) as client:
+        try:
+            r = await client.post(f"{res.base_url}/images/edits", json=body, headers=headers)
+            if r.status_code >= 400:
+                raise _unbilled(_error_from_status(r, label))
+            item = _openai_items(r.json(), label)[0]
+            out = await _download(client, item, res.base_url) if isinstance(item, str) else item
+        except httpx.TimeoutException:
+            raise image_jobs.ImageJobError(f"{label} took too long to answer") from None
+        except httpx.HTTPError as e:
+            raise image_jobs.ImageJobError(f"{label} could not be reached ({type(e).__name__})") from None
+        except ValueError:
+            raise image_jobs.ImageJobError(f"{label} sent a reply that is not JSON") from None
+    ok, why = image_jobs.validate_image(out)
+    if not ok:
+        raise image_jobs.ImageJobError(f"{label} returned something that is not an image ({why})")
+    return out
 
 
 def _openai_items(payload: Any, label: str) -> list[bytes | str]:

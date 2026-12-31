@@ -50,6 +50,12 @@ It needs ``manage_history`` on top of the app's ``use_images`` (the permission
 that lets a profile delete its conversations), and clears the caller's own
 pictures only.
 
+EDITS
+-----
+``POST /generate`` with a ``mask`` beside its ``reference`` draws only the painted part of that
+picture anew. It answers ``{"job": ...}`` at once; ``GET /edits`` says who can do this right now
+and how the caller's own edits stand (see ``edits.py``).
+
 COST
 ----
 One accepted request is one provider call (Civitai: one submit, polled to completion under a
@@ -76,12 +82,14 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from app import (accounts, http_body, image_access, image_guard, image_jobs, image_providers,
+from app import (accounts, http_body, image_access, image_edits, image_guard, image_jobs, image_providers,
                  image_server_api, image_spend, model_catalog)
 from app.config import SETTINGS
+
+from .edits import Edits, Refused
 
 log = logging.getLogger("local-chat.app.imagestudio")
 
@@ -441,10 +449,21 @@ def _today() -> str:
 
 
 def _public_row(row: dict) -> dict:
-    return {k: row.get(k) for k in (
+    out = {k: row.get(k) for k in (
         "id", "url", "prompt", "provider", "model", "ratio", "seed", "optimizer",
         "reference", "batch", "created_at", "day", "currency",
         "size", "negative", "steps", "cfg", "prompt_sent")}
+    if row.get("edit_id"):
+        out.update(edit_id=row["edit_id"], model_name=row.get("model_name"), before=_before(row))
+    return out
+
+
+def _before(row: dict) -> str | None:
+    """The address of the picture an edit began with, while it is still there."""
+    m = MEDIA_URL_RE.match(str(row.get("before") or ""))
+    if m:
+        return m.group(0) if _media_file(m.group(1)) else None
+    return f"/api/apps/{APP_ID}/edits/{row['edit_id']}/before" if EDITS.picture_of(row["edit_id"]) else None
 
 
 # --------------------------------------------------------------------------- #
@@ -491,13 +510,14 @@ def _supports_for(preset, res, model: str) -> dict:
 def _server_supports() -> dict:
     """What the image server takes. One render is one picture: the page starts one
     job per picture ("batch": False says so) and the count may go up to ten. It
-    never takes a reference picture. A server with the web API also takes a seed,
+    never takes a reference picture, except to draw a painted part of it anew
+    ("mask") while a workflow for that works. A server with the web API also takes a seed,
     a negative prompt, steps, a CFG scale and its own prompt enhancer (the form's
     optimizer box); one with only the job queue takes none of them."""
     v1 = _server_state["v1"] is True and _server_state["url"] == SETTINGS.image_server_url
     return {"reference": False, "optimizer": v1, "seed": v1,
             "negative": v1, "steps": v1, "cfg": v1,
-            "max_n": 10, "batch": False}
+            "max_n": 10, "batch": False, **({"mask": True} if EDITS.works() else {})}
 
 
 def _provider_rows(principal=None) -> tuple[list[dict], str]:
@@ -607,22 +627,25 @@ def _media_file(name: str) -> Path | None:
 
 
 def _reference_data_url(ref: dict, request: Request) -> str:
+    return _to_reference(_reference_bytes(ref, request))
+
+
+def _reference_bytes(ref: dict, request: Request) -> bytes:
     kind = str(ref.get("kind") or "")
     if kind == "data_url":
         s = str(ref.get("data") or "")
         if not s.startswith("data:image/") or "," not in s:
             raise HTTPException(422, "The reference is not an image")
         try:
-            raw = base64.b64decode(s.split(",", 1)[1], validate=False)
+            return base64.b64decode(s.split(",", 1)[1], validate=False)
         except ValueError:
             raise HTTPException(422, "The reference could not be read") from None
-        return _to_reference(raw)
     if kind == "media":
         m = MEDIA_URL_RE.match(str(ref.get("url") or ""))
         path = _media_file(m.group(1)) if m else None
         if path is None:
             raise HTTPException(404, "That chat image is not in the media store")
-        return _to_reference(path.read_bytes())
+        return path.read_bytes()
     if kind == "result":
         iid = str(ref.get("id") or "")
         row = (next((r for r in _mine(_read_ledger(), request) if r["id"] == iid), None)
@@ -631,7 +654,7 @@ def _reference_data_url(ref: dict, request: Request) -> str:
         path = _media_file(m.group(1)) if m else None
         if path is None:
             raise HTTPException(404, "That result is gone")
-        return _to_reference(path.read_bytes())
+        return path.read_bytes()
     raise HTTPException(422, "Unknown reference kind")
 
 
@@ -649,6 +672,9 @@ class GenerateIn(BaseModel):
     optimizer: bool = False
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
     reference: dict | None = None
+    # With a reference: a PNG (data: address) of its shape, white where the picture is drawn
+    # anew. Everything else of it stays. ``model`` is then who draws it, "" = the best that works.
+    mask: str = ""
     # Civitai only: which Buzz pays ("blue" | "yellow"); "" = let Civitai choose.
     currency: str = Field(default="", max_length=16)
     # The form's whole count when the page splits it into one job per picture (the image
@@ -1068,6 +1094,98 @@ async def _render_server(prompt: str, workflow: str, ratio: str) -> list[bytes]:
 
 
 # --------------------------------------------------------------------------- #
+# Edits: a painted part of a picture drawn anew (edits.py)
+# --------------------------------------------------------------------------- #
+
+
+async def _fetch_drawn(files_rel: str) -> bytes:
+    return await _server().fetch(files_rel)
+
+
+def _store_edit(j: dict, blob: bytes) -> None:
+    from PIL import Image
+    size = "x".join(map(str, Image.open(io.BytesIO(blob)).size))
+    _store([blob], j["prompt"], j["provider"], j["way"], "", j["seed"] if j["provider"] == SERVER_PROVIDER_ID else None,
+           False, False, j["owner"], None,
+           {"size": size, "edit_id": j["id"], "model_name": j["way_name"], "before": j["before"]})
+
+
+EDITS = Edits(folder=lambda: _dir() / "edits", base=lambda: _gallery_base(), client=SERVER_CLIENT_TAG,
+              fetch=_fetch_drawn, resolve=lambda pid, model: _resolved(pid, model), store=_store_edit,
+              stored=lambda eid: any(r.get("edit_id") == eid for r in _read_ledger()),
+              take_slot=_take_slot, free_slot=_free_slot)
+
+
+async def _start_edit(body: GenerateIn, prompt: str, request: Request) -> dict:
+    """``/generate`` with a mask."""
+    if not body.reference:
+        raise HTTPException(422, "Say which picture the painted part belongs to")
+    pid, res, _ratio = await _pick(body, request)
+    if pid == SERVER_PROVIDER_ID:
+        if len(prompt) > image_jobs.MAX_PROMPT_CHARS and not body.allow_long:
+            raise HTTPException(422, f"The prompt is {len(prompt)} characters; the image server takes "
+                                     f"{image_jobs.MAX_PROMPT_CHARS}")
+    else:
+        _check_length(prompt, res, body.allow_long)
+    mask = body.mask.split(",", 1)[-1]
+    picture = await asyncio.to_thread(_reference_bytes, body.reference, request)
+    owner = _owner_of(request)
+    try:
+        j = await EDITS.start(
+            owner=owner, provider=pid, asked=body.model.strip(), prompt=prompt, seed=body.seed, picture=picture,
+            mask=base64.b64decode(mask, validate=False), before=await asyncio.to_thread(_media_of, body.reference, request),
+            style=await _style_of(body.reference, picture, prompt, request))
+    except Refused as e:
+        raise HTTPException(e.status, e.message) from None
+    except ValueError as e:             # EditError, and base64 that is none
+        raise HTTPException(422, str(e)) from None
+    return {"job": EDITS.public(j)}
+
+
+def _row_of(ref: dict, request: Request) -> dict:
+    return next((r for r in _mine(_read_ledger(), request) if r["id"] == ref.get("id")), {})
+
+
+def _media_of(ref: dict, request: Request) -> str:
+    """The /media address of a reference, "" for an upload."""
+    return str((_row_of(ref, request) if ref.get("kind") == "result" else ref).get("url") or "")
+
+
+async def _style_of(ref: dict, picture: bytes, prompt: str, request: Request) -> str:
+    """Drawn or a photo: by who made the picture and from which words, by the bot whose chat it is
+    from, by the camera in the file, by the new words."""
+    said: list[str] = []
+    workflow = ""
+    if ref.get("kind") == "result":
+        row = await asyncio.to_thread(_row_of, ref, request)
+        workflow = row.get("model") or ""
+        said = [row.get("model_name") or "", row.get("prompt") or ""]
+    elif ref.get("kind") == "media":
+        thread = await CTX.db.get_thread(str(ref.get("thread") or ""))
+        workflow = next((b.image_workflow for b in CTX.config.load_bots() if thread and b.id == thread.bot_id), "")
+    if workflow:
+        known = next((w for w in _workflows if w.get("name") == workflow), {})
+        said.insert(0, " ".join([workflow, known.get("display_name") or "", known.get("description") or ""]))
+    camera = await asyncio.to_thread(image_edits.is_photo_file, picture)
+    return image_edits.style_of(*said, "photo" if camera else "", prompt)
+
+
+async def _edit_sources(principal) -> list[dict]:
+    """Who can draw a painted part anew right now, for this profile."""
+    out: list[dict] = []
+    if image_access.allows_server(principal) and SETTINGS.image_server_url:
+        ways = await EDITS.ways()
+        if any(w["works"] for w in ways):
+            out.append({"id": SERVER_PROVIDER_ID, "label": "Image server", "price_note": "",
+                        "ways": [{k: w[k] for k in ("id", "name", "style", "works")} for w in ways]})
+    for preset in image_providers.PRESETS:
+        res = _resolved(preset.id) if image_access.allows(principal, preset.access) else None
+        if res is not None and image_providers.supports(res).get("mask"):
+            out.append({"id": preset.id, "label": preset.label, "price_note": preset.price_note, "ways": []})
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # The gallery: what the image server can render, and what it drew last
 # --------------------------------------------------------------------------- #
 
@@ -1355,6 +1473,54 @@ def build(ctx):
     CTX = ctx
     op = [Depends(ctx.require_operator)]
 
+    ctx.on_startup(EDITS.adopt)
+
+    def my_edit(job_id: str, request: Request) -> dict:
+        j = EDITS.get(job_id)
+        if j is None or not _mine([{"owner_profile_id": j["owner"]}], request):
+            raise HTTPException(404, "That edit is gone")
+        return j
+
+    @router.get("/edits", dependencies=op)
+    async def edits(request: Request):
+        """Who can draw a painted part of a picture anew right now, and the caller's own edits
+        that are waiting, being drawn, failed or stopped."""
+        from app import policy
+        mine = [j for j in EDITS.all() if _mine([{"owner_profile_id": j["owner"]}], request)]
+        return {"sources": await _edit_sources(policy.of(request).principal),
+                "jobs": [EDITS.public(j) for j in sorted(mine, key=lambda j: j["created_at"])]}
+
+    @router.post("/edits/{job_id}/cancel", dependencies=op)
+    async def edit_cancel(job_id: str, request: Request):
+        j = my_edit(job_id, request)
+        await EDITS.cancel(j)
+        return {"job": EDITS.public(j)}
+
+    @router.post("/edits/{job_id}/retry", dependencies=op)
+    async def edit_retry(job_id: str, request: Request):
+        j = my_edit(job_id, request)
+        try:
+            await EDITS.retry(j)
+        except Refused as e:
+            raise HTTPException(e.status, e.message) from None
+        return {"job": EDITS.public(j)}
+
+    @router.delete("/edits/{job_id}", dependencies=op)
+    async def edit_dismiss(job_id: str, request: Request):
+        j = my_edit(job_id, request)
+        await EDITS.cancel(j)
+        await asyncio.to_thread(EDITS.forget, j["id"])
+        return {"ok": True}
+
+    @router.get("/edits/{edit_id}/before", dependencies=op)
+    async def edit_before(edit_id: str, request: Request):
+        """The uploaded picture a finished edit of the caller's own began with."""
+        rows = _mine(await asyncio.to_thread(_read_ledger), request)
+        path = EDITS.picture_of(edit_id) if any(r.get("edit_id") == edit_id for r in rows) else None
+        if path is None:
+            raise HTTPException(404, "That picture is gone")
+        return FileResponse(path, headers={"Cache-Control": "private, max-age=3600"})
+
     @router.get("/state", dependencies=op)
     async def state(request: Request):
         from app import policy
@@ -1362,6 +1528,8 @@ def build(ctx):
             # Learn what the image server can do in the background (it may be slow or away):
             # the page's "Send anyway" for it follows the answer from the next load on.
             asyncio.get_running_loop().create_task(_server_is_v1())
+        if SETTINGS.image_server_url and not EDITS.asked():
+            asyncio.get_running_loop().create_task(EDITS.ways())
         providers, default = _provider_rows(policy.of(request).principal)
         rows = _mine(await asyncio.to_thread(_read_ledger), request)
         days: dict[str, int] = {}
@@ -1465,6 +1633,8 @@ def build(ctx):
     @router.post("/generate", dependencies=op)
     async def generate(body: GenerateIn, request: Request):
         prompt = _check_prompt(body.prompt)
+        if body.mask:
+            return await _start_edit(body, prompt, request)
         pid, res, ratio = await _pick(body, request)
         if pid == SERVER_PROVIDER_ID:
             return await _generate_server(body, prompt, ratio, request)
@@ -1608,6 +1778,9 @@ def build(ctx):
         if body.expect is not None and body.expect != len(removed):
             raise HTTPException(409, "The pictures changed since you confirmed; count again")
         await asyncio.to_thread(_rewrite_without, {str(r.get('id')) for r in removed})
+        for r in removed:
+            if r.get("edit_id"):
+                EDITS.forget(r["edit_id"])
         files = 0
         for url in dict.fromkeys(urls):
             m = MEDIA_URL_RE.match(url)

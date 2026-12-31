@@ -54,6 +54,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -386,6 +387,16 @@ def _ledger_media_of_others(profile_id: str) -> set[str]:
     return names
 
 
+def _drop_owned_edits(profile_id: str) -> None:
+    """Remove ``profile_id``'s Image Studio edits: the picture, the mask and the words of each.
+    One that is being drawn notices that its folder is gone and stores nothing."""
+    for path in (_ledger_path().parent / "edits").glob("*/job.json"):
+        with contextlib.suppress(OSError, ValueError):
+            job = json.loads(path.read_text(encoding="utf-8"))
+            if _ledger_owner_matches({"owner": job.get("owner")}, profile_id):
+                shutil.rmtree(path.parent)
+
+
 def _drop_owned_ledger(profile_id: str) -> int:
     """Rewrite the ledger without ``profile_id``'s rows (lines that do not parse are kept
     untouched). Returns how many rows went."""
@@ -674,6 +685,7 @@ def wipe_profile_content(profile_id: str) -> dict[str, int]:
         _unlink(Path(config.DATA_DIR) / "apps-data" / "imagestudio" / f"last-{profile_id}.json")
         _unlink(Path(config.DATA_DIR) / "apps-data" / "imagestudio" / f"draft-{profile_id}.json")
         _unlink(Path(config.DATA_DIR) / "apps-data" / "imagestudio" / f"option-pins-{profile_id}.json")
+        _drop_owned_edits(profile_id)
         if profile_id == ownership.protected_admin_id():
             _unlink(Path(config.DATA_DIR) / "apps-data" / "imagestudio" / "prompts.json")
             _unlink(Path(config.DATA_DIR) / "apps-data" / "imagestudio" / "last.json")

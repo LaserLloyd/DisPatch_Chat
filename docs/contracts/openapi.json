@@ -1888,6 +1888,11 @@
             "title": "Currency",
             "type": "string"
           },
+          "mask": {
+            "default": "",
+            "title": "Mask",
+            "type": "string"
+          },
           "model": {
             "default": "",
             "title": "Model",
@@ -5782,6 +5787,172 @@
           }
         },
         "summary": "Draft Put"
+      }
+    },
+    "/api/apps/imagestudio/edits": {
+      "get": {
+        "description": "Who can draw a painted part of a picture anew right now, and the caller's own edits\nthat are waiting, being drawn, failed or stopped.",
+        "operationId": "edits_api_apps_imagestudio_edits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Edits"
+      }
+    },
+    "/api/apps/imagestudio/edits/{edit_id}/before": {
+      "get": {
+        "description": "The uploaded picture a finished edit of the caller's own began with.",
+        "operationId": "edit_before_api_apps_imagestudio_edits__edit_id__before_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edit_id",
+            "required": true,
+            "schema": {
+              "title": "Edit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Before"
+      }
+    },
+    "/api/apps/imagestudio/edits/{job_id}": {
+      "delete": {
+        "operationId": "edit_dismiss_api_apps_imagestudio_edits__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Dismiss"
+      }
+    },
+    "/api/apps/imagestudio/edits/{job_id}/cancel": {
+      "post": {
+        "operationId": "edit_cancel_api_apps_imagestudio_edits__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Cancel"
+      }
+    },
+    "/api/apps/imagestudio/edits/{job_id}/retry": {
+      "post": {
+        "operationId": "edit_retry_api_apps_imagestudio_edits__job_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Retry"
       }
     },
     "/api/apps/imagestudio/estimate": {

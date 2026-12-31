@@ -32,7 +32,7 @@ import base64
 import re
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -517,3 +517,70 @@ async def invoke(base: str, row: dict, params: dict, *, token: str = "") -> dict
     fresh = doc.get("options")
     return {"changed": doc.get("changed") is not False,
             "rows": option_rows(fresh) if isinstance(fresh, list) else None}
+
+
+# --------------------------------------------------------------------------- #
+# Any workflow by its typed inputs: the job calls
+# --------------------------------------------------------------------------- #
+# ``GET /v1/workflows`` lists every workflow with its kind and typed inputs,
+# ``POST /v1/jobs`` runs one and ``GET /v1/jobs/{id}`` follows it. An older image
+# server has none of them; ``workflows`` answers None for it.
+
+#: How long one look at a job may be held open by the server, and how long we wait for that.
+JOB_WAIT_S = 20
+JOB_TIMEOUT_S = 45.0
+#: A start carries a picture and its mask.
+START_TIMEOUT_S = 120.0
+
+
+async def workflows(base: str) -> list[dict] | None:
+    """Every workflow with its typed inputs, or None when the server has no such list."""
+    status, doc, headers = await _call("GET", base + "/v1/workflows",
+                                       timeout=LIST_TIMEOUT_S, cap=LIST_MAX_BYTES)
+    if status in (404, 405, 501):
+        return None
+    if status >= 400:
+        raise _refusal(status, doc, headers)
+    rows = doc.get("data") if isinstance(doc, dict) else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else None
+
+
+async def recent_jobs(base: str) -> list[dict]:
+    """The jobs the server knows, newest first ([] when it does not say)."""
+    status, doc, _ = await _call("GET", base + "/v1/jobs?limit=200",
+                                 timeout=LIST_TIMEOUT_S, cap=LIST_MAX_BYTES)
+    rows = doc.get("data") if status < 400 and isinstance(doc, dict) else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def _job(status: int, doc: Any, headers: httpx.Headers) -> dict:
+    if status >= 400:
+        raise _refusal(status, doc, headers)
+    if not isinstance(doc, dict) or not isinstance(doc.get("job_id"), str):
+        raise ServerError("The image server sent an answer this page cannot read", status=status)
+    return doc
+
+
+async def start_job(base: str, body: dict) -> dict:
+    """Start one job. With an ``idempotency_key`` in ``body`` the same request may be sent
+    again after a lost answer: the server gives back the job it already has."""
+    return _job(*await _call("POST", base + "/v1/jobs", timeout=START_TIMEOUT_S,
+                             cap=LIST_MAX_BYTES, body=body))
+
+
+async def job(base: str, job_id: str) -> dict:
+    """How a job stands. The server holds the answer until the job ends or JOB_WAIT_S is over."""
+    return _job(*await _call("GET", f"{base}/v1/jobs/{quote(job_id, safe='')}?wait={JOB_WAIT_S}",
+                             timeout=JOB_TIMEOUT_S, cap=LIST_MAX_BYTES))
+
+
+def plain_error(text: Any) -> str:
+    """A failed job's own words, without the code in front."""
+    return _CODE_PREFIX.sub("", _text(text, 300))
+
+
+async def cancel_job(base: str, job_id: str) -> None:
+    status, doc, headers = await _call("POST", f"{base}/v1/jobs/{quote(job_id, safe='')}/cancel",
+                                       timeout=LIST_TIMEOUT_S, cap=LIST_MAX_BYTES, body={})
+    if status >= 400 and status not in (404, 409):      # gone or over already: nothing to stop
+        raise _refusal(status, doc, headers)
