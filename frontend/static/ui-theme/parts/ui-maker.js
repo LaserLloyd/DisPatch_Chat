@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f10c14e5ccedeaea */
+   body sha256: 71fa7d8194ada38e */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -986,7 +986,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     finding: 'Looking for the face', loading: 'Opening the picture', asking: 'Asking {provider} where the face is', drawing: 'Drawing. This can take a minute.', stop: 'Stop',
     tapHelp: 'No face found here yet, so show it with a few taps.', tapEye: 'Tap the middle of an eye', tapEye2: 'Tap the other eye', tapMouth: 'Tap the middle of the mouth', noEye: 'There is no eye', oneEye: 'Only one eye shows', noMouth: 'There is no mouth', nothing: 'With no eyes and no mouth there is nothing to move. Tap at least one.',
     adjust: 'Drag a dot if something is off.', again: 'Show it with taps', find: 'Find the face again', ask: 'Ask {provider}', eye: 'Eye', eyeWide: 'Width of the eye', eyeHigh: 'Height of the eye', mouth: 'Mouth', mouthLeft: 'Left corner of the mouth', mouthRight: 'Right corner of the mouth', upper: 'Upper lip', lower: 'Lower lip', chin: 'Chin',
-    tryIt: 'How it moves', talk: 'Talk', listen: 'Listen', think: 'Think', happy: 'Happy', worried: 'Worried', laugh: 'Laugh', hello: 'Hello! This is me, out of your picture. I can talk, listen and think, and now and then I blink.',
+    tryIt: 'How it moves', talk: 'See it talk', listen: 'Listen', think: 'Think', happy: 'Happy', worried: 'Worried', laugh: 'Laugh', hello: 'Hello! This is me, out of your picture. I can talk, listen and think, and now and then I blink.',
     blinks: 'The eyes move', talks: 'The mouth moves', teeth: 'It has teeth', cutout: 'Take the background away', cutting: 'Taking the background away', noCutout: 'This background cannot be taken away by itself.', opens: 'How far the mouth opens', shows: 'How much of the picture shows', whole: 'Show the whole picture',
     front: 'Draw it from the front', describe: 'Describe a character', describeMore: 'It is drawn for you, and talks.', withBody: 'With its upper body and arms', scene: 'With a place behind it', sceneHint: 'A quiet harbour at dusk', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
@@ -998,7 +998,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     is_empty: 'not made', is_waiting: 'waiting', is_drawing: 'being drawn', is_checking: 'being checked', is_ready: 'in use', is_used: 'in use, although the check said no', is_doubt: 'not used', is_out: 'left out', is_failed: 'did not work',
     muchMore: 'It shows more than was asked for. It is used all the same.', badHead: 'This is not the same head any more.', badSmall: 'It opens hardly more than the mouth that is just open.', badStep: 'It does not lie between the resting picture and the full one.', badMore: 'It changed more than the mouth: the colours around it are not the same.', badFace: 'No face can be found in it.', badSame: 'Nothing has changed.', badOpen: 'The mouth is not open.', badRound: 'The mouth is not round.', badShut: 'The eyes are not shut.', badTurn: 'The head has not turned.', badSide: 'The head turned to the other side.',
     stillLooking: 'Still looking for the face', tapEarly: 'You can also show it yourself:', canAsk: '{provider} can look for it.', notSeen: '{provider} did not find it either.', whichFace: 'Which face?', oneFace: 'Face {n}',
-    wrong: 'It is an animal', fix: 'Something is off? Put it right', use: 'Use this one', save: 'Save as a file', fileName: 'character',
+    wrong: 'It is an animal', fix: 'Something is off? Put it right', use: 'Save character', useIn: 'Save to {app}', save: 'Save as a file', fileName: 'character', named: '“{name}”', unnamed: 'Your character',
+    unsaved: '{name} is not saved yet.', unsavedIn: '{name} is not saved yet. Save puts it in {app}.', unsavedFile: '{name} is not saved yet. Save puts a file in your downloads.', unsavedAgain: '{name} has changed since it was saved.', unsavedEarly: '{name} is still being drawn. Save keeps what is there so far.', filedOnly: 'The file is in your downloads. {name} is not saved here yet.',
+    saving: 'Saving {name}…', savedIn: '{name} is saved in {app}.', savedHere: '{name} is saved.', savedFile: '{name} is saved as {file}. It is in your downloads.', notSaved: '{name} is not saved: {why}. Nothing is lost, try again.', noAnswer: 'no answer came',
+    startAgain: 'Start again', startAgainMore: 'Puts this character aside and starts with a new picture', aside: '{name} is put aside. The next picture takes its place.', bringBack: 'Bring it back',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
 
@@ -1393,10 +1396,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', app: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false;
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '';
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
     /* ---- What is on the page ---- */
@@ -1431,7 +1434,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const framed = () => { hush(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } shows.parentElement.hidden = full; };
     /* From the picture as it was brought. */
     const again = (at) => { turn++; faces.clear(); original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); placed(); const k = (whole.naturalWidth || whole.width) / p.w; return seek(at && at.map((v) => v / k)); };
-    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, shape: full ? 'full' : 'circle', face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: o.onAccept ? 'ui-btn' : 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
+    /* What keeps the character, in the bar at the top. After it is kept a line under the character says where it went. */
+    const PRIMARY = 'ui-btn ui-btn--primary', use = node('button', { type: 'button', class: PRIMARY, on: { click: () => store() } }, o.app ? say('useIn', { app: o.app }) : say('use')), save = btn('save', () => download(), { class: o.onAccept ? 'ui-btn' : PRIMARY });
+    const putAside = () => aside(true), anew = btn('startAgain', putAside, { class: 'ui-btn ui-btn--ghost', title: say('startAgainMore') }), back = btn('bringBack', () => aside(false), { hidden: true });
+    const whereTo = node('p', { class: 'ui-maker__hint' }), copyBtn = btn('save', () => download(), { class: 'ui-btn ui-btn--sm' }), kept = node('div', { class: 'ui-maker__row ui-maker__end', hidden: true }, whereTo, copyBtn, btn('startAgain', putAside, { class: 'ui-btn ui-btn--sm ui-btn--ghost', title: say('startAgainMore') })), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
@@ -1469,15 +1475,38 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     let picky = false; const fix = node('details', { class: 'ui-maker__fix', open: true }, node('summary', { on: { click: () => { picky = !fix.open; } } }, say('fix')), node('div', { class: 'ui-maker__fixes' },
       node('div', { class: 'ui-maker__side' }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, hand, wrong, ask, front)),
       node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, wholeRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
-    fix.addEventListener('toggle', () => { if (fix.open) place(); }); const main = o.onAccept ? use : save;
+    fix.addEventListener('toggle', () => { if (fix.open) place(); }); const other = btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' }), faces.el),
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, kept, other, faces.el),
       fix);
-    const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()); host.append(el); refresh();
+    /* ---- Keeping it: what the bar says ----
+       Kept is the character as it was when it was saved, as text; as soon as it is another one there is something to save again. */
+    let away = false, sent = '', went = '', filed = '', saving = false, unsaved = '', fresh = 0;
+    const who = () => (o.name ? say('named', { name: o.name }) : say('unnamed')), textOf = (m) => m.text || (m.text = JSON.stringify(m.rig)), same = () => !!made && !!sent && textOf(made) === sent;
+    function keep() {
+      const there = !!made && !!face && phaseNow !== 'tap', v = { name: who(), app: o.app }; anew.hidden = save.hidden = use.hidden = away; back.hidden = !away; anew.disabled = saving;
+      if (away) bar.set('aside', say('aside', v)); else if (!there) bar.set(''); else if (saving) bar.set('saving', say('saving', v)); else if (same()) bar.set(fresh ? 'saved' : '', fresh ? went : '');
+      else if (unsaved) bar.set('error', unsaved);
+      else bar.set('ready', filed && textOf(made) === filed ? say('filedOnly', v) : faces.busy ? say('unsavedEarly', v) : sent ? say('unsavedAgain', v) : say(o.app ? 'unsavedIn' : o.onAccept ? 'unsaved' : 'unsavedFile', v));
+      kept.hidden = !same(); other.hidden = !kept.hidden; whereTo.textContent = went;
+    }
+    /* It is kept: said in the bar for a moment, and under the character as long as it is true. */
+    function done(text, words) { sent = text; went = words; unsaved = ''; clearTimeout(fresh); fresh = global.setTimeout(() => { fresh = 0; const held = bar.held; keep(); if (held && bar.el.hidden) copyBtn.focus({ preventScroll: true }); }, 4000); keep(); }
+    async function store() {
+      if (!made || !face || saving || same()) return false; const now = made, mine = turn, text = textOf(now); let ok;
+      try { ok = o.onAccept({ rig: now.rig, shape: full ? 'full' : 'circle', face: JSON.parse(JSON.stringify(face)) }); if (ok && typeof ok.then === 'function') { saving = true; unsaved = ''; keep(); ok = await ok; } }
+      catch (e) { if (over) return false; saving = false; global.console.warn('maker: ' + ((e && e.message) || e)); if (mine === turn) unsaved = say('notSaved', { name: who(), why: !e || !e.message || /^(TypeError|TimeoutError|AbortError)$/.test(e.name) ? say('noAnswer') : e.message.replace(/[.\s]+$/, '') }); keep(); return false; }
+      if (over) return false; saving = false; if (ok === false || mine !== turn) { keep(); return false; } done(text, say(o.app ? 'savedIn' : 'savedHere', { name: who(), app: o.app })); return true;
+    }
+    /* Start again: the character is put aside, not thrown away, until a new picture takes its place. */
+    function aside(yes) {
+      if (!p || away === yes) return; away = yes; if (yes) { halt(); tell(''); hush(); faces.halt(); bill.hidden = true; if (!face && !taps) phaseNow = 'empty'; } phase(phaseNow === 'busy' ? 'ready' : phaseNow); offerTalk(); const to = yes ? back : anew; if (!to.hidden && !bar.el.hidden) to.focus({ preventScroll: true });
+    }
+    const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()), bar = UI.stage.sums.keeper(el, [anew, back, save].concat(o.onAccept ? use : [])); host.append(el); refresh();
     [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh());
 
     /* empty: no picture yet. busy: something is being worked out. tap: waiting for a finger. ready: there is a character. */
-    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; if (name === 'tap' || (name === 'busy' && !face)) fix.open = true; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
+    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = away ? 'empty' : name; if (name === 'tap' || (name === 'busy' && !face)) fix.open = true; el.toggleAttribute('data-ui-picture', !!p && !away); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); keep(); };
     /* Back to what the person can do now: use the character, show the face, or bring a picture. */
     const goOn = () => { if (!p) phase('empty'); else if (face) phase('ready'); else begin(); };
     const tell = (text, bad) => { note.textContent = text || ''; note.toggleAttribute('data-ui-bad', !!bad); el.toggleAttribute('data-ui-note', !!text); };
@@ -1491,8 +1520,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
 
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
-      faces.clear(); smooth.clear(); every = null; picky = false; if (!from || !from.style) marks(own(o.keep)); if (!from || !from.style) { style = o.style; photo = null; asIs = false; } else style = from.style; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; if (full) { full = wholeOn.checked = false; framed(); } original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+      const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      if (!got || mine !== turn) return false; /* Only now the one before is gone: a picture that cannot be opened costs nothing. */ faces.clear(); smooth.clear(); every = null; picky = false; away = false; fileName = src && src.name ? String(src.name).replace(/\.\w+$/, '') : ''; if (!from || !from.style) { marks(own(o.keep)); style = o.style; photo = null; asIs = false; } else style = from.style; if (full) { full = wholeOn.checked = false; framed(); } original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* Without the bar that an app or a site has put above or below the picture. */
     let above = 0;
@@ -1510,7 +1539,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
-      face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+      face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -1597,22 +1626,21 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
     function offerTalk() {
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
-      const far = faces.progress, needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1()), link = !!(o.connect || fold); let text = '', word = '', job = null, bar = false, large = false;
-      if (faces.busy) { const left = Math.ceil(turns(far.count - far.done) * num(o.seconds || (painter && painter.seconds)) / 60); text = say('drawingFaces', far) + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); bar = true; }
+      const far = faces.progress, needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1()), link = !!(o.connect || fold); let text = '', word = '', job = null, going = false, large = false;
+      if (faces.busy) { const left = Math.ceil(turns(far.count - far.done) * num(o.seconds || (painter && painter.seconds)) / 60); text = say('drawingFaces', far) + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); going = true; }
       else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter ? 'goOn' : ''; job = () => faces.resume(); large = true; }
       else if (quiet && asksLook()) { looks(); return; }
       else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + price(needed().length + cuts()) + ' ' + then() + say('goesTo'); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
       else if (far.off.length && changes()) { const again = far.off; text = say('someOff', { names: again.map((k) => say('face_' + k)).join(', ') }); word = 'retryOff'; job = () => faces.build(again); }
-      /* One large button at a time: first what lets it talk, then what uses it. */
-      main.classList.toggle('ui-btn--primary', !(word && (large || bar))); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
+      keep(); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
       const sign = text + word; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign;
-      talks.replaceChildren(...[node('p', { role: 'status' }, text), word === 'letTalk' && specials, bar && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') }), photo && quiet && !faces.busy && btn('otherLook', () => { const p0 = photo; picture(p0); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' })].filter(Boolean));
+      talks.replaceChildren(...[node('p', { role: 'status' }, text), word === 'letTalk' && specials, going && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') }), photo && quiet && !faces.busy && btn('otherLook', () => { const p0 = photo; picture(p0); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' })].filter(Boolean));
     }
     /* A person in a photo is drawn first (styles.js). Whether it is a photo cannot be told from its dots: smooth renders and retouched photos are alike there. So the
        person says when it is a drawing already, or wants the photo all the same. */
     function asksLook() { return !!(o.styles && o.styles.length && changes() && painter.can.edit && nature === 'person' && found && !born && !style && !asIs && !o.bends); }
     function looks() {
-      main.classList.remove('ui-btn--primary'); talks.hidden = false; const text = say('photoDrawn') + ' ' + price() + ' ' + say('goesTo'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = () => { asIs = true; offerTalk(); };
+      keep(); talks.hidden = false; const text = say('photoDrawn') + ' ' + price() + ' ' + say('goesTo'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = () => { asIs = true; offerTalk(); };
       talks.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__looks', role: 'group', 'aria-label': say('photoDrawn') }, ...o.styles.filter((k) => STYLES[k]).map((k) => node('button', { type: 'button', class: 'ui-btn', 'data-ui-style': k, on: { click: () => redrawn(k) } }, say('style_' + k)))), node('div', { class: 'ui-maker__row' }, btn('isDrawing', stay, plain), btn('keepPhoto', stay, plain)), specials);
     }
     async function redrawn(k) {
@@ -1727,7 +1755,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; line.url = packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
+        use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; if (unsaved) unsaved = ''; offerTalk();
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape: full ? 'full' : 'circle' }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -1763,7 +1791,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const hush = () => { if (voice) { voice.stop(); voice = null; } };
     function talk(quietly) { if (!show || !made) return; hush(); show.state('auto'); if (quietly) { voice = show.read({ behind: Infinity }); voice.add(say(still() ? 'helloStill' : 'hello')); voice.end(); } else voice = show.speak(say(still() ? 'helloStill' : 'hello')); }
 
-    function download() { if (!made) return; const url = URL.createObjectURL(new Blob([JSON.stringify(made.rig)], { type: 'application/json' })), a = node('a', { href: url, download: (o.name || say('fileName')).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-') + '.json' }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+    function download() {
+      if (!made) return; const text = textOf(made), name = (o.name || fileName || say('fileName')).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-') + '.json', url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = node('a', { href: url, download: name }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (!o.onAccept) done(text, say('savedFile', { name: who(), file: name })); else if (same()) { went = say('savedFile', { name: who(), file: name }); keep(); } else { filed = text; keep(); }
+    }
     [file, camera].forEach((input) => input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) picture(f); }));
     const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/*', multiple: false, onFiles: (l) => picture(l[0]) }) : null;
     if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); }
@@ -1774,8 +1805,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, redraw: redrawn, get keep() { return special.value.trim(); }, set keep(v) { marks(own(v)); if (made) rebuild(); }, get style() { return style; }, smooth, build: (keys = setOf('quick', joins)) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, (original.naturalWidth || original.width) / p.w]; },
-      get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }

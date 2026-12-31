@@ -51,7 +51,7 @@ and `scene`. Where something draws the pictures between them ([maker.smooth.md](
 
 **The page is told in `name`** what a request is for (`base`, `open`, `shut`): for a log, or to answer from a folder. `pieces.pieces` has under `numbers` what was measured on each.
 
-**"Use this one"** can be pressed at any time: before a mouth is drawn it hands over a character that keeps its mouth shut, before the pictures between are there one that talks from face to face.
+**Save** can be pressed at any time: before a mouth is drawn it hands over a character that keeps its mouth shut, before the pictures between are there one that talks from face to face.
 
 **Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a
 failure of the key, the money or the plan, or when it is asked too often, the rest waits too, for *Go on*.

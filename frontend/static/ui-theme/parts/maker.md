@@ -36,14 +36,14 @@ It needs WebGL 2; a browser without it shows the still picture with the ring.
 | `between` | what draws the pictures between the faces: [maker.smooth.md](maker.smooth.md) |
 | `painter`, `settings`, `connect`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
 | `styles`, `style`, `keep` | a photo becomes a drawing first: [maker.drawn.md](maker.drawn.md) |
-| `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
+| `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | short for a painter |
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |
 | `size` | the longer side of the picture in the character, in dots (1024) |
 | `words` | your translations: [maker.words.md](maker.words.md) |
-| `onAccept({ rig, face, shape })`, `onChange({ rig })` | "Use this one" was pressed (`shape`: for the stage, `'full'` when all of the picture shows); something changed |
+| `onAccept({ rig, face, shape })`, `app`, `onChange({ rig })` | Save was pressed ([maker.save.md](maker.save.md)); the name of your app, for "Save to …"; something changed |
 
 **It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `invent()`, `build()`, `pieces`, `extras.list`, `face`, `made`, `stage`,
-`busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
+`unsaved`, `save()`, `busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
 
 **To measure it:** `python tools/measure_finder.py FOLDER` counts how many pictures of yours become a character by themselves.
 

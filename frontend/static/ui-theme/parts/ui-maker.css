@@ -1,12 +1,21 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ca26a48a787fa6f7 */
+   body sha256: ace1e8f2bf9eb8c5 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
-.ui-maker { display: grid; gap: var(--space-4); container-type: inline-size; min-inline-size: 0; }
+.ui-maker { display: flex; flex-direction: column; gap: var(--space-4); container-type: inline-size; min-inline-size: 0; }
 .ui-maker [hidden], .ui-maker:not([data-ui-phase="empty"]) .ui-maker__start, .ui-maker:not([data-ui-picture]) .ui-maker__work { display: none; }
+/* The standard save bar, first in the tool: it stays at the top of what scrolls. (In a grid it would stay in its own row.) */
+.ui-maker > .ui-savebar { margin: 0; }
+.ui-maker[data-ui-savebar] :is(.ui-maker__bill, .ui-maker__service) { scroll-margin-block-start: var(--ui-savebar-room, 7rem); }
+@container (max-width: 480px) {
+  .ui-maker > .ui-savebar { gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  .ui-maker > .ui-savebar > .ui-savebar__text { flex-basis: max(8rem, 100% - 9rem); }
+  .ui-maker > .ui-savebar > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); }
+  .ui-maker > .ui-savebar > .ui-btn--ghost { flex: 0 0 auto; }
+}
 .ui-maker__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 /* Nothing here yet: two ways to begin, equally large, that say what will happen. */
@@ -92,7 +101,7 @@
 .ui-maker__extras .ui-select { flex: 1; min-inline-size: 0; }
 .ui-maker__nr, .ui-maker__dot > span { display: grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
 .ui-maker__dot > span { position: absolute; inset: 6px; z-index: 1; }
-.ui-maker__bill { display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.ui-maker__bill { display: grid; gap: var(--space-2); align-self: center; justify-self: center; inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .ui-maker__bill p { margin: 0; }
 
 /* Why it does not talk yet, and the one button that changes it. */
@@ -111,7 +120,7 @@
 .ui-maker__talks .ui-progress { inline-size: min(100%, 320px); }
 
 /* The pictures of the same head: small ones that fill in as they come. */
-.ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; justify-self: center; }
+.ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; align-self: center; justify-self: center; }
 .ui-maker__faces summary, .ui-maker__service summary { padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
 .ui-maker__faces > * + * { margin-block-start: var(--space-2); }
 .ui-maker__count { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }

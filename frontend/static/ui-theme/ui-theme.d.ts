@@ -219,7 +219,7 @@ declare global {
     /** Say beside a row's control what happened to it; null clears it. 'saved' clears itself. */
     settingState(row: Element, state: 'saving' | 'saved' | 'error' | null, message?: string): HTMLElement;
     /** Run a .ui-settings-page: one section at a time, search, Back on a narrow page. init() does this for every one on the page. */
-    settingsPage(root: Element, options?: { hash?: boolean; onShow?: (id: string, pane: Element) => void; onClose?: () => void }): UISettingsPageController;
+    settingsPage(root: Element, options?: { hash?: boolean; onShow?: (id: string, pane: Element) => void; onClose?: () => void; close?: Element }): UISettingsPageController;
     /** Run a .ui-savebar for fields that save together. A rejected onSave keeps the changes and shows its message; false means the app showed what is wrong itself. */
     saveBar(bar: HTMLElement, options?: {
       watch?: Element;
@@ -655,7 +655,7 @@ declare global {
   }
   interface UIMotion { el: HTMLElement; stage: UIStage; readonly edit: UIMotionEdit; open(file: Blob): Promise<boolean>; save(): UIRig | null; play(): void; pause(): void; show(ms: number): void; destroy(): void }
   interface UIMotionPart {
-    (host: HTMLElement, options: { rig: UIRig; clip?: string; loop?: boolean; words?: Record<string, any>; /** Marks of these names sound in the preview; the file keeps only the name. */ sounds?: Record<string, string | (() => void)>; onSave?: (made: { rig: UIRig; file: UIMotionFile; problems: { kind: string; key: string; text: string }[] }) => void }): UIMotion;
+    (host: HTMLElement, options: { rig: UIRig; clip?: string; loop?: boolean; words?: Record<string, any>; /** Marks of these names sound in the preview; the file keeps only the name. */ sounds?: Record<string, string | (() => void)>; onSave?: (made: { rig: UIRig; file: UIMotionFile; problems: { kind: string; key: string; text: string }[] }) => unknown }): UIMotion;
     edit(rig: UIRig, name?: string): UIMotionEdit; apply(rig: UIRig, file: UIMotionFile): { rig: UIRig; notes: string[] }; thin(points: [number, number][], most?: number): [number, number][]; offer(rig: UIRig): UIMotionEdit['offer']; starters: Record<string, object>; words: Record<string, any>;
   }
 
@@ -686,7 +686,7 @@ declare global {
     cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; how?: string;
     remove?: string; tapShow?: string; tapRoot?: string; tapTip?: string; root?: string; tip?: string; extra?: string; extraSize?: string;
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
-    wrong?: string; fix?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
+    wrong?: string; fix?: string; use?: string; useIn?: string; named?: string; unnamed?: string; unsaved?: string; unsavedIn?: string; unsavedFile?: string; unsavedAgain?: string; unsavedEarly?: string; filedOnly?: string; saving?: string; savedIn?: string; savedHere?: string; savedFile?: string; notSaved?: string; noAnswer?: string; startAgain?: string; startAgainMore?: string; aside?: string; bringBack?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
     describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; smoothing?: string; smoothOffer?: string; smoothAgain?: string; smoothFailed?: string; smoothNone?: string; fetchNets?: string; fetching?: string; lookAgain?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; special?: string; specialHint?: string; photoDrawn?: string; drawingLook?: string; isDrawing?: string; keepPhoto?: string; otherLook?: string; [style: `style_${string}`]: string | undefined; thenSmooth?: string; drawingFaces?: string; stopped?: string; someOff?: string; retryOff?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; takesMore?: string; many?: string;
     manyPlan?: string; manyNone?: string; retry?: string; goOn?: string; notFront?: string; service?: string; faces?: string; facesMore?: string; allFaces?: string;
@@ -746,11 +746,14 @@ declare global {
     /** The picture is a drawing in this look. */ style?: string;
     /** What belongs to this head and has to be in every picture. */ keep?: string | { always?: string; open?: string; lids?: string } | null;
     /** How long one picture takes, when the painter does not say. */ seconds?: number;
-    onAccept?: (made: { rig: UIRig; face: UIFace; /** For the option `shape` of the stage. */ shape: 'circle' | 'full' }) => void; onChange?: (made: { rig: UIRig }) => void;
+    /** The name of the app, for "Save to …". */ app?: string;
+    /** Save was pressed. A promise: the bar shows saving and, when it is rejected, the message. `false`: not saved, and the app said why. */
+    onAccept?: (made: { rig: UIRig; face: UIFace; /** For the option `shape` of the stage. */ shape: 'circle' | 'full' }) => unknown; onChange?: (made: { rig: UIRig }) => void;
     /** All faces that were asked for have come back. The place for a name, a voice and a personality. */
     onBuilt?: (built: { rig: UIRig; description: string; pieces: UIMakerPiece[] }) => void;
   }
   interface UIMaker {
+    /** There is a character that was not saved as it is now. */ readonly unsaved: boolean; /** What the Save button does; true when it is kept. */ save(): Promise<boolean>;
     /** A new character from words, then its faces. True when the first picture has a face. */
     invent(who: string, how?: { keys?: UIMakerFace[]; body?: boolean; scene?: string }): Promise<boolean>;
     /** Faces for the picture that is there; without names the six that matter most. Done when all are back. */
