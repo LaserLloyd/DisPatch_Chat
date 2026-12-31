@@ -542,11 +542,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 #stop { border: 1px solid var(--border-strong); color: var(--warning-text); }
 #stop:not(:disabled):hover { background: var(--error); border-color: var(--error); color: var(--on-error-fill); }
 #stop:disabled { cursor: progress; }
-/* On a phone the files stand in one line that scrolls, so the chat keeps its height. */
-@media (max-width: 599px) {
-  .ui-composer__tray { flex-wrap: nowrap; overflow-x: auto; }
-  .ui-composer__tray .ui-attachment { flex: none; max-width: 230px; }
-}
 .composer-foot { display: flex; justify-content: space-between; min-height: 14px; margin-top: 4px; padding: 0 4px; }
 .char-count, .waiting { font-size: 0.6875rem; color: var(--text-muted); }
 .waiting { color: var(--warning-text); }
@@ -1208,6 +1203,9 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
   /* 16px stops iOS Safari from auto-zooming the page on input focus. */
   #input { min-height: 44px; }
+  /* Files stand in one line that scrolls, so the chat keeps its height. */
+  .ui-composer__tray { flex-wrap: nowrap; overflow-x: auto; }
+  .ui-composer__tray .ui-attachment { flex: none; max-width: 230px; }
   .composer .ui-composer__row .ui-btn { width: 44px; height: 44px; }
 
   /* --- Touch targets: comfortable finger sizes on phones/tablets --- */

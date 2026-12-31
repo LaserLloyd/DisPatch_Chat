@@ -26,7 +26,8 @@ const skip = GEN ? false : 'frontend/scripts/ is not in this tree';
 // a lock; the drawing itself is loaded on demand.
 // 75 since the cover of a wake check is a module of its own, shared with app pages (it left main.js).
 // 76 since bot-rail.js, the bar of bots.
-const BUDGET = { modules: 76, rawBytes: 1_980_000, gzipBytes: 648_000 };
+// 77 since message-box.js, the message box on ThemeForge's composer (it left main.js).
+const BUDGET = { modules: 77, rawBytes: 1_980_000, gzipBytes: 648_000 };
 
 test('the generated version table is up to date', { skip }, () => {
   assert.deepEqual(GEN.stale(), [], 'run: node frontend/scripts/startup-graph.mjs');
