@@ -40,6 +40,6 @@ composer.chat = 'room-8';                                  // another conversati
 
 **On a phone** it stands at the end of a column as high as the screen, see [there](composer.more.md).
 
-**Built in, do not write again:** growing to `--ui-rows` lines; input methods (the Enter that ends a word sends nothing); a message that waits for its files and then goes; a second press on Send that does not stop what the first one sent; drafts after a reload, under the keys of [`draft()`](chat.md); the focus and a phone's keyboard kept when a button is pressed; right to left.
+**Built in, do not write again:** growing to `--ui-rows` lines; input methods (the Enter that ends a word sends nothing, no menu meanwhile, `insert()` waits); a message that waits for its files and then goes; a second press on Send that does not stop what the first one sent; drafts after a reload, under the keys of [`draft()`](chat.md); the focus and a phone's keyboard kept when a button is pressed; right to left.
 
 **Do not** put `composer.busy` off in `onStop` before the answer has really ended, and do not keep files over a reload: only the text and the quotes are.
