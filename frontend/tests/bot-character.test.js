@@ -392,7 +392,7 @@ async function makerPage({ service, mayUseImages = true, row = bot(null), put = 
     const m = { options, gone: false, ready: Promise.resolve(true), destroy() { m.gone = true; } };
     built.push(m);
     return m;
-  }, { words: { use: 'Use this one', cost: '{usd}', chin: 'Chin' } });
+  }, { words: { use: 'Save character', cost: '{usd}', chin: 'Chin' } });
   kit.ui.finder = (where) => ({ where });
   const call = async (method, url, o) => {
     calls.push({ key: `${method} ${url}`, json: o && o.json });
@@ -415,7 +415,7 @@ test('maker: by hand without the permission or the service, and the service\'s o
   assert.equal(o.look, undefined);
   assert.equal(o.edit, undefined);
   assert.equal(o.picture, '/api/bots/robin/avatar/full');
-  assert.equal(o.words.use, 'Use this one');
+  assert.equal(o.words.use, 'Save character');
   assert.equal(o.words.chin, 'Chin');
   assert.deepEqual(o.finder.where, { from: '/static/ui-theme/vendor/face-finder/', pets: '/static/ui-theme/vendor/pet-finder/' });
   assert.equal(o.create, undefined);
