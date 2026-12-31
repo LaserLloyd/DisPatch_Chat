@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4dcf4248df582f20 */
+   body sha256: 7b053ae4c3c88767 */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -186,7 +186,7 @@
     field.addEventListener('keydown', (e) => {
       if (composing(e)) return;
       if (menu.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
-      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
+      if (e.key === 'Enter' && (!e.shiftKey || (o.modEnter === 'line' && (e.ctrlKey || e.metaKey))) && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
         e.preventDefault();
         if ((e.ctrlKey || e.metaKey) && sends() && o.modEnter === 'line') insert('\n'); else send();
         return;
