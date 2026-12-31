@@ -22,6 +22,17 @@
 //                                       never move or wrap it)
 //   composer.editDraft(threadId, fn)    fn(text) → the new unsent text of that chat, in the box
 //                                       when it is open, else in its draft; nothing is sent
+//   replies.listen(fn)                  → unsubscribe. fn(event, …) for the replies of the open chat:
+//       'sent' (the person sent something), 'turn' (it is being answered), 'settle' (that is over),
+//       'start' (id),
+//       'delta' (id, text, replace: text is all of it so far), 'streamDone' (id, messageId),
+//       'reply' (message, streamId: a whole one), 'stopped', 'failed'
+//   replies.aloud(on)                   the add-on reads them aloud: the bot's talking character then
+//                                       waits for the sound instead of moving its mouth by the text
+//   replies.hasMouth()                  is there a drawn character that can speak?
+//   replies.speak(plan, clock)          a sentence begins to sound: { visemes } with clock() in ms, or
+//                                       { node, lips } (the Web Audio node it is heard from)
+//   replies.silent()                    nothing sounds any more
 //   settings.pane(id, { render, onShow, onHide })       → dispose()
 //       id 'voice' is the pre-declared Voice tab. Any other id matching
 //       [a-z][a-z0-9-]{1,30} (not a built-in tab) makes the shell create a tab
@@ -57,7 +68,8 @@
 // session, and does nothing on a locked or remembered device.
 // Settings UI rework (2026-12): `ui`, the Settings builders, and the third
 // `rowExtra` argument; an add-on feature-tests `'ui' in shell`.
-// 2026-12-31: `composer`, places in the message box (an add-on feature-tests `'composer' in shell`).
+// 2026-12-31: `composer`, places in the message box, and `replies`, for reading them aloud (an add-on
+// feature-tests `'composer' in shell`, `'replies' in shell`).
 // 3.0 ops (2026-10-19): `can(permission)` — Members use voice now, so an add-on
 // that used to assume "unlocked = may configure the server" asks instead (voice
 // administration is `manage_plugins`; the server decides either way).
@@ -85,6 +97,7 @@ let impl = null;
 const localeFns = new Set();
 const lockedFns = new Set();
 const threadFns = new Set();
+const replyFns = new Set();
 /** extension id → [dispose, …] for everything it registered. */
 const owned = new Map();
 
@@ -104,9 +117,9 @@ function subscribe(set, fn) {
   return () => set.delete(fn);
 }
 
-function emit(set, arg) {
+function emit(set, ...args) {
   for (const fn of [...set]) {
-    try { fn(arg); } catch (e) { console.warn('[ext] listener failed', e); }
+    try { fn(...args); } catch (e) { console.warn('[ext] listener failed', e); }
   }
 }
 
@@ -116,6 +129,8 @@ export function emitLocale(langCode) { emit(localeFns, langCode); }
 export function emitLocked() { emit(lockedFns); }
 /** Fired by main.js when the open chat changes (or closes). */
 export function emitThreadChange(thread) { emit(threadFns, thread || null); }
+/** Fired by main.js for what happens to a reply in the open chat (`replies.listen`). */
+export function emitReply(...args) { emit(replyFns, ...args); }
 
 function track(owner, dispose) {
   if (!owner) return dispose;
@@ -188,6 +203,13 @@ export function createShell(owner = null) {
       addBar: own('addComposerBar'),
       field: () => call('composerField'),
       editDraft: (threadId, change) => call('editDraft', threadId, change),
+    }),
+    replies: Object.freeze({
+      listen: listen(replyFns),
+      aloud: (on) => call('repliesAloud', on),
+      hasMouth: () => !!call('replyCharacter', 'hasMouth'),
+      speak: (plan, clock) => call('replyCharacter', 'speak', plan, clock),
+      silent: () => call('replyCharacter', 'silent'),
     }),
     settings: Object.freeze({
       pane: own('settingsPane'),

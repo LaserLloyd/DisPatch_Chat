@@ -212,7 +212,7 @@ test('a replaced stream: only what is new; one nobody saw start is taken as alre
 
 // ------------------------------------------------------------------ the drawing
 
-function chat({ kitFails = false, find, ready = true, wait } = {}) {
+function chat({ kitFails = false, find, ready = true, wait, aloud } = {}) {
   const w = new jsdom.JSDOM(`<!doctype html><body><div id="app"><section class="chatview">
     <header><img id="face"><div></div></header><div class="messages">
     <div class="msg" data-id="run:1"></div><div class="msg" data-id="m2"></div></div><textarea></textarea></section></div></body>`).window;
@@ -230,6 +230,8 @@ function chat({ kitFails = false, find, ready = true, wait } = {}) {
         o, ready: Promise.resolve(ready), problem: ready ? null : { where: 'avatar', word: 'load' },
         state: (s) => log.push(`state ${s}`), stop: () => log.push('stop'), hear: () => log.push('hear'), destroy: () => log.push('destroy'),
         on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {}, reply,
+        supports: () => ({ lips: true }), say: ({ visemes }, clock) => log.push(`sound ${visemes} at ${clock()}`),
+        audio: (n) => log.push(`listen ${n}`), lips: (l) => log.push(`lips ${l}`),
       };
       stages.push(bot);
       return bot;
@@ -238,7 +240,7 @@ function chat({ kitFails = false, find, ready = true, wait } = {}) {
   const calls = { fail: 0, toggle: 0 };
   const inst = C.createChatCharacter({
     app: d.getElementById('app'), messages: d.querySelector('.messages'), header: d.querySelector('header'),
-    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => false, wait,
+    input: d.querySelector('textarea'), picture: () => d.getElementById('face'), isMobile: () => false, wait, aloud,
     onFail: () => { calls.fail += 1; }, onToggle: () => { calls.toggle += 1; },
     deps: {
       characterFor: find || (async () => ({ rig: { n: 'got' }, source: 'pack' })),
@@ -383,6 +385,32 @@ test('a reply that was not streamed is said once; a notice is not', { ...dom }, 
   c.inst.reply({ id: 'm2', content: '**Done.**' });
   c.inst.reply({ id: 'm2', content: '**Done.**' });
   assert.deepEqual(c.log, ['say **Done.**', 'end'], 'the kit leaves the marks out itself');
+});
+
+test('read aloud: it thinks until the first sentence is heard, and the sound moves the mouth, not the text', { ...dom }, async () => {
+  const c = chat({ aloud: () => true });
+  c.inst.open(c.thread, c.bot);
+  await settle();
+  assert.equal(c.inst.hasMouth(), true);
+  c.log.length = 0;
+  c.inst.start('run:1');
+  c.inst.delta('run:1', 'One is here. ');
+  c.inst.speak({ visemes: 'aa' }, () => 5);
+  c.inst.delta('run:1', 'Two is there.');
+  c.inst.streamDone('run:1', 'm9');
+  c.inst.typing();
+  c.inst.speak({ node: 'n', lips: 'l' });
+  c.inst.silent();
+  c.inst.silent();
+  assert.deepEqual(c.log, ['think', 'cut', 'sound aa at 5', 'listen n', 'lips l', 'stop']);
+  c.log.length = 0;
+  c.inst.start('run:2');
+  c.inst.delta('run:2', 'All of it at once.');
+  c.inst.streamDone('run:2', 'm10');
+  c.inst.settle();
+  assert.deepEqual(c.log, ['think'], 'it is not idle while its voice is on the way');
+  c.inst.silent();
+  assert.deepEqual(c.log, ['think', 'cut']);
 });
 
 test('Stop cuts it off and what still arrives is not said, until the next turn', { ...dom }, async () => {
@@ -552,7 +580,7 @@ test('a failed load is final for the chat until one is opened or the link comes 
   } finally { console.warn = warn; }
   assert.match(MAIN, /onFail: \(\) => chatCharacter\.fail\(\)/);
   assert.match(MAIN, /onReconnect: \(\) => \{[^}]*chatCharacter\.retry\(\);/);
-  assert.match(MAIN, /chatCharacter\.call\('reply', fullMsg, streamId\);/);
+  assert.match(MAIN, /replyEvent\('reply', fullMsg, streamId\);/);
 });
 
 test('the last exchange stays clear, every part of it; at the end older rows may be stood over', { ...dom }, async () => {

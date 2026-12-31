@@ -211,7 +211,8 @@ It is not there:
 * if its drawing cannot be loaded: then nothing changes and the header picture stays a picture.
 
 An older chat shows the character the bot has **today**, although its header and messages keep the picture of then.
-The voice add-on is handed the same character.
+The voice add-on is handed the same character. With its speaker button on, a chat's replies are read aloud and the
+character says them: its mouth follows the sound then.
 
 ### Drawing the parts with a picture service
 

@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-31:** Hear what a bot writes: with an up-to-date DisPatch Voice add-on, a speaker button in the chat reads the replies aloud in the bot's voice while they arrive, and its talking character says them.
 - **2026-12-31:** Talking characters move like someone who is there: they turn their head, look around, their hair swings, and the mouth goes from one shape to the next instead of jumping. In a voice chat, with an up-to-date DisPatch Voice add-on, it follows the words that are spoken. A character that was made elsewhere comes in with "Choose a file" beside "Make one" (Settings, Characters, Details).
 
   <img src="docs/screenshots/readme/talking-character.png" alt="A chat with the made-up bot Nova: a drawn girl with purple hair speaks in a round picture above the message column while the reply about a pear cake arrives" width="720">

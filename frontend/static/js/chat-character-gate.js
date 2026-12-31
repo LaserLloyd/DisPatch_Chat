@@ -94,7 +94,7 @@ export function createCharacterGate({ thread, bot, noImages, signedIn, room, mak
     lift() { barred = false; failed = ''; },
     /** The header switch and its twin in the chat's menu. */
     toggle() { setSwitchHidden(!switchHidden()); sync(); },
-    /** Tell the drawing something, if there is one. */
-    call(name, ...args) { safe(() => { if (!barred && inst) inst[name](...args); }); },
+    /** Tell or ask the drawing something, if there is one. */
+    call(name, ...args) { return safe(() => (!barred && inst ? inst[name](...args) : undefined)); },
   };
 }

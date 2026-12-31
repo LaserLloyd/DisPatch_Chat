@@ -44,8 +44,8 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=41';
 // how to add it (voice-absent.js).
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
-  EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=39';
+  EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange, emitReply,
+} from './ext-sdk.js?v=40';
 import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -119,7 +119,7 @@ import { createTasksUi } from './tasks.js?v=13';
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
 import { createTurnLine } from './turn-wait.js?v=4';
-import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=1';
+import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=2';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
@@ -2876,12 +2876,19 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=6')).then((m) => m.createChatCharacter({
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=7')).then((m) => m.createChatCharacter({
     app: dom.app, messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
-    wait: () => turnLine.current(), onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
+    wait: () => turnLine.current(), aloud: () => repliesAloud, onToggle: () => chatCharacter.toggle(), onFail: () => chatCharacter.fail(),
   })),
 });
+
+/** What happens to a reply in the open chat: for its character, and for an add-on that reads it aloud. */
+function replyEvent(name, ...args) {
+  chatCharacter.call(name, ...args);
+  emitReply(name, ...args);
+}
+let repliesAloud = false;   // an add-on reads the open chat's replies aloud (shell.replies.aloud)
 
 /** The space above the first message that keeps a short chat clear of the character. Adding or
  *  taking it away moves nobody: a reader at the end stays there, one further up keeps their place. */
@@ -3209,7 +3216,7 @@ function stopReply() {
   if (!ok) { toast(t('toast.offline'), true); return; }
   stopRequestedThread = tid;
   stopRequestedLastId = state.messages[state.messages.length - 1]?.id ?? null;
-  chatCharacter.call('stopped');
+  replyEvent('stopped');
   reflectStopButton();
 }
 
@@ -3241,6 +3248,7 @@ function sendMessage({ text, files }) {
 
   const full = [text, fileRefs(files)].filter(Boolean).join('\n\n');
   if (full.length > 65536) { toast(t('toast.too_long'), true); return false; }
+  emitReply('sent');
   const frame = { type: 'send', thread_id: state.activeThreadId, text: full, client_msg_id: newClientMsgId() };
   // Included in the frame itself (not a separate call) so a reconnect replay
   // — which resends this exact object unchanged — carries the quote too.
@@ -7544,7 +7552,7 @@ function handleWs(data) {
           reflectComposerState();
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(data.message.id)}"]`);
           maybeFlashMoodFace(data.message, rowEl);
-          chatCharacter.call('reply', data.message);
+          replyEvent('reply', data.message);
         }
         // Reading it live — keep the server's read marker current.
         if (data.message.role !== 'user' && document.visibilityState === 'visible') {
@@ -7569,7 +7577,7 @@ function handleWs(data) {
       if (on) { delete state.failed[data.thread_id]; if (data.thread_id === state.activeThreadId) dom['messages'].querySelector('.msg.error')?.remove(); }
       if (on) state.progress[data.thread_id] = [];   // fresh turn, fresh log
       if (data.thread_id === state.activeThreadId) {
-        if (on) { chatCharacter.call('turn'); chatCharacter.call('phase', 'thinking'); } else chatCharacter.call('settle');
+        if (on) { replyEvent('turn'); chatCharacter.call('phase', 'thinking'); } else replyEvent('settle');
       }
       // A fresh turn is a fresh attempt — drop any standing warning from a
       // PREVIOUS refusal on this thread now rather than let the chip keep
@@ -7681,7 +7689,7 @@ function handleWs(data) {
         paintFailure({ live: true });
         // Something was written before it failed: the card stands under it all the same.
         if (turnFailed && !dom['messages'].querySelector('.msg.error')) appendErrorBubble({ text: data.message, detail: data.detail || '' }, data.thread_id, true);
-        if (turnFailed) chatCharacter.call('failed');   // after the waiting line is gone
+        if (turnFailed) replyEvent('failed');   // after the waiting line is gone
       }
       break;
     }
@@ -7690,7 +7698,7 @@ function handleWs(data) {
       if (data.thread_id !== state.activeThreadId) break;
       if (streamIsSettled(data.message_id)) break;
       beginStream(data.message_id);
-      chatCharacter.call('start', data.message_id);
+      replyEvent('start', data.message_id);
       break;
     }
     case 'stream_chunk': {
@@ -7713,7 +7721,7 @@ function handleWs(data) {
       noteWhileFetching(data);
       scheduleStreamRender(data.message_id);
       if (data.reasoning) chatCharacter.call('think', data.message_id);
-      if (data.text || data.replace) chatCharacter.call('delta', data.message_id, data.text || '', !!data.replace);
+      if (data.text || data.replace) replyEvent('delta', data.message_id, data.text || '', !!data.replace);
       break;
     }
     case 'stream_done': {
@@ -7751,7 +7759,7 @@ function handleWs(data) {
           // failed-reply row it arrives on its own as an ordinary 'message'.
           if (existingEl) existingEl.remove();
           if (stoppedByUser) noteReplyStopped(data.thread_id);
-          chatCharacter.call('stopped');
+          replyEvent('stopped');
           refreshTyping();
           break;
         }
@@ -7770,7 +7778,7 @@ function handleWs(data) {
           // NIM: a picture-only final message has no row. Drop the streaming
           // placeholder rather than replacing it with nothing.
           const finalEl = messageEl(fullMsg);
-          chatCharacter.call('streamDone', streamId, fullMsg.id);
+          replyEvent('streamDone', streamId, fullMsg.id);
           if (finalEl) {
             // Somebody is reading the thinking: it stays open.
             const box = finalEl.querySelector('.ui-think');
@@ -7789,7 +7797,7 @@ function handleWs(data) {
           appendMessageToView(fullMsg);
           const rowEl = dom['messages'].querySelector(`[data-id="${CSS.escape(fullMsg.id)}"]`);
           maybeFlashMoodFace(fullMsg, rowEl);
-          chatCharacter.call('reply', fullMsg, streamId);
+          replyEvent('reply', fullMsg, streamId);
         }
         paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
@@ -8935,6 +8943,8 @@ installShell({
   openSettings: (id) => openSettingsTab(id),
   closeSettings: () => { if (settingsOpen()) closeBotManager(); },
   addHeaderAction, addComposerAction, addComposerBar, composerField: () => dom['input'], editDraft,
+  repliesAloud: (on) => { repliesAloud = !!on; },
+  replyCharacter: (name, ...args) => chatCharacter.call(name, ...args),
   settingsPane: extSettingsPane, botRowExtra, registerTools, openToolPane,
   historyPush,
   // An extension whose use makes no touches (a voice chat) keeps the idle

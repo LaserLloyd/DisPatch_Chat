@@ -9,6 +9,9 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added (talking characters)
 
+- **Replies read aloud.** With an up-to-date DisPatch Voice add-on a chat has a speaker button: the replies are heard in the bot's voice while they
+  arrive, and its talking character says them, its mouth on the sound. Off until pressed, remembered for each chat.
+- **`shell.replies`** for add-ons: what happens to a reply in the open chat, and the character that says it (docs/extensions.md).
 - **A character from a file.** Settings, Characters, Details has **Choose a file** beside **Make one**: the character is shown first and kept by
   *Use this one*, exactly as the file has it. Same rights and same check as for one made here.
 - **Livelier characters** (ThemeForge 2.6.3): a head that is drawn from several sides turns while it waits, listens and thinks, and speaks from the

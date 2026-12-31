@@ -68,11 +68,12 @@ export function nextPiece({ raw, text, replace, fromStart }) {
 
 /**
  * `messages`, `header`, `input`, `app` = the chat's elements; `picture()` = the header picture
- * (main.js replaces it at times). `wait()` = the reply's live waiting line or null. `onToggle()` =
+ * (main.js replaces it at times). `wait()` = the reply's live waiting line or null. `aloud()` = the
+ * replies are read aloud: the sound moves the mouth, not the text. `onToggle()` =
  * the header switch was pressed; `onFail()` = nothing could be drawn.
  */
 export function createChatCharacter({
-  app, messages, header, input, picture, isMobile, wait = () => null,
+  app, messages, header, input, picture, isMobile, wait = () => null, aloud = () => false,
   onToggle = () => {}, onFail = () => {}, deps = {},
 }) {
   const doc = messages.ownerDocument;
@@ -98,6 +99,8 @@ export function createChatCharacter({
   // the reply being said
   let live = null;         // { id, raw }, once its words come
   let reply = null;        // the kit's reply(): thinks, works, talks and reacts; it may begin before `live`
+  let speaking = false;    // a sentence of it is heard
+  let awaited = false;     // all of it is here, and its first sentence is not heard yet
   let quiet = false;       // Stop was pressed: what still arrives is not said
   let errorTimer = 0;
   let typingTimer = 0;
@@ -109,18 +112,20 @@ export function createChatCharacter({
   const bubble = (id) => [...messages.querySelectorAll('.msg')].find((n) => n.dataset.id === String(id));
 
   function hush() {
+    awaited = false;
     if (reply) { try { reply.stop(); } catch { /* gone */ } reply = null; }
   }
   const replying = () => (reply ||= bot.reply());
   function say(text) {
     if (!bot || !text) return;
     if (live && text.trim()) keep(spoken, live.id);
-    replying().push(text);
+    if (!aloud()) replying().push(text);
   }
   function finish() {
+    live = null;
+    if (aloud() && !speaking) { awaited = !!reply; return; }     // it goes on thinking until it is heard
     if (reply) reply.done();
     reply = null;
-    live = null;
   }
 
   function clearError() {
@@ -278,7 +283,7 @@ export function createChatCharacter({
     turn += 1;
     hush();
     live = null;
-    quiet = false;
+    speaking = quiet = false;
     win.clearTimeout(errorTimer);
     win.clearTimeout(typingTimer);
     errorTimer = typingTimer = 0;
@@ -360,7 +365,7 @@ export function createChatCharacter({
 
   function typing() {
     if (live && !bubble(live.id)) { keep(done, live.id); hush(); live = null; }     // the list was drawn again under it
-    if (!bot || live || errorTimer || wait()) return;
+    if (!bot || live || speaking || errorTimer || wait()) return;
     if (!typingTimer) bot.state('listening');
     win.clearTimeout(typingTimer);
     typingTimer = win.setTimeout(() => { typingTimer = 0; if (bot) bot.state('auto'); }, 1200);
@@ -377,7 +382,11 @@ export function createChatCharacter({
     /** A new turn has begun: an earlier Stop no longer holds. */
     turn() { quiet = false; clearError(); },
     /** The turn is over and no word of it came here (an error card, a tool alone). */
-    settle() { if (!live) finish(); },
+    settle() {
+      if (live || awaited) return;
+      if (reply) reply.done();
+      reply = null;
+    },
     /** The bubble is there. With no waiting line left, it goes on thinking until a word comes. */
     start(id) {
       keep(started, id);
@@ -407,6 +416,26 @@ export function createChatCharacter({
       win.clearTimeout(errorTimer);
       bot.state('error');
       errorTimer = win.setTimeout(() => { errorTimer = 0; if (bot) bot.state('auto'); }, 4000);
+    },
+    /** Can what is drawn speak? */
+    hasMouth: () => !!bot?.supports().lips,
+    /** A sentence of the reply is heard from now on, `clock()` ms of it so far: by its mouth shapes, or by the sound at `node`. */
+    speak({ visemes, node, lips }, clock) {
+      if (!bot) return;
+      hush();
+      clearError();
+      clearTyping();
+      speaking = true;
+      if (visemes) { bot.say({ visemes }, clock); return; }
+      if (node) bot.audio(node);
+      if (lips) bot.lips(lips);
+    },
+    /** Nothing of it is heard any more. */
+    silent() {
+      if (awaited) hush();
+      if (!speaking) return;
+      speaking = false;
+      bot.stop();
     },
     /** A final reply that was not streamed. Once per id; a notice is not the bot speaking.
      *  `streamId`: it was streamed, but its bubble is gone (a reconnect drew the list again). */
