@@ -34,7 +34,8 @@ import {
   NEGATIVE_MAX, STEPS_MAX, CFG_MIN, CFG_MAX, jobSeed, ratioChoices, ratioWithSize, pickWorkflow, resultNotes,
   normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
   defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
-} from './studio-logic.js?v=20';
+} from './studio-logic.js?v=21';
+import { createEdits } from './studio-edit.js?v=1';
 import { installExpiredImages, isExpired, expiredNode } from '/static/js/media-expired.js?v=2';
 
 export const API = '/api/apps/imagestudio';
@@ -550,6 +551,7 @@ function refreshModelBits() {
   R.cfg.placeholder = wf && Number.isFinite(Number(wf.cfg)) && wf.cfg != null ? String(wf.cfg) : '';
   renderRatioControl();
   R.refBox.hidden = !c.reference;
+  R.editBox.hidden = !edits.possible();
   renderLongPrompt();
   R.go.disabled = !mayGenerate(p);
 }
@@ -1519,6 +1521,10 @@ function readFileAsDataUrl(file) {
   });
 }
 
+/** Where the picture of the file field or of the chat list goes: the reference, or a part of it is changed. */
+let takePicture = setReference;
+const changePart = ({ ref, preview, original }) => edits.begin(ref, original || preview);
+
 async function onUpload() {
   const f = R.file.files && R.file.files[0];
   R.file.value = '';
@@ -1527,11 +1533,13 @@ async function onUpload() {
   if (f.size > 20 * 1024 * 1024) { setStatus(t('ref.too_big'), true); return; }
   try {
     const data = await readFileAsDataUrl(f);
-    setReference({ ref: { kind: 'data_url', data }, preview: data });
+    // The editor opens the file itself: this page may not fetch a data: address.
+    takePicture({ ref: { kind: 'data_url', data }, preview: data, original: f });
   } catch { setStatus(t('ref.not_image'), true); }
 }
 
-async function openChatPicker() {
+async function openChatPicker(box) {
+  box.append(R.picker);
   R.picker.hidden = false;
   R.pickerGrid.replaceChildren(el('p', { class: 'st-muted', text: t('loading') }));
   try {
@@ -1543,8 +1551,8 @@ async function openChatPicker() {
       if (S.nim) b.append(el('span', { class: 'st-muted', text: t('nim.hidden') }));
       else b.append(el('img', { src: im.url, alt: im.thread || t('ref.label'), loading: 'lazy' }));
       b.addEventListener('click', () => {
-        setReference({ ref: { kind: 'media', url: im.url }, preview: im.url });
         R.picker.hidden = true;
+        takePicture({ ref: { kind: 'media', url: im.url, thread: im.thread_id }, preview: im.url });
       });
       R.pickerGrid.append(b);
     }
@@ -1575,7 +1583,7 @@ const rowOf = (item) => S.images.find((r) => r.id === item.id);
 function pictureItem(r) {
   return {
     id: r.id, src: r.url, type: 'image', alt: r.prompt, caption: r.prompt, meta: tileMeta(r), label: tileMeta(r),
-    can: viewerActions().map((a) => a.id).join(' '),
+    can: viewerActions().map((a) => a.id).concat(r.before && !S.nim ? 'compare' : []).join(' '),
     face: S.nim ? hiddenFace : S.expired.has(r.id) ? expiredFace : undefined,
   };
 }
@@ -1590,6 +1598,7 @@ function jobItem(job) {
 }
 
 function tileTools(item) {
+  if (item.edit) return edits.tools(item);
   if (item.state === 'busy') return [];
   if (item.state === 'failed') {
     return [{ label: t('pending.retry'), run: () => retryJob(item.job) }, { label: t('pending.dismiss'), run: () => dropJob(item.job) }];
@@ -1599,6 +1608,8 @@ function tileTools(item) {
   return [
     { label: t('tile.download'), icon: 'download', href: item.src, download: '' },
     tool('copy', 'tile.copy', 'copy', copyPrompt),
+    can.includes('edit') && tool('edit', 'edit.tile', 'pencil', (r) => edits.begin({ kind: 'result', id: r.id }, r.url)),
+    can.includes('compare') && tool('compare', 'edit.compare', 'columns', edits.compare),
     can.includes('reference') && tool('reference', 'tile.reference', 'paperclip', useAsReference),
     can.includes('send') && tool('send', 'tile.send', 'send', openSend),
     can.includes('avatar') && tool('avatar', 'tile.avatar', 'user', openAvatar),
@@ -1634,16 +1645,17 @@ function buildGallery() {
 }
 
 function renderGrid() {
-  R.empty.hidden = S.images.length > 0 || S.pending.length > 0;
+  const parts = edits.items();
+  R.empty.hidden = S.images.length > 0 || S.pending.length > 0 || parts.length > 0;
   R.grid.hidden = !R.empty.hidden;
   if (R.deleteBtn) R.deleteBtn.hidden = !(S.info && S.info.can_clear) || S.images.length < 1;
   R.sortWrap.hidden = S.images.length < 2;
   R.selectBtn.hidden = S.images.length < 1;
-  const jobs = S.pending.map(jobItem), pictures = shown().map(pictureItem);
+  const jobs = S.pending.map(jobItem).concat(parts), pictures = shown().map(pictureItem);
   S.gallery.items = S.sort === 'newest' ? jobs.reverse().concat(pictures) : pictures.concat(jobs);
 }
 
-function running() { return S.pending.filter((j) => j.state === 'running').length; }
+function running() { return S.pending.filter((j) => j.state === 'running').length + edits.running(); }
 
 function retryJob(job) {
   const max = S.info && S.info.max_in_flight;
@@ -1662,6 +1674,7 @@ function isFramed() {
  *  the same conditions (download and copy prompt are the viewer's own). */
 function viewerActions() {
   const acts = [];
+  if (edits.possible()) acts.push({ id: 'edit', label: t('edit.tile'), icon: 'pencil' });
   if (caps().reference) acts.push({ id: 'reference', label: t('tile.reference'), icon: 'paperclip' });
   if (!(S.info && S.info.can_send === false)) acts.push({ id: 'send', label: t('tile.send'), icon: 'send' });
   acts.push({ id: 'avatar', label: t('tile.avatar'), icon: 'user' });
@@ -1676,7 +1689,8 @@ function runViewerAction(action, id) {
   // A picture removed meanwhile (another tab, a clear) is said, not silently ignored.
   if (!r) { setStatus(t('viewer.gone'), true); toast(t('viewer.gone')); return; }
   if (!viewerActions().some((a) => a.id === action)) return;
-  if (action === 'reference') useAsReference(r);
+  if (action === 'edit') edits.begin({ kind: 'result', id: r.id }, r.url);
+  else if (action === 'reference') useAsReference(r);
   else if (action === 'send') openSend(r);
   else if (action === 'avatar') openAvatar(r);
   else if (action === 'clear') openClear(r);
@@ -1727,6 +1741,22 @@ function useAsReference(r) {
   setStatus(t('tile.reference_set'));
   R.refBox.scrollIntoView?.({ block: 'nearest' });
 }
+
+// ---------------------------------------------------------------- a part drawn anew (studio-edit.js)
+
+const edits = createEdits({
+  dialog: (title, body, actions, onClose) => { dialog(title, body, actions); dialogClosed = onClose; },
+  closeDialog: () => closeDialog(),
+  // `offer`: whether a part can be changed at all is new, so the form's box and the tiles' buttons are too.
+  render: (offer) => { renderGrid(); if (offer) refreshModelBits(); renderInflight(); },
+  finished: async () => { await reloadState(false); S.images = (await api(`${API}/images`)).images; },
+  status: setStatus,
+  spoken: (text) => { R.spoken.textContent = text; },
+  dataUrl: readFileAsDataUrl,
+  hidden: () => S.nim,
+  preferred: () => R.provider.value,
+  grid: () => S.gallery,
+});
 
 // ---------------------------------------------------------------- dialogs
 
@@ -2179,6 +2209,12 @@ function build(root) {
   R.pickerGrid = el('div', { class: 'st-pickgrid' });
   const pickerClose = el('button', { type: 'button', class: 'st-btn', text: t('common.close') });
   R.picker = el('div', { class: 'st-picker', hidden: '' }, [el('strong', { text: t('ref.pick_title') }), R.pickerGrid, pickerClose]);
+  const editUp = el('button', { type: 'button', class: 'st-btn', id: 'st-edit-up', text: t('ref.upload') });
+  const editChat = el('button', { type: 'button', class: 'st-btn', id: 'st-edit-chat', text: t('ref.from_chat') });
+  R.editBox = el('div', { class: 'st-field st-ref', hidden: '' }, [
+    el('label', { text: t('edit.box') }), el('div', { class: 'st-muted', text: t('edit.box_hint') }),
+    el('div', { class: 'st-row' }, [editUp, editChat]),
+  ]);
   R.refBox = el('div', { class: 'st-field st-ref' }, [
     el('label', { text: t('ref.label') }), el('div', { class: 'st-muted', text: t('ref.hint') }),
     R.refPreview, el('div', { class: 'st-row' }, [refUp, refChat, R.refEdit, R.refClear]), R.file, R.picker,
@@ -2278,7 +2314,7 @@ function build(root) {
     R.two,
     R.payRow,
     // The Generate bar is the LAST thing in the form: nothing scrolls under it.
-    R.optimizerRow, R.seedRow, R.advanced, R.refBox, R.h3Hint, R.cost, R.est, R.spend, R.buzzRow, R.inflight, R.goBar,
+    R.optimizerRow, R.seedRow, R.advanced, R.refBox, R.editBox, R.h3Hint, R.cost, R.est, R.spend, R.buzzRow, R.inflight, R.goBar,
   ]);
   R.controls.append(R.none, R.form, R.status);
   R.sort = el('select', { id: 'st-sort', class: 'st-sort' }, SORTS.map((v) => el('option', { value: v, text: t(SORT_LABELS[v]) })));
@@ -2394,13 +2430,18 @@ function build(root) {
     saveSort(S.sort);
     renderGrid();
   });
-  refUp.addEventListener('click', () => R.file.click());
+  refUp.addEventListener('click', () => { takePicture = setReference; R.file.click(); });
+  editUp.addEventListener('click', () => { takePicture = changePart; R.file.click(); });
+  editChat.addEventListener('click', () => { takePicture = changePart; openChatPicker(R.editBox); });
   R.file.addEventListener('change', onUpload);
-  refChat.addEventListener('click', openChatPicker);
+  refChat.addEventListener('click', () => { takePicture = setReference; openChatPicker(R.refBox); });
   pickerClose.addEventListener('click', () => { R.picker.hidden = true; });
   R.refClear.addEventListener('click', () => setReference(null));
   R.refEdit.addEventListener('click', editReference);
-  R.dlg.addEventListener('click', (e) => { if (e.target === R.dlg) closeDialog(); });
+  // A press beside the dialog closes it; a brush or a frame that was pulled out over its edge does not.
+  let beside = false;
+  R.dlg.addEventListener('pointerdown', (e) => { beside = e.target === R.dlg; });
+  R.dlg.addEventListener('click', (e) => { if (e.target === R.dlg && beside) closeDialog(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!R.dlg.hidden) closeDialog();
@@ -2466,6 +2507,7 @@ export async function mount(root = document.getElementById('st-root')) {
     S.images = (await api(`${API}/images`)).images;
     renderGrid();
     refreshForm();
+    edits.load().catch(() => {});
     // /state answered, so this profile may use Studio and we know its key: only now
     // is the draft read (never before, never on a 403).
     S.profileKey = (S.info && S.info.profile_key) || '';

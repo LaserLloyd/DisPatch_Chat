@@ -13,6 +13,22 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   in at the cursor. Nothing is sent by itself. Without the add-on, or with voice off, the box is as before.
 - **`shell.composer`** for add-ons: a button beside Send, a line over the row, the text field, and the unsent words of a chat (docs/extensions.md).
 
+### Added (Image Studio: change a part of a picture)
+
+- **"Change a part"** on every picture in the results and in its viewer, and for an upload or a picture from a chat: paint
+  over a spot, say what should be there, and only that spot is drawn anew. Outside it every pixel is the original again, at
+  the original's size, whatever the drawer sent back; the edge is soft. "Before and after" compares both, and the result can
+  be changed again, sent to a chat or used like any other picture.
+- **Who draws it** is read from the image server's own list of workflows (`/v1/workflows`): those that take a mask, and
+  those that change a picture by instruction. One whose last job was refused because something is not installed does not count as working. "Automatic"
+  takes the one that fits the picture's style (from the workflow or words it was made with, the bot whose chat it is from,
+  or a camera's mark in the file); you can name another. OpenAI's picture models (`gpt-image-*`) are a second source, within
+  the daily spend cap. The button is there only while one of them can do it (`supports.mask` in `/state`).
+- **An edit is a job of its own.** It waits in the image server's queue for as long as it takes, shows its place and how
+  far it is, can be stopped and begun again, and goes on after DisPatch was restarted without drawing anything twice.
+  `POST /api/apps/imagestudio/generate` with `mask` starts one; `GET /edits` lists them.
+- An uploaded reference picture opens in the editor without an error in the browser's console.
+
 ### Fixed (stopping, sign-in)
 
 - **DisPatch stops at once** while it draws spare pictures for a bot's shelf. The picture that is being made is given up and no other is begun; before,

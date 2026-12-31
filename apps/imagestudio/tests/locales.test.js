@@ -29,7 +29,7 @@ const keysOf = (d) => Object.keys(d).filter((k) => k !== '$meta');
 const placeholders = (v) => new Set([...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const SHELL_LOCALES = join(STATIC, 'locales');
 
-const SOURCES = ['studio.js', 'studio-logic.js'].map((f) => readFileSync(join(APP, 'static', f), 'utf8'));
+const SOURCES = ['studio.js', 'studio-edit.js', 'studio-logic.js'].map((f) => readFileSync(join(APP, 'static', f), 'utf8'));
 const CODE = SOURCES.join('\n');
 
 test('exactly the shell’s eight languages, each with the shell’s $meta', () => {

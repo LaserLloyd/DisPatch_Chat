@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROMPT_MAX, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount, parseSeed,
+  PROMPT_MAX, editChoices, editLine, startedEdit, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount, parseSeed,
   buildRequest, cropRect, defaultCropPos, avatarSquare, galleryItems, galleryInfo, isMetered,
   ratioLabel, ratioText, stepIndex, wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   SORTS, normalizeSort, sortRows, clearFromHere, DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata,
@@ -739,4 +739,22 @@ test('a picture made from part of its prompt says so in the viewer\'s details', 
   assert.equal(it.info.prompt_sent, 'first 1500 of 1800');
   const [whole] = galleryItemsSent([{ ...row, prompt_sent: null }], { sentNote: () => 'x' });
   assert.equal('prompt_sent' in whole.info, false);
+});
+
+test('who may draw a part anew: the chosen provider first, a paid service last, each workflow with what it is for', () => {
+  const server = { id: 'workflows', label: 'Image server', price_note: '', ways: [{ id: 'a|b', name: 'One', style: 'drawn', works: true }, { id: 'c', name: 'Two', style: '', works: false }] };
+  const paid = { id: 'openai', label: 'OpenAI', price_note: 'Billed.', ways: [] };
+  const list = editChoices([paid, server]);
+  assert.deepEqual(list.map((c) => c.value), ['workflows|', 'workflows|a|b', 'workflows|c', 'openai|']);
+  assert.deepEqual(list.map((c) => c.parts.map((p) => p.text || p.key)), [['Image server', 'edit.auto'], ['One', 'edit.for_drawn'], ['Two', 'edit.broken'], ['OpenAI']]);
+  assert.equal(editChoices([server, paid], 'openai')[0].value, 'openai|');
+  assert.equal(editChoices([{ ...server, ways: server.ways.slice(0, 1) }]).length, 1, 'one workflow is no choice');
+  assert.deepEqual(startedEdit('workflows|a|b'), { provider: 'workflows', model: 'a|b' });
+});
+
+test('how an edit stands', () => {
+  assert.deepEqual(editLine({ state: 'queued', position: 3 }), ['edit.waiting_place', { n: 3 }]);
+  assert.deepEqual(editLine({ state: 'queued', position: null }), ['edit.waiting']);
+  assert.deepEqual(editLine({ state: 'running', percent: 40 }), ['edit.drawing_percent', { n: 40 }]);
+  assert.deepEqual(editLine({ state: 'running', percent: 40, away: true }), ['edit.away']);
 });

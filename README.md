@@ -115,6 +115,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 ## Recent updates
 
 - **2026-12-31:** Speak into the message box instead of typing: a microphone beside Send, with an up-to-date DisPatch Voice add-on. The words appear while you talk and go in at the cursor; you send them yourself.
+- **2026-12-31:** Change one part of a picture in Image Studio: press "Change a part" on any picture (or upload one), paint over the spot and say what should be there. Only that spot is drawn anew, the rest stays exactly as it was, and you can hold before and after against each other and go on from the result. It needs an image server with a workflow for it, or OpenAI.
 - **2026-12-31:** Restarting DisPatch no longer waits while it draws spare pictures.
 - **2026-12-31:** When an agent asks for permission, the card shows everything it wants to do, and a change to a file as a before and after. You can say no and tell the agent why. Formulas in messages are drawn as formulas, while the reply arrives too, and prices like $5 stay prices.
 - **2026-12-31:** Image Studio shows its pictures in a new grid: choose several to send or download together, compare two with a divider, and cut a bot's avatar with zoom, turn and light. The reference picture can be edited first.

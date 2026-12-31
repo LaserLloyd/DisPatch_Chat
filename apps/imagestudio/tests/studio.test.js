@@ -2648,3 +2648,34 @@ test('the new fields are saved with the draft', { skip: dom.skip }, async () => 
   assert.ok(put, 'a draft was saved');
   assert.deepEqual([put.body.negative, put.body.steps], ['blurry', '30']);
 });
+
+test('"Change a part" is there while somebody can do it; an edit is a tile that can be stopped and begun again', { skip: dom.skip }, async () => {
+  const tools = (doc) => [...doc.querySelectorAll('.ui-gallery__tile button')].map((b) => b.getAttribute('aria-label') || b.textContent);
+  const none = await page({ extra: { 'GET /api/apps/imagestudio/edits': () => [200, { sources: [], jobs: [] }] } });
+  assert.equal(tools(none.doc).includes(EN['edit.tile']), false);
+  assert.equal(none.doc.getElementById('st-edit-up').closest('.st-field').hidden, true);
+
+  const job = { id: ID('e'), state: 'queued', provider: 'workflows', way: 'w', way_name: 'One', prompt: 'a hat', percent: null, position: 2, away: false, error: '' };
+  const env = await page({ extra: {
+    'GET /api/apps/imagestudio/edits': () => [200, { sources: [{ id: 'workflows', label: 'Image server', price_note: '', ways: [] }], jobs: job.gone ? [] : [job] }],
+    [`POST /api/apps/imagestudio/edits/${ID('e')}/cancel`]: () => { job.state = 'cancelled'; return [200, { job }]; },
+    [`POST /api/apps/imagestudio/edits/${ID('e')}/retry`]: () => { job.state = 'running'; return [200, { job }]; },
+  } });
+  const { doc } = env;
+  const press = async (label) => { [...doc.querySelectorAll('.ui-gallery__tile button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === label).click(); await flush(); };
+  const lines = () => [...doc.querySelectorAll('.ui-gallery__tile .ui-gallery__words')].map((n) => n.textContent);
+  await flush();
+  assert.equal(tools(doc).filter((x) => x === EN['edit.tile']).length, ROWS.length);
+  assert.equal(doc.getElementById('st-edit-up').closest('.st-field').hidden, false);
+  assert.deepEqual(lines(), ['Waiting for the image server, number 2 in line']);
+  await press(EN['edit.stop']);
+  assert.deepEqual(lines(), [EN['edit.stopped']]);
+  await press(EN['pending.retry']);
+  assert.deepEqual(lines(), [EN['edit.drawing']]);
+  Object.defineProperty(doc, 'hidden', { configurable: true, value: false });      // in view, so it goes on asking
+  doc.dispatchEvent(new env.win.Event('visibilitychange'));
+  job.gone = true;
+  await sleep(1700);
+  await flush();
+  assert.deepEqual(lines(), []);
+});

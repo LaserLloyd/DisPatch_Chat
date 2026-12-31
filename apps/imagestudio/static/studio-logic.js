@@ -288,7 +288,7 @@ export function estimateKey(form) {
 export function modelLabel(r, providers = []) {
   const p = (providers || []).find((x) => x && x.id === r.provider);
   const names = (p && p.model_names) || {};
-  return (r.model && names[r.model]) || r.model || '';
+  return (r.model && names[r.model]) || r.model_name || r.model || '';
 }
 
 /** The note shown for a metered provider. */
@@ -495,6 +495,39 @@ export function modelCaps(provider, model) {
     return known ? by[known] : { reference: false, optimizer: true, seed: false, max_n: 10 };
   }
   return provider.supports || none;
+}
+
+// ---------------------------------------------------------------- a part drawn anew
+
+/** Who may draw it, for the dialog's list: [{value, parts}], the one to start with first. A server with
+ *  several workflows chooses by the picture ("Automatic") or takes the one named. A paid service comes
+ *  first only when it is the one the form has chosen. */
+export function editChoices(sources, preferred = '') {
+  const rank = (s) => (s.id === preferred ? 0 : s.price_note ? 2 : 1);
+  return [...(sources || [])].sort((a, b) => rank(a) - rank(b)).flatMap((s) => {
+    const ways = s.ways || [];
+    const auto = ways.length ? { key: 'edit.auto' } : null;
+    const first = { value: `${s.id}|`, parts: [{ text: s.label }, auto].filter(Boolean) };
+    if (ways.length < 2) return [first];
+    return [first, ...ways.map((w) => ({
+      value: `${s.id}|${w.id}`,
+      parts: [{ text: w.name }, STYLES[w.style] && { key: STYLES[w.style] }, !w.works && { key: 'edit.broken' }].filter(Boolean),
+    }))];
+  });
+}
+const STYLES = { drawn: 'edit.for_drawn', photo: 'edit.for_photo' };
+
+/** A chosen value as the request's fields. */
+export function startedEdit(value) {
+  const at = String(value).indexOf('|');
+  return { provider: String(value).slice(0, at), model: String(value).slice(at + 1) };
+}
+
+/** How an open edit stands, as a locale key and its values. */
+export function editLine(job) {
+  if (job.away) return ['edit.away'];
+  if (job.state === 'running') return Number.isFinite(job.percent) ? ['edit.drawing_percent', { n: job.percent }] : ['edit.drawing'];
+  return Number.isFinite(job.position) ? ['edit.waiting_place', { n: job.position }] : ['edit.waiting'];
 }
 
 /** What ``provider`` gets of a prompt over its limit sent anyway: "cut" (the first

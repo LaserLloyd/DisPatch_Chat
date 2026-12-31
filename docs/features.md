@@ -28,7 +28,9 @@
   a set only after a confirmation that names the count and the cost.
   **Image Studio** (an app in the rail) makes pictures on
   demand from the same provider, and the lightbox steps through every picture in
-  a thread.
+  a thread. **Change a part** paints over a spot of any picture and has only that
+  spot drawn anew: by an image server that lists a workflow for it (`/v1/workflows`,
+  kind `inpaint` or `edit`), or by OpenAI's picture models.
 - **One key for everything**: pick MiniMax, OpenAI or xAI, paste one key, and
   chat, pictures and (where offered) knowledge search are set up and tested.
 - **Apps** you drop in as folders, and a Settings → Tools section that shows what
