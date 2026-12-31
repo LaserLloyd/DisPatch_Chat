@@ -443,6 +443,8 @@
   "composerFailed": "A file did not go through. Send it again or remove it.",
   "composerBack": "Not sent. Your message is back in the box.",
   "composerUnquote": "Remove the quote",
+  "composerLong": "That is more than {count} characters.",
+  "composerLongFile": "Attach as text",
   "voiceLabel": "Voice input",
   "voiceSpeak": "Speak",
   "voiceHint": "Speak: press once, or hold while you talk",

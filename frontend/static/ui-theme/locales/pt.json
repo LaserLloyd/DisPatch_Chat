@@ -443,6 +443,8 @@
   "composerFailed": "Um ficheiro não seguiu. Envie-o de novo ou remova-o.",
   "composerBack": "Não enviado. A mensagem está de novo na caixa.",
   "composerUnquote": "Remover a citação",
+  "composerLong": "São mais de {count} caracteres.",
+  "composerLongFile": "Anexar como texto",
   "voiceLabel": "Entrada por voz",
   "voiceSpeak": "Falar",
   "voiceHint": "Falar: prima uma vez, ou mantenha premido enquanto fala",

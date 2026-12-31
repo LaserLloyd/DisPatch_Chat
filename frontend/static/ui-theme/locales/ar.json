@@ -443,6 +443,8 @@
   "composerFailed": "لم يُرسل أحد الملفات. أعد إرساله أو أزله.",
   "composerBack": "لم تُرسل. رسالتك عادت إلى مربع الكتابة.",
   "composerUnquote": "إزالة الاقتباس",
+  "composerLong": "هذا أكثر من {count} حرفًا.",
+  "composerLongFile": "إرفاق كنص",
   "voiceLabel": "إدخال صوتي",
   "voiceSpeak": "تحدَّث",
   "voiceHint": "تحدَّث: اضغط مرة، أو استمر في الضغط أثناء الكلام",

@@ -443,6 +443,8 @@
   "composerFailed": "Eine Datei kam nicht an. Noch einmal senden oder entfernen.",
   "composerBack": "Nicht gesendet. Die Nachricht steht wieder im Feld.",
   "composerUnquote": "Zitat entfernen",
+  "composerLong": "Das sind mehr als {count} Zeichen.",
+  "composerLongFile": "Als Text anhängen",
   "voiceLabel": "Spracheingabe",
   "voiceSpeak": "Sprechen",
   "voiceHint": "Sprechen: einmal drücken oder beim Reden gedrückt halten",

@@ -24,11 +24,12 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 | `strict` | false: `accept` counts only for the button that chooses, dropped and pasted files all come through | true |
 | `page` | a file dropped anywhere on the page counts; not while a dialog is open over it | off |
 | `paste` | true, or the element whose paste brings files | off |
+| `choose` | opens a dialog of your own in place of the browser's | |
 | `button` | opens the file dialog | `[data-ui-choose]` inside |
 | `targets` `hint` | places to drop on, and a line over them: [targets](files.targets.md) | none |
 | `onFiles(files)` `onRefused(list)` | what came in; without `onRefused` a toast says why | |
 
-`dropZone()` returns `{ choose(), take(files), disabled, destroy() }`; set `disabled = true` to switch it off for a while. `attachments(row, { send, maxFiles, onChange, thumbs, failed, retry })` returns `{ add(files), remove(id), clear(), refresh(), items, busy }` (`refresh()` asks `thumbs` again); an item has `id`, `file`, `state` (`waiting`, `sending`, `done`, `failed`) and `result`. Without `send` the files wait until your form goes out. `fileSize(bytes)` writes a size in the person's language.
+`dropZone()` returns `{ choose(), take(files), disabled, destroy() }`; set `disabled = true` to switch it off for a while. `attachments(row, { send, maxFiles, onChange, onRemove, thumbs, failed, retry, chip })` returns `{ add(files), remove(id), clear(), refresh(), items, busy }` (`refresh()` asks `thumbs` again); an item has `id`, `file`, `state` (`waiting`, `sending`, `done`, `failed`) and `result`. Without `send` the files wait until your form goes out. `fileSize(bytes)` writes a size in the person's language.
 
 **Two things to do with a drop**, or places that depend on who asks and what comes: `targets`, on [their own page](files.targets.md).
 
@@ -36,7 +37,9 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 
 **A file that misses:** a browser opens a dropped file in place of the page. `const undo = UIComponents.dropGuard()` stops that outside every zone. It leaves alone what another handler has taken (`preventDefault`), file fields, text and things dragged within the page. `dropGuard({ links: '#files' })` (an element, a selector, or true for the page) stops a dragged link there as well, which would open in place of the page; text fields still take it.
 
-**Your words:** `thumbs: false` shows an icon instead of a small picture (no object URL is made). `'films'` shows a still of films too; a function is asked for each file. `failed` is what a file that was not sent says, a string or `(error, file) => words`; `retry` is the word on the button that sends it again.
+**Your words:** `thumbs: false` shows an icon instead of a small picture (no object URL is made). `'films'` shows a still of films too; a function is asked for each file. `failed` is what a file that was not sent says, a string or `(error, file) => words`; false takes the file out of the row, for an app that says it elsewhere; `retry` is the word on the button that sends it again.
+
+**Your own element for a file:** `chip: (item, { remove, again }) => element`, made anew when its state changes and on `refresh()`; `item.result` is what `send` or `have()` gave. Its first button gets the focus when the one before it goes. `onRemove(item)`: somebody took it away (not `clear()` or `remove()`).
 
 **Event:** `ui-files` on the zone, `detail.files`, `detail.refused` and, with targets, `detail.target`.
 

@@ -443,6 +443,8 @@
   "composerFailed": "Un archivo no se envió. Envíalo otra vez o quítalo.",
   "composerBack": "No se envió. El mensaje está de nuevo en el cuadro.",
   "composerUnquote": "Quitar la cita",
+  "composerLong": "Son más de {count} caracteres.",
+  "composerLongFile": "Adjuntar como texto",
   "voiceLabel": "Entrada por voz",
   "voiceSpeak": "Hablar",
   "voiceHint": "Hablar: pulsa una vez o mantén pulsado mientras hablas",

@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 19d66aa0d371c7e5 */
+   body sha256: e05c17d5c529dc36 */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -74,7 +74,8 @@
     const attach = o.files ? part(use.attach, 'button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-composer__attach', type: 'button', 'data-ui-choose': true }, UI.icon('paperclip')) : null;
     const button = part(use.send, 'button', { class: 'ui-btn ui-btn--primary ui-btn--icon ui-composer__send' });
     // With `queue` people can send while an answer comes: Stop stands in the place of Send while there is nothing to send, else beside it.
-    const halt = o.queue ? part(use.stop, 'button', { class: 'ui-btn ui-btn--icon ui-composer__send ui-composer__stop', type: 'button', hidden: true }, UI.icon('square')) : null;
+    // Without it, a Stop of the page (`use.stop`) stands in the place of Send for as long as the answer comes.
+    const halt = o.queue || use.stop ? part(use.stop, 'button', { class: 'ui-btn ui-btn--icon ui-composer__send ui-composer__stop', type: 'button', hidden: true }, UI.icon('square')) : null;
     // Where an app puts its own: beside the field, over it, and one place that is kept for speaking instead of typing.
     const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)), below: node('div', { class: 'ui-composer__below' }, list(o.below)) };
     const quotesBox = node('div', { class: 'ui-composer__quotes', role: 'list' }), trays = node('div', { class: 'ui-composer__trays' });
@@ -104,7 +105,11 @@
       if (!boxes.has(id)) {
         const el = node('div', { class: 'ui-composer__tray' }), more = o.files === true ? {} : o.files || {};
         const box = { el, tray: null }; boxes.set(id, box); trays.append(el);
-        box.tray = UI.attachments(el, { send: more.send, maxFiles: more.maxFiles, thumbs: more.thumbs, failed: more.failed, retry: more.retry, onChange: (items) => {
+        box.tray = UI.attachments(el, { send: more.send, maxFiles: more.maxFiles, thumbs: more.thumbs, failed: more.failed, retry: more.retry, chip: more.chip, onRemove: (item) => {
+          if (!tray.items.length && doc.activeElement === doc.body) field.focus({ preventScroll: true });       // the last cross went, and the focus with it
+          if (more.onRemove) more.onRemove(item);
+        }, onChange: (items) => {
+          if (more.onChange) more.onChange(items, id);
           if (id !== place) return;
           if (waits && !items.some((x) => x.state === 'sending')) { waits = false; global.setTimeout(send, 0); }
           look();
@@ -150,23 +155,25 @@
     function unquote(i) { quotes = quotes.filter((_q, n) => n !== i); showQuotes(); look(); later(); field.focus({ preventScroll: true }); }
 
     const empty = () => !field.value.trim() && !quotes.length && !(tray && tray.items.length);
+    const may = () => !o.canSend || !!o.canSend({ text: field.value, files: tray ? tray.items : [] });      // an app's own reason why it cannot go yet
+    const says = (el, word, own) => { el.setAttribute('aria-label', word); el.title = own || word; }, titles = o.titles || {};
     function look() {
       const stops = busy && !halt, end = t(ending ? 'composerStopping' : 'composerStop', host);
       const word = stops ? end : t(waits ? 'composerWaits' : 'chatSend', host), sign = stops ? 'square' : 'send';
       if (button.dataset.sign !== sign) { button.dataset.sign = sign; button.replaceChildren(...(faces[sign] || [UI.icon(sign)])); button.type = stops ? 'button' : 'submit'; }
-      button.setAttribute('aria-label', word); button.title = word;
-      button.disabled = off || (stops ? ending : empty());
-      if (halt) { halt.hidden = !busy; halt.disabled = off || ending; halt.setAttribute('aria-label', end); halt.title = end; button.hidden = busy && empty(); }
+      says(button, word, !waits && (stops ? !ending && titles.stop : titles.send));
+      button.disabled = off || (stops ? ending : empty() || !may());
+      if (halt) { halt.hidden = !busy; halt.disabled = off || ending; says(halt, end, !ending && titles.stop); button.hidden = busy && (!o.queue || empty()); }
       if (waits) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
       root.toggleAttribute('data-ui-empty', empty()); root.toggleAttribute('data-ui-busy', busy);
     }
     function words() {
       field.setAttribute('aria-label', o.label || t('composerText', host)); field.placeholder = o.placeholder === undefined ? t('composerText', host) : o.placeholder;
       field.setAttribute('enterkeyhint', sends() ? 'send' : 'enter');
-      if (attach) { attach.setAttribute('aria-label', t('composerFiles', host)); attach.title = t('composerFiles', host); }
+      if (attach) says(attach, t('composerFiles', host), titles.attach);
       look();
     }
-    const changed = () => { UI.autosize(field).update(); look(); if (o.onInput) o.onInput(field.value); };
+    const changed = () => { UI.autosize(field).update(); grow(); look(); if (o.onInput) o.onInput(field.value); };
     function write(text) { field.value = text; changed(); later(); }
 
     // Typed at the place of the cursor, with a blank before it where it would run into a word. The browser's own step back takes it out again.
@@ -180,7 +187,7 @@
     /* ---- Sending ----
        With files still on their way it goes out by itself once they are there. What onSend could not send comes back. */
     function send() {
-      if ((busy && !halt) || off || empty()) return false;
+      if ((busy && !o.queue) || off || empty() || !may()) return false;
       if (tray && tray.busy) { waits = !waits; look(); if (waits) UI.announce(t('composerWaits', host), root); return false; }
       waits = false; look();
       const items = tray ? tray.items : [];
@@ -211,9 +218,10 @@
       if (menu.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === 'Enter' && (!e.shiftKey || (o.modEnter === 'line' && (e.ctrlKey || e.metaKey))) && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
         e.preventDefault();
-        if ((e.ctrlKey || e.metaKey) && sends() && o.modEnter === 'line') insert('\n'); else send();
+        if ((e.ctrlKey || e.metaKey) && sends() && o.modEnter === 'line') insert('\n'); else if (busy && !o.queue && o.onBusy) o.onBusy(); else send();
         return;
       }
+      if (e.key === 'ArrowUp' && o.onUp && !field.value && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { if (o.onUp() !== false) e.preventDefault(); return; }
       if (e.key === 'Backspace' && quotes.length && field.selectionEnd === 0) { e.preventDefault(); unquote(quotes.length - 1); }
     });
     field.addEventListener('input', () => { changed(); later(); });
@@ -307,9 +315,51 @@
       if (up && over > 0) root.style.marginBlockEnd = Math.ceil(over) + 'px';
     };
     if (eye) { ['resize', 'scroll'].forEach((type) => eye.addEventListener(type, lift)); root.addEventListener('focusin', lift); root.addEventListener('focusout', lift); stops.push(() => ['resize', 'scroll'].forEach((type) => eye.removeEventListener(type, lift))); }
+    /* ---- One line, or the field over its buttons (layout: 'grow') ----
+       Measured each time as one line beside the buttons, so that it cannot flip to and fro. */
+    function grow() {
+      if (o.layout !== 'grow') return;
+      root.dataset.layout = 'line';
+      if (field.value) {
+        const { height } = field.style; field.style.fieldSizing = 'fixed'; field.style.height = 'auto';
+        const more = field.scrollHeight - field.clientHeight > 8;
+        field.style.fieldSizing = ''; field.style.height = height;
+        if (more) root.dataset.layout = 'stack';
+      }
+      UI.autosize(field).update();
+    }
+    // Another width, another number of lines.
+    function lines() {
+      if (o.layout !== 'grow' || !global.ResizeObserver) return;
+      let wide = 0; const see = new global.ResizeObserver(() => { if (host.clientWidth !== wide) { wide = host.clientWidth; grow(); } });
+      see.observe(host); stops.push(() => see.disconnect());
+    }
+
+    /* ---- A long text that is pasted ----
+       It goes in as always, whole; over `longText` characters in the field it is offered as a file instead. */
+    function long(e) {
+      const pasted = e.clipboardData && e.clipboardData.getData('text/plain'), most = typeof o.longText === 'function' ? o.longText() : o.longText;
+      if (!pasted || e.defaultPrevented) return;
+      const before = field.value, from = field.selectionStart, to = field.selectionEnd, at = place;
+      if (before.length - (to - from) + pasted.length <= most) return;
+      const text = pasted.replace(/\r\n?/g, '\n'), after = before.slice(0, from) + text + before.slice(to);
+      // Taken out again: all as it was, or only the words where one went on writing.
+      const attach = () => {
+        if (at !== place) return;
+        const now = field.value, n = now === after ? from : now.indexOf(text);
+        if (n >= 0) { field.focus({ preventScroll: true }); insert(now === after ? before.slice(from, to) : '', n, n + text.length); }
+        me.take([new global.File([pasted], o.longTextName || 'pasted-text.txt', { type: 'text/plain' })]);
+      };
+      if (o.onLongText) o.onLongText({ text: pasted, attach });
+      else UI.toast(t('composerLong', host, { count: most }), { timeout: 12000, action: { label: t('composerLongFile', host), onClick: attach } });
+    }
+    if (o.longText && o.files) field.addEventListener('paste', long);
 
     const zone = o.files ? UI.dropZone(o.files.zone || root, Object.assign({ paste: field }, o.files === true ? {} : o.files, { button: attach, onFiles: (files) => {
-      trayOf(place).add(files);
+      // Those over `maxFiles` together with what is there already are refused like any other.
+      const room = o.files.onRefused && o.files.maxFiles ? Math.max(0, o.files.maxFiles - tray.items.length) : Infinity;
+      if (files.length > room) o.files.onRefused(files.slice(room).map((file) => ({ file, why: 'count' })));
+      tray.add(files.slice(0, room));
       if (!touched() || doc.activeElement === field) field.focus({ preventScroll: true });        // a finger that chose a picture does not want the keyboard
     } })) : null;
     const me = {
@@ -325,10 +375,10 @@
       get enter() { return enter; }, set enter(v) { enter = v; words(); },
       // Another conversation: what was typed and attached stays with the one it was for.
       get chat() { return place; }, set chat(id) { go(id); },
-      clear() { quotes = []; showQuotes(); chosen = []; if (tray) tray.clear(); write(''); forget(place); }, reset, refresh() { boxes.forEach((b) => b.tray.refresh()); },
+      clear() { quotes = []; showQuotes(); chosen = []; if (tray) tray.clear(); write(''); forget(place); }, reset, refresh() { boxes.forEach((b) => b.tray.refresh()); look(); },
       destroy() { save(); stops.forEach((f) => f()); menu.close(); if (zone) zone.destroy(); boxes.forEach((b) => b.tray.destroy()); root.remove(); host.classList.remove('ui-composer-host'); composers.delete(host); }
     };
-    host.classList.add('ui-composer-host'); host.append(root);
+    host.classList.add('ui-composer-host'); host.append(root); lines();
     composers.set(host, me);
     doc.addEventListener('ui-strings', words); stops.push(() => doc.removeEventListener('ui-strings', words));
     words(); go(o.chat === undefined ? '' : o.chat, true);

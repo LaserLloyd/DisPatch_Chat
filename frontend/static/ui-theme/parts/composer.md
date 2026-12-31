@@ -22,10 +22,11 @@ composer.chat = 'room-8';                                  // another conversati
 | `start` `end` | your own buttons before and after the field: an element or several | |
 | `voice` | what stands right before Send, kept for speaking in place of typing. The part [voice](voice.md) puts itself there | |
 | `above` `below` | your own line over everything, and under it | |
-| `layout` | `'stack'`: the field over its buttons. By itself where it is narrow and one side has two buttons or more; `'line'`: never | one line |
+| `layout` | `'stack'`: the field over its buttons. By itself where it is narrow and one side has two buttons or more; `'line'`: never; `'grow'`: one line until the text needs a second | one line |
 | `menus` | a sign and its list, below | |
 | `label` `placeholder` | what the field is called | "Message" |
 | `modEnter` `queue` `drafts` `use` | Ctrl and Enter for a new line; sending while an answer comes; a store of your own, **needed where several people use one device**; elements the page has already: [more](composer.more.md) | |
+| `canSend` `onBusy` `onUp` `longText` `titles` | a limit of your own; Enter while an answer comes; arrow up to edit the last message; a long paste as a file; [more](composer.more.md) | |
 | `onSend(message)` | below | |
 | `onStop()` | Stop was pressed | |
 | `onInput(text)` | something was typed, as for "is writing" | |

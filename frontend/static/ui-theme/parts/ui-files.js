@@ -1,7 +1,7 @@
 /* GENERATED part ui-files.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3dc68a54f6813c18 */
+   body sha256: 366c13a0630c7fff */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -175,7 +175,7 @@
       if (words && words.trim() && !names && files.every((f) => /^image\//.test(f.type))) return;
       e.preventDefault(); give(files, undefined, null, e); };
     const picked = (e) => { const files = [...input.files]; input.value = ''; if (!off) give(files, undefined, null, e); };
-    const choose = () => { if (!off) input.click(); };
+    const choose = () => { if (off) return; if (o.choose) o.choose(); else input.click(); };        // or a dialog of the app's own
     const button = o.button || (zone && zone.querySelector('[data-ui-choose]'));
     if (button) button.addEventListener('click', choose);
     const pasteOn = o.paste === true ? doc : o.paste || null;
@@ -195,7 +195,7 @@
     return me;
   }
 
-  /* attachments(tray, { send, maxFiles, onChange, thumbs, failed, retry }): send(file, { progress(0..1), signal })
+  /* attachments(tray, { send, maxFiles, onChange, onRemove, thumbs, failed, retry, chip }): send(file, { progress(0..1), signal })
      uploads one file and returns what the app needs of it; without send the files just wait. */
   function attachments(tray, options = {}) {
     if (trays.has(tray)) return trays.get(tray);
@@ -207,17 +207,27 @@
     function start(item) {
       if (!options.send) { item.state = 'waiting'; return; }
       item.stop = new AbortController(); item.state = 'sending'; look(item);
-      const progress = (n) => { if (item.state !== 'sending') return; item.bar.hidden = false; item.bar.value = Math.max(0, Math.min(1, n)); };
+      const progress = (n) => { if (item.state !== 'sending' || !item.bar) return; item.bar.hidden = false; item.bar.value = Math.max(0, Math.min(1, n)); };
       Promise.resolve().then(() => options.send(item.file, { progress, signal: item.stop.signal })).then((result) => { item.result = result; item.state = 'done'; }, (e) => {
         if (item.stop.signal.aborted) return;
-        global.console.error('UIComponents.attachments: ' + item.file.name, e);
         let why = options.failed;
         if (typeof why === 'function') { try { why = why(e, item.file); } catch (x) { global.console.error(x); why = ''; } }
+        if (why === false) { remove(item.id); return; }          // the app has said it, and the file does not stay
+        global.console.error('UIComponents.attachments: ' + item.file.name, e);
         item.why = typeof why === 'string' ? why : '';
         item.state = 'failed'; UI.announce(item.why ? item.file.name + ': ' + item.why : t('filesFailed', tray, { name: item.file.name }), tray);
       }).then(() => { if (list.includes(item)) { look(item); tell(); } });
     }
+    const facts = (x) => ({ id: x.id, file: x.file, state: x.state, result: x.result, there: x.there });
+    const cross = (item) => () => { remove(item.id); if (options.onRemove) options.onRemove(facts(item)); };
+    // An app's own picture of a file: made anew when something about it changes.
+    function draw(item) {
+      const held = !!item.el && item.el.contains(doc.activeElement), el = options.chip(facts(item), { remove: cross(item), again: () => start(item) });
+      if (item.el) item.el.replaceWith(el);
+      item.el = el; if (held) { const b = el.querySelector('button'); if (b) b.focus(); }
+    }
     function look(item) {
+      if (options.chip) { draw(item); return; }
       item.el.setAttribute('data-state', item.state);
       item.bar.hidden = item.state !== 'sending';
       item.again.hidden = item.state !== 'failed';
@@ -231,7 +241,7 @@
       if (item.url) URL.revokeObjectURL(item.url);
       list = list.filter((x) => x !== item);
       item.el.remove();
-      if (held && next) next.querySelector('.ui-attachment__remove').focus();
+      if (held && next) { const b = next.querySelector(options.chip ? 'button' : '.ui-attachment__remove'); if (b) b.focus(); }
       tell();
     }
     // The small picture of a file, or a sign for its kind.
@@ -245,7 +255,7 @@
       return thumb;
     }
     // `thumbs` is asked again, as when somebody switches pictures off.
-    function refresh() { list.forEach((x) => { const now = face(x); x.thumb.replaceWith(now); x.thumb = now; }); }
+    function refresh() { list.forEach((x) => { if (options.chip) { draw(x); return; } const now = face(x); x.thumb.replaceWith(now); x.thumb = now; }); }
     /* What the server has already, for a form that is opened again: [{ name, size, type, url, result }]. It is not sent once more. */
     function have(files) { put([...files].map((f) => ({ name: String(f.name || ''), size: f.size === undefined ? -1 : f.size, type: String(f.type || ''), url: f.url && UI.safeUrl(f.url) ? f.url : '', result: f.result })), true); }
     function add(files) { put(files, false); }
@@ -255,6 +265,7 @@
       wanted.slice(0, Math.max(0, room)).forEach((file) => {
         const item = { id: ++count, file, state: there ? 'done' : 'waiting', there };
         if (there) item.result = file.result;
+        if (options.chip) { list.push(item); if (!there) start(item); if (!item.el) draw(item); tray.append(item.el); return; }
         item.thumb = face(item);
         item.note = node('span', { class: 'ui-tray__note' });
         item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
@@ -262,7 +273,7 @@
         item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm' + (options.retry ? '' : ' ui-btn--icon'), type: 'button', hidden: true, 'aria-label': options.retry ? options.retry + ': ' + file.name : t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, options.retry || UI.icon('refresh-cw'));
         item.el = node('div', { class: 'ui-attachment', role: 'listitem' }, item.thumb,
           node('span', { class: 'ui-tray__text' }, node('span', { class: 'ui-attachment__name', text: file.name, title: file.name }), item.note, item.bar), item.again,
-          node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: () => remove(item.id) } }));
+          node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: cross(item) } }));
         list.push(item); tray.append(item.el);
         look(item); if (!there) start(item); look(item);
       });
@@ -270,7 +281,7 @@
     }
     const me = {
       add, have, remove, refresh,
-      get items() { return list.map((x) => ({ id: x.id, file: x.file, state: x.state, result: x.result, there: x.there })); },
+      get items() { return list.map(facts); },
       get busy() { return list.some((x) => x.state === 'sending'); },
       clear() { list.slice().forEach((x) => remove(x.id)); },
       destroy() { options.onChange = null; me.clear(); trays.delete(tray); }

@@ -443,6 +443,8 @@
   "composerFailed": "Un fichier n’est pas parti. Renvoyez-le ou retirez-le.",
   "composerBack": "Non envoyé. Votre message est de nouveau dans le champ.",
   "composerUnquote": "Retirer la citation",
+  "composerLong": "Cela dépasse {count} caractères.",
+  "composerLongFile": "Joindre comme texte",
   "voiceLabel": "Saisie vocale",
   "voiceSpeak": "Parler",
   "voiceHint": "Parler : appuyez une fois, ou maintenez pendant que vous parlez",

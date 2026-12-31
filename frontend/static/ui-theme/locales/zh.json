@@ -443,6 +443,8 @@
   "composerFailed": "有文件未能发送。请重试或将其移除。",
   "composerBack": "未发送。消息已放回输入框。",
   "composerUnquote": "移除引用",
+  "composerLong": "这超过了 {count} 个字符。",
+  "composerLongFile": "作为文本附加",
   "voiceLabel": "语音输入",
   "voiceSpeak": "说话",
   "voiceHint": "说话：按一下，或在说话时按住",
