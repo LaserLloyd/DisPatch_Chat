@@ -96,7 +96,8 @@ function requestOf(a, { canAnswer, agent }) {
   const waiting = v.state === 'pending';
   const task = { id: 'always', label: t(waiting ? 'approval.allow_task' : 'approval.allowed_for_task') };
   return {
-    id: v.id, title: t('approval.title', { tool: v.tool }), agent: agent || undefined,
+    // Waiting, the title names the tool; answered, the kit makes a sentence of the tool ("Allowed: Bash").
+    id: v.id, title: t('approval.title', { tool: v.tool }), tool: waiting ? undefined : v.tool, agent: agent || undefined,
     command: undefined, target: undefined, diff: undefined, args: undefined, ...askedFor(v),
     scopes: v.canTask ? ['once', task] : ['once'],
     state: STATES[v.state], scope: v.scope === 'task' ? 'always' : v.scope || undefined,
