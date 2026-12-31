@@ -27,19 +27,20 @@
 
 import { t } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=25';
+import { saveBarFor } from './save-bar.js?v=1';
 import { openMenu, closeMenu, closeStaleMenu } from './menu.js?v=4';
 import { nimEnabled } from './nim.js?v=10';
 import { avatarSpec, markNode, isMineBot } from './profiles.js?v=6';
 import { askDialog, errorText } from './people-perms.js?v=15';
-import { kitSection } from './bot-kits.js?v=16';
+import { kitSection } from './bot-kits.js?v=17';
 import { voiceHash } from './bot-ids.js?v=1';
 import {
   profileReq, can, renderBotEditor, renderAiBuild, loadEditorOptions, withShell,
-} from './bot-editor.js?v=8';
+} from './bot-editor.js?v=9';
 import { entitled, toggleProfile, toggleEveryone, giveToCalls, changeGiveTo } from './give-to.js?v=3';
 import { packDialog, packSummary } from './pack-dialog.js?v=4';
 import { card, row as srow, toggle, check, more, actions, result } from './settings-ui.js?v=2';
-import { pictureRow } from './profile-picture.js?v=12';
+import { pictureRow } from './profile-picture.js?v=13';
 
 // ------------------------------------------------------------------ pure
 
@@ -367,7 +368,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=5'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=6'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();
@@ -653,13 +654,15 @@ export function mountCharactersPage(host, opts = {}) {
   }
 
   // -------------------------------------------------------------- the talking character
-  async function makeCharacter(row, key, base) {
+  /** The maker, or (`file`) the page for a character from a file. */
+  async function makeCharacter(row, key, base, file) {
     if (rigMaker || nimOn()) return;
     try {
       await openStage(async (box) => {
         const m = await rigModule();
         if (dead || nimOn()) return null;
-        rigMaker = m.openMaker({ host: box, row, base, call, say, mayUseImages: can('use_images', d) });
+        rigMaker = file ? m.openImport({ host: box, row, base, file, call, say })
+          : m.openMaker({ host: box, row, base, call, say, mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
         return saved;
@@ -680,6 +683,7 @@ export function mountCharactersPage(host, opts = {}) {
     const handle = m.characterRow({ row, base, call, say,
       confirm: (o) => confirmBox(o),
       onMake: (cur) => makeCharacter(cur, key, base),
+      onFile: (cur, file) => makeCharacter(cur, key, base, file),
       onChanged: async () => { await load(); const e = rigRows.get(key); if (e) e.handle.focus(); } });
     if (rigRows.has(key)) rigRows.get(key).handle.destroy();
     rigRows.set(key, { handle, panel });
@@ -926,8 +930,10 @@ export function mountCharactersPage(host, opts = {}) {
             okText: t('editor.picture_remove'), danger: true }),
           onChanged: async () => { await load(); if (d.renderSidebar) d.renderSidebar(); },
         })]));
+      identity[0].dataset.uiSave = 'off';
     }
     const character = await characterNode(row, key, box);
+    if (character) character.dataset.uiSave = 'off';
     if (character) identity.splice(mayChangePicture(row) ? 1 : 0, 0, character);
 
     const brain = [];
@@ -986,7 +992,7 @@ export function mountCharactersPage(host, opts = {}) {
         host.dataset.mounted = '1';
         try { (await import('./pool-setup.js?v=4'))[mountName](host, poolOpts()); } catch { host.dataset.mounted = ''; host.replaceChildren(el('p', { class: 'ui-error', role: 'alert', text: t('cpage.pool_load_failed') })); }
       });
-      return el('div', { class: 'ui-setting cp-block cp-more-row' }, [det]);
+      return el('div', { class: 'ui-setting cp-block cp-more-row', 'data-ui-save': 'off' }, [det]);
     };
     if (a.reactions) {
       const sReact = sw('reactions', t('cpage.switch_reactions'), t('cpage.switch_reactions_hint'), b.reactions);
@@ -1014,10 +1020,11 @@ export function mountCharactersPage(host, opts = {}) {
       const own = nodes.filter((n) => n && n.classList && n.classList.contains('ui-setting'));
       const rest = nodes.filter((n) => !own.includes(n));
       extRow = own.length > 0;
+      for (const n of own) n.dataset.uiSave = 'off';   // the add-on's rows save by themselves
       abilities.push(...own);
       if (rest.length) {
         const r = srow({ label: t('cpage.voice_extras'), hint: t('cpage.voice_extras_hint'), control: rest });
-        r.dataset.feature = 'extras'; r.classList.add('cp-ext');
+        r.dataset.feature = 'extras'; r.classList.add('cp-ext'); r.dataset.uiSave = 'off';
         abilities.push(r);
       }
     }
@@ -1056,35 +1063,33 @@ export function mountCharactersPage(host, opts = {}) {
     }
 
     if (!ro) {
-      const res = result();
-      const save = el('button', { type: 'button', class: 'btn-primary', text: t('chars.save') });
-      save.addEventListener('click', async () => {
-        if (f.text_style.error) { res.say(f.text_style.error, false); return; }
-        const form = {};
-        for (const k of Object.keys(f)) form[k] = (f[k].type === 'checkbox') ? f[k].checked : f[k].value;
-        const patch = detailPatch(row, orig, form);
-        if (!Object.keys(patch).length) { res.say(t('chars.nothing')); return; }
-        save.disabled = true;
-        try {
-          await call('PATCH', `/api/characters/${enc(row.id)}`, { json: patch });
-          say(t('chars.saved')); panels.delete(key); await load();
-        } catch (e) { res.say(errorText(e), false); } finally { save.disabled = false; }
-      });
-      const btns = [save];
       if (row.kind !== 'template' && !isAgentish(row) && can('create_characters', d)) {
-        btns.push(el('button', { type: 'button', class: 'btn-secondary', text: t('cpage.full_editor'),
-          onclick: () => openStage(async (stageBox) => renderBotEditor(stageBox, { ...row, ...orig }, { ...d, householdAvatars: household4Editor() })) }));
+        kids.push(actions(el('button', { type: 'button', class: 'btn-secondary', text: t('cpage.full_editor'),
+          onclick: () => openStage(async (stageBox) => renderBotEditor(stageBox, { ...row, ...orig }, { ...d, householdAvatars: household4Editor() })) })));
       }
-      kids.push(actions(...btns), res);
     } else {
       kids.push(el('p', { class: 'muted', text: t('cpage.readonly') }));
     }
     if (isTemplate && !ro) {
-      const kitHost = el('div', { class: 'chr-kit-host' });
+      const kitHost = el('div', { class: 'chr-kit-host', 'data-ui-save': 'off' });
       kids.push(kitHost);
       kitSection({ id: row.id, name: row.name }, { toast: say, ask, chatsOnly: true }).then((k) => kitHost.replaceChildren(k)).catch(() => {});
     }
     box.replaceChildren(...kids);
+    // Saved together by the bar at the bottom of the panel; the rows marked off save by themselves.
+    if (!ro) {
+      saveBarFor(box, { onSave: async () => {
+        if (f.text_style.error) throw new Error(f.text_style.error);
+        const form = {};
+        for (const k of Object.keys(f)) form[k] = (f[k].type === 'checkbox') ? f[k].checked : f[k].value;
+        const patch = detailPatch(row, orig, form);
+        if (!Object.keys(patch).length) throw new Error(t('chars.nothing'));
+        try {
+          await call('PATCH', `/api/characters/${enc(row.id)}`, { json: patch });
+          say(t('chars.saved')); panels.delete(key); await load();
+        } catch (e) { throw new Error(errorText(e)); }
+      } });
+    }
     return box;
   }
 

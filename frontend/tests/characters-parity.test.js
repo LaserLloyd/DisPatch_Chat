@@ -323,7 +323,7 @@ test('Details -> Abilities: the Reactions and Avatar pool switches when the acti
   assert.match(d.querySelector('[data-feature="reactions"] label').textContent, /Reactions/);
   assert.match(d.querySelector('[data-feature="avatar_pool"] label').textContent, /New picture each chat/);
   react.checked = true;
-  [...d.querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
+  d.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(callsTo('PATCH /api/characters/juniper')[0].body, { reactions: true });
   const c = await openDetails(host, 'copy');

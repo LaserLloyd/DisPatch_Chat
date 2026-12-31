@@ -73,10 +73,10 @@ import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, er
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=29';
+} from './settings-nav.js?v=30';
 import { mountSettingsResize } from './settings-resize.js?v=3';
 import { mountSettingsHead } from './settings-head.js?v=2';
-import { mountConnections } from './connections.js?v=14';
+import { mountConnections } from './connections.js?v=15';
 import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=17';
 // thread-sections.js owns the Today / System notices / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
@@ -114,7 +114,7 @@ import {
 } from './signin.js?v=23';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=13';
+import { createTasksUi } from './tasks.js?v=14';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by the My bots and People
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
@@ -122,14 +122,14 @@ import { createTurnLine } from './turn-wait.js?v=4';
 import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat-character-gate.js?v=3';
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
-import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=29';
+import { initMyBots, copyMenuItem } from './my-bots.js?v=16';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=30';
 import { packDialog } from './pack-dialog.js?v=4';
-import { initBotEditor } from './bot-editor.js?v=8';
-import { initAccountReset } from './account-reset.js?v=10';
-import { initProfilePicture } from './profile-picture.js?v=12';
+import { initBotEditor } from './bot-editor.js?v=9';
+import { initAccountReset } from './account-reset.js?v=11';
+import { initProfilePicture } from './profile-picture.js?v=13';
 import { initPeoplePerms } from './people-perms.js?v=15';
-import { mountAgentsSettings } from './agents.js?v=11';
+import { mountAgentsSettings } from './agents.js?v=12';
 import { pushRow, rebindPushAfterResume } from './push.js?v=7';
 import { imageJobMessageEl } from './imagejobs.js?v=10';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=7';
@@ -4932,7 +4932,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       paintHelpPane();
       break;
     case 'people': {
-      const people = await lazy('people', () => import('./people.js?v=29'), pane);
+      const people = await lazy('people', () => import('./people.js?v=30'), pane);
       if (people) await people.mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
         extraGroups: () => peopleRuleGroups(),
@@ -8917,7 +8917,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=5').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=6').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),
@@ -11357,7 +11357,7 @@ async function init() {
   applyDeviceDefaults();
   // Fetched only where setup is not finished (the server sends the steps to whoever may finish it).
   const setup = await schemaApi.wizard().catch(() => null);
-  const setupModule = setup?.needed && Array.isArray(setup.steps) ? await lazy('wizard', () => import('./wizard.js?v=15')) : null;
+  const setupModule = setup?.needed && Array.isArray(setup.steps) ? await lazy('wizard', () => import('./wizard.js?v=16')) : null;
   if (setup?.needed && Array.isArray(setup.steps) && !setupModule) toast(t('settings.part_failed'), true);
   const wizard = await setupModule?.maybeStartWizard({
     toast, openTab: (tab) => openSettingsTab(tab),

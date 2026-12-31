@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 import * as PP from '../static/js/people-perms.js';
 import * as PE from '../static/js/people.js';
 import * as CH from '../static/js/bot-ids.js';
@@ -154,6 +155,7 @@ let apiRoutes = {};
 async function boot() {
   const { JSDOM } = jsdom;
   const win = new JSDOM(HTML, { url: 'http://127.0.0.1:18765/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   put('window', win);
   put('document', win.document);
@@ -294,7 +296,7 @@ test('create a User: no budgets, an optional PIN, a household picker that says w
   assert.match(ed.querySelector('.pe-household').textContent, /Only the bots given to everyone/);
   labelled(ed, 'Name').value = 'Pat';
   apiCalls.length = 0;
-  btn(ed, 'Add profile').click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('POST /api/people').body, { name: 'Pat', role: 'user', household_bots: 'all' });
 });
@@ -314,7 +316,7 @@ test('create a Basic profile: it needs picks, and the picks are sent', { skip: d
   atlas.checked = true;
   atlas.dispatchEvent(new window.Event('change'));
   apiCalls.length = 0;
-  btn(ed, 'Add profile').click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('POST /api/people').body, { name: 'Pat', role: 'basic', household_bots: ['atlas'] });
 });
@@ -519,7 +521,7 @@ test('downgrade User to Basic: a dialog with the counts including File Server fi
   const ed = await edit(pane, 'u1');
   const type = ed.querySelector('.people-type');
   type.value = 'basic';
-  btn(ed, 'Save').click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   const d = dialog();
   assert.ok(d, 'the dialog');
@@ -532,7 +534,7 @@ test('downgrade User to Basic: a dialog with the counts including File Server fi
   await settle();
   assert.equal(dialog(), null);
   assert.equal(apiCalls.some((c) => c.key === 'POST /api/people/u1/role'), false);
-  btn(ed, 'Save').click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   btn(dialog(), 'Make Basic').click();
   await settle();
@@ -560,7 +562,7 @@ test('Basic to User keeps the chats: no dialog, no token', { skip: dom.skip }, a
   type.value = 'user';
   type.dispatchEvent(new window.Event('change'));
   assert.match(ed.textContent, /keeps its chats/);
-  btn(ed, 'Save').click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.equal(dialog(), null);
   assert.deepEqual(call('POST /api/people/b1/role').body, { role: 'user' });

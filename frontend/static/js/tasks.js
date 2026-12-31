@@ -23,7 +23,7 @@ import { api as realApi } from './api.js?v=42';
 import { t, relTime } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=25';
 import { createTaskCard, stateLabel, costLabel } from './task_card.js?v=8';
-import { agentApi } from './agents.js?v=11';
+import { agentApi } from './agents.js?v=12';
 
 export const FILTER_STATES = ['', 'queued', 'running', 'awaiting_approval', 'succeeded', 'failed', 'cancelled'];
 const PROMPT_MAX = 20000;

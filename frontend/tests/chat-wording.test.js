@@ -28,6 +28,7 @@ test('B1: a toast never shows the HTTP status prefix ("409: Hello" -> "Hello")',
 // ------------------------------------------------------------------ DOM harness (agents pane)
 import { createRequire } from 'node:module';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const require = createRequire(import.meta.url);
 let jsdom = null;
@@ -38,6 +39,7 @@ const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 async function boot(html = '<div id="host"></div>') {
   const { JSDOM } = jsdom;
   const win = new JSDOM(`<!doctype html><body>${html}</body>`, { url: 'http://127.0.0.1:18850/', pretendToBeVisual: true }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const k of ['window', 'document', 'location', 'navigator', 'localStorage', 'Node', 'HTMLElement']) put(k, k === 'window' ? win : win[k]);
   put('requestAnimationFrame', (fn) => setTimeout(fn, 0));

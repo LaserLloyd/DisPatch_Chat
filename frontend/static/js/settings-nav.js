@@ -13,8 +13,8 @@
 // Nothing runs at import time.
 
 import { el } from './util.js?v=25';
-import { renderAccountReset } from './account-reset.js?v=10';
-import { renderProfilePicture } from './profile-picture.js?v=12';
+import { renderAccountReset } from './account-reset.js?v=11';
+import { renderProfilePicture } from './profile-picture.js?v=13';
 import { renderPeoplePerms } from './people-perms.js?v=15';
 
 /** The sections, in nav order. `group`: you (this person / device), bots (Characters),

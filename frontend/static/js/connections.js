@@ -14,6 +14,7 @@ import { w5 as realApi, errorText } from './w5-api.js?v=9';
 import { api as coreApi } from './api.js?v=42';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { el, spriteIcon } from './util.js?v=25';
+import { saveBarFor } from './save-bar.js?v=1';
 import * as ui from './settings-ui.js?v=2';
 
 // ------------------------------------------------------------------ pure
@@ -640,9 +641,8 @@ export async function mountConnections(pane, deps = {}) {
       } catch (e) { sayTest(result, { ok: false, message: errorText(e) }); }
       finally { testBtn.disabled = false; }
     } });
-    const save = ui.button({ text: editing ? t('cxn.save') : t('cxn.add_save'), kind: 'primary', onClick: async () => {
+    const store = async () => {
       showErr(err, '');
-      save.disabled = true;
       try {
         const g = gather();
         if (editing) await api.patchConnection(existing.id, formPayload(g, { editing: true }));
@@ -652,9 +652,9 @@ export async function mountConnections(pane, deps = {}) {
         changed({ kind: editing ? 'edit' : 'add', id: editing ? existing.id : '' });
         await load();
       } catch (e) {
-        showErr(err, errorText(e));
-      } finally { save.disabled = false; }
-    } });
+        throw new Error(errorText(e));
+      }
+    };
     const cancel = ui.button({ text: t('common.cancel'), onClick: closeForm });
 
     formHost.append(el('div', { class: 'cxn-form' }, [
@@ -665,9 +665,11 @@ export async function mountConnections(pane, deps = {}) {
         urlRow, keyRow, envRow, clearRow,
         ui.row({ label: t('cxn.default_model'), hint: t('cxn.default_model_hint'), control: [model, modelList] }),
         el('div', { class: 'ui-setting cxn-caps-row' }, [el('p', { class: 'ui-setting__label', text: t('cxn.capabilities') }), caps]),
-        formFoot(err, ui.actions(save, testBtn, cancel), result, picks),
+        formFoot(err, ui.actions(testBtn, cancel), result, picks),
       ),
     ]));
+    // A new one is filled in and not yet added: the bar is there at once.
+    saveBarFor(formHost.lastElementChild, { onSave: store, onDiscard: () => openForm(existing, preset), unsaved: !existing });
     name.focus();
   }
 

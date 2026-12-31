@@ -339,37 +339,45 @@ test('row: "removed" is said only when something was removed or no own character
   assert.deepEqual(await after(new Error('403: Not yours to change.')), { said: ['Not yours to change.'], changed: 0 });
 });
 
-test('row: a character from a file is shown first and kept as the file has it', { ...dom }, async () => {
+test('a character from a file: shown, and kept as the file has it by the Save at the top', { ...dom }, async () => {
   await english();
-  const pick = async (r, text) => {
-    const input = r.q('input[type=file]');
-    Object.defineProperty(input, 'files', { value: [{ text: async () => text }], configurable: true });
-    input.dispatchEvent(new window.Event('change'));
+  const chosen = [];
+  const r = rowFor(ownRig, { args: { onFile: (row, file) => chosen.push([row.id, file.name]) } });
+  const input = r.q('input[type=file]');
+  Object.defineProperty(input, 'files', { value: [{ name: 'nova.json' }] });
+  input.dispatchEvent(new window.Event('change'));
+  assert.deepEqual(chosen, [['robin', 'nova.json']]);
+
+  const open = async (text, put, over) => {
+    const { host } = page();
+    const kit = fakeKit(over);
+    const sent = [];
+    const said = [];
+    const api = C.openImport({ host, row: bot(null), base: '/api/me/characters/robin/rig', file: { name: 'nova.json', text: async () => text },
+      call: async (method, url, o) => { sent.push([method, url, o.json]); return put(); }, say: (m) => said.push(m), deps: { loadKit: kit.load } });
     await settle();
+    return { host, kit, sent, said, api, save: host.querySelector('.cp-rig-save'), problem: host.querySelector('.ui-error') };
   };
-  const sent = [];
-  let changed = 0;
-  const r = rowFor(ownRig, { args: { call: async (method, url, o) => { sent.push([method, url, o.json]); }, onChanged: async () => { changed += 1; } } });
-  await settle();
-  await pick(r, 'not json');
-  assert.match(r.said.at(-1), /not a talking character/);
-  assert.equal(r.q('.cp-rig-use').parentElement.hidden, true);
-
   const raw = { format: 'forge-rig', later: { field: 1 } };
-  await pick(r, JSON.stringify(raw));
-  assert.equal(r.q('.cp-rig-use').parentElement.hidden, false);
-  assert.equal(r.q('.cp-rig-make').parentElement.hidden, true);
-  assert.deepEqual(sent, [], 'nothing is kept yet');
-  r.q('.cp-rig-cancel').click();
+  let answer = () => { throw new Error('422: That talking character has no proper size.'); };
+  const p = await open(JSON.stringify(raw), () => answer());
+  assert.equal(p.save.parentElement, p.host.querySelector('.cp-rig-page').firstElementChild, 'at the top');
+  assert.equal(p.save.disabled, false);
+  assert.equal(p.kit.stages.length, 1);
+  p.save.click();
+  assert.equal(p.save.textContent, 'Saving…');
   await settle();
-  assert.equal(r.q('.cp-rig-make').parentElement.hidden, false);
+  assert.equal(p.problem.textContent, 'That talking character has no proper size.');
+  assert.equal(p.save.disabled, false, 'it can be tried again');
+  answer = () => ({ ok: true });
+  p.save.click();
+  assert.deepEqual(await p.api.done, { ok: true });
+  assert.deepEqual(p.sent.at(-1), ['PUT', '/api/me/characters/robin/rig', raw]);
+  assert.deepEqual(p.said, ['Talking character saved.']);
 
-  await pick(r, JSON.stringify(raw));
-  r.q('.cp-rig-use').click();
-  await settle();
-  assert.deepEqual(sent, [['PUT', '/api/me/characters/robin/rig', raw]]);
-  assert.equal(changed, 1);
-  assert.equal(r.said.at(-1), 'Talking character saved.');
+  const bad = await open('not json', () => ({}));
+  assert.match(bad.problem.textContent, /not a talking character/);
+  assert.equal(bad.save.disabled, true);
 });
 
 /** openMaker with a stand-in maker: what it is given, and what it sends. */

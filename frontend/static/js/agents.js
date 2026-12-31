@@ -29,6 +29,7 @@
 import { api as realApi, errorExtras } from './api.js?v=42';
 import { t } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=25';
+import { saveBarFor } from './save-bar.js?v=1';
 import { check, checks, more, actions } from './settings-ui.js?v=2';
 
 let uid = 0;
@@ -528,8 +529,10 @@ function agentsBody(data, deps, api, guard, reload, toast) {
   const profileNames = new Map((data.agents.profiles || []).map((p) => [p.id, p.name]));
 
   function openEditor(form) {
+    const stored = structuredClone(form);   // what Discard opens again
     editorHost.replaceChildren(editorEl(form, data, deps, api, {
       guard, toast,
+      discard: () => openEditor(stored),
       done: async () => { await reload(); },
       cancel: () => { editorHost.replaceChildren(); addBtn.focus(); },
     }));
@@ -576,7 +579,6 @@ function editorEl(form, data, deps, api, ctl) {
   const f = form;
   const owner = !!deps.isOwner;
   const wrap = el('form', { class: 'agents-form', 'aria-label': t(f.id ? 'agents.edit_title' : 'agents.new_title') });
-  wrap.addEventListener('submit', (e) => e.preventDefault());
   const bind = (input, key, evt = 'input') => {
     input.value = f[key] ?? '';
     input.addEventListener(evt, () => { f[key] = input.value; });
@@ -682,26 +684,18 @@ function editorEl(form, data, deps, api, ctl) {
   paintPub();
   pubBox.append(pubList);
 
-  const err = el('p', { class: 'task-error', role: 'alert', hidden: '' });
-  const save = el('button', { type: 'submit', class: 'btn-primary', text: t('agents.save') });
   const cancel = el('button', { type: 'button', class: 'btn-secondary', text: t('common.cancel') });
   cancel.addEventListener('click', ctl.cancel);
-  save.addEventListener('click', async () => {
+  const store = async () => {
     const body = formToBody(f);
-    if (body.error) { err.hidden = false; err.textContent = t(body.error); return; }
-    save.disabled = true;
-    err.hidden = true;
+    if (body.error) throw new Error(t(body.error));
     try {
       if (f.id) await api.agentSave(f.id, body);
       else await api.agentCreate(body);
       ctl.toast(t('agents.saved'));
       await ctl.done();
-    } catch (e) {
-      save.disabled = false;
-      err.hidden = false;
-      err.textContent = errText(e);
-    }
-  });
+    } catch (e) { throw new Error(errText(e)); }
+  };
 
   wrap.append(
     title(t(f.id ? 'agents.edit_title' : 'agents.new_title')),
@@ -724,9 +718,10 @@ function editorEl(form, data, deps, api, ctl) {
     title(t('agents.budget_title')), hintLine(t('agents.budget_hint')), budgetRow,
     pubBox,
     checkbox(t('agents.disabled'), f.disabled, (v) => { f.disabled = v; }),
-    err,
-    actions(save, cancel),
+    actions(cancel),
   );
+  // the server list is rows that come and go, not fields
+  saveBarFor(wrap, { onSave: store, onDiscard: ctl.discard, mirror: () => JSON.stringify(f.mcp) });
   return wrap;
 }
 

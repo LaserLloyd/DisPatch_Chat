@@ -18,6 +18,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
+import { saveBarFor } from './save-bar.js?v=1';
 
 export const NAME_MAX = 40;
 export const EMOJI_MAX = 8;
@@ -267,6 +268,8 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
   let savedAvatarUrl = original && original.avatar_url ? original.avatar_url : '';
   let previewUrl = savedAvatarUrl;
   let busy = false;
+  let pictures = 0;           // counts the pictures chosen, for the save bar
+  let bar = null;
 
   return new Promise((resolve) => {
     const root = el('form', { class: 'yo-editor', novalidate: 'novalidate', 'aria-labelledby': 'yo-editor-title' });
@@ -311,10 +314,12 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
         if (!chosen && !keepOnCancel) return false;
       }
       picture = blob;
+      pictures += 1;
       pictureCrop = chosen;
       setPreview((chosen && await faceBlob(blob, chosen)) || blob);
       genActions.hidden = !generated;
       syncRemove();
+      if (bar) bar.update();
       return true;
     };
     // Back to the picture the bot had before (or none): the unsaved one is dropped.
@@ -324,6 +329,7 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
       previewUrl = savedAvatarUrl;
       showPreview();
       syncRemove();
+      if (bar) bar.update();
     };
     const updateCounter = () => {
       const n = [...personaIn.value].length;
@@ -423,6 +429,7 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
         picture = null; pictureCrop = null; genActions.hidden = true;
         if (previewUrl && previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
         previewUrl = ''; showPreview();
+        bar.update();
         if (d.toast) d.toast(t('editor.picture_removed'));
       } catch (e) {
         banner.textContent = t('editor.picture_remove_failed', { error: e.message || String(e) });
@@ -481,7 +488,6 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
     if (!pickGrid.children.length) pickBtn.hidden = true;
 
     const cancelBtn = el('button', { class: 'ui-btn', type: 'button', text: t('editor.cancel') });
-    const saveBtn = el('button', { class: 'ui-btn ui-btn--primary', type: 'submit', text: t('editor.save') });
 
     const finish = (val) => { if (previewUrl && previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl); resolve(val); };
     cancelBtn.addEventListener('click', () => finish(null));
@@ -501,16 +507,15 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
       if (first) at[first].focus();
     };
 
-    root.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      if (busy) return;
+    const store = async () => {
+      if (busy) return false;
       const current = { name: nameIn.value, emoji: emojiIn.value, persona: personaIn.value,
         description: descIn.value, voice: voiceSel.value, connection: showBackend ? connSel.value : form.connection };
       const errs = validateBot(current);
       showErrors(errs);
-      if (Object.keys(errs).length) return;
+      if (Object.keys(errs).length) return false;
       const body = botPayload(current, original, options.presets);
-      busy = true; saveBtn.disabled = true; banner.hidden = true;
+      busy = true; banner.hidden = true;
       try {
         let saved = original;
         if (!original) saved = await profileReq('POST', '/api/me/characters', { json: body });
@@ -536,17 +541,17 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
             // The bot is saved; only the picture failed. Say so and keep the editor open on it.
             banner.textContent = e.message; banner.hidden = false;
             if (!original) { d.toast && d.toast(t('editor.saved')); }
-            finish(saved); return;
+            finish(saved); return true;
           }
         }
         if (d.toast) d.toast(t('editor.saved'));
         finish(saved);
+        return true;
       } catch (e) {
-        banner.textContent = e.message || String(e);
-        banner.hidden = false;
-        busy = false; saveBtn.disabled = false;
+        busy = false;
+        throw new Error(e.message || String(e));
       }
-    });
+    };
 
     root.append(...[
       title, notice, banner,
@@ -568,9 +573,15 @@ export async function renderBotEditor(host, bot = null, deps = {}) {
       // Without the voice add-on there is nothing to choose (only the default voice).
       options.voiceOn !== false || form.voice ? field(t('editor.voice'), voiceSel, { id: 'yo-voice' }) : null,
       showBackend ? field(t('editor.backend'), connSel, { id: 'yo-conn' }) : null,
-      el('div', { class: 'yo-actions yo-foot' }, [cancelBtn, saveBtn]),
+      el('div', { class: 'yo-actions yo-foot' }, [cancelBtn]),
     ].filter(Boolean));
     host.replaceChildren(root);
+    bar = saveBarFor(root, {
+      onSave: store,
+      onDiscard: () => { discardPicture(); updateCounter(); },
+      mirror: () => (picture ? String(pictures) : ''),
+      unsaved: !original && !!d.prefill,
+    });
     nameIn.focus();
   });
 }

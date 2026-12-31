@@ -723,7 +723,7 @@ test('Agents: creating an agent posts the API body; the StudioForge preset adds 
   assert.match(tools.value, /mcp__studioforge__\*/);
   const secret = form.querySelector('.agents-mcp-row input[placeholder="STUDIOFORGE_MCP_KEY_RO"]');
   assert.equal(secret.value, 'STUDIOFORGE_MCP_KEY_RO', 'the preset names the read-only key, never an admin one');
-  [...form.querySelectorAll('button')].find((b) => b.textContent === 'Save agent').click();
+  form.querySelector('.ui-savebar [data-ui-save]').click();
   await tick(10);
   const call = api.calls.find((c) => c[0] === 'agentCreate')[1];
   assert.equal(call.name, 'Helper');

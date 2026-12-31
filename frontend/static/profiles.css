@@ -364,7 +364,7 @@
 .cp-chip { min-height: 36px; }
 .cp-search { flex: 1 1 160px; min-width: 0; }
 .cp-empty { margin: 8px 0 14px; }
-.cp-list { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); }
+.cp-list { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: clip; background: var(--surface-2); }
 .cp-list:empty { display: none; }
 .cp-row { border-top: 1px solid var(--divider); }
 .cp-row:first-child { border-top: 0; }
@@ -405,6 +405,11 @@
 .cp-rig-stage[hidden] { display: none; }
 .cp-rig-page { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .cp-rig-page > * { margin: 0; min-width: 0; }
+/* The way back and Save, always in view at the top. */
+.cp-rig-bar { position: sticky; inset-block-start: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2); background: var(--bg-secondary); border-block-end: 1px solid var(--border-strong); }
+.cp-rig-bar > .cp-rig-heading { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-rig-shown { --ui-stage-size: min(320px, 70vw); align-self: center; padding-block: var(--space-3); }
+.cp-rig-file { text-align: center; overflow-wrap: anywhere; }
 .cp-rig-service { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .cp-rig-service:empty { display: none; }
 .cp-rig-service > p { margin: 0; }

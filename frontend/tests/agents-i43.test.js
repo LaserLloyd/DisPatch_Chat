@@ -254,7 +254,7 @@ test('Owner: bash_allow and a CLI preset reach the API in the shapes the server 
   name.value = 'Builder'; fire(win, name);
   const bash = form.querySelector('textarea.agents-bash-allow');
   bash.value = 'git status\nnpm test, --watch=false\n'; fire(win, bash);
-  [...form.querySelectorAll('button')].find((b) => b.textContent === 'Save agent').click();
+  form.querySelector('.ui-savebar [data-ui-save]').click();
   await tick(10);
   const body = api.calls.find((c) => c[0] === 'agentCreate')[1];
   assert.deepEqual(body.spec.approval_policy.bash_allow, ['git status', 'npm test, --watch=false'], 'one pattern per line; commas stay');

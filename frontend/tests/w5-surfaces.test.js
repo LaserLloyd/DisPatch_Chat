@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -54,6 +55,7 @@ function installFetch(win) {
 
 async function boot() {
   const win = new jsdom.JSDOM(HTML, { url: 'http://127.0.0.1:18765/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const [k, v] of Object.entries({
     window: win, document: win.document, location: win.location, navigator: win.navigator,
@@ -471,8 +473,7 @@ test('Connections: cards, Test result, add form with a Test before Save', { skip
   [...pane.querySelectorAll('.cxn-bar button')].find((b) => b.textContent === EN.cxn.add).click();
   const form = pane.querySelector('.cxn-form');
   assert.ok(form);
-  assert.equal(form.querySelectorAll('.btn-primary').length, 1, 'one primary in the form card');
-  assert.equal(form.querySelector('.set-actions').firstElementChild.textContent, EN.cxn.add_save, 'the primary comes first');
+  assert.equal(form.querySelectorAll(':scope > .ui-savebar').length, 1, 'one save bar on the form');
   assert.equal(form.querySelectorAll('input[type="checkbox"]:not(.ui-checkbox)').length, 0);
   assert.equal(form.querySelector('label[for="cxn-f-name"]').textContent, EN.cxn.name);
   const type = form.querySelector('select');
@@ -486,7 +487,7 @@ test('Connections: cards, Test result, add form with a Test before Save', { skip
   await tick(); await tick();
   assert.match(form.querySelector('.set-result').textContent, /Models available/);
   assert.ok([...form.querySelectorAll('.cxn-models button')].some((b) => b.textContent === 'gpt-4o'), 'a model to pick');
-  [...form.querySelectorAll('button')].find((b) => b.textContent === EN.cxn.add_save).click();
+  form.querySelector('[data-ui-save]').click();
   await tick(); await tick();
   assert.equal(created.length, 1);
   assert.equal(created[0].type, 'openai'); assert.equal(created[0].api_key, 'sk-test');

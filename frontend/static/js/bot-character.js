@@ -108,25 +108,17 @@ export async function characterFor(bot, deps = {}) {
 
 // ------------------------------------------------------------------ the row
 
-/** The character in a file someone chose: `{ raw, rig }`, as it was sent and as it is drawn here. */
-async function readCharacter(file, stage) {
-  const raw = JSON.parse(await file.text());
-  return { raw, rig: stage.check(raw, { dataOnly: true }).rig };
-}
-
 /**
  * The "Talking character" row of a bot's Details. `call(method, url, opts)` is profileReq,
- * `confirm(o)` answers true / false. `onMake()` opens the maker; `onChanged()` follows a removal or
- * a character from a file, which is shown in the circle first and kept by "Use this one".
- * The page calls `update(row)` with each newer row and `destroy()` when the row goes.
+ * `confirm(o)` answers true / false. `onMake()` opens the maker, `onFile(row, file)` the page for a
+ * character from a file; `onChanged()` follows a removal. The page calls `update(row)` with each newer row and `destroy()` when the row goes.
  */
-export function characterRow({ row, base, call, say, confirm, onMake, onChanged, deps = {} }) {
+export function characterRow({ row, base, call, say, confirm, onMake, onFile, onChanged, deps = {} }) {
   let current = row;
   let shown;              // the `rig` the circle was last drawn for
   let bot = null;         // the live stage
   let turn = 0;
   let gone = false;
-  let tried = null;       // a character from a file, shown but not kept: as the file has it
 
   const id = `cpr-${String(row.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true', hidden: 'hidden' });
@@ -136,14 +128,10 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
   const remove = el('button', { type: 'button', class: 'ui-btn cp-rig-remove', text: t('rig.remove') });
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: 'hidden', tabindex: '-1', 'aria-label': t('rig.choose_file') });
   const choose = el('button', { type: 'button', class: 'ui-btn cp-rig-choose', text: t('rig.choose_file'), onclick: () => file.click() });
-  const use = el('button', { type: 'button', class: 'ui-btn ui-btn--primary cp-rig-use', text: t('rig.use_file') });
-  const cancel = el('button', { type: 'button', class: 'ui-btn cp-rig-cancel', text: t('common.cancel') });
-  const actions = el('div', { class: 'set-actions' }, [make, choose, remove, file]);
-  const trial = el('div', { class: 'set-actions', hidden: 'hidden' }, [use, cancel]);
   const node = el('div', { class: 'ui-setting cp-block cp-rig', role: 'group', 'aria-labelledby': id }, [
     el('div', { class: 'ui-setting__label', id, text: t('rig.title') }),
     holder, line, note,
-    actions, trial]);
+    el('div', { class: 'set-actions' }, [make, choose, remove, file])]);
 
   const stop = () => {
     turn += 1;
@@ -151,11 +139,6 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
     holder.replaceChildren();
     holder.hidden = true;
   };
-
-  function draw(ui, rig) {
-    holder.hidden = false;
-    bot = ui.stage(holder, { avatar: rig, name: current.name, personality: { sleep: false } });
-  }
 
   async function show() {
     stop();
@@ -171,7 +154,8 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
       try {
         const ui = await (deps.loadKit || loadKit)('stage');
         if (gone || mine !== turn) return;
-        draw(ui, got.rig);
+        holder.hidden = false;
+        bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false } });
         return;
       } catch { /* said below */ }
     }
@@ -185,54 +169,15 @@ export function characterRow({ row, base, call, say, confirm, onMake, onChanged,
     make.textContent = t(own ? 'rig.again' : 'rig.make');
     remove.hidden = !own;
     note.hidden = !(current.rig && current.rig_stale);   // the server knows, also after a reload
-    actions.hidden = !!tried;
-    trial.hidden = !tried;
     const key = JSON.stringify(current.rig || null);
-    if (!tried && key !== shown) { shown = key; show(); }
+    if (key !== shown) { shown = key; show(); }
   }
 
-  /** Back to the character the bot has. */
-  function endTrial() {
-    tried = null;
-    shown = undefined;
-    paint();
-  }
-
-  file.addEventListener('change', async () => {
+  file.addEventListener('change', () => {
     const [chosen] = file.files;
     file.value = '';                       // the same file can be chosen again
-    if (!chosen) return;
-    try {
-      const ui = await (deps.loadKit || loadKit)('stage');
-      const { raw, rig } = await readCharacter(chosen, ui.stage);
-      if (gone) return;
-      stop();
-      draw(ui, rig);
-      tried = raw;
-      line.hidden = true;
-      paint();
-      use.focus();
-    } catch (e) {
-      if (gone) return;
-      say(t(e && e.word === 'large' ? 'rig.file_large' : 'rig.file_bad'), true);
-    }
+    if (chosen) onFile(current, chosen);
   });
-
-  use.addEventListener('click', async () => {
-    use.disabled = true;
-    try {
-      await call('PUT', base, { json: tried, timeoutMs: 120000 });
-      say(t('rig.saved'));
-      tried = null;                        // the circle goes on with it until the row says so too
-      paint();
-      if (onChanged) await onChanged();
-    } catch (e) {
-      say(words(e), true);
-    } finally {
-      use.disabled = false;
-    }
-  });
-  cancel.addEventListener('click', () => { endTrial(); choose.focus(); });
 
   remove.addEventListener('click', async () => {
     if (!(await confirm({ title: t('rig.remove_title'), body: t('rig.remove_body', { name: current.name }), okText: t('rig.remove'), danger: true }))) return;
@@ -326,6 +271,65 @@ async function lookAtPicture({ call, url, picture, prompt, signal }) {
 /** The kit's words, its names of faces and sheets among them, in the reader's language. */
 function kitWords(maker) {
   return { words: Object.fromEntries(Object.keys(maker.words).map((k) => [k, t(`rig.maker.${k}`)])) };
+}
+
+/**
+ * A character from a file: shown large, and kept by the Save at the top of the page, which stays in
+ * view. `done` as for openMaker(). What is kept is the file's content as it is.
+ */
+export function openImport({ host, row, base, file, call, say, deps = {} }) {
+  let bot = null;
+  let raw = null;
+  let dead = false;
+  let resolve;
+  const done = new Promise((ok) => { resolve = ok; });
+  const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
+  const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
+  const save = el('button', { type: 'button', class: 'ui-btn ui-btn--primary cp-rig-save', text: t('common.save'), disabled: 'disabled' });
+  const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
+  const holder = el('div', { class: 'cp-rig-shown' });
+  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [
+    el('div', { class: 'cp-rig-bar' }, [back, heading, save]), problem, holder, el('p', { class: 'muted cp-rig-file', text: file.name })]));
+  try { heading.focus(); } catch { /* ignore */ }
+
+  function finish(value) {
+    if (dead) return;
+    dead = true;
+    if (bot) { try { bot.destroy(); } catch { /* already gone */ } }
+    host.replaceChildren();
+    resolve(value);
+  }
+  const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
+
+  save.addEventListener('click', async () => {
+    fail('');
+    save.disabled = true;
+    save.textContent = t('rig.saving');
+    try {
+      const out = await call('PUT', base, { json: raw, timeoutMs: 120000 });
+      say(t('rig.saved'));
+      finish(out || { ok: true });
+    } catch (e) {
+      fail(words(e));
+      save.disabled = false;
+      save.textContent = t('common.save');
+    }
+  });
+
+  (async () => {
+    try {
+      const ui = await (deps.loadKit || loadKit)('stage');
+      raw = JSON.parse(await file.text());
+      const { rig } = ui.stage.check(raw, { dataOnly: true });
+      if (dead) return;
+      bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false } });
+      save.disabled = false;
+      save.focus();
+    } catch (e) {
+      fail(t(e && e.word === 'large' ? 'rig.file_large' : 'rig.file_bad'));
+    }
+  })();
+  return { done, destroy: () => finish(null) };
 }
 
 /**

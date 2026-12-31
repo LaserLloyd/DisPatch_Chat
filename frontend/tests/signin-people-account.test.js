@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -37,6 +38,7 @@ let apiRoutes = {};
 async function boot() {
   const { JSDOM } = jsdom;
   const win = new JSDOM(HTML, { url: 'http://127.0.0.1:18840/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const [k, v] of Object.entries({ window: win, document: win.document, location: win.location,
     navigator: win.navigator, localStorage: win.localStorage, Node: win.Node, HTMLElement: win.HTMLElement,
@@ -120,7 +122,7 @@ test('Edit profile: Save also saves a PIN typed into the form (it used to be thr
   const ed = await edit(pane, 'u1');
   labelled(ed, EN.people.pin_change).value = '4826';
   apiCalls.length = 0;
-  btn(ed, EN.common.save).click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('POST /api/people/u1/pin')?.body, { pin: '4826' });
 });
@@ -130,10 +132,10 @@ test('Edit profile: a too-short PIN is refused by Save, not dropped', { skip: do
   const ed = await edit(pane, 'u1');
   labelled(ed, EN.people.pin_change).value = '12';
   apiCalls.length = 0;
-  btn(ed, EN.common.save).click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.equal(call('POST /api/people/u1/pin'), undefined);
-  assert.equal(ed.querySelector('.people-editor-error').textContent, EN.people.err_pin_short);
+  assert.equal(ed.querySelector('.ui-savebar__text').textContent, EN.people.err_pin_short);
 });
 
 test('Edit profile: Save saves a typed password for an Admin', { skip: dom.skip }, async () => {
@@ -141,7 +143,7 @@ test('Edit profile: Save saves a typed password for an Admin', { skip: dom.skip 
   const ed = await edit(pane, 'a2');
   labelled(ed, EN.people.password_change).value = 'longer-pass-1';
   apiCalls.length = 0;
-  btn(ed, EN.common.save).click();
+  ed.querySelector('.ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('POST /api/people/a2/password')?.body, { password: 'longer-pass-1' });   // scrub-ok: a test fixture typed into a mocked form
 });

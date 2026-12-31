@@ -367,7 +367,7 @@ test('Who can use it: a chip tap previews, the dialog lists who gets / keeps / l
   const groups = [...form.querySelectorAll(':scope > h4.set-card-title')].map((l) => l.textContent);
   assert.deepEqual(groups.slice(0, 4), ['Identity', 'How it answers', 'Abilities', 'Who can use it']);
   assert.deepEqual([...form.querySelectorAll(':scope > .ui-settings[data-group]')].map((c) => c.dataset.group).slice(0, 4), ['identity', 'brain', 'abilities', 'who']);
-  assert.equal(form.querySelectorAll(':scope > .set-actions > .btn-primary').length, 1, 'one Save details');
+  assert.equal(form.querySelectorAll(':scope > .ui-savebar').length, 1, 'one save bar');
 });
 
 test('give_to_stale: the page previews again and asks again before the second PUT', { skip: dom.skip }, async () => {
@@ -452,7 +452,7 @@ test('Details: Save sends only what changed through the unified PATCH', { skip: 
   const d = rowEl(host, 'poet').querySelector('.cp-details');
   const name = d.querySelector('input[id$="-name"]');
   name.value = 'Poet II';
-  [...d.querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
+  d.querySelector('.cp-detail-body > .ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('PATCH /api/characters/poet').body, { name: 'Poet II' });
 });
@@ -471,7 +471,7 @@ test('Details: a profile that cannot list connections sees its choice locked, an
   assert.equal(sel.disabled, true);
   assert.equal(sel.value, 'c1', 'the current connection stays selected');
   d.querySelector('input[id$="-name"]').value = 'Poet II';
-  [...d.querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
+  d.querySelector('.cp-detail-body > .ui-savebar [data-ui-save]').click();
   await settle();
   assert.deepEqual(call('PATCH /api/characters/poet').body, { name: 'Poet II' });
 });
@@ -932,7 +932,7 @@ test('React by itself: a switch under Reactions, sent with Save details as react
   assert.match(auto.textContent, /React by itself/);
   assert.match(auto.querySelector('.ui-setting__desc').textContent, /no reaction of its own/);
   auto.querySelector('input').click();
-  [...rowEl(host, 'poet').querySelectorAll('.btn-primary')].find((b) => b.textContent === 'Save details').click();
+  rowEl(host, 'poet').querySelector('.cp-detail-body > .ui-savebar [data-ui-save]').click();
   await settle();
   assert.equal(call('PATCH /api/characters/poet').body.reaction_autopilot, true);
   assert.ok(!('reactions' in call('PATCH /api/characters/poet').body), 'only what changed among the switches');

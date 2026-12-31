@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -32,6 +33,7 @@ const apiCalls = [];
 async function boot() {
   const { JSDOM } = jsdom;
   const win = new JSDOM(HTML, { url: 'http://127.0.0.1:18885/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const [k, v] of Object.entries({ window: win, document: win.document, location: win.location, navigator: win.navigator,
     localStorage: win.localStorage, Node: win.Node, HTMLElement: win.HTMLElement, HTMLInputElement: win.HTMLInputElement,

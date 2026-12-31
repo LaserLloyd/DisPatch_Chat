@@ -13,6 +13,7 @@ export function loadKit(win) {
   // jsdom lays nothing out: every element has a box unless a test says otherwise (js/menu.js
   // refuses a button nobody can see).
   win.Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 10, bottom: 10, width: 10, height: 10 });
+  win.Element.prototype.scrollIntoView ||= () => {};
   // jsdom hides a [popover] it cannot open (no showPopover), and a hidden row takes no focus.
   if (!win.HTMLElement.prototype.showPopover) win.HTMLElement.prototype.showPopover = function show() { this.removeAttribute('popover'); };
   // jsdom draws no frames unless told to pretend (a menu follows its button frame by frame). Node's

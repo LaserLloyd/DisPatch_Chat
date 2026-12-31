@@ -27,9 +27,10 @@ import { api as realApi } from './api.js?v=42';
 import { w5 as realW5 } from './w5-api.js?v=9';
 import { t, has, relTime, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
+import { saveBarFor } from './save-bar.js?v=1';
 import { section, card, row, check, more, button, actions, band } from './settings-ui.js?v=2';
 import { nimEnabled } from './nim.js?v=10';
-import { pictureRow, isUploadedPicture } from './profile-picture.js?v=12';
+import { pictureRow, isUploadedPicture } from './profile-picture.js?v=13';
 import { disclosureText } from './host-notice.js?v=11';
 import { linkButtonFor, defaultRequest as oidcRequest } from './oidc-settings.js?v=4';
 import { ACTIVITY_COLUMNS, activityRows, activityTotals, avatarSpec, markNode } from './profiles.js?v=6';
@@ -386,7 +387,7 @@ function editorPanel(ctx, person) {
     lower.replaceChildren(...parts);
   };
 
-  const save = button({ kind: 'primary', text: t(creating ? 'people.create' : 'common.save') });
+  let bar = null;
   const cancel = button({ text: t('common.cancel'), onClick: () => ctx.closeEditor() });
   const extra = [];
   const btn = (key, onClick, kind) => button({ text: t(key), onClick, kind });
@@ -410,6 +411,7 @@ function editorPanel(ctx, person) {
           try {
             await ctx.api.setPersonPin(person.id, pin.value);
             pin.value = '';
+            bar.update();
             ctx.toast(t('people.pin_saved', { name: person.name }));
             await ctx.reload({ keep: person.id });
           } catch (e) { showErr(errText(e)); }
@@ -432,6 +434,7 @@ function editorPanel(ctx, person) {
           try {
             await ctx.api.setPersonPassword(person.id, password.value);
             password.value = '';
+            bar.update();
             ctx.toast(t('people.password_saved', { name: person.name }));
             await ctx.reload({ keep: person.id });
           } catch (e) { showErr(errText(e)); }
@@ -447,14 +450,13 @@ function editorPanel(ctx, person) {
     householdBots: households ? households.getValue() : undefined,
   });
 
-  save.addEventListener('click', async () => {
+  const store = async () => {
     showErr('');
     const f = collect();
-    save.disabled = true;
     try {
       if (creating) {
         const { body, errors } = createBody(f);
-        if (Object.keys(errors).length) { showErr(formError(errors)); return; }
+        if (Object.keys(errors).length) throw new Error(formError(errors));
         const made = await ctx.api.createPerson(body);
         pin.value = ''; password.value = '';
         ctx.toast(t('people.created', { name: body.name }));
@@ -462,13 +464,13 @@ function editorPanel(ctx, person) {
         await ctx.reload({ keep: made && made.id });
       } else {
         const { patch, errors } = patchBody(person, f);
-        if (Object.keys(errors).length) { showErr(formError(errors)); return; }
+        if (Object.keys(errors).length) throw new Error(formError(errors));
         // 4.3: a PIN or password typed into the form is saved by the main Save too (it
         // used to be dropped unless "Save PIN" was pressed first).
         const typedPin = !pinField.hidden && f.pin ? String(f.pin) : '';
         const typedPw = !pwField.hidden && f.password ? String(f.password) : '';
-        if (typedPin && typedPin.length < 4) { showErr(t('people.err_pin_short')); return; }
-        if (typedPw && typedPw.length < 8) { showErr(t('people.err_password_short')); return; }
+        if (typedPin && typedPin.length < 4) throw new Error(t('people.err_pin_short'));
+        if (typedPw && typedPw.length < 8) throw new Error(t('people.err_password_short'));
         // The type has its own route: a preview first, and User -> Basic deletes the profile's
         // own bots and chats (and cloned voices), so it is confirmed with the counts.
         const newRole = !limited && f.role !== person.role ? f.role : null;
@@ -476,7 +478,7 @@ function editorPanel(ctx, person) {
           const pv = await ctx.api.rolePreview(person.id, newRole);
           const body = { role: newRole };
           if (pv && pv.deletes) {
-            if (!await confirmDowngrade(ctx, person, pv)) return;
+            if (!await confirmDowngrade(ctx, person, pv)) return false;
             body.confirm_token = pv.token;
           }
           await ctx.api.changeRole(person.id, body);
@@ -484,17 +486,17 @@ function editorPanel(ctx, person) {
         if (Object.keys(patch).length) await ctx.api.patchPerson(person.id, patch);
         if (typedPin) { await ctx.api.setPersonPin(person.id, typedPin); pin.value = ''; }
         if (typedPw) { await ctx.api.setPersonPassword(person.id, typedPw); password.value = ''; }
-        if (!newRole && !Object.keys(patch).length && !typedPin && !typedPw) { ctx.closeEditor(); return; }
+        if (!newRole && !Object.keys(patch).length && !typedPin && !typedPw) { ctx.closeEditor(); return true; }
         ctx.toast(t('people.saved', { name: f.name.trim() || person.name }));
         ctx.closeEditor();
         await ctx.reload(newRole ? { keep: person.id } : {});
       }
     } catch (e) {
-      showErr(errText(e));
-    } finally {
-      save.disabled = false;
+      throw new Error(errText(e));
     }
-  });
+    return true;
+  };
+
 
   // The form is one section with one Save; the parts that save by themselves (what the
   // profile can do, its bots, its connections) follow as sections of their own.
@@ -519,10 +521,11 @@ function editorPanel(ctx, person) {
     noCredential ? el('p', { class: 'dev-group-hint people-default-nopin', role: 'note', text: t('people.default_no_pin') }) : null,
     noCred,
     err,
-    actions(save, cancel),
+    actions(cancel),
     extra.length ? actions(...extra) : null,
   );
   form.classList.add('people-form');
+  bar = saveBarFor(form, { onSave: store, onDiscard: syncRole });
   const root = el('div', { class: 'people-editor-form', id: 'people-editor', role: 'group', 'aria-label': title }, [form, lower]);
   syncRole();
   fill().catch((e) => lower.replaceChildren(hintLine(t('people.load_failed', { error: errText(e) }))));

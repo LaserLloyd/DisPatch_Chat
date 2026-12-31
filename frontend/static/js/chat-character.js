@@ -4,7 +4,7 @@
 // stage (ui-theme/parts/stage.chat.md).
 
 import { createChatDock } from './chat-dock.js?v=1';
-import { characterFor, loadKit } from './bot-character.js?v=5';
+import { characterFor, loadKit } from './bot-character.js?v=6';
 
 // ------------------------------------------------------------------ pure decisions
 

@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -38,6 +39,7 @@ function installFetch(win) {
 
 async function boot() {
   const win = new jsdom.JSDOM(HTML, { url: 'http://127.0.0.1:18765/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const [k, v] of Object.entries({
     window: win, document: win.document, location: win.location, navigator: win.navigator,
@@ -391,11 +393,12 @@ test('every list change tells the page (cxn:changed): add, edit, delete, capabil
   // add
   [...host.querySelectorAll('.cxn-bar button')].find((b) => b.textContent === EN.cxn.add).click();
   host.querySelector('.cxn-form input.ui-input').value = 'Added';
-  [...host.querySelectorAll('.cxn-form button')].find((b) => b.textContent === EN.cxn.add_save).click();
+  host.querySelector('.cxn-form [data-ui-save]').click();
   await settle();
   // edit
   [...host.querySelectorAll('[data-connection="mm"] button')].find((b) => b.textContent === EN.cxn.edit).click();
-  [...host.querySelectorAll('.cxn-form button')].find((b) => b.textContent === EN.cxn.save).click();
+  host.querySelector('.cxn-form input.ui-input').value = 'Renamed';
+  host.querySelector('.cxn-form [data-ui-save]').click();
   await settle();
   // capabilities
   const adv = host.querySelector('[data-connection="mm"] details.set-more');

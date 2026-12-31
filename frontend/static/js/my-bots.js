@@ -9,7 +9,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { can, profileReq, withShell, initBotEditor } from './bot-editor.js?v=8';
+import { can, profileReq, withShell, initBotEditor } from './bot-editor.js?v=9';
 
 let shell = {};
 /** Called once at boot with the shell's helpers ({ t, toast, confirm, api, state }). */

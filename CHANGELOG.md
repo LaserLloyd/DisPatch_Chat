@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (saving)
+
+- **Save stays in view.** A bot's Details, the bot editor, a person, an agent and a connection show a bar with Save and Discard as soon as something
+  is changed; it stays on the screen while you scroll and says when saving failed and why. The button used to be at the end of the form.
+- **A talking character from a file** has its own page with Save at the top.
+
 ### Changed (the talking character's place)
 
 - **It has one fixed place beside the chat** and stays there while you scroll: at the foot of the chat list; on a phone, or with the list folded

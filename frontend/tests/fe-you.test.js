@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { domSkip } from './_require-dom.js';
+import { loadKit } from './helpers/kit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(HERE, '..', 'static');
@@ -36,6 +37,7 @@ let routes = {};
 
 async function setup(extra = {}) {
   const win = new jsdom.JSDOM(HTML, { url: 'http://127.0.0.1:8802/', runScripts: 'outside-only' }).window;
+  loadKit(win);
   const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   put('window', win); put('document', win.document); put('location', win.location);
   put('navigator', win.navigator); put('localStorage', win.localStorage);
@@ -134,9 +136,15 @@ test('editor: an empty name is refused before any request; a valid form POSTs on
   const host = win.document.createElement('div');
   const done = editor.renderBotEditor(host, null, { toast: () => {} });
   await tick();
+  assert.equal(host.querySelector('.ui-savebar').hidden, true, 'nothing typed, nothing to save');
+  const emoji = host.querySelector('#yo-emoji');
+  emoji.value = '*';
+  emoji.dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.equal(host.querySelector('.ui-savebar').hidden, false);
   host.querySelector('form').dispatchEvent(new win.Event('submit', { cancelable: true }));
   await tick();
   assert.equal(posts(/POST \/api\/me\/characters$/).length, 0);
+  emoji.value = '';
   assert.match(host.querySelector('#yo-name + .yo-error').textContent, /name/i);
   // voice picker: default, then my voices, then household voices
   const groups = [...host.querySelectorAll('#yo-voice optgroup')].map((g) => g.label);
