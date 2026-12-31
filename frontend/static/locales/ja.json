@@ -249,6 +249,7 @@
   "settings": {
     "resize": "設定ウィンドウのサイズ変更（矢印キーで変更、Home でリセット）",
     "maximize": "最大化",
+    "close": "設定を閉じる",
     "restore": "元のサイズに戻す",
     "title": "設定",
     "tabs_aria": "設定のセクション",

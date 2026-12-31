@@ -253,6 +253,7 @@
   "settings": {
     "resize": "Redimensionar a janela de Configurações (as setas mudam o tamanho, Home redefine)",
     "maximize": "Maximizar",
+    "close": "Fechar configurações",
     "restore": "Restaurar tamanho",
     "title": "Definições",
     "tabs_aria": "Secções das definições",

@@ -249,6 +249,7 @@
   "settings": {
     "resize": "调整设置窗口大小（方向键调整大小，Home 键重置）",
     "maximize": "最大化",
+    "close": "关闭设置",
     "restore": "还原大小",
     "title": "设置",
     "tabs_aria": "设置分区",

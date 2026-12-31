@@ -177,7 +177,7 @@
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-diff.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-approvals.css" />
   <link rel="stylesheet" href="/static/theme.css?v=16" />
-  <link rel="stylesheet" href="/static/app.css?v=173" />
+  <link rel="stylesheet" href="/static/app.css?v=174" />
   <link rel="stylesheet" href="/static/wake-cover.css?v=1" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=6" />
@@ -748,11 +748,12 @@
        connection, add a person, change a PIN) keep a button of their own. -->
   <div class="modal-backdrop hidden" id="botmanager-backdrop">
     <div class="modal settings-modal" id="botmanager" role="dialog" aria-modal="true" aria-labelledby="settings-title" data-view="list">
-      <header class="modal-header settings-header">
+      <!-- The kit's standard Close settings (first child of its page); it draws the cross. -->
+      <header class="modal-header settings-header ui-settings-page" data-hash="off">
+        <button type="button" class="ui-settings-page__close" id="bm-close" title="Close settings" aria-label="Close settings" data-i18n-attr="title=settings.close;aria-label=settings.close"></button>
         <button type="button" class="icon-btn ghost settings-back" id="settings-back" hidden title="All sections" aria-label="All sections" data-i18n-attr="title=settings.back;aria-label=settings.back"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <h2 id="settings-title"><span class="settings-title-root" data-i18n="settings.title">Settings</span><span class="settings-title-pane" id="settings-title-pane" hidden></span></h2>
         <button type="button" class="icon-btn ghost settings-max" id="bm-max" aria-pressed="false" title="Maximize" aria-label="Maximize" data-i18n-attr="title=settings.maximize;aria-label=settings.maximize"><svg class="sm-ico-max" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><svg class="sm-ico-restore" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 5.5V3.8c0-.5.4-.8.8-.8h5.9c.5 0 .8.4.8.8v5.9c0 .5-.4.8-.8.8h-1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="3" y="5.5" width="7.5" height="7.5" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
-        <button class="icon-btn ghost" id="bm-close" aria-label="Close" title="Close" data-i18n-attr="aria-label=common.close;title=common.close"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#x"/></svg></button>
       </header>
 
       <div class="settings-body">

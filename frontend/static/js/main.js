@@ -4788,10 +4788,19 @@ const revealer = createRevealer({
     && !!pane && !pane.classList.contains('hidden'),
 });
 function endReveal() { revealer.end(); }
+/** A section with changes that are not saved yet stays as it is when Settings closes or another
+ *  section opens: the fields and the save bar are there on the way back. */
+const unsavedIn = (id) => !!settingsPane(id)?.querySelector('.ui-savebar:not([hidden])');
+/** A lock or another profile: what was typed goes. */
+function dropUnsaved() {
+  for (const bar of document.querySelectorAll('#settings-panes .ui-savebar')) bar.hidden = true;
+  unmountCharactersPage();
+}
+
 function deactivateSettingsTab() {
   endReveal();
   if (settingsTab === 'system') unmountDashboard();
-  if (settingsTab === 'characters') { unmountReactionManager(); unmountCharactersPage(); }
+  if (settingsTab === 'characters' && !unsavedIn('characters')) { unmountReactionManager(); unmountCharactersPage(); }
   if (settingsTab === 'voice' && voicePaneHost) voicePaneHost.hide();
   const addin = addinTabs && addinTabs.host(settingsTab);
   if (addin) addin.hide();
@@ -4904,7 +4913,8 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
   const pane = settingsPane(id);
   if (pane && fresh) pane.scrollTop = 0;
 
-  switch (id) {
+  switch (unsavedIn(id) ? 'kept' : id) {
+    case 'kept': break;
     case 'appearance':
       mountLanguagePicker('appearance');
       // Reflect the LIVE attribute, not just localStorage (see syncMinimalAvatarRow:
@@ -5132,7 +5142,7 @@ async function openBotManager(tab = null) {
   }
   await setSettingsTab(tab || lastSection() || homeSettingsTab());
 }
-// Every change applies when it is made, so closing never discards anything.
+// Closing discards nothing: a change applies when it is made, and what waits for Save stays (unsavedIn).
 /** Counts the closings of Settings and the locks: a menu asked for before one is not opened after it. */
 let overlayGen = 0;
 async function closeBotManager() {
@@ -8122,7 +8132,7 @@ function wireEvents() {
       setThreadListCollapsed(dom.app.classList.contains('tl-collapsed'));
     }
   });
-  dom['bm-close'].addEventListener('click', () => closeBotManager());
+  window.UIComponents?.settingsPage?.(dom['bm-close'].parentElement, { hash: false, onClose: () => closeBotManager() });
   // The desktop window can be dragged larger or smaller and maximized (settings-resize.js).
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
@@ -9741,6 +9751,7 @@ function closeAllOverlays() {
   ['botmanager-backdrop', 'fileserver-backdrop',
    'search-backdrop', 'recover-backdrop', 'tx-backdrop']
     .forEach((k) => dom[k] && dom[k].classList.add('hidden'));
+  dropUnsaved();
   closeCropModal();          // settles a waiting face picker too
   // The tool panes are Admin-only — never leave a view alive across a lock or
   // a profile switch.

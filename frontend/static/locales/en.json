@@ -251,6 +251,7 @@
   "settings": {
     "resize": "Resize Settings window (arrow keys change the size, Home resets)",
     "maximize": "Maximize",
+    "close": "Close settings",
     "restore": "Restore size",
     "title": "Settings",
     "tabs_aria": "Settings sections",

@@ -253,6 +253,7 @@
   "settings": {
     "resize": "Cambiar el tamaño de Ajustes (las flechas cambian el tamaño, Inicio lo restablece)",
     "maximize": "Maximizar",
+    "close": "Cerrar ajustes",
     "restore": "Restaurar tamaño",
     "title": "Ajustes",
     "tabs_aria": "Secciones de ajustes",

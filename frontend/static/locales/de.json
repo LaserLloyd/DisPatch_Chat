@@ -251,6 +251,7 @@
   "settings": {
     "resize": "Größe des Einstellungsfensters ändern (Pfeiltasten ändern die Größe, Pos1 setzt zurück)",
     "maximize": "Maximieren",
+    "close": "Einstellungen schließen",
     "restore": "Größe wiederherstellen",
     "title": "Einstellungen",
     "tabs_aria": "Einstellungsbereiche",

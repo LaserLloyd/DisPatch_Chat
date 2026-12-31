@@ -554,7 +554,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '173',
+  '/static/app.css': '174',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',

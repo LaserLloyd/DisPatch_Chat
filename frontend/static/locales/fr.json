@@ -253,6 +253,7 @@
   "settings": {
     "resize": "Redimensionner la fenêtre Réglages (les flèches changent la taille, Début la réinitialise)",
     "maximize": "Agrandir",
+    "close": "Fermer les réglages",
     "restore": "Restaurer la taille",
     "title": "Réglages",
     "tabs_aria": "Sections des réglages",
