@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2026-12-31:** The interface kit is on its release 2.6.2. When the last file of a message is taken away, one can go on typing at once.
 - **2026-12-31:** The message box got better with files: they upload while you go on writing, with progress and "try again", and stay with their chat when you look into another one. Type / for the quick actions and @ for an agent.
 - **2026-12-31:** Speak into the message box instead of typing: a microphone beside Send, with an up-to-date DisPatch Voice add-on. The words appear while you talk and go in at the cursor; you send them yourself.
 - **2026-12-31:** Change one part of a picture in Image Studio: press "Change a part" on any picture (or upload one), paint over the spot and say what should be there. Only that spot is drawn anew, the rest stays exactly as it was, and you can hold before and after against each other and go on from the result. It needs an image server with a workflow for it, or OpenAI.

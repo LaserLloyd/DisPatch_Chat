@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v290';  // v290: the message box is ThemeForge's (parts/ui-composer.* and new js/message-box.js join SHELL).
+const CACHE = 'local-chat-v291';  // v291: ThemeForge 2.6.2 as released (ui-components.js, parts/ui-composer.js, parts/ui-files.js).
+// v290: the message box is ThemeForge's (parts/ui-composer.* and new js/message-box.js join SHELL).
 // v289: the message box has a place for an add-on's button and line (shell.composer).
 // v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
 // v286: v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
