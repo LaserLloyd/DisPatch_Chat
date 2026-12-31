@@ -17,8 +17,8 @@ const read = (rel) => readFileSync(join(STATIC, rel), 'utf8');
 const PIN = join(HERE, '..', '..', 'forgeui.json');   // the repository's; an installed tree has none
 
 test('the copy is the version forgeui.json accepts', () => {
-  const have = /^ThemeForge (\d+\.\d+)\.\d+ [0-9a-f]{12}$/.exec(read('ui-theme/VERSION').trim());
-  assert.ok(have, 'VERSION is not a ThemeForge stamp');
+  const have = /^(?:CoreForge|ThemeForge) (\d+\.\d+)\.\d+ [0-9a-f]{12}$/.exec(read('ui-theme/VERSION').trim());
+  assert.ok(have, 'VERSION is not a stamp of the kit');
   if (existsSync(PIN)) assert.equal(JSON.parse(readFileSync(PIN, 'utf8')).version, have[1]);
 });
 

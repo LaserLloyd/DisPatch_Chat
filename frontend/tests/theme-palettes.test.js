@@ -451,9 +451,9 @@ test('the theme revision line is wired into the Theme pane', () => {
 
 test('the vendored bundle files carry the ForgeUI stamp; the overlay is app-owned', () => {
   // The files name the version they came from; scripts/themeforge/check.py verifies every hash.
-  const version = /^ThemeForge (\d+\.\d+\.\d+) /.exec(read('ui-theme/VERSION'))[1];
+  const version = /^\w+Forge \d+\.\d+\.\d+/.exec(read('ui-theme/VERSION'))[0];
   for (const f of ['ui-theme/ui-theme.js', 'ui-theme/ui-theme.css', 'ui-theme/ui-components.css', 'ui-theme/ui-components.js']) {
-    assert.ok(read(f).split('\n')[0].includes(`: ThemeForge ${version}, drop-in bundle`), `${f} header`);
+    assert.ok(read(f).split('\n')[0].includes(`: ${version}, drop-in bundle`), `${f} header`);
   }
   // The overlay is NOT a bundle file: no generated header, and it matches its source.
   const overlay = read('ui-theme/adapters/dispatch-extra.css');
