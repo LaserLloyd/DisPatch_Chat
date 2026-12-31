@@ -1,7 +1,7 @@
-/* GENERATED part ui-maker.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-maker.css: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a5c83205d24c1851 */
+   body sha256: 4521d78ff2f7eab8 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -9,14 +9,17 @@
 .ui-maker [hidden], .ui-maker:not([data-ui-phase="empty"]) .ui-maker__start, .ui-maker:not([data-ui-picture]) .ui-maker__work { display: none; }
 .ui-maker__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-/* Nothing here yet: one large target that says what will happen. */
-.ui-maker__start { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--surface-sunken); border: 2px dashed var(--border-strong); border-radius: var(--radius-container); transition: border-color var(--dur-fast) var(--ease-standard); }
-.ui-maker__start:hover { border-color: var(--accent); }
-.ui-maker__start > .ui-icon { inline-size: 40px; block-size: 40px; color: var(--text-link); }
-.ui-maker__start strong { font-size: var(--fs-lg); color: var(--text-primary); }
-.ui-maker__start .ui-maker__row { justify-content: center; margin-block-start: var(--space-2); }
-.ui-maker__wish { display: grid; gap: var(--space-2); inline-size: min(100%, 440px); margin-block-start: var(--space-4); }
-.ui-maker__line { display: flex; gap: var(--space-2); }
+/* Nothing here yet: two ways to begin, equally large, that say what will happen. */
+.ui-maker__start { display: grid; gap: var(--space-3); }
+@container (min-width: 620px) { .ui-maker__start[data-ui-two] { grid-template-columns: 1fr 1fr; } }
+.ui-maker__first { display: grid; justify-items: center; align-content: center; gap: var(--space-2); min-inline-size: 0; padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--surface-sunken); border: 2px dashed var(--border-strong); border-radius: var(--radius-container); transition: border-color var(--dur-fast) var(--ease-standard); }
+.ui-maker__first:hover, .ui-maker__first:focus-within { border-color: var(--accent); }
+.ui-maker__first > .ui-icon { inline-size: 40px; block-size: 40px; color: var(--text-link); }
+.ui-maker__first > strong { font-size: var(--fs-lg); color: var(--text-primary); }
+.ui-maker__first .ui-maker__row { justify-content: center; margin-block-start: var(--space-2); }
+.ui-maker__wish { border-style: solid; }
+.ui-maker__wish .ui-check { justify-self: start; }
+.ui-maker__line { display: flex; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
 .ui-maker__line .ui-input { flex: 1; min-inline-size: 0; }
 @media (hover: hover) and (pointer: fine) { .ui-maker__camera { display: none; } }
 
@@ -27,15 +30,22 @@
 .ui-maker__note { margin: 0; color: var(--text-secondary); }
 .ui-maker__note[data-ui-bad] { color: var(--danger-text); }
 
-.ui-maker__work { display: grid; gap: var(--space-5) var(--space-6); }
+.ui-maker__work { display: grid; gap: var(--space-3); }
 .ui-maker__side { display: grid; gap: var(--space-3); align-content: start; justify-items: center; min-inline-size: 0; }
 .ui-maker__result { display: none; }
 .ui-maker[data-ui-phase="ready"] .ui-maker__result { display: grid; }
-@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__work { grid-template-columns: 1fr 1fr; } }
+/* What puts something right: one fold, shut as long as nothing is off. */
+.ui-maker__fix { inline-size: 100%; min-inline-size: 0; }
+.ui-maker__fix > summary { inline-size: min(100%, 440px); margin-inline: auto; padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
+.ui-maker:not([data-ui-phase="ready"]) .ui-maker__fix > summary { display: none; }
+.ui-maker__fixes { display: grid; gap: var(--space-4) var(--space-6); }
+.ui-maker:not([data-ui-phase="ready"]) .ui-maker__fixes > :last-child { display: none; }
+@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__fixes { grid-template-columns: 1fr 1fr; } }
 .ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
 
 /* The character is what this is about: large, first, and it talks. */
 .ui-maker__stage { --ui-stage-size: min(320px, 78cqi); padding: var(--space-3); }
+.ui-maker__stage:has([data-ui-shape="full"]) { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
 .ui-maker__says { min-block-size: 2.8em; margin: 0; max-inline-size: 34ch; text-align: center; line-height: 1.4; color: var(--text-secondary); text-wrap: balance; }
 .ui-maker__says [data-ui-now] { color: var(--text-primary); }
 .ui-maker__end { margin-block-start: var(--space-2); }
@@ -85,7 +95,51 @@
 .ui-maker__bill { display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .ui-maker__bill p { margin: 0; }
 
+/* Why it does not talk yet, and the one button that changes it. */
+.ui-maker__talks { display: grid; justify-items: center; gap: var(--space-2); inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); text-align: center; border: 1px solid var(--accent); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__talks p { margin: 0; text-wrap: balance; }
+
+/* What belongs to this face: one line, folded. */
+.ui-maker__special { inline-size: 100%; text-align: start; }
+.ui-maker__special summary { padding-block: var(--space-1); cursor: pointer; font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* The looks a photo can be drawn in. */
+.ui-maker__looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); inline-size: 100%; }
+
+/* A command to copy, and how far the last step is. */
+.ui-maker__command { display: block; max-inline-size: 100%; overflow-x: auto; padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-3); user-select: all; }
+.ui-maker__talks .ui-progress { inline-size: min(100%, 320px); }
+
+/* The pictures of the same head: small ones that fill in as they come. */
+.ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; justify-self: center; }
+.ui-maker__faces summary, .ui-maker__service summary { padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
+.ui-maker__faces > * + * { margin-block-start: var(--space-2); }
+.ui-maker__count { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ui-maker__count[data-ui-bad] { color: var(--danger-text); }
+.ui-maker__pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ui-maker__face { display: grid; justify-items: center; align-content: start; gap: var(--space-1); inline-size: 100%; block-size: 100%; padding: var(--space-1); font: inherit; font-size: var(--fs-xs); line-height: 1.2; color: var(--text-secondary); background: none; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; }
+.ui-maker__face:hover { background: var(--surface-2); }
+.ui-maker__face[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); }
+.ui-maker__face:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ui-maker__thumb { display: grid; place-items: center; inline-size: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-3); border: 2px solid transparent; box-sizing: border-box; }
+.ui-maker__thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ui-maker__thumb .ui-icon { inline-size: 20px; block-size: 20px; }
+.ui-maker__face:is([data-ui-state="empty"], [data-ui-state="waiting"]) .ui-maker__thumb { background: none; border: 2px dashed var(--border); }
+.ui-maker__face:is([data-ui-state="ready"], [data-ui-state="used"]) .ui-maker__thumb { border-color: var(--success); }
+.ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="failed"]) .ui-maker__thumb { border-color: var(--warning); }
+.ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="out"]) img { opacity: .45; }
+.ui-maker__piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__piece > img { inline-size: 100%; max-block-size: 320px; object-fit: contain; border-radius: var(--radius-md); }
+@container (min-width: 420px) { .ui-maker__piece:has(> img) { grid-template-columns: 140px minmax(0, 1fr); } }
+.ui-maker__piece p { margin-block: var(--space-1) var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+
 html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 100% 100%; }
 @media (prefers-reduced-motion: reduce) { .ui-maker__scan { animation: none !important; background-size: 100% 100%; } }
+.ui-maker__crowd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-maker__crowd[hidden] { display: none; }
+.ui-maker__heads { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ui-maker__head { inline-size: 48px; block-size: 48px; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
+.ui-maker__head canvas { display: block; inline-size: 100%; block-size: 100%; }
+.ui-maker__head[aria-pressed="true"] { border-color: var(--accent); }
 
-:root { --ui-file-maker: "2.6.2"; }
+:root { --ui-file-maker: "2.6.3"; }

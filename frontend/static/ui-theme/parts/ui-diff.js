@@ -1,7 +1,7 @@
-/* GENERATED part ui-diff.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-diff.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4032702589451b84 */
+   body sha256: 8f98fc6c0e5ce6dd */
 /* ui-diff.js: what changed between two texts, or in a patch (optional part of ThemeForge; needs ui-components.js, ui-menus.js
    and ui-diff.css; vendor/highlight colours the code when it is there). Directions: docs/parts/diff.md
 
@@ -422,5 +422,5 @@
     const host = node('div'); pre.after(host); pre.hidden = true;
     diff(host, { patch: pre.textContent, view: pre.dataset.uiDiff || 'one', language: pre.dataset.language, title: pre.dataset.title, name: pre.dataset.name });
   });
-  UI.part('diff', /*@version*/'2.6.2', true);
+  UI.part('diff', /*@version*/'2.6.3', true);
 })(window);

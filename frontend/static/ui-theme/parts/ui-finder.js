@@ -1,7 +1,7 @@
-/* GENERATED part ui-finder.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-finder.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9fd81ec806dcabca */
+   body sha256: b09a36d6eadc1d2a */
 /* ui-finder.js: finds the face in a picture, in the browser: where the eyes, the brows, the mouth and the chin are, and what is
    background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
@@ -14,7 +14,7 @@
   const UI = global.UIComponents;
   if (!UI || !UI.node) { global.console.error('ui-finder.js needs ui-components.js of the same release before it'); return; }
   if (UI.finder) return;
-  const { min, max, hypot, atan2, sin, cos, round, ceil, floor, exp } = Math;
+  const { abs, min, max, hypot, atan2, sin, cos, round, ceil, floor, exp } = Math;
 
   /* ---- A small reader and runner for TensorFlow Lite models ----
      The three models use some fifteen kinds of step between them. Running those few in plain script takes less than a second for
@@ -76,14 +76,14 @@
   const count = (shape) => shape.reduce((a, b) => a * b, 1);
   const tensor = (shape) => ({ shape, data: new Float32Array(count(shape)) });
   const activate = (d, kind) => { if (kind === 1) for (let i = 0; i < d.length; i++) { if (d[i] < 0) d[i] = 0; } else if (kind === 3) for (let i = 0; i < d.length; i++) d[i] = d[i] < 0 ? 0 : d[i] > 6 ? 6 : d[i]; };
-  /* How far a window hangs over the edge at the top or the left, and how many times it fits. */
-  const windows = (size, window, stride, same) => { const n = same ? ceil(size / stride) : floor((size - window) / stride) + 1; return { n, before: same ? floor(max(0, (n - 1) * stride + window - size) / 2) : 0 }; };
+  /* How far a window hangs over the edge at the top or the left, and how many times it fits. `edge` says it outright. */
+  const windows = (size, window, stride, same, edge) => { if (edge !== undefined) return { n: floor((size + 2 * edge - window) / stride) + 1, before: edge }; const n = same ? ceil(size / stride) : floor((size - window) / stride) + 1; return { n, before: same ? floor(max(0, (n - 1) * stride + window - size) / 2) : 0 }; };
 
   const RUN = {
     half: (s, [a]) => a,
     reshape: (s, [a], shape) => ({ shape, data: a.data }),
     conv(s, [a, w, b]) {
-      const [, H, W, C] = a.shape, [N, kh, kw] = w.shape, y = windows(H, kh, s.strideY, s.same), x = windows(W, kw, s.strideX, s.same), out = tensor([1, y.n, x.n, N]), A = a.data, K = w.data, O = out.data;
+      const [, H, W, C] = a.shape, [N, kh, kw] = w.shape, y = windows(H, kh, s.strideY, s.same, s.edge), x = windows(W, kw, s.strideX, s.same, s.edge), out = tensor([1, y.n, x.n, N]), A = a.data, K = w.data, O = out.data;
       let o = 0;
       /* Most of the work is mixing the channels of one point: four results at a time, because reading the numbers is what costs. */
       if (kh === 1 && kw === 1 && s.strideX === 1 && s.strideY === 1) {
@@ -108,7 +108,7 @@
       activate(O, s.activation); return out;
     },
     depthwise(s, [a, w, b]) {
-      const [, H, W, C] = a.shape, [, kh, kw] = w.shape, y = windows(H, kh, s.strideY, s.same), x = windows(W, kw, s.strideX, s.same), out = tensor([1, y.n, x.n, C]), A = a.data, K = w.data, O = out.data;
+      const [, H, W, C] = a.shape, [, kh, kw] = w.shape, y = windows(H, kh, s.strideY, s.same, s.edge), x = windows(W, kw, s.strideX, s.same, s.edge), out = tensor([1, y.n, x.n, C]), A = a.data, K = w.data, O = out.data;
       for (let j = 0; j < y.n; j++) for (let i = 0; i < x.n; i++) {
         const top = j * s.strideY - y.before, left = i * s.strideX - x.before, o = (j * x.n + i) * C;
         if (b) for (let c = 0; c < C; c++) O[o + c] = b.data[c];
@@ -117,7 +117,7 @@
       activate(O, s.activation); return out;
     },
     pool(s, [a], most) {
-      const [, H, W, C] = a.shape, y = windows(H, s.height, s.strideY, s.same), x = windows(W, s.width, s.strideX, s.same), out = tensor([1, y.n, x.n, C]), A = a.data, O = out.data;
+      const [, H, W, C] = a.shape, y = windows(H, s.height, s.strideY, s.same, s.edge), x = windows(W, s.width, s.strideX, s.same, s.edge), out = tensor([1, y.n, x.n, C]), A = a.data, O = out.data;
       for (let j = 0; j < y.n; j++) for (let i = 0; i < x.n; i++) for (let c = 0; c < C; c++) {
         let got = most ? -Infinity : 0, n = 0; const top = j * s.strideY - y.before, left = i * s.strideX - x.before;
         for (let v = max(0, top); v < min(H, top + s.height); v++) for (let u = max(0, left); u < min(W, left + s.width); u++) { const q = A[(v * W + u) * C + c]; if (most) got = max(got, q); else got += q; n++; }
@@ -155,6 +155,8 @@
           for (let c = 0; c < C; c++) { const at = (j, i) => a.data[(j * W + i) * C + c]; out.data[(y * w + x) * C + c] = (at(y0, x0) * (1 - fx) + at(y0, x1) * fx) * (1 - fy) + (at(y1, x0) * (1 - fx) + at(y1, x1) * fx) * fy; } } }
       return out;
     },
+    /* Twice as large, each point four times. */
+    larger(s, [a], shape) { const [, , W, C] = a.shape, [, h, w] = shape, out = tensor(shape); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = ((y >> 1) * W + (x >> 1)) * C, o = (y * w + x) * C; for (let c = 0; c < C; c++) out.data[o + c] = a.data[p + c]; } return out; },
     /* The last step of the background model: each point becomes a small patch. */
     upconv(s, [a, w, b], shape) {
       const [, H, W, C] = a.shape, [N, kh, kw] = w.shape, [, h, wide] = shape, out = tensor(shape), sy = h / H, sx = wide / W, top = floor(max(0, (H - 1) * sy + kh - h) / 2), left = floor(max(0, (W - 1) * sx + kw - wide) / 2);
@@ -188,11 +190,11 @@
   const back = (box, n, x, y) => { const u = (x / n - .5) * box.size, v = (y / n - .5) * box.size, c = cos(box.turn), s = sin(box.turn); return [box.x + u * c - v * s, box.y + u * s + v * c]; };
 
   const ANCHORS = []; [[16, 2], [8, 6]].forEach(([n, each]) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let k = 0; k < each; k++) ANCHORS.push([(x + .5) / n, (y + .5) / n]); });
-  /* The surest face in one view of the picture: { score, points } with the eyes, the nose and the mouth, and its width. */
-  async function detect(model, picture, view) {
-    const [boxes, scores] = await run(model, crop(picture, view, 128, -1)); let best = -1; for (let i = 0; i < 896; i++) if (best < 0 || scores[i] > scores[best]) best = i;
-    const a = ANCHORS[best], at = (k) => back(view, 128, boxes[best * 16 + k] + a[0] * 128, boxes[best * 16 + k + 1] + a[1] * 128);
-    return { score: 1 / (1 + exp(-scores[best])), middle: at(0), size: boxes[best * 16 + 2] / 128 * view.size, eyes: [at(4), at(6)] };
+  /* The faces in one view of the picture that are surer than `least`. */
+  async function detect(model, picture, view, least) {
+    const [boxes, scores] = await run(model, crop(picture, view, 128, -1)), list = [];
+    for (let i = 0; i < 896; i++) { const score = 1 / (1 + exp(-scores[i])); if (score > least) { const a = ANCHORS[i], at = (k) => back(view, 128, boxes[i * 16 + k] + a[0] * 128, boxes[i * 16 + k + 1] + a[1] * 128); list.push(Object.assign(faceAt(score, [at(4), at(6), at(8), at(10)]), { box: { middle: at(0), size: boxes[i * 16 + 2] / 128 * view.size } })); } }
+    return apart(list);
   }
   /* The numbers of the points that matter here, of the 478 the model gives. */
   const POINTS = {
@@ -205,10 +207,40 @@
   }
   const roi = (points) => { const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), a = points[33], b = points[263]; return { x: (min(...xs) + max(...xs)) / 2, y: (min(...ys) + max(...ys)) / 2, size: max(max(...xs) - min(...xs), max(...ys) - min(...ys)) * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) }; };
 
+  /* How the head is held, from the depth the model gives with each point: across the face from cheek to cheek, down it from brow to chin. */
+  function held(p) {
+    const deg = 180 / Math.PI, a = p[POINTS.left], b = p[POINTS.right], c = p[POINTS.top], d = p[POINTS.chin];
+    return { turn: atan2(b[2] - a[2], hypot(b[0] - a[0], b[1] - a[1])) * -deg, nod: atan2(d[2] - c[2], hypot(d[0] - c[0], d[1] - c[1])) * deg, tilt: atan2(p[263][1] - p[33][1], p[263][0] - p[33][0]) * deg };
+  }
+
   const FILES = { detector: 'face_detector.tflite', landmarks: 'face_landmarks_detector.tflite', background: 'selfie_segmenter.tflite', body: 'pose_landmarks_detector.tflite', petBox: 'pet_box.bin', petPoints: 'pet_points.bin' };
   /* The first model only has to have an idea; whether it is a face the second one says. A person who points at it is half of that. */
-  const ALIKE = .15;
   const MAYBE = .12, SURE = .5, SHOWN = .4;
+  /* Two answers about an animal are the same when they are less than this apart, in eye distances. */
+  const ALIKE = .1;
+  /* The first model is this sure of nearly every person, and of few animals. */
+  const CLEAR = .8;
+
+  /* ---- Which face of a picture, and how it is held ----
+     A face here is { score, middle, unit, points: [eye, eye, nose, mouth] }; `unit` is its size: from eye to eye, or from the eyes to
+     the mouth, whichever is more. */
+
+  const EYE1 = 0, EYE2 = 1, NOSE = 2, MOUTH = 3;
+  const gap = (a, b) => hypot(a[0] - b[0], a[1] - b[1]), half = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const faceAt = (score, points) => { const eyes = half(points[EYE1], points[EYE2]); return { score, points, middle: half(eyes, points[MOUTH]), unit: max(gap(points[EYE1], points[EYE2]), gap(eyes, points[MOUTH]) * .9) }; };
+  /* The same face twice is one: the surer answer stays. */
+  function apart(list) { const kept = []; list.sort((a, b) => b.score - a.score).forEach((f) => { if (!kept.some((k) => gap(k.middle, f.middle) < max(k.unit, f.unit) * .8)) kept.push(f); }); return kept; }
+  /* From the side only one eye can be seen: the nose then lies beyond the other one, and both are close together. Which one is gone, or -1. */
+  function turned(p) {
+    const ax = [p[EYE2][0] - p[EYE1][0], p[EYE2][1] - p[EYE1][1]], wide = hypot(...ax), high = gap(half(p[EYE1], p[EYE2]), p[MOUTH]); if (!wide || wide > high * .62) return -1;
+    const t = ((p[NOSE][0] - p[EYE1][0]) * ax[0] + (p[NOSE][1] - p[EYE1][1]) * ax[1]) / wide / wide; return t < -.12 ? EYE1 : t > 1.12 ? EYE2 : -1;
+  }
+  /* A head seen straight from the side: -1 when it looks to the left, 1 to the right, else 0. Both eyes are in one place, the nose well beyond them. */
+  function sideways(p) { const eyes = half(p[EYE1], p[EYE2]), high = gap(eyes, p[MOUTH]), wide = gap(p[EYE1], p[EYE2]), ahead = (p[NOSE][0] - eyes[0]) / (high || 1); return wide < high * .55 && abs(ahead) > .22 ? (ahead < 0 ? -1 : 1) : 0; }
+  /* The places of a picture where a smaller face can be, as square views that lap over each other. */
+  function parts(w, h, share) { const size = max(min(w, h) * .6, max(w, h) * share), row = (n) => { const k = n > size ? ceil((n - size * .3) / (size * .7)) : 1; return Array.from({ length: k }, (_, i) => (k > 1 ? size / 2 + i * (n - size) / (k - 1) : n / 2)); }; return row(h).flatMap((y) => row(w).map((x) => ({ x, y, size, turn: 0 }))); }
+  /* The main one first: large, near the middle, and sure. */
+  function ranked(list, w, h) { const far = hypot(w, h) / 2, worth = (f) => f.score * f.unit ** .8 * (1 - .4 * gap(f.middle, [w / 2, h / 2]) / far); return list.sort((x, y) => worth(y) - worth(x)); }
 
   function finder(options = {}) {
     if (!options.from) throw new Error('finder needs `from`: the address of your copy of vendor/face-finder/');
@@ -217,65 +249,122 @@
     const model = (name) => { if (!kept[name]) { kept[name] = global.fetch(new URL(FILES[name], name.startsWith('pet') ? pets : home)).then((r) => { if (!r.ok) throw new Error('the face finder could not be loaded (' + r.status + ')'); return r.arrayBuffer(); }).then(read); kept[name].catch(() => { delete kept[name]; }); } return kept[name]; };
     const sizeOf = (i) => [i.naturalWidth || i.width, i.naturalHeight || i.height];
 
+    const flippedOf = (picture, w, h) => { const g = canvasOf(w, h); g.translate(w, 0); g.scale(-1, 1); g.drawImage(picture, 0, 0, w, h); return g.canvas; };
+
     /* The whole picture first, then with room around it for a face that fills it, then parts of it for a small one. */
     const views = (w, h) => { const big = max(w, h), small = min(w, h), all = [{ x: w / 2, y: h / 2, size: big, turn: 0 }, { x: w / 2, y: h / 2, size: big * 1.6, turn: 0 }]; [.3, .5, .7].forEach((v) => [.3, .5, .7].forEach((u) => all.push({ x: w * u, y: h * v, size: small * .6, turn: 0 }))); return all.concat([-.6, .6].map((turn) => ({ x: w / 2, y: h / 2, size: big * 1.2, turn }))); };
+    const boxOf = ({ box: { middle, size }, points: [a, b] }) => ({ x: middle[0], y: middle[1], size: size * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) });
+    const pointsOf = (g) => [g.eyeL.iris, g.eyeR.iris, g.nose, half(g.mouth.from, g.mouth.to)];
+    /* Two models say where a part is: the further apart they are, the less sure. */
+    const surely = (score, off) => score * max(0, 1 - off * 2);
+    /* Every face of a person in the picture. A closer look at its parts only when the whole shows no clear one, or several small ones. */
+    async function everyone(picture, over) {
+      const [w, h] = sizeOf(picture), detector = await model('detector'); let list = [];
+      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 }))) { over(); list = list.concat(await detect(detector, picture, view, .3)); }
+      const clear = () => apart(list).filter((f) => f.score > CLEAR && f.unit > max(w, h) * .09).length; if (!clear()) for (const view of parts(w, h, .62)) { over(); list = list.concat(await detect(detector, picture, view, .3)); }
+      if (!clear()) for (const view of parts(w, h, .4)) { over(); list = list.concat(await detect(detector, picture, view, .4)); }
+      if (!list.some((f) => f.score > .4)) for (const view of views(w, h).slice(-2)) { over(); list = list.concat(await detect(detector, picture, view, MAYBE)); }
+      list = apart(list); const most = max(0, ...list.map((f) => f.score)); return ranked(list.filter((f) => f.score > min(.45, most * .7)), w, h);
+    }
+    /* The surest of some places that looked like a person's face: { score, angle, points of the features }. */
+    async function landmarksAt(picture, boxes) {
+      const landmarks = await model('landmarks'); let best = null;
+      for (let box of boxes) {
+        let score = 0, points = null;
+        for (let pass = 0; pass < 3; pass++) {                                                       // each look is taken from where the one before found the face
+          const [flat, sure] = await run(landmarks, crop(picture, box, 256, 0)), size = box.size; score = 1 / (1 + exp(-sure[0]));
+          points = Array.from({ length: 478 }, (_, i) => back(box, 256, flat[i * 3], flat[i * 3 + 1]).concat(flat[i * 3 + 2] / 256 * size)); box = roi(points); if (pass && score > .99) break;
+        }
+        if (!best || score > best.score) best = { score, points }; if (score > .99) break;
+      }
+      return best && Object.assign({ score: best.score, angle: held(best.points) }, describe(best.points.map((p) => p.slice(0, 2))));
+    }
+
     return {
+      /* The main face of a person: what face() says, or, straight from the side, only { side, eyes: [one], mouth, nose }. With it: `hidden` ('left' or 'right': the eye that cannot be seen, or ''),
+         `sure` { eyes, mouth }, and `all`: every face there is, as { at, size, score, main }. `at`, a point, asks for the face there
+         instead of the main one. Null when there is none it knows. */
+      async find(picture, { at, signal } = {}) {
+        const over = () => { if (signal && signal.aborted) throw signal.reason; }, [w, h] = sizeOf(picture), list = await everyone(picture, over); if (at) list.sort((a, b) => gap(a.middle, at) - gap(b.middle, at));
+        const most = list[0] && list[0].score;
+        /* The others of a picture: what the first model only half believes in has to be a face for the second one too, else clothes and hands are offered as faces. */
+        const real = async (l, f) => { const out = []; for (const x of l) { if (x !== f && x.score < CLEAR) { over(); const y = x.score > f.score * .7 && await landmarksAt(picture, [boxOf(x)]); if (!y || y.score < SURE || gap(pointsOf(y)[MOUTH], x.points[MOUTH]) > x.unit * .8) continue; } out.push({ at: x.middle, size: x.unit, score: x.score, main: x === f }); } return out; };
+        for (const f of list.slice(0, at ? 1 : 8)) {
+          over(); const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => real(list, f);
+          const off = (k) => (mine ? gap(mine[k], f.points[k]) / f.unit : 9), far = max(off(EYE1), off(EYE2), off(MOUTH));
+          if (got && got.score >= (f.score > CLEAR ? SHOWN : .95) && far < 2) {
+            const own = turned(mine), gone = own >= 0 || got.score > .9 ? own : turned(f.points);
+            return Object.assign(got, { seen: f.score, hidden: gone < 0 ? '' : gone === EYE1 ? 'left' : 'right', sure: { eyes: [EYE1, EYE2].map((k) => surely(got.score, off(k))), mouth: surely(got.score, off(MOUTH)) }, all: await all() });
+          }
+          /* From the side the second model often knows nothing; the first still says where the eye and the mouth are. */
+          const way = f.score > CLEAR ? sideways(f.points) : 0;
+          if (way) { const eye = f.points[way < 0 ? EYE2 : EYE1], mouth = f.points[MOUTH]; return { score: f.score * .7, seen: f.score, side: way < 0 ? 'left' : 'right', eyes: [eye], mouth, nose: f.points[NOSE], hidden: way < 0 ? 'left' : 'right', angle: { turn: way * 80, nod: null, tilt: null }, sure: { eyes: [f.score * .7], mouth: f.score * .6 }, all: await all() }; }
+          if (f.score < most * .6) break;
+        }
+        return null;
+      },
       /* { score, points of the features }, in dots of the picture, or null when there is no face it knows. `hint` says where to
          look when a person has shown it: { eyes: [[x, y], [x, y]], mouth: [x, y] }. */
       async face(picture, hint) {
-        const landmarks = await model('landmarks'); let boxes, seen = 1;                       // seen: how much it looked like a face at first sight
+        let boxes, seen = 1;                       // seen: how much it looked like a face at first sight
         if (hint) { const [a, b] = hint.eyes, m = hint.mouth, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; boxes = [{ x: x + (m[0] - x) * .45, y: y + (m[1] - y) * .45, size: max(hypot(m[0] - x, m[1] - y) * 3.3, hypot(b[0] - a[0], b[1] - a[1]) * 3), turn: atan2(b[1] - a[1], b[0] - a[0]) }]; }
         else {
           const [w, h] = sizeOf(picture), detector = await model('detector'), all = [];
-          for (const view of views(w, h)) { const got = await detect(detector, picture, view); if (got.score > MAYBE) all.push(got); if (got.score > .8) break; }
-          seen = max(0, ...all.map((x) => x.score)); boxes = all.sort((x, y) => y.score - x.score).slice(0, 3).map(({ middle, size, eyes: [a, b] }) => ({ x: middle[0], y: middle[1], size: size * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) }));
+          for (const view of views(w, h)) { const got = (await detect(detector, picture, view, MAYBE))[0]; if (got) all.push(got); if (got && got.score > .8) break; }
+          seen = max(0, ...all.map((x) => x.score)); boxes = all.sort((x, y) => y.score - x.score).slice(0, 3).map(boxOf);
         }
-        let best = null;                                                                               // the surest of the places that looked like one
-        for (let box of boxes) {
-          let score = 0, points = null;
-          for (let pass = 0; pass < 3; pass++) {                                                     // each look is taken from where the one before found the face
-            const [flat, sure] = await run(landmarks, crop(picture, box, 256, 0)); score = 1 / (1 + exp(-sure[0]));
-            points = Array.from({ length: 478 }, (_, i) => back(box, 256, flat[i * 3], flat[i * 3 + 1])); box = roi(points); if (pass && score > .99) break;
-          }
-          if (!best || score > best.score) best = { score, points }; if (score > .99) break;
-        }
-        return best && best.score >= (hint ? SHOWN : SURE) ? Object.assign({ score: best.score, seen }, describe(best.points)) : null;
+        const best = await landmarksAt(picture, boxes); return best && best.score >= (hint ? SHOWN : SURE) ? Object.assign(best, { seen }) : null;
       },
       /* A cat's face, or one that is built like it (many foxes, rabbits, monsters): { eyes, mouth, ears, agree }, or null. The model
          always answers, so it is asked twice, the second time with the picture the other way round: where it knows what it sees, both
          answers are the same. `agree` is how far they are apart, in eye distances. */
       async pet(picture) {
         if (!pets) return null; const [w, h] = sizeOf(picture), boxes = await model('petBox'), points = await model('petPoints'), side = max(w, h);
-        const flipped = canvasOf(w, h); flipped.translate(w, 0); flipped.scale(-1, 1); flipped.drawImage(picture, 0, 0, w, h);
         const ask = async (image) => {
           const [b] = await run(boxes, crop(image, { x: w / 2, y: h / 2, size: side, turn: 0 }, 224, -1)), k = side / 224, at = (x, y) => [(x - 112) * k + w / 2, (y - 112) * k + h / 2], [x1, y1] = at(b[0], b[1]), [x2, y2] = at(b[2], b[3]);
           const box = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, size: max(x2 - x1, y2 - y1) * 1.2, turn: 0 }, [q] = await run(points, crop(image, box, 224, -1)); return [0, 1, 2, 3, 4].map((i) => back(box, 224, q[i * 2], q[i * 2 + 1]));
         };
-        const one = await ask(picture), other = (await ask(flipped.canvas)).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
+        const one = await ask(picture), other = (await ask(flippedOf(picture, w, h))).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
         const agree = max(...[0, 1, 2].map((i) => apart(one[i], two[i]))) / apart(one[0], one[1]), mid = one.map((a, i) => [(a[0] + two[i][0]) / 2, (a[1] + two[i][1]) / 2]);
-        return agree < ALIKE ? { eyes: [mid[0], mid[1]], mouth: mid[2], ears: [mid[3], mid[4]], agree } : null;
+        if (agree >= ALIKE) return null;
+        /* What it calls the mouth lies just under the nose; the lips are a little further down. */
+        const wide = apart(mid[0], mid[1]), down = [-(mid[1][1] - mid[0][1]) / wide, (mid[1][0] - mid[0][0]) / wide]; return { eyes: [mid[0], mid[1]], mouth: mid[2].map((v, k) => v + down[k] * wide * .16), nose: mid[2], ears: [mid[3], mid[4]], agree };
       },
       /* The arms of someone whose face is known: [{ elbow, hand }] in dots of the picture, for each that can be seen. Two looks: the
-         first where a body with that face should be, the second where the first one found it. */
+         first where a body with that face should be, the second where the first one found it. Then the same with the picture the other way round: an arm that is
+         hidden is guessed, and guessed elsewhere there. Only what both see, at the same place, is an arm. */
       async body(picture, face) {
-        const [w, h] = sizeOf(picture), body = await model('body'), high = hypot(face.chin[0] - face.top[0], face.chin[1] - face.top[1]), dx = (face.chin[0] - face.top[0]) / high, dy = (face.chin[1] - face.top[1]) / high; let points = null, box = { x: face.nose[0] + dx * high * 2.6, y: face.nose[1] + dy * high * 2.6, size: high * 9, turn: atan2(-dx, dy) }, sure = 0;
-        for (let pass = 0; pass < 2; pass++) {
-          const [flat, there] = await run(body, crop(picture, box, 256, 0)); sure = there[0]; points = Array.from({ length: 39 }, (_, i) => ({ at: back(box, 256, flat[i * 5], flat[i * 5 + 1]), seen: 1 / (1 + exp(-flat[i * 5 + 3])) }));
-          const hip = points[33].at, far = points[34].at; box = { x: hip[0], y: hip[1], size: hypot(far[0] - hip[0], far[1] - hip[1]) * 2.5, turn: box.turn };
-        }
-        const inside = ({ at, seen }) => seen > .5 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h;
-        return sure < SURE ? [] : [[14, 16, 20], [13, 15, 19]].filter(([a, b]) => inside(points[a]) && inside(points[b])).map(([a, b, c]) => ({ elbow: points[a].at, hand: inside(points[c]) ? points[c].at : points[b].at }));
+        const [w, h] = sizeOf(picture), body = await model('body'), high = hypot(face.chin[0] - face.top[0], face.chin[1] - face.top[1]), dx = (face.chin[0] - face.top[0]) / high, dy = (face.chin[1] - face.top[1]) / high;
+        const look = async (image, x, way) => {
+          let points = null, sure = 0, box = { x: x + way * dx * high * 2.6, y: face.nose[1] + dy * high * 2.6, size: high * 9, turn: atan2(-way * dx, dy) };
+          for (let pass = 0; pass < 2; pass++) {
+            const [flat, there] = await run(body, crop(image, box, 256, 0)); sure = there[0]; points = Array.from({ length: 39 }, (_, i) => ({ at: back(box, 256, flat[i * 5], flat[i * 5 + 1]), seen: 1 / (1 + exp(-flat[i * 5 + 3])) }));
+            const hip = points[33].at, far = points[34].at; box = { x: hip[0], y: hip[1], size: hypot(far[0] - hip[0], far[1] - hip[1]) * 2.5, turn: box.turn };
+          }
+          return sure < SURE ? null : points;
+        };
+        const one = await look(picture, face.nose[0], 1), two = one && await look(flippedOf(picture, w, h), w - face.nose[0], -1); if (!two) return [];
+        /* left and right change places in the other picture */
+        const both = (i) => { const a = one[i], b = two[i % 2 ? i + 1 : i - 1], x = w - b.at[0], at = [(a.at[0] + x) / 2, (a.at[1] + b.at[1]) / 2]; return min(a.seen, b.seen) > .75 && hypot(a.at[0] - x, a.at[1] - b.at[1]) < high * .25 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h ? at : null; };
+        return [[14, 16, 20], [13, 15, 19]].map(([a, b, c]) => { const hand = both(b); return { elbow: both(a), hand: hand && (both(c) || hand) }; }).filter((x) => x.elbow && x.hand);
       },
       /* { size, data }: for each point of a square laid over the whole picture, how surely it is a person, 0 to 1. */
       async person(picture) {
-        const [w, h] = sizeOf(picture), n = 256, g = canvasOf(n, n); g.imageSmoothingQuality = 'high'; g.drawImage(picture, 0, 0, w, h, 0, 0, n, n);
-        const d = g.getImageData(0, 0, n, n).data, data = new Float32Array(n * n * 3); for (let i = 0; i < n * n; i++) for (let c = 0; c < 3; c++) data[i * 3 + c] = d[i * 4 + c] / 255;
-        return { size: n, data: (await run(await model('background'), data))[0] };
+        const [w, h] = sizeOf(picture), n = 256, model256 = await model('background'), look = async (x, y, wide, high) => { const g = canvasOf(n, n); g.imageSmoothingQuality = 'high'; g.drawImage(picture, x, y, wide, high, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, data = new Float32Array(n * n * 3); for (let i = 0; i < n * n; i++) for (let c = 0; c < 3; c++) data[i * 3 + c] = d[i * 4 + c] / 255; return (await run(model256, data))[0]; };
+        const all = await look(0, 0, w, h), side = min(w, h), long = max(w, h); if (long < side * 1.25) return { size: n, data: all };
+        /* The model knows squares: a tall picture pressed into one loses hands and hair. So squares along it are looked at too, and each point has the surest answer. */
+        const N = n * 2, out = new Float32Array(N * N), at = (a, u, v) => { const x = min(n - 1.001, max(0, u * n - .5)), y = min(n - 1.001, max(0, v * n - .5)), i = floor(x), j = floor(y), p = x - i, q = y - j, k = j * n + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + n] * (1 - p) + a[k + n + 1] * p) * q; };
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = at(all, (x + .5) / N, (y + .5) / N);
+        const many = ceil((long - side * .4) / (side * .6)); for (let i = 0; i < many; i++) {
+          const off = i * (long - side) / (many - 1), x0 = w > h ? off : 0, y0 = h > w ? off : 0, a = await look(x0, y0, side, side);
+          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = ((x + .5) / N * w - x0) / side, v = ((y + .5) / N * h - y0) / side; if (u < 0 || v < 0 || u > 1 || v > 1) continue; const s = at(a, u, v), k = y * N + x; if (s > out[k]) out[k] = s; }
+        }
+        return { size: N, data: out };
       }
     };
   }
 
   UI.finder = Object.assign(finder, { create: finder });
   UI.finder.sums = { parse, read, run, widen, RUN };
-  UI.part('finder', /*@version*/'2.6.2', false);
+  UI.part('finder', /*@version*/'2.6.3', false);
 })(typeof window !== 'undefined' ? window : globalThis);

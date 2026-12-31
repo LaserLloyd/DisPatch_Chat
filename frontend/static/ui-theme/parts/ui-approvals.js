@@ -1,7 +1,7 @@
-/* GENERATED part ui-approvals.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-approvals.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 910a423a531d0311 */
+   body sha256: 1980d97f00b381da */
 /* ui-approvals.js: what an agent wants to do, for a person to allow or not (optional part of ThemeForge; needs ui-components.js
    and ui-approvals.css; a change of a file is drawn by ui-diff.js when that is there). Directions: docs/parts/approvals.md
 
@@ -175,5 +175,5 @@
 
   UI.approvals = approvals;
   UI.approvals.of = (host) => boxes.get(host) || null;
-  UI.part('approvals', /*@version*/'2.6.2', true);
+  UI.part('approvals', /*@version*/'2.6.3', true);
 })(window);

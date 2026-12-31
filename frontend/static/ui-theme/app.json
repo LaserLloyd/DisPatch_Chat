@@ -1,5 +1,5 @@
 {
-  "themeforge": "2.6.2",
+  "themeforge": "2.6.3",
   "parts": [
     "core",
     "menus",
@@ -62,7 +62,12 @@
     "parts/index.md",
     "parts/layers.md",
     "parts/lists.md",
+    "parts/maker.build.md",
+    "parts/maker.drawn.md",
+    "parts/maker.layers.md",
     "parts/maker.md",
+    "parts/maker.page.md",
+    "parts/maker.smooth.md",
     "parts/maker.words.md",
     "parts/markdown.md",
     "parts/markdown.rules.md",
@@ -76,6 +81,7 @@
     "parts/stage.film.md",
     "parts/stage.md",
     "parts/stage.reply.md",
+    "parts/stage.soft.md",
     "parts/stage.sound.md",
     "parts/stage.speak.md",
     "parts/themes.md",

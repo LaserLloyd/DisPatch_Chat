@@ -1,7 +1,7 @@
-/* GENERATED part ui-crop.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-crop.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ac8d11dfb55fca59 */
+   body sha256: 24410fd5cdb1dca5 */
 /* ui-crop.js: cut, turn, straighten and flip a picture, its light and colours, and a mask painted on it (optional part of
    ThemeForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
 
@@ -698,5 +698,5 @@
   UI.crop.open = open;
   UI.crop.of = (host) => all.get(host);
   UI.crop.sums = { place, back, inside, fit, stretch, ratioOf, matrixOf, toNumbers, fromNumbers };
-  UI.part('crop', /*@version*/'2.6.2', true);
+  UI.part('crop', /*@version*/'2.6.3', true);
 })(typeof window === 'undefined' ? self : window);
