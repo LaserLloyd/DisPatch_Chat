@@ -195,13 +195,6 @@ class Page:
         return False
 
     def bots_view(self) -> None:
-        # S9: from 600 to 1023px the rail is a drawer behind the list header's bot switcher
-        if not self.phone and self.pg.evaluate(
-                "() => { const b = document.getElementById('tl-bot-switch'); return !!b && !b.disabled"
-                " && !document.getElementById('app').classList.contains('rail-open'); }"):
-            self.pg.locator("#tl-bot-switch").click()
-            self.wait(400)
-            return
         if self.phone:
             self.click_if("#mobile-tabs .tab[data-view=bots]")
             if not self.visible("#bot-list") and self.visible("#back-btn"):
@@ -210,8 +203,7 @@ class Page:
                 self.click_if("#mobile-tabs .tab[data-view=bots]")
 
     def rail_item(self, sel: str, act: str) -> None:
-        """Press a rail-foot button. On a desktop with a profile in use Settings, Switch profile and
-        Sign out are folded into the profile button's menu (S9): use the menu item then."""
+        """Press a rail-foot button, or its item in the profile button's menu when it is off the bar."""
         self.bots_view()
         if self.visible(sel):
             self.pg.locator(sel).click()
@@ -1244,15 +1236,8 @@ def c_rhythm(browser, s, fails):
 
 
 def c_tablet(browser, s, fails):
-    """600 to 1023px: the chat list and the chat side by side, the bot rail a drawer. A tool opened from
-    the drawer is reachable and leaves the chat a usable width, Back and Tab stay in the drawer, a
-    sign-out shuts it, and another bot's news shows on the button."""
-    o = s.api("Owner")
-    bots = o.ok("GET", "/api/bots")
-    bots = bots.get("bots", bots) if isinstance(bots, dict) else bots
-    scribe = next(b["id"] for b in bots if b["name"] == "Scribe")
-    news = o.ok("POST", "/api/threads", {"bot_id": scribe, "title": "Tablet news"})["id"]
-    rail_open = "() => document.getElementById('app').classList.contains('rail-open')"
+    """600 to 1023px: the bar of bots, the chat list and the chat side by side. Every bot, Settings and
+    Sign out are on the bar, and a tool opened from Tools & more leaves the chat a usable width."""
     width_of = "(id) => Math.round(document.getElementById(id).getBoundingClientRect().width)"
 
     for width, lang in [(w, "en") for w in TABLET_WIDTHS] + [(820, "ar")]:
@@ -1261,68 +1246,16 @@ def c_tablet(browser, s, fails):
         p.open_thread("Atlas", "Quick question")
         m = p.pg.evaluate("""() => ({list: document.getElementById('threadlist').getBoundingClientRect().width,
             chat: document.getElementById('messages').getBoundingClientRect().width, over: document.documentElement.scrollWidth - innerWidth})""")
-        check(m["list"] >= 240 and m["chat"] >= 300, f"{tag}: not two usable panes ({m})", fails)
+        check(m["list"] >= 220 and m["chat"] >= 300, f"{tag}: not two usable panes ({m})", fails)
         check(m["over"] <= 0, f"{tag}: the page scrolls sideways by {m['over']}px", fails)
 
-        # another bot has news: the button says so, and stops once it is read
-        dot = "() => { const d = document.getElementById('tl-switch-dot'); return !!d && !d.hidden && d.getBoundingClientRect().width > 0; }"
-        o.ok("POST", f"/api/threads/{news}/messages", {"role": "assistant", "content": f"News {width}"})
-        p.wait(900)
-        check(p.pg.evaluate(dot), f"{tag}: another bot's new message does not show on the Switch bot button", fails)
-        o.ok("POST", f"/api/threads/{news}/read")
-        p.wait(900)
+        for sel in ("#bot-list .bot-btn[aria-label='Scribe']", "#manage-bots", "#lock-now", "#tools-menu-btn"):
+            check(p.visible(sel), f"{tag}: {sel} is not on the bar", fails)
+        p.open_settings()
+        p.pg.locator("#bm-close").click()
+        p.wait(500)
 
-        # an approval waiting in Tasks shows there too, in words as well (tasks.js paintNav sets the count)
-        wait_n = p.pg.evaluate("""async () => { const t = document.getElementById('tasks-btn'), d = document.getElementById('tl-switch-dot');
-            const was = [d.hidden, t.dataset.waiting]; t.classList.remove('hidden'); t.dataset.waiting = '2'; await new Promise((r) => setTimeout(r, 100));
-            const on = [d.hidden, d.textContent.trim()]; t.dataset.waiting = '0'; await new Promise((r) => setTimeout(r, 100));
-            return {was, on, off: d.hidden}; }""")
-        check(wait_n["on"][0] is False and "2" in wait_n["on"][1] and wait_n["off"] == wait_n["was"][0],
-              f"{tag}: an approval waiting in Tasks does not show on the Switch bot button ({wait_n})", fails)
-
-        # Tab stays inside the open drawer
-        p.bots_view()
-        out = []
-        for _ in range(30):
-            p.pg.keyboard.press("Tab")
-            where = p.pg.evaluate("""() => { const a = document.activeElement;
-                return !a || a === document.body || a.closest('#sidebar') ? '' : (a.id || a.className || a.tagName); }""")
-            if where:
-                out.append(where)
-        check(not out, f"{tag}: Tab leaves the open drawer for {out[:3]}", fails)
-
-        # Back closes the drawer and stays in the app
-        if not p.pg.evaluate(rail_open):
-            p.bots_view()
-        url = p.pg.url
-        try:
-            p.pg.go_back()
-        except Exception:      # it left the page: the url below says so
-            pass
-        p.wait(700)
-        here = p.pg.url == url
-        check(here, f"{tag}: Back with the drawer open leaves the app ({p.pg.url})", fails)
-        if not here:
-            p.close()
-            p = Page(browser, s, "tablet", width=width, lang=lang)
-            p.open_thread("Atlas", "Quick question")
-        check(not p.pg.evaluate(rail_open), f"{tag}: Back does not close the drawer", fails)
-
-        # Settings from the drawer opens and stays (its own history entry is not taken by the drawer's)
-        for how in ("tile", "menu"):
-            p.bots_view()
-            if how == "menu":
-                p.pg.locator("#profile-chip").click()
-                p.wait(300)
-            p.pg.locator("#manage-bots" if how == "tile" else "#profile-menu [data-act='settings']").click()
-            p.wait(1200)
-            check(p.visible("#botmanager"), f"{tag}: Settings from the drawer ({how}) does not open", fails)
-            check(not p.pg.evaluate(rail_open), f"{tag}: the drawer stays open under Settings ({how})", fails)
-            if p.visible("#botmanager"):
-                p.pg.locator("#bm-close").click()
-                p.wait(500)
-
-        # a tool from Tools & more: on top, opens, the drawer shuts, the chat keeps its room
+        # a tool from Tools & more: on top, opens, the chat keeps its room
         p.bots_view()
         p.pg.locator("#tools-menu-btn").click()
         p.wait(400)
@@ -1337,7 +1270,6 @@ def c_tablet(browser, s, fails):
             else:                   # opened from script, so the layout is still measured
                 p.pg.evaluate("() => document.querySelector(\"#tools-menu [data-tool*='imagestudio']\").click()")
             p.wait(1500)
-            check(not p.pg.evaluate(rail_open), f"{tag}: the drawer stays open over the tool", fails)
             w = p.pg.evaluate("""() => { const a = [...document.querySelectorAll('.appwin')].find((e) => e.getBoundingClientRect().width > 0);
                 const cs = getComputedStyle(document.getElementById('chatview')), c = document.getElementById('chatview').getBoundingClientRect();
                 const r = a && a.getBoundingClientRect();
@@ -1350,32 +1282,22 @@ def c_tablet(browser, s, fails):
                 check(w["chat"] >= 260 and w["input"] >= 80, f"{tag}: with the tool open the chat is {w['chat']}px and its box {w['input']}px wide ({w})", fails)
         p.close()
 
-        # a full-page tool (the class the built-in panes put on <body>) gives the page the whole width
+        # a full-page tool (the class the built-in panes put on <body>) gives the page all beside the bar
         p = Page(browser, s, "tablet", width=width, lang=lang)
         p.open_thread("Atlas", "Quick question")
         p.pg.evaluate("() => document.body.classList.add('tool-full')")
         p.wait(200)
         got = p.pg.evaluate(width_of, "chatview")
-        check(got >= width - 2, f"{tag}: a full-page tool gets {got}px of {width}", fails)
+        check(got >= width - 74, f"{tag}: a full-page tool gets {got}px of {width}", fails)
         p.pg.evaluate("() => document.body.classList.remove('tool-full')")
 
-        # the profile menu does not stay behind when the window changes size, and sign-out shuts the drawer
+        # the profile menu does not stay behind when the window changes size
         p.bots_view()
         p.pg.locator("#profile-chip").click()
         p.wait(300)
         p.pg.set_viewport_size({"width": 1180, "height": 820})
         p.wait(400)
         check(not p.visible("#profile-menu"), f"{tag}: the profile menu stays where it was after a rotation", fails)
-        if p.visible("#profile-menu"):
-            p.pg.keyboard.press("Escape")
-        p.pg.set_viewport_size({"width": width, "height": 1180})
-        p.wait(400)
-        p.bots_view()
-        p.pg.locator("#profile-chip").click()
-        p.pg.wait_for_selector("#profile-menu [data-act='lock']", state="visible")
-        p.pg.locator("#profile-menu [data-act='lock']").click()
-        p.wait(2500)
-        check(not p.pg.evaluate(rail_open), f"{tag}: the drawer is still open for the next profile after Sign out", fails)
         p.close()
 
 
@@ -1423,58 +1345,7 @@ def c_dialogs(browser, s, fails):
         p.close()
 
 
-def c_rail_blocked(browser, s, fails):
-    """js/rail-drawer.js cannot be fetched on a tablet: the button still opens the rail, everything in
-    it works, and the first press after the file is back gets the real drawer."""
-    ctx = browser.new_context(**{**TABLET, "service_workers": "block"})
-    ctx.add_cookies(s.api("Owner").cookies_for_playwright(s.base))
-    pg = ctx.new_page()
-    pg.set_default_timeout(8000)
-    blocked = []
-    pattern = "**/js/rail-drawer.js*"
-    pg.route(pattern, lambda route: (blocked.append(route.request.url), route.abort()))
-    pg.goto(s.base + "/")
-    pg.wait_for_selector("#bot-list .bot-btn", state="attached")
-    pg.wait_for_timeout(1500)
-    for _ in range(5):
-        card = pg.locator(".privacy-card-ok, .privacy-card-later").first
-        if not card.is_visible():
-            break
-        card.click()
-        pg.wait_for_timeout(200)
-    is_open = "() => document.getElementById('app').classList.contains('rail-open')"
-    check(bool(blocked), "rail-blocked: nothing was blocked, the check proves nothing", fails)
-    try:
-        pg.locator("#tl-bot-switch").click()
-        pg.wait_for_timeout(600)
-        check(pg.evaluate(is_open), "rail-blocked: the button does not open the rail", fails)
-        pg.locator("#rail-scrim").click(position={"x": 700, "y": 500})
-        pg.wait_for_timeout(300)
-        check(not pg.evaluate(is_open), "rail-blocked: the scrim does not close it", fails)
-        pg.locator("#tl-bot-switch").click()
-        pg.wait_for_timeout(600)
-        pg.locator("#bot-list .bot-btn[aria-label='Atlas']").click()
-        pg.wait_for_timeout(700)
-        check(not pg.evaluate(is_open) and pg.locator("#tl-botname").inner_text() == "Atlas", "rail-blocked: picking a bot does not work", fails)
-        pg.locator("#tl-bot-switch").click()
-        pg.wait_for_timeout(600)
-        pg.locator("#manage-bots").click()
-        pg.wait_for_selector("#botmanager", state="visible")
-        pg.locator("#bm-close").click()
-        pg.wait_for_timeout(400)
-        pg.unroute(pattern)
-        pg.locator("#tl-bot-switch").click()
-        pg.wait_for_timeout(900)
-        check(pg.evaluate(is_open) and pg.evaluate("() => document.getElementById('chatview').hasAttribute('inert')"),
-              "rail-blocked: with the file back, a press does not get the real drawer", fails)
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(400)
-        check(not pg.evaluate(is_open), "rail-blocked: the real drawer does not close on Escape", fails)
-    finally:
-        ctx.close()
-
-
-CHECKS = {"tablet": c_tablet, "dialogs": c_dialogs, "rail-blocked": c_rail_blocked, "textsize": c_textsize, "focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
+CHECKS = {"tablet": c_tablet, "dialogs": c_dialogs, "textsize": c_textsize, "focus": c_focus, "enter": c_enter, "rhythm": c_rhythm, "stream": c_stream, "polish": c_polish, "search-rtl": c_search_rtl, "pwa": c_pwa, "tt": c_tt, "nohas": c_nohas, "search": c_search, "composer": c_composer, "notices": c_notices, "doc": c_doc,
           "code": c_code, "tabs": c_tabs, "settings": c_settings, "settings-search": c_settings_search, "profile-menu": c_profile_menu,
           "bot-names": c_bot_names, "scroll-button": c_scroll_button, "small-actions": c_small_actions,
           "search-text": c_search_text, "captions": c_captions, "paths": c_paths, "signin": c_signin,

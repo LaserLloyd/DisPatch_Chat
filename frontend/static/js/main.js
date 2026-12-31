@@ -50,7 +50,7 @@ import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
   noticeStack,
-} from './host-notice.js?v=10';
+} from './host-notice.js?v=11';
 import { renderLockSplit } from './lock-split.js?v=4';
 import { createChatDrop, catchFiles } from './chatdrop.js?v=11';
 import { createMessageBox, fileRefs } from './message-box.js?v=1';
@@ -97,7 +97,7 @@ import {
 } from './tools.js?v=47';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
-import { forApp, api as appApi } from './app-sdk.js?v=17';
+import { forApp, api as appApi } from './app-sdk.js?v=18';
 import { renderLinkRail, linksSection } from './links.js?v=15';
 import { normalizeGalleryRequest, generatedInfo, openGallery, adoptDetailsChoice } from './gallery.js?v=3';
 // The local viewer owns its own overlay (built like openLightbox, closed by the
@@ -111,7 +111,7 @@ import { newChatAllowed, pickNewChatTarget, latestByBot, currentCharacter, reusa
 import { normalizeRole, isAdminRole, signInMode, avatarSpec, markNode, railGroups, isMineBot } from './profiles.js?v=6';
 import {
   renderSignIn, renderSetup, setupPage, renderPasswordForm, paintChip, chipLabel, attachChipMenu, recoverPlan,
-} from './signin.js?v=22';
+} from './signin.js?v=23';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
 import { createTasksUi } from './tasks.js?v=13';
@@ -325,7 +325,7 @@ async function refreshUnread() {
 
 const $ = (id) => document.getElementById(id);
 const dom = {};
-['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle', 'tl-bot-switch', 'tl-switch-dot', 'rail-scrim',
+['app', 'sidebar', 'bot-list', 'manage-bots', 'theme-toggle',
  'tl-avatar', 'tl-botname', 'tl-model', 'new-chat',
  'threads', 'back-btn', 'ch-avatar', 'ch-title', 'ch-sub', 'ch-model', 'popout-btn', 'thread-menu-btn',
  'messages', 'chat-empty', 'scroll-bottom', 'composer', 'input', 'send', 'stop',
@@ -413,11 +413,9 @@ const msgBox = createMessageBox({
 });
 
 const botById = (id) => state.bots.find((b) => b.id === id);
-// Phone (one pane, tab bar) to 599px, tablet (two panes) to 1023px, then the desktop's rail; as app.css.
+// Phone (one pane, tab bar) to 599px, then the bar of bots, the list and the chat side by side; as app.css.
 const PHONE_MQ = '(max-width: 599px)';
 const isMobile = () => window.matchMedia(PHONE_MQ).matches;
-const TABLET_MQ = '(min-width: 600px) and (max-width: 1023px)';
-const isTablet = () => window.matchMedia(TABLET_MQ).matches;
 const lessMotion = () => !!window.UIComponents?.still?.();
 const touchOnly = () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
 
@@ -679,11 +677,9 @@ function paintHeaderAvatar(key, bot, thread) {
   const keepMood = key === 'ch-avatar' && cur.tagName === 'IMG' && !!url
     && cur._moodActive && cur.dataset.base === url;
   if (key === 'ch-avatar' && !keepMood) moodHeaderEpoch += 1;
-  // Inside the bot switcher <button> only phrasing content belongs: a <span>.
-  const letterTag = key === 'tl-avatar' ? 'SPAN' : 'DIV';
   if (!url) {
-    if (cur.tagName !== letterTag) {
-      const d = el(letterTag.toLowerCase(), { id: cur.id, class: `${baseClass} letter-avatar` });
+    if (cur.tagName !== 'DIV') {
+      const d = el('div', { id: cur.id, class: `${baseClass} letter-avatar` });
       cur.replaceWith(d);
       dom[key] = d;
     }
@@ -1008,7 +1004,6 @@ try {
 
 function renderSidebar() {
   renderSidebarInner();
-  paintSwitchDot();
   syncAppBadge();
   refreshHome();
 }
@@ -1187,18 +1182,6 @@ function updateThreadListHeader() {
   paintHeaderAvatar('tl-avatar', bot);
   dom['tl-botname'].textContent = bot.name;
   dom['tl-model'].textContent = botModelLine(bot);
-  paintSwitchDot();
-}
-
-/** Tablet: the drawer hides the rail's dots, so its button carries them (another bot, Tasks). */
-function paintSwitchDot() {
-  const dot = dom['tl-switch-dot'];
-  if (!dot) return;
-  const tasks = document.getElementById('tasks-btn');
-  const count = tasks && !tasks.classList.contains('hidden') ? Number(tasks.dataset.waiting) || 0 : 0;
-  dot.hidden = !count && !Object.keys(oldestUnreadByBot()).some((id) => id !== state.selectedBotId);
-  dot.classList.toggle('waiting', count > 0);
-  setI18nText(dot.firstElementChild, count ? 'tasks.nav_aria_waiting' : 'threads.unread_others', count ? { count } : undefined);
 }
 
 /** The model id under a bot's name: useful to an Admin, noise to everyone else. */
@@ -4943,7 +4926,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       paintHelpPane();
       break;
     case 'people': {
-      const people = await lazy('people', () => import('./people.js?v=28'), pane);
+      const people = await lazy('people', () => import('./people.js?v=29'), pane);
       if (people) await people.mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
         extraGroups: () => peopleRuleGroups(),
@@ -7403,7 +7386,6 @@ const tasksUi = createTasksUi({
 });
 if (document.getElementById('tasks-btn')) {
   document.getElementById('tasks-btn').addEventListener('click', () => tasksUi.openPage());
-  new MutationObserver(paintSwitchDot).observe(document.getElementById('tasks-btn'), { attributeFilter: ['data-waiting', 'class'] });
 }
 
 // ===================== WebSocket dispatch =====================
@@ -8040,7 +8022,6 @@ function wireEvents() {
   wireSettingsTabs();
   wireFileServer();
   wireRailLayout();
-  wireRailDrawer();
   wireTools({
     state,
     // 4.4: use inside a tool window (its frame) is use of the app: the idle lock waits.
@@ -8840,9 +8821,6 @@ function extBack() {
   setTimeout(() => { if (extBacks) { extBacks = 0; flushExtPushes(); } }, 400);   // a browser that never pops
 }
 
-/** Run fn once our own backs have landed (one still on its way would pop an entry fn pushes). */
-function afterBacks(fn) { if (extBacks) extPushQueue.push(fn); else fn(); }
-
 function historyPush(owner, tag, onBack) {
   const entry = { seq: ++extHistorySeq, onBack, active: true, owner, pushed: false };
   const doPush = () => {
@@ -8986,15 +8964,7 @@ function applyRailLayout() {
     rail: document.getElementById('gear-row'),
     menu: document.getElementById('tools-more'),
   });
-  paintRailFold();
   renderToolRail();
-}
-
-// Desktop: Settings, Switch profile and Sign out fold into the profile button (app.css .rail-folded),
-// while there is one on the bar ("Arrange the bar" can move it).
-function paintRailFold() {
-  const chip = dom['profile-chip'];
-  dom.app?.classList.toggle('rail-folded', !!chip && !chip.classList.contains('hidden') && !!chip.closest('#gear-row'));
 }
 
 function moveRailButton(id, zone, beforeId) {
@@ -9062,8 +9032,7 @@ function showSignInNoticeWhenReady() {
     who: `${state.role || 'none'}:${(p && p.id) || ''}`,
     shared: !!(p && p.shared),
     // 4.3: the shared-profile card also says where Switch profile is (when it is on the bar).
-    switchHint: (!!(p && p.shared) && !!dom['switch-profile'] && !dom['switch-profile'].classList.contains('hidden'))
-      && switchHintWhere(),
+    switchHint: !!(p && p.shared) && !!dom['switch-profile'] && !dom['switch-profile'].classList.contains('hidden'),
     notices: state.auth.notices,
     disclosure: state.auth.disclosure,
   });
@@ -9299,62 +9268,6 @@ function paintAccountBlock() {
   host.hidden = !host.childNodes.length;
 }
 
-// ---- Tablet: the rail is a drawer (js/rail-drawer.js, loaded the first time) ----
-let railDrawer = null;
-let railTries = 0;       // failed loads: a browser remembers one per address, so a retry changes it
-function setRailOpen(open, opts) { if (railDrawer) railDrawer.setOpen(open, opts); else if (!open) plainRail(false); }
-function leaveRail(fn) { setRailOpen(false, { focus: false }); afterBacks(fn); }
-/** The module did not load: the button still opens the rail, without focus or Back handling. */
-function plainRail(on) {
-  dom.app?.classList.toggle('rail-open', on);
-  dom['tl-bot-switch']?.setAttribute('aria-expanded', String(on));
-  if (dom['rail-scrim']) dom['rail-scrim'].hidden = !on;
-}
-async function loadRailDrawer() {
-  if (railDrawer || !isTablet()) return;
-  try {
-    const m = await (railTries ? import(`./rail-drawer.js?v=3&retry=${railTries}`) : import('./rail-drawer.js?v=3'));
-    railDrawer ||= m.createRailDrawer({
-      app: dom.app, sidebar: dom.sidebar, scrim: dom['rail-scrim'], btn: dom['tl-bot-switch'], list: dom['bot-list'],
-      isTablet, mq: TABLET_MQ, historyPush, afterBacks, closeMenus: () => { closeToolsMenu(); chipMenuCtl?.close(); },
-    });
-  } catch (e) {
-    railTries += 1;
-    dom['tl-bot-switch'].disabled = false;
-    console.warn('[rail]', e);
-  }
-}
-function wireRailDrawer() {
-  const b = dom['tl-bot-switch'];
-  if (!b) return;
-  loadRailDrawer();
-  b.addEventListener('click', async () => {
-    if (railDrawer) return;
-    const on = b.getAttribute('aria-expanded') !== 'true';
-    if (on) await loadRailDrawer();
-    if (railDrawer) setRailOpen(on); else plainRail(on);
-  });
-  dom.app.addEventListener('click', (e) => { if (!railDrawer && !e.target.closest('#tl-bot-switch, [aria-haspopup]')) plainRail(false); });
-  // The profile menu is placed once: a rotation would leave it behind.
-  let width = window.innerWidth;
-  window.addEventListener('resize', () => {
-    if (window.innerWidth === width) return;
-    width = window.innerWidth;
-    chipMenuCtl?.close();
-    if (railDrawer) return;
-    plainRail(false);
-    b.disabled = !isTablet() || !railTries;
-    loadRailDrawer();
-  });
-}
-
-/** Where Switch profile is in this layout, for the shared profile's first-visit card. */
-function switchHintWhere() {
-  if (isMobile()) return true;
-  if (isTablet()) return 'host_notice.shared_switch_drawer';
-  return dom.app?.classList.contains('rail-folded') ? 'host_notice.shared_switch_menu' : true;
-}
-
 // ---- Rail chip ----
 let chipMenuCtl = null;
 function wireProfileChip() {
@@ -9364,12 +9277,19 @@ function wireProfileChip() {
     items: () => {
       const items = [{ act: 'settings', label: t('nav.settings'), onSelect: () => dom['manage-bots']?.click() }];
       if (state.auth.claimed && signInMode(state.auth) === 'tiles') {
-        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => leaveRail(() => openSwitcher()) });
+        items.push({ act: 'switch', label: t('chip.switch'), onSelect: () => openSwitcher() });
       }
       // The rail lock button's rule and name (paintLockButton).
-      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => leaveRail(() => lockNow()) });
+      if (lockOffered()) items.push({ act: 'lock', label: lockLabel('chip.lock'), onSelect: () => lockNow() });
       return items;
     },
+  });
+  // The menu is placed once: a rotation would leave it behind.
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    chipMenuCtl.close();
   });
 }
 
@@ -9446,7 +9366,6 @@ function paintProfileChrome() {
     }
     else if (chipMenuCtl) chipMenuCtl.close();
   }
-  paintRailFold();
   // The sign-in notice says what others can see (js/host-notice.js); there is no permanent strip.
   paintFirstRun();
   paintAccountBlock();
@@ -9803,7 +9722,6 @@ function hideSignInOverlay({ force = false } = {}) {
 function closeAllOverlays() {
   // The talking character goes first, and stays away until the person opens a chat.
   try { chatCharacter.drop(); } catch (e) { console.warn('[lock]', e); }
-  setRailOpen(false, { focus: false });   // the next person starts with the drawer shut
   overlayGen += 1;   // a menu still being fetched is not opened after this
   botRailCtl?.dropDrag();
   // What the kit has over the page (the picture viewer, menus) closes first, as a lock must.

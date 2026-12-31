@@ -14,7 +14,7 @@
 
 import {
   api, t, ready, theme, toast, lightbox, el, railIcon, RAIL_ICONS, win, lang, onMessage, ownWindow,
-} from '/static/js/app-sdk.js?v=17';
+} from '/static/js/app-sdk.js?v=18';
 import { openGallery, loadViewerStrings, normalizeGalleryRequest } from '/static/js/gallery.js?v=3';
 
 /** A 403: this profile may not use Image Studio (4.0; 3.x sent a Safe-Mode DecoyError). */
@@ -35,7 +35,7 @@ import {
   normalizeOptions, cleanPins, pinnedRows, groupRows, togglePin, needsParams, optionState, statusLine,
   defaultParamValues, invokeBody, optionsRefreshMs, optionsShouldRefresh,
 } from './studio-logic.js?v=21';
-import { createEdits } from './studio-edit.js?v=1';
+import { createEdits } from './studio-edit.js?v=2';
 import { installExpiredImages, isExpired, expiredNode } from '/static/js/media-expired.js?v=2';
 
 export const API = '/api/apps/imagestudio';

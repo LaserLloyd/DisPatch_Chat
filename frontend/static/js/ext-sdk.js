@@ -81,7 +81,7 @@
 
 import { el, railIcon, RAIL_ICONS, loadStyle, acquireInert, releaseInert } from './util.js?v=25';
 import { t, tHtml, has, applyDom, list, n, lang } from './i18n.js?v=5';
-import { api, DecoyError } from './app-sdk.js?v=17';
+import { api, DecoyError } from './app-sdk.js?v=18';
 import { APP_VERSION } from './about.js?v=28';
 import * as settingsUi from './settings-ui.js?v=2';
 

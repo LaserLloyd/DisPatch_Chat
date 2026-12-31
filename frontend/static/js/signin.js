@@ -384,9 +384,9 @@ export function paintChip(btn, profile, role) {
 // ---- Rail chip menu --------------------------------------------------------------------------
 
 /** Where the chip's menu opens: beside the rail on a desktop, tops level, as the Tools menu does.
- *  Wherever the rail's buttons are a row (the phone's bots page, the tablet's drawer, S9) beside
- *  would cover the next button: there the part puts it over the chip, as nothing fits under it. */
-const chipMenuSide = () => (window.matchMedia?.('(max-width: 1023px)').matches ? undefined : 'end');
+ *  Where the rail's buttons are a row (the phone's bots page) beside would cover the next button:
+ *  there the part puts it over the chip, as nothing fits under it. */
+const chipMenuSide = () => (window.matchMedia?.('(max-width: 599px)').matches ? undefined : 'end');
 
 /** The chip's menu: a heading (who), then `items`: [{label, onSelect, act}].
  *  Returns { open(), close(), isOpen() }. */

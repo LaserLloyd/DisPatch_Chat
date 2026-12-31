@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v293';  // v293: replies read aloud (shell.replies; js/ext-sdk.js, js/chat-character.js, js/chat-character-gate.js).
+const CACHE = 'local-chat-v294';  // v294: Settings, Switch profile and Sign out stand on the bar again, and the bar from 600px up (js/rail-drawer.js is gone).
+// v293: replies read aloud (shell.replies; js/ext-sdk.js, js/chat-character.js, js/chat-character-gate.js).
 // v292: ThemeForge 2.6.3, livelier characters, a character from a file (js/bot-character.js, js/chat-character.js).
 // v291: ThemeForge 2.6.2 as released (ui-components.js, parts/ui-composer.js, parts/ui-files.js).
 // v290: the message box is ThemeForge's (parts/ui-composer.* and new js/message-box.js join SHELL).
@@ -493,7 +494,7 @@ const SHELL = [
   // The bar vs the Tools & more popup (which static rail buttons sit where), main.js.
   '/static/js/railmenu.js',
   // 3.2: the Settings sections, the old tab ids (aliases) and the settings search.
-  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/settings-head.js', '/static/js/rail-drawer.js',
+  '/static/js/settings-nav.js', '/static/js/settings-resize.js', '/static/js/settings-head.js',
   // 4.0 chat-first profiles (Foundation scaffolding): My bots, the bot editor, Reset to
   // default and People permissions, statically imported by main.js and settings-nav.js.
   '/static/js/my-bots.js', '/static/js/bot-editor.js', '/static/js/account-reset.js', '/static/js/profile-picture.js',
@@ -551,7 +552,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '171',
+  '/static/app.css': '172',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -560,7 +561,7 @@ const VERSIONS = {
   '/static/js/advisor.js': '7',
   '/static/js/agents.js': '11',
   '/static/js/api.js': '42',
-  '/static/js/app-sdk.js': '17',
+  '/static/js/app-sdk.js': '18',
   '/static/js/approval_card.js': '8',
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
@@ -585,7 +586,7 @@ const VERSIONS = {
   '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
   '/static/js/handoff.js': '1',
-  '/static/js/host-notice.js': '10',
+  '/static/js/host-notice.js': '11',
   '/static/js/i18n.js': '5',
   '/static/js/imagejobs.js': '10',
   '/static/js/integrations.js': '15',
@@ -607,7 +608,7 @@ const VERSIONS = {
   '/static/js/oidc-settings.js': '4',
   '/static/js/pack-dialog.js': '4',
   '/static/js/people-perms.js': '15',
-  '/static/js/people.js': '28',
+  '/static/js/people.js': '29',
   '/static/js/pins.js': '41',
   '/static/js/plugins.js': '37',
   '/static/js/pool-setup.js': '4',
@@ -616,7 +617,6 @@ const VERSIONS = {
   '/static/js/profiles.js': '6',
   '/static/js/push.js': '7',
   '/static/js/quick-actions.js': '14',
-  '/static/js/rail-drawer.js': '3',
   '/static/js/railmenu.js': '9',
   '/static/js/reactions.js': '41',
   '/static/js/settings-head.js': '2',
@@ -624,7 +624,7 @@ const VERSIONS = {
   '/static/js/settings-resize.js': '3',
   '/static/js/settings-ui.js': '2',
   '/static/js/settings_schema.js': '17',
-  '/static/js/signin.js': '22',
+  '/static/js/signin.js': '23',
   '/static/js/storage-card.js': '4',
   '/static/js/store.js': '3',
   '/static/js/task_card.js': '8',
@@ -647,7 +647,7 @@ const VERSIONS = {
   '/static/profiles.css': '24',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
-  '/static/theme.css': '14',
+  '/static/theme.css': '15',
   '/static/w5.css': '8',
   '/static/wake-cover.css': '1',
 };

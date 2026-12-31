@@ -1,7 +1,7 @@
 """Headless-Chromium drive of the bar of bots (js/bot-rail.js on ThemeForge's picker).
 
-A scratch instance (``_scratch.Scratch``), made-up data only, at 1366x900, 820x1180 (the tablet's
-drawer) and 390x844 with touch, as Owner, User and Basic. Read from the page: headings, bots and
+A scratch instance (``_scratch.Scratch``), made-up data only, at 1366x900, 820x1180 and
+390x844 with touch, as Owner, User and Basic. Read from the page: headings, bots and
 their order, names, marks, dots, faces, sizes and Tab stops; then select, drag, Alt+arrows, the make
 tile, a drag that a lock cuts short, and the cover of a wake check.
 
@@ -134,9 +134,7 @@ class Page:
         self.pg.evaluate("() => document.querySelectorAll('.notice-stack').forEach((n) => n.remove())")
 
     def show(self) -> None:
-        """The bar on screen: open the drawer, or go back to the phone's Bots page."""
-        if self.size == "tablet" and not self.pg.evaluate("() => document.querySelector('#app').classList.contains('rail-open')"):
-            self.pg.locator("#tl-bot-switch").click()
+        """The bar on screen: on a phone go back to the Bots page."""
         if self.size == "phone":
             if self.pg.evaluate("() => document.querySelector('#app').dataset.view") == "chat":
                 self.pg.locator("#back-btn").click()

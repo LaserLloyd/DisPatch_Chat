@@ -6,7 +6,7 @@
 // and a restart, so the page only shows how it stands: a tile that waits, draws, can be stopped,
 // and after a failure begun again. It is offered while GET /edits names somebody who can do it.
 
-import { api, t, el, toast } from '/static/js/app-sdk.js?v=17';
+import { api, t, el, toast } from '/static/js/app-sdk.js?v=18';
 import { drawsInStyle, editChoices, editLine, isGenerateShortcut, startedEdit } from './studio-logic.js?v=21';
 
 const API = '/api/apps/imagestudio';

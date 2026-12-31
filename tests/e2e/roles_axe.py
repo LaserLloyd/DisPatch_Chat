@@ -63,7 +63,7 @@ AXE_JS = Path(os.environ.get("DISPATCH_E2E_AXE")
 ALLOWLIST = Path(__file__).resolve().parent / "axe-allowlist.json"
 GATE_IMPACTS = ("serious", "critical")
 VIEWPORTS = {1280: {"width": 1280, "height": 800}, 390: {"width": 390, "height": 844},
-             # tablets: two panes, the bot rail is a drawer behind the "Switch bot" button
+             # tablets: the bar of bots, the list and the chat side by side
              600: {"width": 600, "height": 960}, 744: {"width": 744, "height": 1133},
              820: {"width": 820, "height": 1180}, 1023: {"width": 1023, "height": 768}}
 PHONE_BELOW = 600      # the app's phone layout ends at 599px
@@ -370,8 +370,7 @@ class Driver:
         pg = self.page
         pg.goto(self.base + "/")
         pg.wait_for_function("() => document.readyState === 'complete'")
-        # S9: on a desktop with a profile in use Switch profile is in the profile button's menu
-        pg.wait_for_selector("#switch-profile:visible, #profile-chip:visible, #tl-bot-switch:not([disabled]):visible, "
+        pg.wait_for_selector("#switch-profile:visible, #profile-chip:visible, "
                              "#lock-screen:not(.hidden) .signin-tile:visible", state="visible")
         self.settle(500)
         self.dismiss_cards()
@@ -406,8 +405,6 @@ class Driver:
             atlas = pg.locator(".bot-btn", has_text="Atlas")
         if self.width < PHONE_BELOW and not atlas.first.is_visible():
             self.phone_home()
-        if self.rail_drawer():
-            self.check(st, "rail-drawer")
         atlas.first.click()
         self.settle(500)
         # A fresh chat with the bot: the thread list's + (desktop) or the phone's New chat tab.
@@ -436,22 +433,9 @@ class Driver:
             self.settle(300)
         self.click_if("#mobile-tabs .tab:first-child")
 
-    def rail_drawer(self) -> bool:
-        """Tablet: open the bot rail, a drawer behind the list header's button. False elsewhere."""
-        if self.page.evaluate("() => { const b = document.getElementById('tl-bot-switch');"
-                              " return !b || b.disabled || document.getElementById('app').classList.contains('rail-open'); }"):
-            return False
-        if not self.visible("#tl-bot-switch"):       # a docked tool or a collapsed list hides it
-            self.click_if("#expand-threads") or self.click_if(".appwin-list-btn")
-        self.page.locator("#tl-bot-switch").click()
-        self.settle(400)
-        return True
-
     def rail_item(self, sel: str, act: str) -> None:
-        """Press a rail-foot button, or its item in the profile button's menu where the desktop rail
-        folds it (S9)."""
+        """Press a rail-foot button, or its item in the profile button's menu when it is off the bar."""
         pg = self.page
-        self.rail_drawer()
         if self.visible(sel):
             pg.locator(sel).click()
             return
@@ -575,7 +559,6 @@ class Driver:
             self.settle(300)
         if self.width < PHONE_BELOW and not self.visible("#tools-menu-btn"):
             self.phone_home()
-        self.rail_drawer()
         pg.locator("#tools-menu-btn").click()
         pg.wait_for_selector("#tools-menu", state="visible")
         self.settle(400)
@@ -662,7 +645,7 @@ def sw_upgrade(args, browser_type, axe_source: str) -> int:
                          "remember": True})
             pg.reload()
             pg.wait_for_function("() => navigator.serviceWorker && navigator.serviceWorker.controller", timeout=30000)
-            pg.evaluate("document.getElementById('manage-bots').click()")   # lazy Settings modules load too (folded on a desktop since S9)
+            pg.evaluate("document.getElementById('manage-bots').click()")   # lazy Settings modules load too
             pg.wait_for_timeout(1500)
             cache_before = pg.evaluate("caches.keys()")
             report["cache_before"] = cache_before

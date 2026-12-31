@@ -4811,129 +4811,13 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
 .cxn-perm-legend { margin: 8px 2px 10px; }
 .cxn-ck-note { margin: 0 0 8px; }
 
-/* ===================== S9: the list header's bot switcher ===================== */
-/* The identity in the list header is a button: on a tablet it opens the rail as a drawer;
-   elsewhere main.js disables it and it reads as the plain heading it always was. */
-.tl-bot-switch {
-  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
-  background: none; border: 0; padding: 4px; margin: -4px; border-radius: var(--radius-md);
-  color: inherit; font: inherit; text-align: start; line-height: inherit;
-}
-.tl-bot-switch:disabled { cursor: default; opacity: 1; color: inherit; }
-.tl-headinfo, .tl-botname, .tl-model { display: block; }
-.tl-switch-chevron { display: none; flex: none; color: var(--text-secondary); transition: transform .15s ease; }
-.rail-scrim, .tl-switch-dot { display: none; }
-
-/* ===================== S9: tablet, 600-1023px: two panes, the rail is a drawer =====================
-   The chat list and the chat side by side; the bot rail (bots, tools, settings, profile) slides in
-   from the start edge when the list header's bot switcher is pressed, over a scrim. --sidebar-width
-   is 0 here, so the rules that place things beside the rail (window docking, the collapsed list)
-   keep working unchanged. */
+/* ===================== The chat list's header: which bot, and the list's buttons ===================== */
+.tl-bot { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+/* Beside four buttons in the narrow list the bot's name was cut to nothing: it has the first row to
+   itself there. */
 @media (min-width: 600px) and (max-width: 1023px) {
-  /* --sidebar-width is 0 here (theme.css, with the other layout tokens) */
-  .app { grid-template-columns: var(--threadlist-width) minmax(0, 1fr); }
-  .app.tl-collapsed, body.tool-full .app.tl-collapsed, body.appwin-dock-nolist .app.tl-collapsed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* The rail is out of the grid here, so a page tool or a docked tool that hides the list leaves
-     ONE column: the desktop's "rail, then chat" pair put the chat into the rail's 0px track. */
-  body.tool-full .app, body.appwin-dock-nolist .app { grid-template-columns: minmax(0, 1fr); }
-  /* No rail, no list: a full-page tool's own ‹ is its way out. */
-  body.tool-full .terminal-view .back-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
-
-  /* The switcher has the header's first row to itself: beside four 36px buttons in a 280px list it
-     had about 70px, and the bot's name was cut to nothing. The buttons take the second row. */
   .tl-header { flex-wrap: wrap; row-gap: 6px; justify-content: flex-end; }
-  .tl-bot-switch { flex: 1 0 100%; }
-  .tl-bot-switch:not(:disabled) { cursor: pointer; }
-  .tl-bot-switch:not(:disabled):hover { background: var(--bg-hover); }
-  .tl-bot-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .tl-switch-chevron { display: block; }
-  .tl-bot-switch[aria-expanded="true"] .tl-switch-chevron { transform: rotate(180deg); }
-
-  .sidebar {
-    position: fixed; inset-block: 0; inset-inline-start: 0; z-index: var(--dp-z-sheet);
-    width: min(300px, 86vw); align-items: stretch; gap: 10px;
-    padding: calc(14px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
-    box-shadow: var(--shadow-lg);
-    visibility: hidden; transform: translateX(-104%);
-    transition: transform .22s ease, visibility 0s linear .22s;
-  }
-  [dir="rtl"] .sidebar { transform: translateX(104%); }
-  .app.rail-open .sidebar { visibility: visible; transform: none; transition: transform .22s ease; }
-  .rail-scrim:not([hidden]) {
-    display: block; position: fixed; inset: 0; z-index: calc(var(--dp-z-sheet) - 1);
-    background: rgb(0 0 0 / .4);
-  }
-  /* "Tools & more" opens from inside the drawer: above it, not under its scrim. */
-  .app .tools-menu { z-index: calc(var(--dp-z-sheet) + 1); }
-
-  /* Another bot has news: the rail's dots are behind the drawer, so the switcher carries one. */
-  .tl-switch-dot:not([hidden]) {
-    display: block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--notify);
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--notify) 55%, transparent);
-  }
-
-  .tl-switch-dot.waiting { background: var(--warning-text); box-shadow: none; }   /* an approval waits, as on Tasks */
-
-  /* The roster: a row per bot, picture and name. */
-  .sidebar .bot-list .ui-picker__row { align-items: stretch; gap: 4px; padding: 2px; }
-  .sidebar .bot-btn {
-    display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; min-height: 52px;
-    padding: 4px 8px; border-radius: var(--radius-md); line-height: 1.25; text-align: start;
-  }
-  .sidebar .bot-btn:hover { background: var(--bg-hover); }
-  .sidebar .bot-btn:is(.active, [aria-pressed="true"]) { background: var(--bg-tertiary); box-shadow: inset 0 0 0 1px var(--accent); }
-  .sidebar .bot-avatar { width: 44px; height: 44px; border-radius: 12px; flex: none; opacity: 1; }
-  .sidebar .bot-avatar:hover { transform: none; }
-  .sidebar .bot-btn:is(.active, [aria-pressed="true"]) .bot-avatar { box-shadow: none; }
-  .sidebar .bot-name-label {
-    display: block; flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600;
-    color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    padding-inline-end: 18px;
-  }
-  .sidebar .bot-status-dot { top: 50%; bottom: auto; inset-inline-end: 10px; transform: translateY(-50%); }
-  .sidebar .bot-status-dot.unread { inset-inline-end: 9px; }
-
-  /* The rail's buttons: one wrapping row of captioned tiles at the foot, the phone's bots-page
-     row, not the desktop's column of small bars. */
-  .sidebar .gear-row {
-    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: stretch;
-    gap: 8px; max-height: 45%; margin-top: auto; padding: 10px 2px 0;
-    border-top: 1px solid var(--border-strong);
-  }
-  .sidebar .gear-row::after { content: none; }
-  .app .sidebar .gear-row > .gear-btn {
-    position: static; box-shadow: none; width: 64px; height: auto; min-height: 56px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; padding: 8px 4px; border-radius: var(--radius-md); font-size: 1.125rem;
-  }
-  .app .sidebar .gear-row > .gear-btn .rail-icon { width: 18px; height: 18px; }
-  .sidebar .gear-btn[data-label]::after {
-    content: attr(data-label); font-size: 0.75rem; line-height: 1.2; font-weight: 500;
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-}
-@media (min-width: 600px) and (max-width: 1023px) and (prefers-reduced-motion: reduce) {
-  .sidebar, .app.rail-open .sidebar { transition: none; }
-}
-
-/* ===================== S9: desktop rail, 1024px and up: one profile button =====================
-   Profile, Settings, Switch profile and Sign out were four small bars (26-38px) at the rail's foot.
-   With a profile in use they fold into the profile button (44px, labelled), whose menu has
-   Settings, Switch profile and Sign out (main.js wireProfileChip). With no profile (the chip is
-   hidden) Settings stays a button of its own. */
-@media (min-width: 1024px) {
-  .app.rail-folded .gear-row > #manage-bots,
-  .app.rail-folded .gear-row > #lock-now,
-  .app.rail-folded .gear-row > #switch-profile { display: none; }
-  .app.rail-folded .gear-row > .profile-chip {
-    order: 100; position: sticky; bottom: 0; z-index: 1;
-    width: 56px; height: 44px; border-radius: 12px; box-shadow: 0 0 0 6px var(--bg-sidebar);
-  }
-  .app.rail-folded .gear-row > .profile-chip .profile-chip-img,
-  .app.rail-folded .gear-row > .profile-chip .profile-chip-text { width: 28px; height: 28px; font-size: 0.8125rem; }
-  .app.rail-folded .gear-row::after { flex-basis: 0; }
+  .tl-bot { flex: 1 0 100%; }
 }
 
 /* A phone that never opened a chat (main.js renderSidebarInner). */
