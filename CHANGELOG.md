@@ -7,6 +7,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (making a talking character)
+
+- **"Save to DisPatch" stands at the top of the character maker** as soon as there is a character, and stays there while you scroll. It says when it is saving, and why when it did
+  not work. "Start again" puts the character aside; "Bring it back" returns it. A character from a file is saved by the same bar.
+
 ### Changed (the interface kit)
 
 - **The shared parts come from CoreForge 3.0.0**, the kit that was called ThemeForge. The save bar of a long form stands at its top and stays there.

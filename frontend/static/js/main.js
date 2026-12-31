@@ -123,7 +123,7 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=16';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=31';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=32';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=9';
 import { initAccountReset } from './account-reset.js?v=11';
@@ -2859,7 +2859,7 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=9')).then((m) => m.createChatCharacter({
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=10')).then((m) => m.createChatCharacter({
     app: dom.app, list: document.getElementById('threadlist'), messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), aloud: () => repliesAloud, onAway: (away) => chatCharacter.putAway(away), onFail: () => chatCharacter.fail(),
@@ -4788,6 +4788,8 @@ const revealer = createRevealer({
     && !!pane && !pane.classList.contains('hidden'),
 });
 function endReveal() { revealer.end(); }
+/** The kit's side of the Settings window: its Close button, in the window's header. */
+let settingsWindow = null;
 /** A section with changes that are not saved yet stays as it is when Settings closes or another
  *  section opens: the fields and the save bar are there on the way back. */
 const unsavedIn = (id) => !!settingsPane(id)?.querySelector('.ui-savebar:not([hidden])');
@@ -8132,7 +8134,7 @@ function wireEvents() {
       setThreadListCollapsed(dom.app.classList.contains('tl-collapsed'));
     }
   });
-  window.UIComponents?.settingsPage?.(dom['bm-close'].parentElement, { hash: false, onClose: () => closeBotManager() });
+  settingsWindow = window.UIComponents?.settingsPage?.(dom['botmanager'].querySelector('.settings-body'), { hash: false, close: dom['bm-close'], onClose: () => closeBotManager() });
   // The desktop window can be dragged larger or smaller and maximized (settings-resize.js).
   mountSettingsResize({ modal: dom['botmanager'], maxBtn: document.getElementById('bm-max'), tabs: dom['settings-tabs'] });
   // Avatar style: a pure CSS attribute swap, applies instantly; a device
@@ -8927,7 +8929,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=6').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=7').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),
@@ -11253,6 +11255,7 @@ function reRenderForLocale() {
   }
   // Extensions: re-merge their strings for the new language, then let each
   // repaint what it built; the Voice tab's absent page is ours to repaint.
+  settingsWindow?.words();
   extLoader.onLanguage(i18nLang()).catch(() => {});
   if (extToolOpen) paintExtToolHead(extToolOpen);
   if (open('fileserver-backdrop')) renderFileServer();

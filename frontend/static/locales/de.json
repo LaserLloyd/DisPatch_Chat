@@ -251,7 +251,6 @@
   "settings": {
     "resize": "Größe des Einstellungsfensters ändern (Pfeiltasten ändern die Größe, Pos1 setzt zurück)",
     "maximize": "Maximieren",
-    "close": "Einstellungen schließen",
     "restore": "Größe wiederherstellen",
     "title": "Einstellungen",
     "tabs_aria": "Einstellungsbereiche",
@@ -3234,7 +3233,6 @@
     "draw_failed": "Das Bild konnte nicht gezeichnet werden.",
     "choose_file": "Datei wählen",
     "file_large": "Diese sprechende Figur ist zu groß: höchstens 12 MB.",
-    "saving": "Wird gespeichert …",
     "file_bad": "Diese Datei ist keine sprechende Figur, die hier angezeigt werden kann.",
     "maker": {
       "drop": "Ein Bild mit einem Gesicht hierher ziehen",

@@ -356,19 +356,20 @@ test('a character from a file: shown, and kept as the file has it by the Save at
     const api = C.openImport({ host, row: bot(null), base: '/api/me/characters/robin/rig', file: { name: 'nova.json', text: async () => text },
       call: async (method, url, o) => { sent.push([method, url, o.json]); return put(); }, say: (m) => said.push(m), deps: { loadKit: kit.load } });
     await settle();
-    return { host, kit, sent, said, api, save: host.querySelector('.cp-rig-save'), problem: host.querySelector('.ui-error') };
+    return { host, kit, sent, said, api, save: host.querySelector('.cp-rig-save'), bar: host.querySelector('.ui-savebar'), problem: host.querySelector('.ui-error') };
   };
   const raw = { format: 'forge-rig', later: { field: 1 } };
   let answer = () => { throw new Error('422: That talking character has no proper size.'); };
   const p = await open(JSON.stringify(raw), () => answer());
-  assert.equal(p.save.parentElement, p.host.querySelector('.cp-rig-page').firstElementChild, 'at the top');
-  assert.equal(p.save.disabled, false);
+  assert.equal(p.bar.hidden, false);
+  assert.equal(p.save.textContent, 'Save to DisPatch', 'the words of the maker');
+  assert.match(p.bar.textContent, /“Robin” is not saved yet/);
   assert.equal(p.kit.stages.length, 1);
   p.save.click();
-  assert.equal(p.save.textContent, 'Saving…');
+  assert.match(p.bar.textContent, /Saving “Robin”/);
   await settle();
-  assert.equal(p.problem.textContent, 'That talking character has no proper size.');
-  assert.equal(p.save.disabled, false, 'it can be tried again');
+  assert.equal(p.bar.dataset.state, 'error');
+  assert.match(p.bar.textContent, /not saved: That talking character has no proper size\. Nothing is lost/);
   answer = () => ({ ok: true });
   p.save.click();
   assert.deepEqual(await p.api.done, { ok: true });
@@ -377,7 +378,7 @@ test('a character from a file: shown, and kept as the file has it by the Save at
 
   const bad = await open('not json', () => ({}));
   assert.match(bad.problem.textContent, /not a talking character/);
-  assert.equal(bad.save.disabled, true);
+  assert.equal(bad.bar.hidden, true, 'nothing to save');
 });
 
 /** openMaker with a stand-in maker: what it is given, and what it sends. */
@@ -454,24 +455,23 @@ test('maker: with the service, and the subscription question for who may answer 
   assert.match(member.host.textContent, /An Admin has to confirm it/);
 });
 
-test('maker: nothing is saved before "Use this one", which sends the checked character once', { ...dom }, async () => {
+test('maker: nothing is saved before Save, which sends the checked character and hands the kit its promise', { ...dom }, async () => {
   const p = await makerPage({ mayUseImages: false });
   assert.equal(p.calls.filter((c) => c.key.startsWith('PUT')).length, 0);
-  const use = p.built[0].options.onAccept;
-  use({ rig: { n: 1 } });
-  use({ rig: { n: 1 } });
-  const saved = await p.api.done;
-  assert.deepEqual(saved.rig, ownRig);
+  assert.equal(p.built[0].options.app, 'DisPatch');
+  const kept = p.built[0].options.onAccept({ rig: { n: 1 } });
+  assert.equal(typeof kept.then, 'function');
+  assert.deepEqual((await p.api.done).rig, ownRig);
+  await kept;
   assert.deepEqual(p.calls, [{ key: 'PUT /api/me/characters/robin/rig', json: { n: 1, checked: true } }]);
   assert.deepEqual(p.said, ['Talking character saved.']);
   assert.equal(p.built[0].gone, true);
 });
 
-test('maker: a refused save stays on the page with the reason; Back and destroy() end it and the maker', { ...dom }, async () => {
+test('maker: a refused save rejects with the reason for the bar; Back and destroy() end it and the maker', { ...dom }, async () => {
   const p = await makerPage({ mayUseImages: false, put: async () => { throw new Error('422: That character is too large.'); } });
-  p.built[0].options.onAccept({ rig: {} });
-  await settle();
-  assert.equal(p.host.querySelector('.ui-error').textContent, 'That character is too large.');
+  await assert.rejects(p.built[0].options.onAccept({ rig: {} }), { message: 'That character is too large.' });
+  assert.deepEqual(p.said, []);
   assert.equal(p.built[0].gone, false);
   p.host.querySelector('.cp-rig-back').click();
   assert.equal(await p.api.done, null);

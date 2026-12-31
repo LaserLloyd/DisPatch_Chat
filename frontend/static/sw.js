@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v296';  // v296: the shared parts are CoreForge 3.0.0; the save bar stands at the top.
+const CACHE = 'local-chat-v297';  // v297: the character maker saves by the kit's bar at its top.
+// v296: the shared parts are CoreForge 3.0.0; the save bar stands at the top.
 // v295: the talking character has a fixed place beside the chat (new js/chat-dock.js; js/chat-character.js); long forms save by a bar that stays in view (new js/save-bar.js).
 // v294: Settings, Switch profile and Sign out stand on the bar again, and the bar from 600px up (js/rail-drawer.js is gone).
 // v293: replies read aloud (shell.replies; js/ext-sdk.js, js/chat-character.js, js/chat-character-gate.js).
@@ -554,7 +555,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '174',
+  '/static/app.css': '175',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -568,15 +569,15 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '6',
+  '/static/js/bot-character.js': '7',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/characters-page.js': '31',
+  '/static/js/characters-page.js': '32',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '9',
+  '/static/js/chat-character.js': '10',
   '/static/js/chat-dock.js': '2',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -597,7 +598,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '254',
+  '/static/js/main.js': '255',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -648,7 +649,7 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '16',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '25',
+  '/static/profiles.css': '26',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
   '/static/theme.css': '16',

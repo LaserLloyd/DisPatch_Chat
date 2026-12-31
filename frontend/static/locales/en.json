@@ -251,7 +251,6 @@
   "settings": {
     "resize": "Resize Settings window (arrow keys change the size, Home resets)",
     "maximize": "Maximize",
-    "close": "Close settings",
     "restore": "Restore size",
     "title": "Settings",
     "tabs_aria": "Settings sections",
@@ -3234,7 +3233,6 @@
     "draw_failed": "The picture could not be drawn.",
     "choose_file": "Choose a file",
     "file_large": "That talking character is too big: 12 MB at most.",
-    "saving": "Saving…",
     "file_bad": "That file is not a talking character that can be shown here.",
     "maker": {
       "drop": "Drop in any picture with a face",

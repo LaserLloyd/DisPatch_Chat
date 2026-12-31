@@ -253,7 +253,6 @@
   "settings": {
     "resize": "Cambiar el tamaño de Ajustes (las flechas cambian el tamaño, Inicio lo restablece)",
     "maximize": "Maximizar",
-    "close": "Cerrar ajustes",
     "restore": "Restaurar tamaño",
     "title": "Ajustes",
     "tabs_aria": "Secciones de ajustes",
@@ -3265,7 +3264,6 @@
     "draw_failed": "No se pudo dibujar la imagen.",
     "choose_file": "Elegir un archivo",
     "file_large": "Ese personaje que habla es demasiado grande: 12 MB como máximo.",
-    "saving": "Guardando…",
     "file_bad": "Ese archivo no es un personaje que habla que se pueda mostrar aquí.",
     "maker": {
       "drop": "Suelta cualquier imagen con una cara",

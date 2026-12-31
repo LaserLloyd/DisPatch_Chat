@@ -17,6 +17,7 @@ import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
 
 const enc = encodeURIComponent;
+const APP = 'DisPatch';
 const noImages = () => { try { return nimEnabled(); } catch { return false; } };
 
 // ------------------------------------------------------------------ the parts
@@ -273,9 +274,18 @@ function kitWords(maker) {
   return { words: Object.fromEntries(Object.keys(maker.words).map((k) => [k, t(`rig.maker.${k}`)])) };
 }
 
+/** What Save sends: a reason a person can read, as the kit's bar shows it. The name stays: the kit tells "no answer" by it. */
+async function keep({ call, base, rig }) {
+  try {
+    return (await call('PUT', base, { json: rig, timeoutMs: 120000 })) || { ok: true };
+  } catch (e) {
+    throw Object.assign(new Error(words(e)), { name: (e && e.name) || 'Error' });
+  }
+}
+
 /**
- * A character from a file: shown large, and kept by the Save at the top of the page, which stays in
- * view. `done` as for openMaker(). What is kept is the file's content as it is.
+ * A character from a file: shown large, and kept by the same bar with the same words as in the
+ * maker. `done` as for openMaker(). What is kept is the file's content as it is.
  */
 export function openImport({ host, row, base, file, call, say, deps = {} }) {
   let bot = null;
@@ -283,13 +293,17 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
   let dead = false;
   let resolve;
   const done = new Promise((ok) => { resolve = ok; });
+  const kit = (key, more) => t(`rig.maker.${key}`, more);
+  const word = (key, more) => kit(key, { name: kit('named', { name: row.name }), app: APP, ...more });
   const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
-  const save = el('button', { type: 'button', class: 'ui-btn ui-btn--primary cp-rig-save', text: t('common.save'), disabled: 'disabled' });
+  const says = el('span', { class: 'ui-savebar__text', role: 'status' });
+  const save = el('button', { type: 'button', class: 'ui-btn ui-btn--primary cp-rig-save', text: word('useIn') });
+  const bar = el('div', { class: 'ui-savebar', hidden: 'hidden' }, [says, save]);
   const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
   const holder = el('div', { class: 'cp-rig-shown' });
   host.replaceChildren(el('div', { class: 'cp-rig-page' }, [
-    el('div', { class: 'cp-rig-bar' }, [back, heading, save]), problem, holder, el('p', { class: 'muted cp-rig-file', text: file.name })]));
+    el('div', {}, [back]), heading, bar, problem, holder, el('p', { class: 'muted cp-rig-file', text: file.name })]));
   try { heading.focus(); } catch { /* ignore */ }
 
   function finish(value) {
@@ -299,20 +313,24 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
     host.replaceChildren();
     resolve(value);
   }
-  const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
+  const set = (state, text) => {
+    bar.hidden = false;
+    bar.dataset.state = state;
+    says.textContent = text;
+    save.toggleAttribute('aria-busy', false);
+    if (state === 'saving') save.setAttribute('aria-busy', 'true');
+  };
 
   save.addEventListener('click', async () => {
-    fail('');
-    save.disabled = true;
-    save.textContent = t('rig.saving');
+    if (save.getAttribute('aria-busy')) return;
+    set('saving', word('saving'));
     try {
-      const out = await call('PUT', base, { json: raw, timeoutMs: 120000 });
-      say(t('rig.saved'));
-      finish(out || { ok: true });
+      const out = await keep({ call, base, rig: raw });
+      if (!dead) say(t('rig.saved'));
+      finish(out);
     } catch (e) {
-      fail(words(e));
-      save.disabled = false;
-      save.textContent = t('common.save');
+      const why = /^(TypeError|TimeoutError|AbortError)$/.test(e.name) || !e.message ? word('noAnswer') : e.message.replace(/[.\s]+$/, '');
+      set('error', word('notSaved', { why }));
     }
   });
 
@@ -323,18 +341,19 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
       const { rig } = ui.stage.check(raw, { dataOnly: true });
       if (dead) return;
       bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false } });
-      save.disabled = false;
+      set('ready', word('unsavedIn'));
       save.focus();
     } catch (e) {
-      fail(t(e && e.word === 'large' ? 'rig.file_large' : 'rig.file_bad'));
+      problem.textContent = t(e && e.word === 'large' ? 'rig.file_large' : 'rig.file_bad');
+      problem.hidden = false;
     }
   })();
   return { done, destroy: () => finish(null) };
 }
 
 /**
- * The maker, filling `host`. `done` resolves with the server's answer after "Use this one" saved
- * it, or null after Back / `destroy()`. Nothing is stored before that press. `destroy()` (a lock,
+ * The maker, filling `host`. `done` resolves with the server's answer after "Save to DisPatch" kept
+ * it, or null after Back / `destroy()`. Nothing is stored before that press; the kit's bar says why a save failed. `destroy()` (a lock,
  * No-Image Mode, leaving Settings) also stops whatever the service is doing.
  */
 export function openMaker({ host, row, base, call, say, mayUseImages = false, deps = {} }) {
@@ -342,7 +361,6 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
   let maker = null;
   let ui = null;
   let dead = false;
-  let saving = false;
   let resolve;
   const done = new Promise((ok) => { resolve = ok; });
 
@@ -364,18 +382,10 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
   const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
 
   async function accept({ rig }) {
-    if (saving || dead) return;
-    saving = true;
-    fail('');
-    try {
-      const out = await call('PUT', base, { json: ui.stage.check(rig, { dataOnly: true }).rig, timeoutMs: 120000 });
-      say(t('rig.saved'));
-      finish(out || { ok: true });
-    } catch (e) {
-      if (!dead) fail(words(e));
-    } finally {
-      saving = false;
-    }
+    const out = await keep({ call, base, rig: ui.stage.check(rig, { dataOnly: true }).rig });
+    if (dead) return;
+    say(t('rig.saved'));
+    finish(out);
   }
 
   function build(svc) {
@@ -387,6 +397,7 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
       // without a picture of its own there is nothing to fetch: the person chooses one
       picture: String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
       name: row.name,
+      app: APP,
       finder: ui.finder({ from: `${MODELS}face-finder/`, pets: `${MODELS}pet-finder/` }),
       ...kitWords(ui.maker),
       onAccept: accept,

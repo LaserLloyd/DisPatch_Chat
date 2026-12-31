@@ -253,7 +253,6 @@
   "settings": {
     "resize": "Redimensionner la fenêtre Réglages (les flèches changent la taille, Début la réinitialise)",
     "maximize": "Agrandir",
-    "close": "Fermer les réglages",
     "restore": "Restaurer la taille",
     "title": "Réglages",
     "tabs_aria": "Sections des réglages",
@@ -3265,7 +3264,6 @@
     "draw_failed": "L'image n'a pas pu être dessinée.",
     "choose_file": "Choisir un fichier",
     "file_large": "Ce personnage qui parle est trop volumineux : 12 Mo au maximum.",
-    "saving": "Enregistrement…",
     "file_bad": "Ce fichier n’est pas un personnage qui parle pouvant être affiché ici.",
     "maker": {
       "drop": "Déposez une image avec un visage",

@@ -253,7 +253,6 @@
   "settings": {
     "resize": "Redimensionar a janela de Configurações (as setas mudam o tamanho, Home redefine)",
     "maximize": "Maximizar",
-    "close": "Fechar configurações",
     "restore": "Restaurar tamanho",
     "title": "Definições",
     "tabs_aria": "Secções das definições",
@@ -3265,7 +3264,6 @@
     "draw_failed": "Não foi possível desenhar a imagem.",
     "choose_file": "Escolher um arquivo",
     "file_large": "Esse personagem que fala é grande demais: no máximo 12 MB.",
-    "saving": "A guardar…",
     "file_bad": "Esse arquivo não é um personagem que fala que possa ser mostrado aqui.",
     "maker": {
       "drop": "Solte qualquer imagem com um rosto",

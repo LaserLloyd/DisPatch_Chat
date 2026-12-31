@@ -575,9 +575,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 @media (min-width: 600px) {
   .settings-modal { height: min(860px, 92vh); }
 }
-.settings-header.ui-settings-page { flex-wrap: nowrap; align-items: center; gap: 6px; }
-/* The header is one line on a phone too: the kit's Close stays at its end there. */
-.settings-header > .ui-settings-page__close { position: static; }
+.settings-header { gap: 6px; }
 .settings-header h2 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-back { flex: none; margin-inline-start: -6px; }
 .settings-back svg { display: block; }

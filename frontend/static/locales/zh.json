@@ -249,7 +249,6 @@
   "settings": {
     "resize": "调整设置窗口大小（方向键调整大小，Home 键重置）",
     "maximize": "最大化",
-    "close": "关闭设置",
     "restore": "还原大小",
     "title": "设置",
     "tabs_aria": "设置分区",
@@ -3190,7 +3189,6 @@
     "draw_failed": "图片没有画出来。",
     "choose_file": "选择文件",
     "file_large": "这个会说话的角色太大了：最多 12 MB。",
-    "saving": "正在保存…",
     "file_bad": "这个文件不是可以在这里显示的会说话角色。",
     "maker": {
       "drop": "拖入任意带有面部的图片",
