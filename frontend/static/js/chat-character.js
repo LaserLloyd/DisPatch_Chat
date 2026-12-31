@@ -3,7 +3,7 @@
 // js/chat-character-gate.js, which decides whether there is one. The drawing itself is ThemeForge's
 // stage (ui-theme/parts/stage.chat.md).
 
-import { createChatDock } from './chat-dock.js?v=1';
+import { createChatDock } from './chat-dock.js?v=2';
 import { characterFor, loadKit } from './bot-character.js?v=6';
 
 // ------------------------------------------------------------------ pure decisions

@@ -27,7 +27,8 @@ export const placeFor = ({ list, large, keyboard }) => (list ? 'column' : large 
 export function createChatDock({ list, header, picture, phone, onAway, onControls = () => {} }) {
   const face = el('div', { class: 'chat-dock__face', 'aria-hidden': 'true' });
   const size = el('button', { type: 'button', class: 'chat-dock__size' });
-  const hide = el('button', { type: 'button', class: 'icon-btn ghost chat-dock__hide', onclick: () => onAway(true) }, [railIcon(RAIL_ICONS.close)]);
+  const hide = el('button', { type: 'button', class: 'icon-btn ghost chat-dock__hide', title: t('chat.character_hide'), 'aria-label': t('chat.character_hide'),
+    onclick: () => onAway(true) }, [railIcon(RAIL_ICONS.close)]);
   const controls = el('div', { class: 'chat-dock__controls' }, [hide]);
   const back = el('button', { type: 'button', class: 'chat-dock__back', onclick: () => onAway(false) }, [railIcon(RAIL_ICONS.eye), el('span', {})]);
   const node = el('div', { class: 'chat-dock', role: 'group' }, [face, size, controls, back]);
