@@ -30,8 +30,8 @@
 //   replies.aloud(on)                   the add-on reads them aloud: the bot's talking character then
 //                                       waits for the sound instead of moving its mouth by the text
 //   replies.hasMouth()                  is there a drawn character that can speak?
-//   replies.speak(plan, clock)          a sentence begins to sound: { visemes } with clock() in ms, or
-//                                       { node, lips } (the Web Audio node it is heard from)
+//   replies.speak({ node, lips })       a sentence begins to sound at this Web Audio node; `lips` reads
+//                                       mouth shapes from it (a reader of ThemeForge's stage, or null)
 //   replies.silent()                    nothing sounds any more
 //   settings.pane(id, { render, onShow, onHide })       → dispose()
 //       id 'voice' is the pre-declared Voice tab. Any other id matching
@@ -208,7 +208,7 @@ export function createShell(owner = null) {
       listen: listen(replyFns),
       aloud: (on) => call('repliesAloud', on),
       hasMouth: () => !!call('replyCharacter', 'hasMouth'),
-      speak: (plan, clock) => call('replyCharacter', 'speak', plan, clock),
+      speak: (sound) => call('replyCharacter', 'speak', sound),
       silent: () => call('replyCharacter', 'silent'),
     }),
     settings: Object.freeze({

@@ -20,13 +20,14 @@ export const rates = (tucked = false) => ({
 const SWING_MS = 800;   // hair and ears still swing this long after the head has come to rest
 
 /**
- * `rates()` as the kit reads them, but at rest it draws as often as when it talks while something
+ * `rates()` as the kit reads them, but a little more often while it is heard (`heard()`), and at rest it draws as often as when it talks while something
  * moves. `pose()` = the kit's pose of the moment, whose `calm` says that nothing does.
  */
-export function liveRates({ tucked, pose, now = () => performance.now() }) {
+export function liveRates({ tucked, pose, heard = () => false, now = () => performance.now() }) {
   let movedAt = -Infinity;
   return {
     ...rates(),
+    get talking() { return heard() ? 30 : rates().talking; },
     get idle() {
       if (tucked()) return rates(true).idle;
       if (pose() && !pose().calm) movedAt = now();
@@ -90,7 +91,7 @@ export function createChatCharacter({
   let watch = null;        // { stop() }
   let frame = 0;
   let pose = null;         // the kit's pose of the moment, one object it keeps up to date
-  const fps = liveRates({ tucked: () => tucked, pose: () => pose });
+  const fps = liveRates({ tucked: () => tucked, pose: () => pose, heard: () => speaking });
   let missed = false;      // it was not on the screen: what was waiting to be said is old
   let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
@@ -100,6 +101,7 @@ export function createChatCharacter({
   let live = null;         // { id, raw }, once its words come
   let reply = null;        // the kit's reply(): thinks, works, talks and reacts; it may begin before `live`
   let speaking = false;    // a sentence of it is heard
+  let reader = null;       // what reads its mouth from the sound
   let awaited = false;     // all of it is here, and its first sentence is not heard yet
   let quiet = false;       // Stop was pressed: what still arrives is not said
   let errorTimer = 0;
@@ -419,16 +421,16 @@ export function createChatCharacter({
     },
     /** Can what is drawn speak? */
     hasMouth: () => !!bot?.supports().lips,
-    /** A sentence of the reply is heard from now on, `clock()` ms of it so far: by its mouth shapes, or by the sound at `node`. */
-    speak({ visemes, node, lips }, clock) {
+    /** A sentence of the reply is heard from now on: the mouth follows the sound at `node`, its shapes come from `lips`. */
+    speak({ node, lips }) {
       if (!bot) return;
       hush();
       clearError();
       clearTyping();
+      if (!speaking) bot.audio(node);
+      if (!speaking || lips !== reader) bot.lips(lips);
       speaking = true;
-      if (visemes) { bot.say({ visemes }, clock); return; }
-      if (node) bot.audio(node);
-      if (lips) bot.lips(lips);
+      reader = lips;
     },
     /** Nothing of it is heard any more. */
     silent() {
@@ -436,6 +438,8 @@ export function createChatCharacter({
       if (!speaking) return;
       speaking = false;
       bot.stop();
+      bot.lips(null);
+      bot.audio(null);
     },
     /** A final reply that was not streamed. Once per id; a notice is not the bot speaking.
      *  `streamId`: it was streamed, but its bubble is gone (a reconnect drew the list again). */

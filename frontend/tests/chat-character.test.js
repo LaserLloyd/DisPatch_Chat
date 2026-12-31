@@ -167,6 +167,8 @@ test('at rest it is drawn often while something moves and a moment after, not in
   let tucked = false;
   const fps = C.liveRates({ tucked: () => tucked, pose: () => pose, now: () => time });
   assert.equal(fps.idle, C.rates().idle);
+  assert.equal(fps.talking, C.rates().talking);
+  assert.ok(C.liveRates({ tucked: () => false, pose: () => pose, heard: () => true }).talking > C.rates().talking);
   pose.calm = false;
   assert.equal(fps.idle, C.rates().talking);
   pose.calm = true;
@@ -230,8 +232,7 @@ function chat({ kitFails = false, find, ready = true, wait, aloud } = {}) {
         o, ready: Promise.resolve(ready), problem: ready ? null : { where: 'avatar', word: 'load' },
         state: (s) => log.push(`state ${s}`), stop: () => log.push('stop'), hear: () => log.push('hear'), destroy: () => log.push('destroy'),
         on: (type, fn) => { bot.handlers[type] = fn; }, handlers: {}, reply,
-        supports: () => ({ lips: true }), say: ({ visemes }, clock) => log.push(`sound ${visemes} at ${clock()}`),
-        audio: (n) => log.push(`listen ${n}`), lips: (l) => log.push(`lips ${l}`),
+        supports: () => ({ lips: true }), audio: (n) => log.push(`listen ${n}`), lips: (l) => log.push(`lips ${l}`),
       };
       stages.push(bot);
       return bot;
@@ -395,14 +396,15 @@ test('read aloud: it thinks until the first sentence is heard, and the sound mov
   c.log.length = 0;
   c.inst.start('run:1');
   c.inst.delta('run:1', 'One is here. ');
-  c.inst.speak({ visemes: 'aa' }, () => 5);
+  c.inst.speak({ node: 'n', lips: 'one' });
   c.inst.delta('run:1', 'Two is there.');
   c.inst.streamDone('run:1', 'm9');
   c.inst.typing();
-  c.inst.speak({ node: 'n', lips: 'l' });
+  c.inst.speak({ node: 'n', lips: 'one' });
+  c.inst.speak({ node: 'n', lips: 'two' });
   c.inst.silent();
   c.inst.silent();
-  assert.deepEqual(c.log, ['think', 'cut', 'sound aa at 5', 'listen n', 'lips l', 'stop']);
+  assert.deepEqual(c.log, ['think', 'cut', 'listen n', 'lips one', 'lips two', 'stop', 'lips null', 'listen null']);
   c.log.length = 0;
   c.inst.start('run:2');
   c.inst.delta('run:2', 'All of it at once.');
