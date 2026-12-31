@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (the talking character)
+
+- **The first turn of a head no longer stops the page** for a moment.
+- **Soft parts of a character** move a little further in a laugh than before at the same setting.
+- **A chest can move with its own weight:** in the character maker under "What else moves", off until you tap it.
+
 ### Changed (making a talking character)
 
 - **"Save to DisPatch" stands at the top of the character maker** as soon as there is a character, and stays there while you scroll. It says when it is saving, and why when it did

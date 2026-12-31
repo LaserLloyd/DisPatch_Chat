@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v297';  // v297: the character maker saves by the kit's bar at its top.
+const CACHE = 'local-chat-v298';  // v298: the shared parts are refreshed; the first turn of a head no longer stops the page.
+// v297: the character maker saves by the kit's bar at its top.
 // v296: the shared parts are CoreForge 3.0.0; the save bar stands at the top.
 // v295: the talking character has a fixed place beside the chat (new js/chat-dock.js; js/chat-character.js); long forms save by a bar that stays in view (new js/save-bar.js).
 // v294: Settings, Switch profile and Sign out stand on the bar again, and the bar from 600px up (js/rail-drawer.js is gone).
