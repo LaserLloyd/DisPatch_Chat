@@ -236,3 +236,18 @@ def test_recovery_and_claimed_setup_are_throttled(world, owner):
              for _ in range(7)]
     assert codes[:5] == [403] * 5 and 429 in codes
     assert policy.claimed()
+
+
+def test_the_window_of_the_ceiling_begins_with_the_first_failure_not_with_the_computer(world, owner, monkeypatch):
+    """The clock counts from the computer's start: just after one, the count began again in the middle of an attack."""
+    clock = [auth._GLOBAL_WINDOW - 5.0]
+    monkeypatch.setattr(auth, "_fail_window_start", 0.0)
+    monkeypatch.setattr(auth, "_fail_count", 0)
+    monkeypatch.setattr(auth.time, "monotonic", lambda: clock[0])
+    for n in range(4):
+        auth.register_failure(f"d{n}", "", f"192.0.2.{n}", _save=False)
+        clock[0] += 2.0
+    assert auth._fail_count == 4
+    clock[0] += auth._GLOBAL_WINDOW
+    auth.register_failure("d9", "", "192.0.2.9", _save=False)
+    assert auth._fail_count == 1                     # a window that is over still is

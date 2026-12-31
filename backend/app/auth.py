@@ -2053,7 +2053,7 @@ def register_failure(device: str = "", profile: str = "", ip: str = "", *,
             if b[0] >= thr:
                 over = b[0] - thr
                 b[1] = now + _FAIL_BASE_COOLDOWN * (2 ** min(over, 6))   # cap ~5 min
-        if now - _fail_window_start > _GLOBAL_WINDOW:
+        if not _fail_count or now - _fail_window_start > _GLOBAL_WINDOW:     # it begins with the first failure
             _fail_window_start = now
             _fail_count = 0
         _fail_count += 1
