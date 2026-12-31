@@ -13,7 +13,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Close settings is the kit's standard button**, the same in every app that uses it. Closing Settings, or opening another section, keeps what you typed and had
   not saved: the fields and the bar are there when you come back. A lock or another profile clears it.
 - **What you typed in a bot's Details is kept** when the bot changes somewhere else at the same time; it used to be thrown away with the old panel.
-- **A character in the small place** beside a chat (a phone, a chat in its own window) is drawn more often while it moves; it used to turn in visible steps.
+- **A character in the small place** beside a chat (a phone, a chat in its own window) is drawn at the full rate while it moves, and so is a turn of the head in the large one.
 
 ### Changed (saving)
 
