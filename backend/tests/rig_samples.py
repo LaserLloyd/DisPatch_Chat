@@ -17,7 +17,7 @@ def data_url(kind: str = "png", size: tuple[int, int] = (8, 8), label: str | Non
 def rig(name: str = "Robin", **extra) -> dict:
     doc = {
         "format": "forge-rig", "version": 1, "name": name, "author": "", "license": "",
-        "origin": "made with ThemeForge maker, parts drawn by MiniMax", "template": "flat-front-face",
+        "origin": "machine-generated", "template": "flat-front-face",
         "size": [64, 64], "focus": {"x": 32, "y": 30, "w": 40, "face": 24}, "style": "smooth",
         "features": {"eyes": "present", "brows": "none", "mouth": "present"},
         "images": {"head": data_url("webp")},

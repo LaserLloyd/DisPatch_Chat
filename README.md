@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** When a talking character turns its head, only the head turns; the body goes on moving.
 - **2027-01-01:** A talking character's first turn of the head is smooth. In the character maker a chest can be shown to move with its own weight; it is off until you tap it.
 - **2027-01-01:** Making a talking character: "Save to DisPatch" stands at the top as soon as there is something to save, also for a character from a file.
 - **2027-01-01:** The interface kit is CoreForge 3.0.0 (a development build until its release), the new name of ThemeForge. The bar with Save stands at the top of what you are changing.

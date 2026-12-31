@@ -10,7 +10,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed (the talking character)
 
 - **The first turn of a head no longer stops the page** for a moment.
-- **Soft parts of a character** move a little further in a laugh than before at the same setting.
+- **Soft parts of a character** move a little further in a laugh than before at the same setting, and go on moving while the head turns.
 - **A chest can move with its own weight:** in the character maker under "What else moves", off until you tap it.
 
 ### Changed (making a talking character)
