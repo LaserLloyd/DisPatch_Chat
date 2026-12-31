@@ -17,21 +17,17 @@ export const rates = (tucked = false) => ({
   idle: tucked ? 8 : 12, listening: 25, thinking: 25, talking: 25, working: 25, error: 25,
 });
 
-const SWING_MS = 800;   // hair and ears still swing this long after the head has come to rest
-
 /**
  * `rates()` as the kit reads them, but a little more often while it is heard (`heard()`), and at rest it draws as often as when it talks while something
  * moves. `pose()` = the kit's pose of the moment, whose `calm` says that nothing does.
  */
-export function liveRates({ tucked, pose, heard = () => false, now = () => performance.now() }) {
-  let movedAt = -Infinity;
+export function liveRates({ tucked, pose, heard = () => false }) {
   return {
     ...rates(),
     get talking() { return heard() ? 30 : rates().talking; },
     get idle() {
       if (tucked()) return rates(true).idle;
-      if (pose() && !pose().calm) movedAt = now();
-      return now() - movedAt < SWING_MS ? rates().talking : rates().idle;
+      return pose() && !pose().calm ? rates().talking : rates().idle;
     },
   };
 }

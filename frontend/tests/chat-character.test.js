@@ -161,20 +161,16 @@ test('drawn often while it talks or thinks, seldom while it waits, least in the 
   assert.equal(large.thinking, large.talking);
 });
 
-test('at rest it is drawn often while something moves and a moment after, not in the header', () => {
+test('at rest it is drawn often while something moves, not in the header', () => {
   const pose = { calm: true };
-  let time = 0;
   let tucked = false;
-  const fps = C.liveRates({ tucked: () => tucked, pose: () => pose, now: () => time });
+  const fps = C.liveRates({ tucked: () => tucked, pose: () => pose });
   assert.equal(fps.idle, C.rates().idle);
   assert.equal(fps.talking, C.rates().talking);
   assert.ok(C.liveRates({ tucked: () => false, pose: () => pose, heard: () => true }).talking > C.rates().talking);
   pose.calm = false;
   assert.equal(fps.idle, C.rates().talking);
   pose.calm = true;
-  time = 500;
-  assert.equal(fps.idle, C.rates().talking, 'its hair still swings');
-  time = 1500;
   assert.equal(fps.idle, C.rates().idle);
   pose.calm = false;
   tucked = true;

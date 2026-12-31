@@ -7,6 +7,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed (the bar on the left)
+
+- **Settings, Switch profile and Sign out stand on the bar again** instead of inside the profile button's menu, and from 600 to 1023 px the whole bar
+  with its bots is there again instead of behind the bot's name. The phone is as it was.
+
 ### Added (talking characters)
 
 - **Replies read aloud.** With an up-to-date DisPatch Voice add-on a chat has a speaker button: the replies are heard in the bot's voice while they
