@@ -161,6 +161,24 @@ test('drawn often while it talks or thinks, seldom while it waits, least in the 
   assert.equal(large.thinking, large.talking);
 });
 
+test('at rest it is drawn often while something moves and a moment after, not in the header', () => {
+  const pose = { calm: true };
+  let time = 0;
+  let tucked = false;
+  const fps = C.liveRates({ tucked: () => tucked, pose: () => pose, now: () => time });
+  assert.equal(fps.idle, C.rates().idle);
+  pose.calm = false;
+  assert.equal(fps.idle, C.rates().talking);
+  pose.calm = true;
+  time = 500;
+  assert.equal(fps.idle, C.rates().talking, 'its hair still swings');
+  time = 1500;
+  assert.equal(fps.idle, C.rates().idle);
+  pose.calm = false;
+  tucked = true;
+  assert.equal(fps.idle, C.rates(true).idle);
+});
+
 test('the kit draws it on its own clock at those rates', { ...dom }, async () => {
   const c = chat();
   Object.defineProperty(c.d.querySelector('.messages'), 'clientHeight', { value: 500 });

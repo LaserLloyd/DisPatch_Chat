@@ -17,6 +17,24 @@ export const rates = (tucked = false) => ({
   idle: tucked ? 8 : 12, listening: 25, thinking: 25, talking: 25, working: 25, error: 25,
 });
 
+const SWING_MS = 800;   // hair and ears still swing this long after the head has come to rest
+
+/**
+ * `rates()` as the kit reads them, but at rest it draws as often as when it talks while something
+ * moves. `pose()` = the kit's pose of the moment, whose `calm` says that nothing does.
+ */
+export function liveRates({ tucked, pose, now = () => performance.now() }) {
+  let movedAt = -Infinity;
+  return {
+    ...rates(),
+    get idle() {
+      if (tucked()) return rates(true).idle;
+      if (pose() && !pose().calm) movedAt = now();
+      return now() - movedAt < SWING_MS ? rates().talking : rates().idle;
+    },
+  };
+}
+
 const HYSTERESIS = 8;   // px a tucked character wants to be clear before it comes back
 
 export const overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad
@@ -70,7 +88,8 @@ export function createChatCharacter({
   let bot = null;          // the live stage
   let watch = null;        // { stop() }
   let frame = 0;
-  const fps = rates();     // one object for the stage's whole life: it reads it each time
+  let pose = null;         // the kit's pose of the moment, one object it keeps up to date
+  const fps = liveRates({ tucked: () => tucked, pose: () => pose });
   let missed = false;      // it was not on the screen: what was waiting to be said is old
   let tucked = false;
   let full = 0;            // the view's height without a keyboard, at this width
@@ -152,7 +171,6 @@ export function createChatCharacter({
 
   function setTucked(on, pic) {
     tucked = on;
-    fps.idle = rates(on).idle;
     host.classList.toggle('is-tucked', on);
     header.classList.toggle('has-tucked-character', on && !!pic);
     if (on && pic) {
@@ -272,6 +290,7 @@ export function createChatCharacter({
     if (button) button.remove();
     host = slot = face = button = null;
     tucked = false;
+    pose = null;
     header.classList.remove('has-tucked-character');
   }
 
@@ -303,6 +322,7 @@ export function createChatCharacter({
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
       if (ready === false) { fail(made.problem); return; }
+      pose = made.step?.(0) || null;
       host.classList.remove('is-loading');
       if (wait()) phase('thinking');
       schedule();
