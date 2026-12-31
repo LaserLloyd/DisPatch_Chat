@@ -27,8 +27,11 @@ export function fileRefs(files) {
   )).join('\n');
 }
 
-/** Entries with a word that starts with what was typed. Not "contains": a path like /etc/hosts must stay a path. */
-const starting = (items, typed) => items.filter(({ label }) => label.toLowerCase().split(/[\s-]+/).some((w) => w.startsWith(typed.toLowerCase())));
+/** Entries with a word that starts with what was typed. Not "contains": a path like /etc/hosts must stay a path.
+ *  Japanese and Chinese put no blank between words, so there any place in the name counts. */
+const starting = (items, typed) => items.filter(({ label }) => (/[^\u0000-\u024f]/.test(typed)
+  ? label.includes(typed)
+  : label.toLowerCase().split(/[\s-]+/).some((w) => w.startsWith(typed.toLowerCase()))));
 
 /**
  * host        where the box stands
@@ -76,7 +79,7 @@ export function createMessageBox({
   inPage.remove();
   // Alt and Enter sends too where Enter does.
   box.field.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || touchOnly()) return;
+    if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.keyCode === 229 || touchOnly()) return;
     e.preventDefault();
     box.send();
   });

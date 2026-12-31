@@ -12,7 +12,7 @@ const PAGE = `<!doctype html><body><div id="composer-files" hidden></div><div id
   <button id="attach-btn">c</button><textarea id="input"></textarea><button id="stop">s</button><button id="send">g</button></form></div></body>`;
 const pause = (ms = 0) => new Promise((ok) => { setTimeout(ok, ms); });
 
-function setup({ touch = false, upload, answer = true, noPictures = () => true } = {}) {
+function setup({ touch = false, upload, answer = true, noPictures = () => true, actions } = {}) {
   const { win } = setupDom(PAGE, 'http://127.0.0.1:8765/');
   win.matchMedia = (q) => ({ matches: touch && q === '(pointer: coarse)' });
   loadComposer(win);
@@ -23,7 +23,7 @@ function setup({ touch = false, upload, answer = true, noPictures = () => true }
     noPictures, touchOnly: () => touch, toast: (m) => said.push(m),
     upload: upload || (async (f) => ({ url: `/media/${f.name}`, id: `id-${f.name}` })),
     drafts: { get: async (id) => kept.get(id), set: (id, { text }) => { kept.set(id, text); }, clear: (id) => { kept.delete(id); } },
-    actions: () => [{ id: 'proof', label: 'Proof this', hint: 'Paste the text' }, { id: 'tr', label: 'Translate', hint: 'etc' }], onAction: (a) => ran.push(a.id),
+    actions: () => actions || [{ id: 'proof', label: 'Proof this', hint: 'Paste the text' }, { id: 'tr', label: 'Translate', hint: 'etc' }], onAction: (a) => ran.push(a.id),
     agents: () => [{ name: 'code-reviewer', label: 'Code Reviewer', hint: 'Reads code' }],
     onSend: (m) => { sent.push(m); return answer; }, onStop: () => { box.stopping = true; },
   });
@@ -48,6 +48,27 @@ test('with a mouse: Enter sends, Shift, Ctrl and Cmd break the line, an input me
   type('b'); key('Enter', { altKey: true });
   assert.deepEqual(sent.map((m) => m.text), ['a', 'b']);
   assert.equal(box.text, '');
+});
+
+test('writing Japanese: no key of the input method sends, breaks the line or picks from a menu; then Enter sends once', { skip: dom.skip }, async () => {
+  const { win, $, box, sent, ran, key, type, menu } = setup({ actions: [{ id: 'ja', label: '文章を翻訳' }] });
+  await pause();
+  const comp = (t) => $('input').dispatchEvent(new win.CompositionEvent(t, { bubbles: true }));
+  const half = { isComposing: true, keyCode: 229 };
+  comp('compositionstart'); type('にほんご');
+  for (const more of [half, { ...half, ctrlKey: true }, { keyCode: 229 }, { keyCode: 229, altKey: true }]) assert.equal(key('Enter', more), false);
+  comp('compositionend');
+  assert.equal(key('Enter', { keyCode: 229 }), false, 'Safari ends the word before it tells of the key');
+  assert.deepEqual([box.text, sent.length], ['にほんご', 0]);
+  key('Enter');
+  assert.deepEqual(sent.map((m) => m.text), ['にほんご']);
+  type('/'); assert.equal(menu().length, 1);
+  comp('compositionstart'); type('/ほ'); assert.equal(menu().length, 0);
+  assert.equal(key('Enter', half), false);
+  type('/翻訳'); comp('compositionend');
+  assert.equal(menu().length, 1, 'found by a word in the middle of its name');
+  key('Enter');
+  assert.deepEqual([ran, box.text], [['ja'], '']);
 });
 
 test('with a finger only: Enter breaks the line, Ctrl or Cmd and Enter sends, and the keyboard says so', { skip: dom.skip }, async () => {

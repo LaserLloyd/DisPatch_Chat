@@ -254,7 +254,7 @@ export function wireQuickActions({ announce } = {}) {
   });
   // Backspace in an empty box takes the pill out, like a chip in a search field.
   $('input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Backspace' && current && !e.target.value && !e.isComposing) {
+    if (e.key === 'Backspace' && current && !e.target.value && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       setComposerAction(null);
       announceFn(t('quick.removed'));
