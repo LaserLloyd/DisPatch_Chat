@@ -57,7 +57,9 @@ def built(tmp_path, monkeypatch):
                     await db.pin_thread(t.id, True)
                 if i % 9 == 0:
                     await db.archive_thread(t.id)
-                if i % 3 == 0:
+                # Most chats are read, as in real use: that is what the partial index for unread ones is for. With
+                # most of them unread it reads as much as the list index, and SQLite may pick either (3.55 does).
+                if i % 5:
                     await db.mark_thread_read(t.id)
     loop.run_until_complete(seed())
     yield SimpleNamespace(db=db, loop=loop, a=a, b=b, path=d / "chats.db")
