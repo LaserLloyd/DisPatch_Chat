@@ -6,7 +6,7 @@ networks: [BETWEEN.md](../BETWEEN.md).
 
 | Where the page is | What draws them | How long |
 |---|---|---|
-| `python -m forgeui avatar` on your computer | two small networks, FILM and RIFE. They need `pip install "themeforge[between]"` once, and 161 MB that are fetched after a press, with size and licence shown before | 4 to 8 minutes on four threads of a small computer; the page says how long is left |
+| `python -m forgeui avatar` on your computer | two small networks, FILM and RIFE. They need `pip install "coreforge[between]"` once, and 161 MB that are fetched after a press, with size and licence shown before | 4 to 8 minutes on four threads of a small computer; the page says how long is left |
 | a page with a workflow server (`painter` of the kind `workflow`) | ComfyUI's own nodes, from 0.20 on, with a network in `models/frame_interpolation`. What is missing is named | not measured on a real server; 4 short jobs for each of 13 ways |
 | a page with an image service alone | nothing: it talks from drawn face to drawn face | |
 

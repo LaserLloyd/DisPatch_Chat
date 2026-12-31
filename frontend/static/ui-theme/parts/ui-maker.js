@@ -1,8 +1,8 @@
-/* GENERATED part ui-maker.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 85567178b24e7286 */
-/* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
+   body sha256: f10c14e5ccedeaea */
+/* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
    Directions: docs/parts/maker.md
@@ -290,7 +290,7 @@
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
     const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with CoreForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };
@@ -1782,5 +1782,5 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
 
   UI.maker = Object.assign(maker, { words: WORDS });
   maker.sums = { roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
-  UI.part('maker', /*@version*/'2.6.3', true);
+  UI.part('maker', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

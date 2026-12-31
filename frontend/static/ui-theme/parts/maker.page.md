@@ -1,6 +1,6 @@
 # maker: the smallest page
 
-**A whole page**, scripts in this order. `ui-theme/` as it lies in a checkout of ThemeForge, the page beside it:
+**A whole page**, scripts in this order. `ui-theme/` as it lies in a checkout of CoreForge, the page beside it:
 
 ```html
 <!doctype html><html lang="en" data-theme="purple"><meta charset="utf-8"><meta name="viewport" content="width=device-width">

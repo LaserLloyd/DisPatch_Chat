@@ -1,8 +1,8 @@
-/* GENERATED part ui-viewer.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-viewer.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: bf423bbc98c4ff54 */
-/* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
+   body sha256: 3db3a352afdfa534 */
+/* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of CoreForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
      <a href="full.jpg" data-ui-view="album"><img src="small.jpg" alt="Harbour"></a>
@@ -1332,5 +1332,5 @@
 
   viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
-  UI.part('viewer', /*@version*/'2.6.3', true);
+  UI.part('viewer', /*@version*/'3.0.0', true);
 })(window);

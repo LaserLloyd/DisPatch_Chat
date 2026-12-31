@@ -1,8 +1,8 @@
-/* GENERATED part ui-themes.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-themes.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 11120016cc79fcc9 */
-/* ui-themes.js: choosing a theme from pictures of them (optional part of ThemeForge; needs ui-theme.js and
+   body sha256: 146374fb7cee8795 */
+/* ui-themes.js: choosing a theme from pictures of them (optional part of CoreForge; needs ui-theme.js and
    ui-components.js). Directions: docs/parts/themes.md
 
      <div data-ui-themes></div>
@@ -194,5 +194,5 @@
       more: d.more === 'false' ? false : list(d.more), system: d.system === undefined ? undefined : d.system !== 'false', own: d.own !== 'false'
     });
   });
-  UI.part('themes', /*@version*/'2.6.3', true);
+  UI.part('themes', /*@version*/'3.0.0', true);
 })(window);

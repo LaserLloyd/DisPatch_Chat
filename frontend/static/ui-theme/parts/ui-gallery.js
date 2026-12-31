@@ -1,8 +1,8 @@
-/* GENERATED part ui-gallery.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-gallery.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5391c52615b32abd */
-/* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of ThemeForge;
+   body sha256: cedf7821631ea0b2 */
+/* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of CoreForge;
    needs ui-components.js, ui-layers.js, ui-viewer.js and ui-gallery.css). Directions: docs/parts/gallery.md, gallery.choose.md
 
      <div data-ui-gallery="rows"><a href="full.jpg"><img src="small.jpg" alt="Harbour" width="400" height="300"></a> …</div>
@@ -752,5 +752,5 @@
   UI.gallery.of = (host) => galleries.get(host);
   UI.gallery.sums = { places, step, dayOf };
   UI.wire('[data-ui-gallery]', (el) => { if (!galleries.has(el)) gallery(el, { layout: LAYOUTS.includes(el.dataset.uiGallery) ? el.dataset.uiGallery : undefined, size: Number(el.dataset.size) || undefined, group: el.dataset.group || false, captions: el.dataset.captions || false }); });
-  UI.part('gallery', /*@version*/'2.6.3', true);
+  UI.part('gallery', /*@version*/'3.0.0', true);
 })(window);

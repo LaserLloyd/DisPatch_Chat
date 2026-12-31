@@ -1,6 +1,6 @@
 {
   "dest": "frontend/static/ui-theme",
-  "version": "2.6",
+  "version": "3.0",
   "parts": ["menus", "viewer", "files", "composer", "waits", "lists", "picker", "stage", "rigs", "animals", "maker", "thinking", "markdown", "finder", "themes", "colour", "comfort", "gallery", "compare", "crop", "diff", "approvals", "maths"],
   "test": ["npm --prefix frontend run test:ci"],
   "adapters": [],

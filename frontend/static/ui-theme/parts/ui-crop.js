@@ -1,9 +1,9 @@
-/* GENERATED part ui-crop.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-crop.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 24410fd5cdb1dca5 */
+   body sha256: 49c4b28d256a5fe5 */
 /* ui-crop.js: cut, turn, straighten and flip a picture, its light and colours, and a mask painted on it (optional part of
-   ThemeForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
+   CoreForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
 
      <input type="file" accept="image/*" name="face" data-ui-crop="circle" data-width="512">
      const result = await UIComponents.crop.open({ src: file, shapes: ['circle'], width: 512 });   // { blob, edit, mask } or null
@@ -698,5 +698,5 @@
   UI.crop.open = open;
   UI.crop.of = (host) => all.get(host);
   UI.crop.sums = { place, back, inside, fit, stretch, ratioOf, matrixOf, toNumbers, fromNumbers };
-  UI.part('crop', /*@version*/'2.6.3', true);
+  UI.part('crop', /*@version*/'3.0.0', true);
 })(typeof window === 'undefined' ? self : window);

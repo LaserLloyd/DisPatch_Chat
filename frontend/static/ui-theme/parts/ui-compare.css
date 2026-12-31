@@ -1,8 +1,8 @@
-/* GENERATED part ui-compare.css: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-compare.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 49ff6936309dcc26 */
-/* ui-compare.css: how ui-compare.js looks (optional part of ThemeForge). Directions: docs/parts/compare.md */
+   body sha256: 9d0d7b69c04ddd89 */
+/* ui-compare.css: how ui-compare.js looks (optional part of CoreForge). Directions: docs/parts/compare.md */
 
 .ui-compare { display: grid; gap: var(--space-2); min-width: 0; }
 .ui-compare__stage { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; aspect-ratio: var(--ui-compare-shape, 1.5); max-height: min(80dvh, 900px); overflow: hidden; border-radius: var(--radius-container); background: var(--surface-void); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -74,4 +74,4 @@
 .ui-compare-dialog__close:hover { background: var(--accent); color: var(--on-accent); }
 @media (forced-colors: active) { .ui-compare__line::before { background: CanvasText; } .ui-compare__name { border: 1px solid CanvasText; } }
 
-:root { --ui-file-compare: "2.6.3"; }
+:root { --ui-file-compare: "3.0.0"; }

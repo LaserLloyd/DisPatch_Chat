@@ -10,7 +10,7 @@ face.eyeL.iris;                             // [x, y] in dots of the picture; le
 face.all;                                   // every face there is: [{ at, size, score, main }]
 ```
 
-**The models** are Google's MediaPipe models (Apache-2.0), 5.9 MB together, in the folder `vendor/face-finder/` of the ThemeForge
+**The models** are Google's MediaPipe models (Apache-2.0), 5.9 MB together, in the folder `vendor/face-finder/` of the CoreForge
 repository. `python -m forgeui refresh` brings them to `<dest>/vendor/face-finder/` with the part; otherwise copy the folder whole into
 your static files, with its `LICENSE`. Its address is `from`. Each file is loaded
 when it is first needed: 2.8 MB for a face, 0.2 MB for the background, 2.8 MB for the arms. Nothing is loaded before that, nothing

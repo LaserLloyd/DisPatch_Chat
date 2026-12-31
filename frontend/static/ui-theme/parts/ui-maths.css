@@ -1,8 +1,8 @@
-/* GENERATED part ui-maths.css: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-maths.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 6b02067fe5666176 */
-/* ui-maths.css: how ui-maths.js looks (optional part of ThemeForge). Directions: docs/parts/maths.md
+   body sha256: 103a39b0a00bbeb2 */
+/* ui-maths.css: how ui-maths.js looks (optional part of CoreForge). Directions: docs/parts/maths.md
    What a formula is made of is laid out by vendor/temml/Temml-STIX2.css and by the browser. Yours to set: --ui-maths-size. */
 
 .ui-maths math { font-family: 'STIX Two Math', STIX2, math; font-size: var(--ui-maths-size, 1.12em); color: inherit; }   /* its small letters as high as those around it; the device's own font before the one that is fetched */
@@ -26,4 +26,4 @@
 .ui-md-maths:has(> .ui-maths) { margin: 0; overflow: visible; font: inherit; text-align: inherit; }
 @media print { .ui-maths[data-block], .ui-maths[data-ui-wide] { overflow: visible; } }
 
-:root { --ui-file-maths: "2.6.3"; }
+:root { --ui-file-maths: "3.0.0"; }

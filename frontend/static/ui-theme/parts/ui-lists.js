@@ -1,9 +1,9 @@
-/* GENERATED part ui-lists.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-lists.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a9b607e32e06f0d9 */
+   body sha256: b8e6ae4d631c2155 */
 /* ui-lists.js: lists people put in order by hand, and tables that sort and filter
-   (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/lists.md
 
      UIComponents.sortable(list, { onChange: (e) => save(e.order) });
@@ -404,5 +404,5 @@
   UI.table.sums = { compare, collator, cellValue };
   UI.wire('[data-ui-sortable]', (el) => { if (!lists.has(el)) sortable(el, { handle: el.dataset.uiSortable === 'handle' ? '.ui-sort__handle' : '', group: el.dataset.group || '' }); });
   UI.wire('table[data-ui-table]', (el) => UI.table(el));             // the part tables puts its own in place of this one
-  UI.part('lists', /*@version*/'2.6.3', true);
+  UI.part('lists', /*@version*/'3.0.0', true);
 })(window);

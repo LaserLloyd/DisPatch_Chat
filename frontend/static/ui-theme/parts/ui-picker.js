@@ -1,9 +1,9 @@
-/* GENERATED part ui-picker.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-picker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 43ef1ec4c6529168 */
+   body sha256: 55afcd61e47dd9cb */
 /* ui-picker.js: the bar to pick a character, a voice, a model or an account with
-   (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-menus.js and
+   (optional part of CoreForge; needs ui-components.js, ui-layers.js, ui-menus.js and
    ui-lists.js). Directions: docs/parts/picker.md
 
      const bar = UIComponents.picker(host, { items: [{ id: 'ada', name: 'Ada', image: '/ada.webp', status: 'live' }], value: 'ada', onPick: open });
@@ -228,5 +228,5 @@
   UI.picker = picker;
   UI.picker.face = face;
   UI.picker.sums = { letters, tone };
-  UI.part('picker', /*@version*/'2.6.3', true);
+  UI.part('picker', /*@version*/'3.0.0', true);
 })(window);

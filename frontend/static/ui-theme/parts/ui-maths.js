@@ -1,8 +1,8 @@
-/* GENERATED part ui-maths.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-maths.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e4ba83fa6aab6b0e */
-/* ui-maths.js: formulas in TeX, drawn as MathML by the browser (optional part of ThemeForge; needs ui-components.js, ui-maths.css and
+   body sha256: 55e45e1aa3d6a7e0 */
+/* ui-maths.js: formulas in TeX, drawn as MathML by the browser (optional part of CoreForge; needs ui-components.js, ui-maths.css and
    the folder vendor/temml). Directions: docs/parts/maths.md
 
      UIComponents.maths(host, '\\frac{a}{b}', { block: true });
@@ -115,5 +115,5 @@
   UI.wire('[data-ui-maths]', (el) => { const block = el.dataset.uiMaths === 'block'; const made = element(el.textContent.trim(), block); el.removeAttribute('data-ui-maths'); el.replaceChildren(made); });
   // HTML that markdown.html() made before Temml was there.
   UI.wire('.ui-maths[data-ui-state="waiting"]', (el) => { if (!waiting.has(el)) { if (global.temml) draw(el); else { waiting.add(el); load(); } } });
-  UI.part('maths', /*@version*/'2.6.3', true);
+  UI.part('maths', /*@version*/'3.0.0', true);
 })(window);
