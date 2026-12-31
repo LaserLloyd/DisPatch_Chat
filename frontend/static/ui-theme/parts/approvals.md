@@ -16,6 +16,7 @@ In a conversation give each message an element of its own: `approvals(element, {
 | In a request | Meaning |
 |---|---|
 | `id` `tool` `title` | the title says what it is in words; without one the tool's name does |
+| `titleDone` | what an answered card says in place of "Allowed: …", "Not allowed: …" with the title in it. A title that is a question is not repeated: the tool stands for it, with the command beside it |
 | `agent` | who asks: a name, or `{ name, image }` |
 | `why` | the agent's reason |
 | `target` | what it is done to: a file, an address, a person |
@@ -32,7 +33,7 @@ In a conversation give each message an element of its own: `approvals(element, {
 | Option | Meaning | Default |
 |---|---|---|
 | `scopes` | the buttons that allow, the first one filled: `'once'`, `'always'`, or your own `{ id, label, hint }` | `['once', 'always']` |
-| `onAnswer(request, { allow, scope, reason })` | the card waits for your promise. When it fails, the card says so and can be answered again. What it gives may add to the request, such as `{ by: 'Mara' }` | |
+| `onAnswer(request, { allow, scope, reason })` | the card waits for your promise. When it fails, the card says so, with the message of the error, and can be answered again. What it gives may add to the request, such as `{ by: 'Mara' }` | |
 | `onExpire(request)` | its time is over on this page | |
 | `items` | requests that are there already | |
 | `all` | `false`: no buttons for all at once while several wait | `true` |

@@ -24,6 +24,8 @@ formula.tex = 'E^2 = (mc^2)^2 + (pc)^2';       // another one in its place
 formula.state;                                  // 'waiting', 'done' or 'broken'
 ```
 
+**In `markdown.html()`** a formula comes as signs or source, and `UIComponents.init(div)` draws it once it is in place: what lays it out would not survive as text under a strict content policy.
+
 **Where the library is:** in `vendor/temml/` beside `parts/`, where a refresh puts it. Elsewhere: `<script src="…/ui-maths.js" data-temml="/lib/temml/">`, or `UIComponents.maths.from = '/lib/temml/'` before the first formula. Nothing is fetched until there is a formula: then 180 kB, and the font (550 kB) where the device does not have STIX Two Math.
 
 **Built in, do not write again:** the colour and size of the text around it, in every theme (`--ui-maths-size` for another size, 1.12em); a wide formula scrolls by itself, by keyboard too; one that cannot be read shows its source; copying gives the TeX, with its dollars when words go with it; screen readers get MathML; while an answer arrives a formula shows as written until it is whole, then stays; until the library is there, or when it cannot be fetched, plain signs or the source stand in its place.

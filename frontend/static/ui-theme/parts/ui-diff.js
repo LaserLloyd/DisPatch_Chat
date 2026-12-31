@@ -1,7 +1,7 @@
-/* GENERATED part ui-diff.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-diff.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 8f8383d309862af8 */
+   body sha256: 4032702589451b84 */
 /* ui-diff.js: what changed between two texts, or in a patch (optional part of ThemeForge; needs ui-components.js, ui-menus.js
    and ui-diff.css; vendor/highlight colours the code when it is there). Directions: docs/parts/diff.md
 
@@ -274,6 +274,9 @@
     const number = (list, i, kind) => { const n = i < 0 ? '' : list ? list[i] : i + 1; return node('td', { class: 'ui-diff__n', 'data-kind': kind, 'data-n': n === '' || Number.isNaN(n) ? null : n }); };
     const none = () => [number(null, -1, 'none'), node('td', { class: 'ui-diff__text', 'data-kind': 'none' })];
 
+    // A patch without line numbers has no columns for them.
+    const plain = (f) => { if (f.plain === undefined) f.plain = !!f.numA && ![f.numA, f.numB].some((l) => l.some((n) => n >= 0)); return f.plain; }, columns = (f) => (side() ? 2 : 1) + (plain(f) ? 0 : 2);
+
     function row(f, r) {
       const wide = side();
       if (r.k === 'gap' || r.k === 'head') {
@@ -283,9 +286,9 @@
         const inner = r.k === 'head' ? node('span', { class: 'ui-diff__at', text: (Number.isNaN(b.na) ? '' : t('diffFrom', host, { n: b.nb || b.na })) + (all ? '  ' + all : '') }) : node('div', { class: 'ui-diff__gap' },
           r.n > 20 && b.first > 0 && button('chevron-down', t('diffDown', host), () => open(20, 'first')), r.n > 20 && b.rest > 0 && button('chevron-up', t('diffUp', host), () => open(20, 'rest')),
           node('button', { class: 'ui-diff__all', type: 'button', on: { click: () => open(0, 'all') } }, UI.icon('arrow-up-down'), all));
-        return node('tr', { class: 'ui-diff__fold', 'data-gap': b.a }, node('td', { colspan: wide ? 4 : 3 }, inner));
+        return node('tr', { class: 'ui-diff__fold', 'data-gap': b.a }, node('td', { colspan: columns(f) }, inner));
       }
-      if (r.k === 'end') return node('tr', { class: 'ui-diff__fold' }, node('td', { colspan: wide ? 4 : 3 }, node('span', { class: 'ui-diff__at', text: t(r.side ? 'diffNoEndNew' : 'diffNoEndOld', host) })));
+      if (r.k === 'end') return node('tr', { class: 'ui-diff__fold' }, node('td', { colspan: columns(f) }, node('span', { class: 'ui-diff__at', text: t(r.side ? 'diffNoEndNew' : 'diffNoEndOld', host) })));
       if (r.k === 'same') return node('tr', null, number(f.numA, r.a, 'same'), wide && cell('same', ' ', f.A[r.a], f), number(f.numB, r.b, 'same'), cell('same', ' ', f.B[r.b], f));
       if (r.k === 'both') {
         const m = r.paired ? marksOf(f, r.a, r.b) : null;
@@ -304,7 +307,7 @@
       if (!x || !x.full || el.contains(doc.activeElement) || (sel && !sel.isCollapsed && sel.containsNode(el, true))) return;
       x.high = el.getBoundingClientRect().height || x.high; x.full = false; rest(el, x);
     }
-    const rest = (el, x) => el.replaceChildren(node('tr', { 'aria-hidden': 'true' }, node('td', { colspan: 4, style: { height: x.high + 'px', padding: '0' } })));
+    const rest = (el, x) => el.replaceChildren(node('tr', { 'aria-hidden': 'true' }, node('td', { colspan: columns(x.f), style: { height: x.high + 'px', padding: '0' } })));
 
     // As wide as its longest line, in letters; those of East Asia take two.
     const letters = (s) => { let n = s.length; if (/[^\u0000-\u10ff]/.test(s)) for (const c of s) if (c > '\u10ff') n++; const tabs = s.split('\t').length - 1; return n + tabs * 3; };
@@ -314,7 +317,7 @@
       const wide = side(), digits = String(Math.max(f.A.length, f.B.length, ...(f.numA || []).slice(-1), ...(f.numB || []).slice(-1)) || 1).length;
       f.rows = rowsOf(f); f.lang = languageOf(o, f); if (!wrap && f.long === undefined) f.long = longest(f);
       const num = () => node('col', { class: 'ui-diff__cn' }), words = ['diffOldLine', 'diffNewLine', 'diffText'].map((k) => t(k, host)), th = (text) => node('th', { scope: 'col' }, node('span', { class: 'ui-visually-hidden', text }));
-      const tab = node('table', { class: 'ui-diff__table', 'data-view': wide ? 'side' : 'one', 'data-wrap': wrap ? '' : null, 'aria-label': nameOf(f) || o.label || t('diffLabel', host) },
+      const tab = node('table', { class: 'ui-diff__table', 'data-view': wide ? 'side' : 'one', 'data-wrap': wrap ? '' : null, 'data-plain': plain(f), 'aria-label': nameOf(f) || o.label || t('diffLabel', host) },
         node('colgroup', null, wide ? [num(), node('col'), num(), node('col')] : [num(), num(), node('col')]), node('thead', { class: 'ui-diff__head' }, node('tr', null, wide ? [th(words[0]), th(words[2]), th(words[1]), th(words[2])] : words.map(th))));
       tab.style.setProperty('--ui-diff-digits', digits); if (!wrap) tab.style.minWidth = `calc(${(f.long + 3) * (wide ? 2 : 1)} * 1ch + ${2 * (digits + 2)}ch + 32px)`;
       if (!line) line = 21;
@@ -419,5 +422,5 @@
     const host = node('div'); pre.after(host); pre.hidden = true;
     diff(host, { patch: pre.textContent, view: pre.dataset.uiDiff || 'one', language: pre.dataset.language, title: pre.dataset.title, name: pre.dataset.name });
   });
-  UI.part('diff', /*@version*/'2.6.1', true);
+  UI.part('diff', /*@version*/'2.6.2', true);
 })(window);

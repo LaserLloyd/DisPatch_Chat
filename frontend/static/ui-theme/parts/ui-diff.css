@@ -1,7 +1,7 @@
-/* GENERATED part ui-diff.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-diff.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: cc6aef5356fe130e */
+   body sha256: 9363e9f2bcc7e772 */
 /* ui-diff.css: how ui-diff.js looks (optional part of ThemeForge). Directions: docs/parts/diff.md */
 
 .ui-diff { --ui-diff-add: color-mix(in srgb, var(--syn-addition) 11%, var(--syn-bg)); --ui-diff-del: color-mix(in srgb, var(--syn-deletion) 11%, var(--syn-bg)); display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--code-stroke); border-radius: var(--radius-control); background: var(--syn-bg); color: var(--syn-fg); overflow: clip; }
@@ -37,6 +37,8 @@
 .ui-diff__n::before { content: attr(data-n); }
 .ui-diff__table[data-view="one"] .ui-diff__n + .ui-diff__n { left: calc(var(--ui-diff-digits) * 1ch + 16px); }
 .ui-diff__table[data-view="side"] .ui-diff__n ~ .ui-diff__n { position: static; border-left: 1px solid var(--code-stroke); }
+.ui-diff__table[data-plain] :is(.ui-diff__cn, .ui-diff__n), .ui-diff__table[data-plain][data-view="one"] th:not(:last-child), .ui-diff__table[data-plain][data-view="side"] th:nth-child(odd) { display: none; }
+.ui-diff__table[data-plain][data-view="side"] td:nth-child(4) { border-left: 1px solid var(--code-stroke); }
 .ui-diff__text { position: relative; padding: 0 12px 0 22px; border: 0; vertical-align: top; white-space: pre; }
 .ui-diff__table[data-wrap] .ui-diff__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-diff__text::before { content: attr(data-sign); position: absolute; left: 8px; color: var(--syn-comment); user-select: none; }
@@ -68,4 +70,4 @@ del.ui-diff__word { background: color-mix(in srgb, var(--syn-deletion) 26%, var(
 @media (forced-colors: active) { ins.ui-diff__word, del.ui-diff__word { text-decoration: underline 2px; } .ui-diff__text[data-kind="add"], .ui-diff__text[data-kind="del"] { outline: 1px solid; outline-offset: -1px; } }
 @media print { .ui-diff__bar button, .ui-diff__bar .ui-segmented { display: none; } .ui-diff__body { max-block-size: none !important; } }
 
-:root { --ui-file-diff: "2.6.1"; }
+:root { --ui-file-diff: "2.6.2"; }

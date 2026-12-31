@@ -1,7 +1,7 @@
-/* GENERATED part ui-lists.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-lists.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 872ba8f29a3aa025 */
+   body sha256: c1c7b9b4c509692c */
 /* ui-lists.js: lists people put in order by hand, and tables that sort and filter
    (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/lists.md
@@ -404,5 +404,5 @@
   UI.table.sums = { compare, collator, cellValue };
   UI.wire('[data-ui-sortable]', (el) => { if (!lists.has(el)) sortable(el, { handle: el.dataset.uiSortable === 'handle' ? '.ui-sort__handle' : '', group: el.dataset.group || '' }); });
   UI.wire('table[data-ui-table]', (el) => UI.table(el));             // the part tables puts its own in place of this one
-  UI.part('lists', /*@version*/'2.6.1', true);
+  UI.part('lists', /*@version*/'2.6.2', true);
 })(window);

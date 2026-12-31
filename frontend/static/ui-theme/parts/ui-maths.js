@@ -1,7 +1,7 @@
-/* GENERATED part ui-maths.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-maths.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: acd5abd84e95a046 */
+   body sha256: 5467d8529c2176d8 */
 /* ui-maths.js: formulas in TeX, drawn as MathML by the browser (optional part of ThemeForge; needs ui-components.js, ui-maths.css and
    the folder vendor/temml). Directions: docs/parts/maths.md
 
@@ -49,9 +49,10 @@
   }
 
   /* element(tex, block, { meanwhile, raw }): a formula as an element, for a text that is being put together. `meanwhile` is shown until
-     Temml is there; `raw` is how it was written, with its dollars. */
+     Temml is there; `raw` is how it was written, with its dollars; `undrawn`: left for init(), for HTML that goes elsewhere first. */
   function element(tex, block, more = {}) {
-    const el = node(block ? 'div' : 'span', { class: 'ui-maths', 'data-tex': tex, 'data-raw': more.raw, 'data-block': !!block, 'data-ui-state': 'waiting' }, more.meanwhile || node('code', { dir: 'ltr', text: more.raw || tex }));
+    const el = node(block ? 'div' : 'span', { class: 'ui-maths', 'data-tex': tex, 'data-raw': more.raw, 'data-block': !!block, 'data-ui-state': more.undrawn ? 'kept' : 'waiting' }, more.meanwhile || node('code', { dir: 'ltr', text: more.raw || tex }));
+    if (more.undrawn) return el;
     if (global.temml) { load(); draw(el); } else { waiting.add(el); load(); }
     return el;
   }
@@ -114,5 +115,5 @@
   UI.wire('[data-ui-maths]', (el) => { const block = el.dataset.uiMaths === 'block'; const made = element(el.textContent.trim(), block); el.removeAttribute('data-ui-maths'); el.replaceChildren(made); });
   // HTML that markdown.html() made before Temml was there.
   UI.wire('.ui-maths[data-ui-state="waiting"]', (el) => { if (!waiting.has(el)) { if (global.temml) draw(el); else { waiting.add(el); load(); } } });
-  UI.part('maths', /*@version*/'2.6.1', true);
+  UI.part('maths', /*@version*/'2.6.2', true);
 })(window);

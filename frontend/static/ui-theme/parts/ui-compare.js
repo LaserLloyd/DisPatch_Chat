@@ -1,7 +1,7 @@
-/* GENERATED part ui-compare.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-compare.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 673e64c17db8aabd */
+   body sha256: a91f2af9da76ebec */
 /* ui-compare.js: two pictures, or two videos kept in step, held against each other (optional part of ThemeForge; needs
    ui-components.js, ui-layers.js, ui-viewer.js and ui-compare.css). Directions: docs/parts/compare.md
 
@@ -324,5 +324,5 @@
   /** Can these two be held against each other: both pictures, or both videos. */
   UI.compare.fits = (a, b) => !!a && !!b && !!a.src && !!b.src && typeOf(a) === typeOf(b) && /^(image|video)$/.test(typeOf(a));
   UI.wire('[data-ui-compare]', (el) => { if (!all.has(el)) compare(el, { mode: el.dataset.uiCompare || undefined, at: Number(el.dataset.at) || 50, along: el.dataset.along }); });
-  UI.part('compare', /*@version*/'2.6.1', true);
+  UI.part('compare', /*@version*/'2.6.2', true);
 })(window);

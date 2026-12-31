@@ -1,7 +1,7 @@
-/* GENERATED part ui-files.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-files.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9965258c96a0c160 */
+   body sha256: 633e510629f169cf */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -25,11 +25,12 @@
     return rules.some((r) => (r[0] === '.' ? name.endsWith(r) : r.endsWith('/*') ? type.startsWith(r.slice(0, -1)) : type === r));
   }
   const sizeText = (bytes) => UI.fileSize(bytes);        // core's
+  const most = (o, file) => (typeof o.maxSize === 'function' ? o.maxSize(file) : o.maxSize) || 0;
   // Which files may come in: { files, refused: [{ file, why: 'type' | 'size' | 'count' | 'folder' }] }.
   function sift(list, o) {
     const files = [], refused = [];
     list.forEach((file) => {
-      const why = !accepts(o.accept, file) ? 'type' : o.maxSize && file.size > o.maxSize ? 'size' : files.length >= (o.multiple === false ? 1 : o.maxFiles || Infinity) ? 'count' : '';
+      const why = !accepts(o.accept, file) ? 'type' : most(o, file) && file.size > most(o, file) ? 'size' : files.length >= (o.multiple === false ? 1 : o.maxFiles || Infinity) ? 'count' : '';
       if (why) refused.push({ file, why }); else files.push(file);
     });
     return { files, refused };
@@ -123,7 +124,7 @@
         if (o.onRefused) o.onRefused(refused);
         else {
           const r = refused[0], name = r.file.name;
-          UI.toast(r.why === 'target' ? t('filesNoPlace', host, { name }) : r.why === 'size' ? t('filesBig', host, { name, size: sizeText(o.maxSize) }) : r.why === 'count' ? t('filesMany', host, { count: o.multiple === false ? 1 : o.maxFiles }) : t('filesType', host, { name }), { kind: 'warning' });
+          UI.toast(r.why === 'target' ? t('filesNoPlace', host, { name }) : r.why === 'size' ? t('filesBig', host, { name, size: sizeText(most(o, r.file)) }) : r.why === 'count' ? t('filesMany', host, { count: o.multiple === false ? 1 : o.maxFiles }) : t('filesType', host, { name }), { kind: 'warning' });
         }
       }
       if (!files.length) return;
@@ -167,7 +168,7 @@
       if (folder.some(Boolean)) UI.toast(t('filesFolder', host), { kind: 'warning' });
       give(files.filter((_f, i) => !folder[i]), at ? at.getAttribute('data-ui-target') : undefined, offered, e);
     };
-    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!files.length || shut(e)) return;
+    const paste = (e) => { const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => accepts(o.pasteAccept, f)); if (!files.length || shut(e)) return;
       // A document or a table puts a picture of itself beside its text: then the text is what was meant.
       const words = e.clipboardData.getData && e.clipboardData.getData('text/plain'); // (a copied file can bring its own name as text)
       const names = words ? words.trim().split(/\s*[\r\n]+\s*/).every((x) => files.some((f) => f.name === x)) : true;
@@ -240,10 +241,10 @@
       const room = (options.maxFiles || Infinity) - list.length, wanted = [...files];
       if (wanted.length > room) UI.toast(t('filesMany', tray, { count: options.maxFiles }), { kind: 'warning' });
       wanted.slice(0, Math.max(0, room)).forEach((file) => {
-        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, picture = options.thumbs !== false && /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
+        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, shows = typeof options.thumbs === 'function' ? options.thumbs() : options.thumbs, film = shows === 'films' && /^video\//.test(file.type) && (!there || !!file.url), picture = film || shows !== false && /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
         if (there) item.result = file.result; else if (picture) item.url = URL.createObjectURL(file);
-        const thumb = picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : options.thumbs === false && /^image\//.test(file.type) ? 'image' : 'file-text'));
-        if (picture) thumb.src = there ? file.url : item.url;
+        const thumb = film ? node('video', { class: 'ui-attachment__thumb', muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' }) : picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : shows === false && /^image\//.test(file.type) ? 'image' : 'file-text'));
+        if (picture) thumb.src = (there ? file.url : item.url) + (film ? '#t=0.1' : '');
         item.note = node('span', { class: 'ui-tray__note' });
         item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
         // With the app's word for it, the button says it.
@@ -300,5 +301,5 @@
   UI.dropZone = dropZone;
   UI.attachments = attachments;
   UI.dropZone.sums = { accepts, sift };
-  UI.part('files', /*@version*/'2.6.1', true);
+  UI.part('files', /*@version*/'2.6.2', true);
 })(window);

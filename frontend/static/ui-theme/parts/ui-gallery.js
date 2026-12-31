@@ -1,7 +1,7 @@
-/* GENERATED part ui-gallery.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-gallery.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 05cfef031e51466c */
+   body sha256: c6a56f19dd357c88 */
 /* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of ThemeForge;
    needs ui-components.js, ui-layers.js, ui-viewer.js and ui-gallery.css). Directions: docs/parts/gallery.md, gallery.choose.md
 
@@ -752,5 +752,5 @@
   UI.gallery.of = (host) => galleries.get(host);
   UI.gallery.sums = { places, step, dayOf };
   UI.wire('[data-ui-gallery]', (el) => { if (!galleries.has(el)) gallery(el, { layout: LAYOUTS.includes(el.dataset.uiGallery) ? el.dataset.uiGallery : undefined, size: Number(el.dataset.size) || undefined, group: el.dataset.group || false, captions: el.dataset.captions || false }); });
-  UI.part('gallery', /*@version*/'2.6.1', true);
+  UI.part('gallery', /*@version*/'2.6.2', true);
 })(window);

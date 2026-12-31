@@ -1,7 +1,7 @@
-/* GENERATED part ui-approvals.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-approvals.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ac0d6056fbc05e2d */
+   body sha256: d8c8b5812ff05b04 */
 /* ui-approvals.css: how ui-approvals.js looks (optional part of ThemeForge). Directions: docs/parts/approvals.md */
 
 .ui-approvals, .ui-approvals__list { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
@@ -52,6 +52,7 @@
 .ui-approval__past .ui-approval__mark, .ui-approval[data-ui-danger] .ui-approval__past .ui-approval__mark { inline-size: 24px; block-size: 24px; background: transparent; color: var(--text-tertiary); }
 .ui-approval[data-ui-state="allowed"] .ui-approval__past .ui-approval__mark { color: var(--success-text); }
 .ui-approval[data-ui-state="denied"] .ui-approval__past .ui-approval__mark { color: var(--danger-text); }
+.ui-approval__about { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; word-break: break-all; color: var(--text-secondary); }        /* one line, and no reason for the page to be wide */
 .ui-approval__state { margin-inline-start: auto; color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-approval__past[open] > summary { margin-block-end: var(--space-2); }
 .ui-approval__past > .ui-approval__why { margin-block-end: var(--space-2); }
@@ -64,4 +65,4 @@
   .ui-approval__facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 
-:root { --ui-file-approvals: "2.6.1"; }
+:root { --ui-file-approvals: "2.6.2"; }

@@ -19,7 +19,8 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 | `dropZone` option | Meaning | Default |
 |---|---|---|
 | `accept` | as on `<input type="file">` | everything |
-| `maxSize` `maxFiles` `multiple` | bytes, a number, more than one | none none true |
+| `maxSize` `maxFiles` `multiple` | bytes, or `(file) => bytes`; a number; more than one | none none true |
+| `pasteAccept` | which files a paste brings, as `accept`; others are left to the browser | all |
 | `strict` | false: `accept` counts only for the button that chooses, dropped and pasted files all come through | true |
 | `page` | a file dropped anywhere on the page counts; not while a dialog is open over it | off |
 | `paste` | true, or the element whose paste brings files | off |
@@ -35,7 +36,7 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 
 **A file that misses:** a browser opens a dropped file in place of the page. `const undo = UIComponents.dropGuard()` stops that outside every zone. It leaves alone what another handler has taken (`preventDefault`), file fields, text and things dragged within the page. `dropGuard({ links: '#files' })` (an element, a selector, or true for the page) stops a dragged link there as well, which would open in place of the page; text fields still take it.
 
-**Your words:** `thumbs: false` shows an icon instead of a small picture (no object URL is made). `failed` is what a file that was not sent says, a string or `(error, file) => words`; `retry` is the word on the button that sends it again.
+**Your words:** `thumbs: false` shows an icon instead of a small picture (no object URL is made). `'films'` shows a still of films too; a function is asked for each file. `failed` is what a file that was not sent says, a string or `(error, file) => words`; `retry` is the word on the button that sends it again.
 
 **Event:** `ui-files` on the zone, `detail.files`, `detail.refused` and, with targets, `detail.target`.
 
