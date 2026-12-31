@@ -3162,6 +3162,8 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
     made = 0
     refusal = ""
     for category in plan:
+        if pool_pictures.stopping():        # the server goes down: nothing failed
+            return made
         # The disable switch is honoured BETWEEN IMAGES, not between rounds.
         if not pool_enabled(bot_id):
             log.info("reaction pool: %s switched off mid-fill — stopping "
@@ -3219,7 +3221,7 @@ def pool_refill(limit: int | None = None, *, bot_id: str | None = None,
         st = pool_load(bot_id)
         if st.daily_date == time.strftime("%Y-%m-%d") and not st.daily_owed:
             _pool_update(bot_id, batch_date=st.daily_date)
-    if made == 0 and plan and pool_enabled(bot_id):
+    if made == 0 and plan and pool_enabled(bot_id) and not pool_pictures.stopping():
         # A picture service's own sentence (access, a daily limit, its refusal) beats the
         # generic word: it is what the bot's Details show.
         _pool_update(bot_id, last_error=refusal or "generation-failed")

@@ -221,6 +221,13 @@ REAL_CLAIM = {"test_copies_engine", "test_access_42", "test_characters_manage", 
 
 
 @pytest.fixture(autouse=True)
+def _pools_may_draw():
+    """A server that went down in an earlier test told the pools to start no more pictures; in one process that stays."""
+    from app import pool_pictures
+    pool_pictures.start_tools()
+
+
+@pytest.fixture(autouse=True)
 def _claim_leaves_test_roster_household(request):
     """The 4.0-shaped test roster's agent bots stay household on a claim, so the access suites
     can share them with Members. R1 itself (a claim makes every agent bot the Owner's) is covered

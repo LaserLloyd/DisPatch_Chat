@@ -7,6 +7,13 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed (stopping, sign-in)
+
+- **DisPatch stops at once** while it draws spare pictures for a bot's shelf. The picture that is being made is given up and no other is begun; before,
+  the round went on after everything else had shut down, and the service manager ended the process after 45 seconds.
+- **The limit on wrong PINs across the whole install** counts its ten minutes from the first wrong PIN. They used to begin with the start of the
+  computer, so the count could begin again in the middle.
+
 ### Changed (shared interface kit 2.6.1)
 
 - **Approval cards** come from the kit. A card shows all of what an agent asks for, not the first 300 characters: the

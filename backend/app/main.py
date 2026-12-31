@@ -485,6 +485,7 @@ async def _lifespan_startup(app: FastAPI) -> None:
     # a previous lifespan in this process (a test, a reload) would read as a stale
     # loop and flip /api/health to "degraded" for no reason.
     _loop_beats.clear()
+    pool_pictures.start_tools()
     config.ensure_dirs()
     # Bound to the app, not a local, to make the lifetime obvious: the flock is
     # held for exactly as long as the process serves, and released by the OS if
@@ -653,6 +654,7 @@ _schedule_tasks: dict[asyncio.AbstractEventLoop, asyncio.Task] = {}
 async def _lifespan_shutdown() -> None:
     global _shutting_down
     _shutting_down = True
+    pool_pictures.stop_tools()
     # The schedule loop goes first: no new task may be dispatched while the rest shuts down.
     sched = _schedule_tasks.pop(asyncio.get_running_loop(), None)
     if sched is not None:

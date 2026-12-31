@@ -44,6 +44,7 @@ import contextlib
 import json
 import logging
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -366,6 +367,53 @@ def _files_in(result: dict, out_dir: Path) -> list[Path]:
     return keep
 
 
+#: The tool calls running now, and whether the server is stopping. The pools run in worker
+#: threads, and Python waits for those before it exits: a round left alone would go on making
+#: spare pictures until the service manager kills the process.
+_calls: set[subprocess.Popen] = set()
+_calls_lock = threading.Lock()
+_stopping = False
+
+
+def stopping() -> bool:
+    return _stopping
+
+
+def start_tools() -> None:
+    global _stopping
+    _stopping = False
+
+
+def stop_tools() -> None:
+    """The server is going down: end the picture call that runs, and start no other."""
+    global _stopping
+    with _calls_lock:
+        _stopping = True
+        for proc in _calls:
+            proc.terminate()
+
+
+def _call(argv: list[str], *, timeout: float) -> subprocess.CompletedProcess:
+    """``subprocess.run`` for one tool call that :func:`stop_tools` can end."""
+    with _calls_lock:
+        if _stopping:
+            raise PoolPictureError("DisPatch is stopping", status=503)
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        _calls.add(proc)
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except BaseException:
+        proc.kill()
+        proc.communicate()
+        raise
+    finally:
+        with _calls_lock:
+            _calls.discard(proc)
+    if _stopping:
+        raise PoolPictureError("DisPatch is stopping", status=503)
+    return subprocess.CompletedProcess(argv, proc.returncode, out, err)
+
+
 def run_tool(argv: list[str], out_dir: Path, *, actor: str = "", note_empty: bool = True,
              tally: bool = True) -> list[Path]:
     """One picture-tool call (fixed argv, never a shell); the files it saved inside ``out_dir``.
@@ -381,8 +429,7 @@ def run_tool(argv: list[str], out_dir: Path, *, actor: str = "", note_empty: boo
             pool_guard.note_refill_failure(kind, detail, actor=actor)
 
     try:
-        proc = subprocess.run(argv, capture_output=True, text=True,
-                              timeout=reactions.IMAGE_CLI_TIMEOUT_S, check=False)
+        proc = _call(argv, timeout=reactions.IMAGE_CLI_TIMEOUT_S)
     except subprocess.TimeoutExpired as e:
         _note("rig-error", str(e))
         raise PoolPictureError("Image CLI timed out — the host may be cold or busy",

@@ -1343,6 +1343,8 @@ def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False,
     made = 0
     _LAST_REFUSAL = ""
     for _ in range(want):
+        if pool_pictures.stopping():
+            return made
         now = pool_pictures.resolve_source(load_state(bot_id).config.source,
                                            tool_ready=image_cli_available())
         if now != source:
@@ -1360,7 +1362,7 @@ def refill(limit: int | None = None, *, bot_id: str, only_low: bool = False,
         if paid and paid_daily and not confirmed:
             with _yaml_lock:
                 update_state(bot_id, owed=max(0, load_state(bot_id).owed - 1))
-    if made == 0:
+    if made == 0 and not pool_pictures.stopping():
         st = load_state(bot_id)
         # Never let the generic "it produced nothing" overwrite the specific
         # reason already on record (missing bank, or any image-CLI fault).

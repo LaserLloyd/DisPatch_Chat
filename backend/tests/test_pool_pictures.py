@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import json
 import pathlib
+import threading
+import time
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -505,7 +507,7 @@ def tool(house, monkeypatch, tmp_path):
         made.write_bytes(_png())
         return _Proc(json.dumps({"status": "ok", "files": [str(made)]}))
 
-    monkeypatch.setattr(reactions.subprocess, "run", fake_run)
+    monkeypatch.setattr(pool_pictures, "_call", fake_run)
     return SimpleNamespace(calls=calls, cli=str(cli), owner=house.owner)
 
 
@@ -890,7 +892,7 @@ def test_a_tool_test_picture_waits_for_no_refill_and_never_feeds_the_back_off(to
     # a failing test picture is not a refill failure
     before = pool_guard.consecutive_failures()
     stats = pool_guard.refill_failure_stats()["total"] if "total" in pool_guard.refill_failure_stats() else None
-    monkeypatch.setattr(reactions.subprocess, "run",
+    monkeypatch.setattr(pool_pictures, "_call",
                         lambda argv, **kw: _Proc(json.dumps({"status": "error", "message": "busy"})))
     r = tool.owner.post("/api/pool-pictures/test", json=TEST_BODY)
     assert r.status_code == 502, r.text
@@ -920,3 +922,35 @@ def test_the_image_server_source_gets_the_same_band(house, monkeypatch, asked, b
     monkeypatch.setattr(pool_pictures, "_server_render", render)
     pool_pictures.make(pool_pictures.SERVER, "a fox", "1:1", payer=None, **asked)
     assert seen == [band]
+
+
+def test_a_stopping_server_ends_the_running_picture_and_starts_no_other(tmp_path):
+    """Python waits for the pools' worker threads: a round that went on held the restart for 45 seconds."""
+    cli, log = tmp_path / "tool", tmp_path / "started"
+    cli.write_text(f'#!/bin/sh\necho x >> "{log}"\nexec sleep 30\n')
+    cli.chmod(0o755)
+    told = []
+
+    def round_():
+        for _ in range(3):
+            try:
+                pool_pictures.run_tool([str(cli)], tmp_path, tally=True)
+            except pool_pictures.PoolPictureError as e:
+                told.append(e.message)
+
+    before = pool_guard.consecutive_failures()
+    worker = threading.Thread(target=round_)
+    worker.start()
+    try:
+        for _ in range(200):
+            if log.exists():
+                break
+            time.sleep(0.02)
+        t = time.monotonic()
+        pool_pictures.stop_tools()
+        worker.join(10)
+        assert not worker.is_alive() and time.monotonic() - t < 5
+    finally:
+        pool_pictures.start_tools()
+    assert log.read_text().count("x") == 1 and told == ["DisPatch is stopping"] * 3
+    assert pool_guard.consecutive_failures() == before       # a stop is no fault of the rig

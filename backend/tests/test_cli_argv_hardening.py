@@ -23,7 +23,7 @@ import pathlib
 import pytest
 from test_reactions import rx_env
 
-from app import avatar_pool, config, pool_guard, reactions
+from app import avatar_pool, config, pool_guard, pool_pictures, reactions
 
 
 class _FakeProc:
@@ -55,7 +55,7 @@ def rig(monkeypatch, tmp_path):
         made.write_bytes(src.read_bytes())
         return _FakeProc(json.dumps({"status": "ok", "files": [str(made)]}))
 
-    monkeypatch.setattr(reactions.subprocess, "run", fake_run)
+    monkeypatch.setattr(pool_pictures, "_call", fake_run)
     monkeypatch.setattr(avatar_pool.subprocess, "run", fake_run)
     return calls
 
@@ -286,7 +286,7 @@ def stray_rig(monkeypatch, tmp_path):
         stray.write_bytes(src.read_bytes())
         return _FakeProc(json.dumps({"status": "ok", "files": [str(stray)]}))
 
-    monkeypatch.setattr(reactions.subprocess, "run", fake_run)
+    monkeypatch.setattr(pool_pictures, "_call", fake_run)
     monkeypatch.setattr(avatar_pool.subprocess, "run", fake_run)
     return stray
 
