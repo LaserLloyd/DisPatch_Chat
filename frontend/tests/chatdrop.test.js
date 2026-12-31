@@ -131,7 +131,7 @@ test('main.js: the overlay replaces the old straight-to-composer drop and picks 
   const main = read('js/main.js');
   assert.match(main, /import \{ createChatDrop, catchFiles \} from '\.\/chatdrop\.js\?v=\d+';/);
   assert.match(main, /createChatDrop\(\{\s+host: \$\('chatview'\)/);
-  assert.match(main, /onInsert: \(files\) => handleFiles\(files\)/);
+  assert.match(main, /onInsert: \(files\) => msgBox\.take\(files\)/);
   assert.match(main, /onServer: \(files\) => \{ uploadToFileServer\(files\); \}/);
   assert.doesNotMatch(main, /openDropSheet|sendDrops/, 'the one-way drop sheet is gone with the locked side');
   assert.doesNotMatch(main, /cv\.addEventListener\('drop'/);

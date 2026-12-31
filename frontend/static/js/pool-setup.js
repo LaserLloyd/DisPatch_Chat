@@ -1,6 +1,6 @@
 // Picture sets made easy (Settings -> Characters): a bot's reaction pictures and its "New picture
 // each chat" set, set up in its Details, and the page-level overview of every bot's set.
-// Loaded on demand (`import('./pool-setup.js?v=3')`), never at startup.
+// Loaded on demand (`import('./pool-setup.js?v=4')`), never at startup.
 //
 //   GET  /api/pool-pictures/sources?bot_id=   where pictures can come from, who pays
 //   POST /api/pool-pictures/preview           example requests for the UNSAVED form, counts, cost
@@ -15,7 +15,7 @@
 
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { api } from './api.js?v=41';
+import { api } from './api.js?v=42';
 import { card, row, check, checks, more, pill, button, actions, result, empty } from './settings-ui.js?v=2';
 
 // ------------------------------------------------------------------ pure

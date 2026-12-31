@@ -38,11 +38,6 @@ const EXEMPT = [
     why: 'this IS the lightbox image — it is already the full-resolution view',
   },
   {
-    match: "src: previewSrc, alt: a.name",
-    why: 'composer attachment chip: a local object URL for a file not yet sent, '
-       + 'so there is no server-side original to open',
-  },
-  {
     match: "class: 'bm-avatar-pick'",
     why: 'Bot Manager picker: clicking it opens the file/crop flow, which is a '
        + 'different and more useful action than viewing the current image',

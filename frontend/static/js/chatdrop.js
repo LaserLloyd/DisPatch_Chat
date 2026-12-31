@@ -1,8 +1,8 @@
 // Drop files on an open chat: choose "Insert into chat" or "Upload to File Server".
 //
 // Dragging FILES (never text or a link) over the chat view shows an overlay with
-// two targets. "Insert into chat" is the paperclip's flow (main.js handleFiles:
-// the same caps, the upload, the composer preview; the person still presses
+// two targets. "Insert into chat" is the paperclip's flow (js/message-box.js:
+// the same caps, the upload, the row of files; the person still presses
 // send). "Upload to File Server" is the File Server's own upload for a profile
 // that has it. A target the profile may not use is not drawn; with
 // neither there is no overlay at all. Dropping anywhere but on a target, or
@@ -12,9 +12,9 @@
 // overlay counts them (a depth counter) instead of trusting one dragleave.
 // Touch screens never drag files, so phones see nothing new.
 //
-// The other ways a file comes in (the paperclip, a picture pasted into the box, the File
-// Server's Upload button and its drop) are ThemeForge's (UIComponents.dropZone,
-// ui-theme/parts/ui-files.js): catchFiles() below; a drop nothing takes is stopped by its
+// The other ways a file comes in are ThemeForge's (ui-theme/parts/ui-files.js): the paperclip
+// and a pasted picture through the message box (js/message-box.js), the File Server's Upload
+// button and its drop through catchFiles() below; a drop nothing takes is stopped by its
 // dropGuard() (main.js). This overlay stays the app's own. Since ThemeForge 2.4.4 the part's
 // `targets` can be a function asked when a drag starts, draws nothing when none applies, has a
 // hint line and says the overlay aloud. What differs from this one:
@@ -138,24 +138,7 @@ export function createChatDrop({ host, canInsert, canServer, onInsert, onServer 
   return { isOpen: () => !!overlay, reset };
 }
 
-/**
- * Hand the chooser buttons, the composer's paste and the File Server's drop to the kit. It only
- * catches files; `onAttach` (main.js handleFiles) and `onShare` (uploadToFileServer) decide what
- * is allowed and send them. Returns { chooseAttachment() }.
- */
-export function catchFiles({ attachHost, attachButton, pasteHost, input, fsModal, fsButton, onAttach, onShare }) {
-  const zone = (...args) => window.UIComponents?.dropZone?.(...args);
-  // The two composer hosts are empty, hidden elements: nothing is ever dragged onto them, so
-  // the chat's overlay above stays the only drop target there.
-  const chooser = zone(attachHost, { button: attachButton, onFiles: onAttach });
-  // Only pictures come in by paste, as before; pasted text never reaches onFiles.
-  zone(pasteHost, {
-    paste: input,
-    onFiles: (files) => {
-      const pictures = files.filter((f) => f.type.startsWith('image/'));
-      if (pictures.length) onAttach(pictures);
-    },
-  });
-  zone(fsModal, { button: fsButton, onFiles: onShare });
-  return { chooseAttachment: () => chooser?.choose() };
+/** The File Server's Upload button and a drop on its window; `onShare` (main.js uploadToFileServer) sends them. */
+export function catchFiles({ fsModal, fsButton, onShare }) {
+  window.UIComponents?.dropZone?.(fsModal, { button: fsButton, onFiles: onShare });
 }

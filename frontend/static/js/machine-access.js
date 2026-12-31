@@ -6,7 +6,7 @@
 // machine scope, with the raw id only in a title. The new key is shown once with a Copy button and
 // never stored by the page. Loaded on demand by connections.js, so it stays off the startup path.
 
-import { errorText } from './w5-api.js?v=8';
+import { errorText } from './w5-api.js?v=9';
 import { t, fullTimestamp } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import * as ui from './settings-ui.js?v=2';

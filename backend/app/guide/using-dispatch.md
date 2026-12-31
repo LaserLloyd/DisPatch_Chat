@@ -16,7 +16,7 @@ To make a bot of your own, press **Make a bot** (the **+** in the list): fill in
 
 ## Files and pictures
 
-Press ⚡ in the composer and choose **Upload a file** to attach a file or photo to your next message, or drag one onto the chat. The **File Server** (**Tools & more → Files**) is a one-way drop: upload a file there and the household's assistants can use it; it is not a shared folder you can browse.
+Press ⚡ in the composer and choose **Upload a file** to attach a file or photo to your next message, or drag one onto the chat. You can go on writing while it uploads. Typing **/** at the start of a message lists the quick actions. The **File Server** (**Tools & more → Files**) is a one-way drop: upload a file there and the household's assistants can use it; it is not a shared folder you can browse.
 
 ![The ⚡ menu: Upload a file and quick actions](/static/guide/composer-menu.png)
 

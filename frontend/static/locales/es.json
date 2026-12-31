@@ -156,7 +156,6 @@
     "send": "Enviar",
     "stop": "Detener respuesta",
     "stopping": "Deteniendo…",
-    "waiting": "Esperando respuesta…",
     "offline": "Sin conexión — reconectando…",
     "chars": {
       "one": "{count} carácter",
@@ -164,8 +163,6 @@
       "other": "{count} caracteres"
     },
     "not_delivered": "Mensaje no entregado",
-    "remove_attachment": "Quitar {name}",
-    "attachment": "adjunto",
     "reply_label": "Respondiendo a {name}",
     "reply_cancel": "Cancelar respuesta"
   },

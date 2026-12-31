@@ -7,6 +7,16 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (the message box)
+
+- **Files upload while you write**, each with its progress and a button to try again. A message sent before they are there waits for them and then
+  goes by itself. Files stay with their chat when you open another one; they used to be dropped.
+- **Type `/`** at the start for the quick actions and **`@`** for the agents you may give a task. Paths and addresses stay plain text.
+- **On a phone** the keyboard stays up after Send. A phone's hint that needs two lines is shown whole.
+- **Someone else's words** no longer stand in the greyed-out box after a lock or a change of profile, and a message copied into the box is kept as a draft.
+- The box is the shared interface kit's (`composer`), set up in `js/message-box.js`. Keys, drafts in the profile's own store, Stop, the outbox and
+  `shell.composer` are as before.
+
 ### Added (speaking into the message box)
 
 - **A place for a microphone in the message box.** With an up-to-date DisPatch Voice add-on there is a microphone beside Send: speak, and the words go

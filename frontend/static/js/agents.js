@@ -26,7 +26,7 @@
 //
 // Pure-ish: nothing runs at import time; app-shaped things arrive through `deps`.
 
-import { api as realApi, errorExtras } from './api.js?v=41';
+import { api as realApi, errorExtras } from './api.js?v=42';
 import { t } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=25';
 import { check, checks, more, actions } from './settings-ui.js?v=2';

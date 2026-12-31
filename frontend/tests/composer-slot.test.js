@@ -48,11 +48,9 @@ test('the composer foot keeps only the offline note', () => {
 });
 
 test('Stop and Send share one slot', () => {
-  const slot = fn('reflectSendSlot');
-  assert.match(slot, /const hide = canStopReply\(\) && !hasContent;/);
-  assert.match(slot, /dom\['send'\]\.classList\.toggle\('hidden', hide\)/);
-  assert.match(fn('reflectStopButton'), /reflectSendSlot\(\);/);
-  assert.match(fn('updateSendEnabled'), /reflectSendSlot\(\);/);
+  // The kit's part does it (queue); message-box.test.js sees it happen.
+  assert.match(read('js/message-box.js'), /queue: true/);
+  assert.match(fn('reflectStopButton'), /const show = canStopReply\(\);\s*msgBox\.busy = show;/);
 });
 
 test('a stopped reply says so, in every locale', () => {
@@ -73,16 +71,8 @@ test('a stopped reply says so, in every locale', () => {
 
 test('Enter is a new line on a touch-only device; Ctrl/Cmd+Enter sends there; IME Enter never sends', () => {
   assert.match(MAIN, /const touchOnly = \(\) => window\.matchMedia\('\(pointer: coarse\)'\)\.matches && !window\.matchMedia\('\(any-pointer: fine\)'\)\.matches;/);
-  const key = MAIN.slice(MAIN.indexOf("dom['input'].addEventListener('keydown'"));
-  const body = key.slice(0, key.indexOf('\n  });') + 6);
-  assert.match(body, /if \(e\.key !== 'Enter' \|\| e\.isComposing\) return;/);
-  assert.match(body, /const touch = touchOnly\(\);/);
-  // the modifier branch sends on touch-only (a tablet with a keyboard and no trackpad)
-  assert.match(body, /if \(e\.ctrlKey \|\| e\.metaKey\) \{\s*e\.preventDefault\(\);\s*if \(touch\) \{ sendMessage\(\); return; \}/);
-  assert.ok(body.indexOf('if (touch) return;') > body.indexOf('if (e.shiftKey) return;'),
-    'touch-only returns before sendMessage()');
-  assert.ok(body.lastIndexOf('if (touch) return;') < body.lastIndexOf('sendMessage();'));
-  assert.match(MAIN, /dom\['input'\]\.setAttribute\('enterkeyhint', touchOnly\(\) \? 'enter' : 'send'\);/);
+  // The keys are the kit's; message-box.test.js presses them, both ways.
+  assert.match(read('js/message-box.js'), /modEnter: 'line'/);
 });
 
 test('the newest message and the status line stay in view (keyboard opening, a new status line)', () => {

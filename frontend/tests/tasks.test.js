@@ -779,8 +779,8 @@ test('main.js routes task frames, intercepts @mentions before sending, and mount
   assert.match(MAIN, /import \{ createTasksUi \} from '\.\/tasks\.js\?v=\d+'/);
   assert.match(MAIN, /import \{ mountAgentsSettings \} from '\.\/agents\.js\?v=\d+'/);
   assert.match(MAIN, /data\.type\.startsWith\('task\.'\)\) \{ tasksUi\.onFrame\(data\); return; \}/);
-  const send = MAIN.slice(MAIN.indexOf('function sendMessage()'));
-  assert.ok(send.indexOf('tasksUi.interceptSend') > -1 && send.indexOf('tasksUi.interceptSend') < send.indexOf('const draftThread'),
+  const send = MAIN.slice(MAIN.indexOf('function sendMessage('));
+  assert.ok(send.indexOf('tasksUi.interceptSend') > -1 && send.indexOf('tasksUi.interceptSend') < send.indexOf('socket.send('),
     'the mention check comes before anything is sent or cleared');
   // 3.2: Agents is a subsection of AI & Connections, mounted when it is opened.
   assert.match(MAIN, /await mountAgentsSettings\(host\.querySelector\('\.agents-mount'\)/);

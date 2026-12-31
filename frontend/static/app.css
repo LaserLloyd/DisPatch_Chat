@@ -520,65 +520,36 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 
 /* Composer */
 .composer { border-top: 1px solid var(--border-strong); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg-secondary); }
-.composer-row { display: flex; gap: 8px; align-items: flex-end; }
-.attach-btn { font-size: 1.375rem; }
-#input {
-  flex: 1; resize: none; background: var(--bg-input); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md); padding: 10px 12px; color: var(--text-primary);
-  font-size: 0.9062rem; font-family: inherit; line-height: 1.4; max-height: 150px; min-height: 42px;
-  min-width: 0;   /* a flex item: may narrow below its placeholder's width when Stop joins Send */
-}
-/* While Stop narrows the field, its hint stays on one line (cut at the edge on
-   the narrowest phones) rather than wrapping into a line the field does not show. */
-.composer-row:has(> #stop:not(.hidden)) #input::placeholder { white-space: nowrap; overflow: hidden; }
-#input:focus { outline: none; border-color: var(--accent); }
-#input:disabled { opacity: 0.6; cursor: not-allowed; }
-/* dir="auto" on the composer (index.html) reads the direction off what you have
-   TYPED — but an empty field has nothing to read, and Chrome then falls back to
-   LTR, which shoves an Arabic placeholder over to the left. While the
-   placeholder is showing there is no content to speak for itself, so follow the
-   UI instead; the first strong character typed takes dir="auto" over again. */
+/* The box is ThemeForge's part `composer` (ui-theme/parts/ui-composer.css, js/message-box.js); here is
+   what DisPatch wants of it: its own height, its reading size, its colours for Stop. */
+#input { max-height: 150px; padding-block: 8px; line-height: 1.4; }
+.composer .ui-composer { padding: 6px; border-radius: var(--radius-lg); }      /* .composer keeps clear of the gesture bar */
+.composer .ui-composer:focus-within { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+@media (min-width: 600px) { #input { font-size: 0.9062rem; } }     /* a phone keeps 16px: below it iOS zooms the page */
+/* An empty field has nothing to read a direction from, and Chrome then falls back to
+   LTR, which shoves an Arabic placeholder over to the left. Follow the UI until the first letter. */
 #input:placeholder-shown { direction: inherit; unicode-bidi: normal; }
-/* No thread open = the composer is inert (main.js reflectComposerState disables
-   the input, the ＋ and ↑). It used to LOOK live, though, which is a promise the
-   UI cannot keep: dim the whole row and let the cursor say so. The row keeps its
-   place in the layout — collapsing it would make the chat pane jump every time
-   you close a chat. */
-.composer.no-thread .composer-row { opacity: .6; }
-/* #input:disabled dims itself as well; stacking the two made the placeholder
-   noticeably fainter than the buttons beside it. One layer, applied to the row. */
-.composer.no-thread #input:disabled { opacity: 1; }
-.composer.no-thread .composer-row,
-.composer.no-thread .composer-row * { cursor: not-allowed; }
-.composer.no-thread .composer-row:focus-within { border-color: var(--border-strong); box-shadow: none; }
-.send-btn {
-  width: 42px; height: 42px; border-radius: 12px; border: none; background: var(--bg-hover);
-  color: var(--text-muted); font-size: 1.25rem; flex-shrink: 0; transition: background .12s, color .12s;
+/* While Stop or an add-on's button narrows the field, its hint stays on one line. */
+.ui-composer__row:has(> #stop:not([hidden])) #input::placeholder,
+.ui-composer__row:has(.composer-ext > :not([hidden])) #input::placeholder { white-space: nowrap; overflow: hidden; }
+/* No thread open: the box is inert and looks it. It keeps its place, or the chat pane would jump. */
+.composer.no-thread .ui-composer { opacity: .6; }
+.composer.no-thread .ui-composer, .composer.no-thread .ui-composer * { cursor: not-allowed; }
+/* A button that has nothing to do is quiet: no dashed edge around every one of them. */
+.composer .ui-composer__row .ui-btn:disabled { border-color: transparent; }
+#send:disabled { background: var(--bg-hover); }
+/* Stop is a way out of something, not the primary action, and it sits next to the button people aim for. */
+#stop { border: 1px solid var(--border-strong); color: var(--warning-text); }
+#stop:not(:disabled):hover { background: var(--error); border-color: var(--error); color: var(--on-error-fill); }
+#stop:disabled { cursor: progress; }
+/* On a phone the files stand in one line that scrolls, so the chat keeps its height. */
+@media (max-width: 599px) {
+  .ui-composer__tray { flex-wrap: nowrap; overflow-x: auto; }
+  .ui-composer__tray .ui-attachment { flex: none; max-width: 230px; }
 }
-.send-btn:not(:disabled) { background: var(--accent); color: var(--on-accent); }
-.send-btn:disabled { cursor: not-allowed; }
-/* Stop: same footprint as Send so the row does not reflow when it appears,
-   but deliberately not accent-coloured — it is a way out of something, not
-   the primary action, and it sits next to the button people aim for. */
-.stop-btn {
-  width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border-strong);
-  background: var(--bg-hover); color: var(--warning-text); font-size: 1rem;
-  flex-shrink: 0; transition: background .12s, color .12s, opacity .12s;
-}
-.stop-btn:not(:disabled):hover { background: var(--error); border-color: var(--error); color: var(--on-error-fill); }
-.stop-btn:disabled { cursor: progress; opacity: .55; }
 .composer-foot { display: flex; justify-content: space-between; min-height: 14px; margin-top: 4px; padding: 0 4px; }
 .char-count, .waiting { font-size: 0.6875rem; color: var(--text-muted); }
 .waiting { color: var(--warning-text); }
-.attach-preview { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 4px 8px; }
-.attach-preview .chip { position: relative; }
-.attach-preview img, .attach-preview video { height: 56px; border-radius: 8px; border: 1px solid var(--border-strong); }
-.attach-preview .rm { position: absolute; top: -6px; inset-inline-end: -6px; background: var(--error); color: var(--on-error-fill); border: none; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
-.rm .rail-icon { width: 11px; height: 11px; }
-.attach-preview .doc-chip { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; background: var(--bg-tertiary); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.attach-preview .chip-doc-icon { display: inline-flex; }
-.attach-preview .chip-doc-icon .rail-icon { width: 20px; height: 20px; display: block; }
-.attach-preview .chip-label { font-size: 0.75rem; color: var(--text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===================== Modal (Bot Manager) ===================== */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: var(--dp-z-modal); }
@@ -1236,9 +1207,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
   .ch-title { font-size: 0.9062rem; }
 
   /* 16px stops iOS Safari from auto-zooming the page on input focus. */
-  #input { font-size: 1rem; min-height: 44px; }
-  .send-btn, .stop-btn { width: 44px; height: 44px; }
-  .attach-btn { width: 44px; height: 44px; }
+  #input { min-height: 44px; }
+  .composer .ui-composer__row .ui-btn { width: 44px; height: 44px; }
 
   /* --- Touch targets: comfortable finger sizes on phones/tablets --- */
   .back-btn { width: 44px; height: 44px; }
@@ -1589,7 +1559,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 }
 /* The text inputs deliberately suppress the default outline for a border-color
    cue; give them a proper focus-visible ring instead of nothing. */
-#input:focus-visible,
 #recover-code:focus-visible,
 #recover-new-pin:focus-visible,
 .sec-field input:focus-visible {
@@ -1740,21 +1709,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 
 /* ---- Composer: a calmer, more tactile "input bar" ---- */
 .composer { box-shadow: 0 -1px 0 var(--border-strong); }
-.composer-row {
-  background: var(--bg-input); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg); padding-block: 5px; padding-inline: 8px 6px;
-  transition: border-color .15s ease, box-shadow .15s ease;
-  align-items: flex-end;
-}
-.composer-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
-#input { border: none; background: transparent; padding: 8px 6px; }
-#input:focus, #input:focus-visible { outline: none; border: none; box-shadow: none; }
-.composer-row .attach-btn { align-self: flex-end; }
-.send-btn { background: var(--bg-hover); transition: transform .12s var(--easing), background .15s, color .15s; }
-.send-btn:not(:disabled) { background: var(--accent-grad); }
-.send-btn:not(:disabled):active { transform: scale(.9); }
-.send-btn:not(:disabled):hover { filter: brightness(1.06); }
-
 /* ---- Live streaming parity: match the final assistant row exactly so the
    reply doesn't reflow when it finalizes (F2/F12). The streamed bubble now
    renders markdown live (JS), so style it like the final bubble. ---- */
@@ -1863,9 +1817,8 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 .qa-pill-remove .rail-icon { width: 11px; height: 11px; }
 .qa-pill-remove:hover, .qa-pill-remove:focus-visible { background: var(--bg-hover); color: var(--text-primary); outline: none; }
 
-.quick-wrap { position: relative; display: flex; align-self: flex-end; flex-shrink: 0; }
 .quick-btn[hidden] { display: none; }
-.quick-btn .rail-icon { width: 18px; height: 18px; }
+.quick-btn .icn .rail-icon { width: 18px; height: 18px; }
 .quick-btn.active, .quick-btn[aria-expanded="true"] { color: var(--accent-text); background: var(--accent-wash); }
 
 .msg-action {
@@ -1974,13 +1927,6 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 @media (max-width: 599px) {
   .tl-header, .chat-header { padding-top: max(8px, env(safe-area-inset-top)); }
   .app[data-view="bots"] .sidebar { padding-top: max(20px, env(safe-area-inset-top)); }
-}
-
-/* ---- Attachment chip upload spinner (F9) ---- */
-.chip.uploading { position: relative; }
-.chip.uploading::after {
-  content: ""; position: absolute; inset: 0; border-radius: 8px;
-  background: rgba(0,0,0,.45) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='none' stroke='white' stroke-width='3' stroke-dasharray='42' stroke-dashoffset='14' stroke-linecap='round'><animateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='.8s' repeatCount='indefinite'/></circle></svg>") center/24px no-repeat;
 }
 
 /* ========================================================================= *
@@ -2842,11 +2788,6 @@ a.markdown-file-link:focus-visible { outline: 2px solid var(--accent); outline-o
    back to.
    --------------------------------------------------------------------------- */
 @media (hover: none), (max-width: 599px) {
-  /* Only way to drop a mis-attached file before sending. */
-  /* Same edge as the base rule (F12): a physical `right` here would override the
-     logical property and land the badge in the wrong corner under RTL. */
-  .attach-preview .rm { width: 28px; height: 28px; top: -8px; inset-inline-end: -8px; }
-.rm .rail-icon { width: 14px; height: 14px; }
   /* Transcript filter chips. */
   .tx-chip { padding: 9px 13px; font-size: 0.7812rem; }
 
@@ -3149,13 +3090,11 @@ hr.rule { border: none; border-top: 1px solid var(--border-strong); margin: 8px 
 .stab-glyph .rail-icon { width: 17px; height: 17px; display: block; }
 .icon-btn .rail-icon,
 .back-btn .rail-icon,
-.attach-btn .rail-icon,
-.send-btn .rail-icon,
-.stop-btn .rail-icon,
+.ui-composer__row .rail-icon,
 .scroll-bottom .rail-icon { width: 18px; height: 18px; display: block; margin: auto; }
 /* The send arrow sits on the accent fill, so it wants a hair more weight than
    the ghost buttons around it to read at the same visual density. */
-.send-btn .rail-icon { stroke-width: 2; }
+#send .rail-icon { stroke-width: 2; }
 /* Inline icon + text, for the Bot Manager's chips (Safe / React / Pool /
    Change photo). These sit INSIDE the text flow, so the icon is sized in `em`
    to track the label and nudged down to sit on the same optical line. */
@@ -4218,15 +4157,12 @@ body.tools-sheet-open::after {
 .chat-actions-ext[hidden] { display: none; }
 /* An add-on's button in the message box, and its own line over the row. */
 .composer-ext { display: contents; }
-.composer-ext[hidden], .composer-ext-bar[hidden] { display: none; }
-/* The field gives up the button's width: its hint stays on one line, and on a phone the row closes up. */
-.composer-row:has(> .composer-ext > :not([hidden])) #input::placeholder { white-space: nowrap; overflow: hidden; }
+.composer-ext[hidden], .composer-ext-bar[hidden], .ui-composer__slot:has(> .composer-ext[hidden]) { display: none; }
+/* On a phone written text gets the whole width, with the buttons under it. */
 @media (max-width: 599px) {
-  .composer-row:has(> .composer-ext > :not([hidden])) { gap: 2px; }
-  /* Written text gets the whole width, with the buttons under it where they were. */
-  .composer-row:has(> .composer-ext > :not([hidden])):has(> #input:not(:placeholder-shown)) { flex-wrap: wrap; }
-  .composer-row:has(> .composer-ext > :not([hidden])) > #input:not(:placeholder-shown) { order: -1; flex: 1 0 100%; padding-inline: 10px; }
-  .composer-row:has(> #input:not(:placeholder-shown)) > .composer-ext > :not([hidden]) { margin-inline-start: auto; }
+  .ui-composer__row:has(.composer-ext > :not([hidden])):has(> #input:not(:placeholder-shown)) { flex-wrap: wrap; }
+  .ui-composer__row:has(.composer-ext > :not([hidden])) > #input:not(:placeholder-shown) { order: -1; flex: 1 0 100%; padding-inline: 10px; }
+  .ui-composer__row:has(> #input:not(:placeholder-shown)):has(.composer-ext > :not([hidden])) > .ui-composer__voice { margin-inline-start: auto; }
 }
 #ext-pane-voice { padding-bottom: 18px; }
 .ext-row .dev-row-text code,
@@ -4754,7 +4690,7 @@ svg.profile-mark { display: inline-block; vertical-align: middle; overflow: hidd
   :is(.msg-icon-btn, .tools-gear, .reply-chip-cancel, .bm-links-remove, .alt-btn,
       .doc-preview-link, .qa-pill-remove) { position: relative; }
   :is(.msg-icon-btn, .tools-gear, .reply-chip-cancel, .bm-links-remove, .alt-btn,
-      .doc-preview-link, .privacy-card-close, .attach-preview .rm)::after {
+      .doc-preview-link, .privacy-card-close)::after {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }

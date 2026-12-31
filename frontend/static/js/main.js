@@ -2,10 +2,10 @@
 // One cohesive module: state, rendering, events, and WebSocket dispatch.
 // Leaf modules (util/api/ws/markdown) hold no app state, so there are no cycles.
 
-import { api, setOnLocked, setOnSignInRequired } from './api.js?v=41';
+import { api, setOnLocked, setOnSignInRequired } from './api.js?v=42';
 import { ChatSocket } from './ws.js?v=11';
 import { renderMarkdown, markdownStream, thinkingEl, thinkingPref, setThinkingPref, enhanceContent, normalizeMediaUrl, isVideoUrl, installMarkdownHandlers, linkifyPlain, retargetLinks, stripMediaSource, toPlainPreview } from './markdown.js?v=47';
-import { installChecklists, applyChecklistState } from './checklist.js?v=27';
+import { installChecklists, applyChecklistState } from './checklist.js?v=28';
 import { classifyNotice, noticeHeadline } from './notice.js?v=5';
 import { acquireInert, el, escapeHtml, glyphless, iconLabel, isMixedContent, loadScript, loadStyle, railIcon, releaseInert, spriteIcon, toastText, RAIL_ICONS, ICON_MAP } from './util.js?v=25';
 import { row as setRow, band as setBand, toggle as setToggle } from './settings-ui.js?v=2';
@@ -22,9 +22,9 @@ import {
   mountManager as mountReactionManager, closeManager as unmountReactionManager,
   managerOpen as reactionManagerOpen, repaintManager as repaintReactionManager,
   reactionMessageEl,
-} from './reactions.js?v=40';
+} from './reactions.js?v=41';
 import { mountDashboard, unmountDashboard, repaintDashboard } from './dashboard.js?v=16';
-import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=21';
+import { initClients, showClientsTab, clientsTabNav, stopClientsPolling } from './clients.js?v=22';
 import {
   initLlmPanel, activateLlmPanel, repaintLlmPanel,
   firstRunCard,
@@ -34,8 +34,8 @@ import {
   loadActions as loadQuickActions, currentAction as currentQuickAction,
   clearComposerAction as clearQuickAction, welcomeChips as quickWelcomeChips, actionTagEl,
   wireQuickActions, repaintQuickActions, placeholderOverride as quickPlaceholder,
-  setAllowed as setQuickAllowed, setUpload as setQuickUpload, getActions as quickActionList,
-} from './quick-actions.js?v=13';
+  setAllowed as setQuickAllowed, isAllowed as quickAllowed, chooseAction as chooseQuickAction, setUpload as setQuickUpload, getActions as quickActionList,
+} from './quick-actions.js?v=14';
 import { initNim, nimEnabled, setNim, canDisableNim, shouldDropMessage, nimRow, setMinimalAvatars } from './nim.js?v=10';
 import { renderPinnedRail, pinToggle } from './pins.js?v=41';
 // Extensions (docs/extensions.md): installed add-ons — voice chat is the
@@ -52,7 +52,8 @@ import {
   noticeStack,
 } from './host-notice.js?v=10';
 import { renderLockSplit } from './lock-split.js?v=4';
-import { createChatDrop, catchFiles } from './chatdrop.js?v=10';
+import { createChatDrop, catchFiles } from './chatdrop.js?v=11';
+import { createMessageBox, fileRefs } from './message-box.js?v=1';
 // 4.0 scale round: the rail pages by cursor, a long thread is windowed, and the clean-up cards.
 import {
   ThreadPager, showMoreRow, MessageWindow, renderArchiveControl, WINDOW_MAX, MESSAGE_PAGE,
@@ -62,21 +63,21 @@ import { renderOidcCard, linkButtonFor as oidcLinkButtonFor, defaultRequest as o
 import { installExpiredImages } from './media-expired.js?v=2';
 import { activeLayout, applyLayout, moveItem, saveLayout, wireRailDrag, openArrangeDialog } from './railmenu.js?v=9';
 import { renderVoiceAbsent, voiceState, voiceBand } from './voice-absent.js?v=27';
-import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=36';
-import { addBotRow } from './bots-edit.js?v=12';
+import { mountPluginsSettings, pluginsPaneStale } from './plugins.js?v=37';
+import { addBotRow } from './bots-edit.js?v=13';
 // 3.0: connections, the schema-driven settings page, character details + starter packs, the
 // first-run wizard. Their REST calls live in w5-api.js (api.js is imported at one ?v= by too many
 // modules to extend without a cascade).
-import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=8';
+import { setOnLocked as w5SetOnLocked, failure as w5Failure, w5 as schemaApi, errorText as w5ErrorText } from './w5-api.js?v=9';
 // 3.2: the Settings sections, the old tab ids that lead to them, and the settings search.
 import {
   SECTIONS, SECTION_IDS, RESERVED_TAB_IDS, resolveSettingsTarget, buildSearchIndex, mountSettingsSearch, createRevealer,
   runSectionHooks, settingsHashRoute, charactersSectionAllowed,
-} from './settings-nav.js?v=28';
+} from './settings-nav.js?v=29';
 import { mountSettingsResize } from './settings-resize.js?v=3';
 import { mountSettingsHead } from './settings-head.js?v=2';
-import { mountConnections } from './connections.js?v=13';
-import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=16';
+import { mountConnections } from './connections.js?v=14';
+import { mountSchemaRows, invalidateSchema, applyDeviceDefaults } from './settings_schema.js?v=17';
 // thread-sections.js owns the Today / System notices / Older bucketing + section-header DOM.
 // See the module's top comment for the rule set; this file only decides WHEN
 // to render headers (suppressed while search is open) and WHERE the buckets
@@ -93,7 +94,7 @@ import {
   appForBot, forwardAppFrame, syncAppFrame, setParkedBots, paintToolsGroupDot,
   onHost, toolOpen, findTool, toolGlyph, registerExtTiles, isExtFeature,
   openToolsMenu, closeToolsMenu, toolsMenuOpen, groupFor, extWindowRoot, closeExtWindow, showToolWindow,
-} from './tools.js?v=46';
+} from './tools.js?v=47';
 // The app SDK (docs/design/2026-09-25-apps.md). main.js uses one thing from
 // it: forApp(id), the bound {api, t} an app's thread hook is mounted with.
 import { forApp, api as appApi } from './app-sdk.js?v=17';
@@ -113,7 +114,7 @@ import {
 } from './signin.js?v=22';
 // 3.0 agents: the Tasks page, Assign task / @agent, inline task cards (tasks.js, task_card.js,
 // approval_card.js) and Settings -> Agents (agents.js). The server decides who may do what.
-import { createTasksUi } from './tasks.js?v=12';
+import { createTasksUi } from './tasks.js?v=13';
 // 4.0 chat-first profiles (Foundation scaffolding: wired once here, filled by the My bots and People
 // modules).
 import { createWakeCover, refocus, announceSession } from './wake-cover.js?v=1';
@@ -122,13 +123,13 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=15';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=27';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=28';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=8';
 import { initAccountReset } from './account-reset.js?v=10';
 import { initProfilePicture } from './profile-picture.js?v=12';
-import { initPeoplePerms } from './people-perms.js?v=14';
-import { mountAgentsSettings } from './agents.js?v=10';
+import { initPeoplePerms } from './people-perms.js?v=15';
+import { mountAgentsSettings } from './agents.js?v=11';
 import { pushRow, rebindPushAfterResume } from './push.js?v=7';
 import { imageJobMessageEl } from './imagejobs.js?v=10';
 import { handoffBodyMarkdown, handoffStripEl } from './advisor.js?v=7';
@@ -162,7 +163,6 @@ const state = {
   threadKind: {},      // thread_id -> 'chat' | 'system' (also for unloaded threads)
   attention: {},       // thread_id -> ISO time of oldest unread needing a person, or null
   connected: false,
-  attachments: [],     // [{url, name}]
   hasMoreOlder: false, // active thread has older pages to scroll back into
   loadingOlder: false, // a "Load earlier" request is in flight
   threadsView: 'chats', // the rail shows 'chats' or the 'archived' view of the selected character
@@ -332,7 +332,7 @@ const dom = {};
  // Per-thread model/thinking override chip + its picker (Feature 7).
  'ch-modelchip', 'ch-modelchip-label', 'model-picker', 'mp-model', 'mp-thinking-row',
  'mp-thinking', 'mp-context', 'mp-warning', 'mp-reset', 'mp-apply',
- 'char-count', 'waiting', 'attach-btn', 'attach-preview', 'mobile-tabs',
+ 'char-count', 'waiting', 'attach-btn', 'mobile-tabs',
  'app-thread-host',
  'retry-chip', 'retry-chip-btn', 'quick-btn',
  'reply-chip', 'reply-chip-label', 'reply-chip-excerpt', 'reply-chip-cancel',
@@ -394,6 +394,23 @@ const dom = {};
  'ext-tool-view', 'ext-tool-back', 'ext-tool-icon', 'ext-tool-title',
  'ext-tool-subtitle', 'ext-tool-root',
 ].forEach((id) => { dom[id] = $(id); });
+
+const msgBox = createMessageBox({
+  host: $('composer-box'), fileHost: $('composer-files'),
+  use: { field: dom['input'], attach: dom['attach-btn'], send: dom['send'], stop: dom['stop'] },
+  start: dom['quick-btn'], voice: dom['composer-ext'],
+  upload: (...file) => api.upload(...file), noPictures: () => nimEnabled(),
+  toast: (...a) => toast(...a), touchOnly: () => touchOnly(),
+  // The words nobody sent, in the profile's own store (js/store.js), with the "Draft" mark in the list.
+  drafts: { get: (id) => ensureLocalStore().getDraft(id), set: (id, { text }) => saveDraft(id, text === restoredComposerText ? '' : text), clear: (id) => saveDraft(id, '') },
+  actions: () => (quickAllowed() ? quickActionList() : []), onAction: chooseQuickAction,
+  agents: () => tasksUi.mentions(),
+  onSend: sendMessage, onStop: stopReply,
+  onInput: (text) => {
+    dom['char-count'].hidden = text.length <= 4000;
+    if (text.length > 4000) dom['char-count'].textContent = t('composer.chars', { count: text.length });
+  },
+});
 
 const botById = (id) => state.bots.find((b) => b.id === id);
 // Phone (one pane, tab bar) to 599px, tablet (two panes) to 1023px, then the desktop's rail; as app.css.
@@ -1632,7 +1649,7 @@ function clearChatView() {
   emitThreadChange(null);
   state.messages = [];
   state.hasMoreOlder = false;
-  clearAttachments();
+  msgBox.chat = '';
   dom['ch-title'].textContent = t('chat.select');
   dom['ch-sub'].textContent = '';
   dom['ch-model'].hidden = true;
@@ -1980,13 +1997,7 @@ function altPagerEl(msg, bubble, mdOpts) {
   return el('div', { class: 'alt-pager' }, [prev, label, next]);
 }
 
-function editUserMessage(msg) {
-  const inp = dom['input'];
-  if (!inp) return;
-  inp.value = msg.content || '';
-  autosize(); updateSendEnabled(); inp.focus();
-  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* ignore */ }
-}
+function editUserMessage(msg) { prefillComposer(msg.content || ''); }
 
 // ===================== Reply / quote (Feature 5) =====================
 // A client-side PREVIEW only — a rough echo of the server's own media/doc
@@ -2581,11 +2592,9 @@ function refreshQuickActions() {
 }
 
 function prefillComposer(text) {
-  const inp = dom['input'];
-  if (!inp) return;
-  inp.value = text;
-  autosize(); updateSendEnabled(); inp.focus();
-  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* ignore */ }
+  msgBox.text = text;
+  msgBox.focus();
+  dom['input'].setSelectionRange(text.length, text.length);
 }
 
 // Shimmer placeholder rows while a thread's history loads (no blank flash).
@@ -3160,24 +3169,16 @@ function reflectComposerState() {
   const thinking = !!state.thinking[state.activeThreadId];
   const noThread = !state.activeThreadId;
   const offline = state.started && !state.connected;
-  dom['input'].disabled = noThread;
-  // With no thread open the composer was already INERT (the input is disabled
-  // above, sendMessage() bails on !state.activeThreadId, and updateSendEnabled
-  // keeps ↑ disabled) — it just didn't LOOK it: a full-strength row inviting a
-  // click that does nothing. Say so instead: dim the whole row and swap the
-  // placeholder for one that names the missing step. The attach ＋ is disabled
-  // for the same reason — an attachment with nowhere to go is a dead end, and
-  // sendMessage() would refuse it anyway.
+  if (msgBox.disabled !== noThread) msgBox.disabled = noThread;
+  // With no thread open the box is inert, and looks it: the whole row is dimmed and
+  // the placeholder names the missing step.
   dom['composer'].classList.toggle('no-thread', noThread);
-  dom['attach-btn'].disabled = noThread;
   reflectPlaceholder();
   syncQuickAllowed();
-  dom['quick-btn'].disabled = noThread;
   // The reply's status lives beside the bot's dots (paintTurnPhase); the foot keeps offline only.
   dom['waiting'].hidden = !offline;
   dom['waiting'].textContent = t('composer.offline');
   dom['waiting'].classList.toggle('offline-note', offline);
-  updateSendEnabled();
   reflectStopButton();
   refreshTyping();
 }
@@ -3212,86 +3213,34 @@ function stopReply() {
   reflectStopButton();
 }
 
-// The composer's hint. While Stop sits beside Send on a phone the field is
-// about half as wide, and "Type a message…" wrapped onto a second line that the
-// one-line field cut off; the short form (the field's own accessible name)
-// fits. A picked quick action keeps its own hint.
+// The composer's hint. A picked quick action keeps its own.
 function reflectPlaceholder() {
   const noThread = !state.activeThreadId;
-  const text = (!noThread && quickPlaceholder())
+  msgBox.placeholder = (!noThread && quickPlaceholder())
     || t(noThread ? 'composer.placeholder_no_thread' : 'composer.placeholder');
-  if (dom['input'].getAttribute('placeholder') === text) return;
-  dom['input'].setAttribute('placeholder', text);
-  // The field's height follows its content, and an empty field's scrollHeight
-  // is the placeholder's: measure again or it keeps the old hint's height.
-  if (!dom['input'].value) autosize();
 }
 
+// Stop stands in Send's place while the box is empty; typed text brings Send back beside it
+// (sends queue server-side during a reply). Once pressed it waits until the turn actually ends,
+// or the server refuses, which comes back as an 'error' frame and releases it.
 function reflectStopButton() {
-  const btn = dom['stop'];
-  if (!btn) return;
   const show = canStopReply();
-  btn.classList.toggle('hidden', !show);
-  reflectSendSlot();
-  reflectPlaceholder();
-  if (!show) { btn.disabled = false; return; }
-  // Disabled until the turn actually ends (or the server refuses, which comes
-  // back as an 'error' frame and releases it) — a second click would only
-  // send a duplicate abort for a turn already being torn down.
-  const pending = stopRequestedThread === state.activeThreadId;
-  btn.disabled = pending;
-  btn.setAttribute('aria-label', t(pending ? 'composer.stopping' : 'composer.stop'));
-  btn.title = t(pending ? 'composer.stopping' : 'composer.stop');
+  msgBox.busy = show;
+  msgBox.stopping = stopRequestedThread === state.activeThreadId;
+  dom['stop'].classList.toggle('hidden', !show);
 }
 
-// Send and Stop share a slot: Stop stands in Send's place while the field is empty;
-// typed text brings Send back beside it (sends queue server-side during a reply).
-function reflectSendSlot() {
-  const hasContent = dom['input'].value.trim().length > 0 || state.attachments.length > 0;
-  const hide = canStopReply() && !hasContent;
-  if (dom['send'].classList.contains('hidden') === hide) return;
-  dom['send'].classList.toggle('hidden', hide);
-  if (!dom['input'].value) autosize();   // the field's width changed, and an empty field is as tall as its hint
-}
-
-function updateSendEnabled() {
-  // Multiple messages may be queued while a reply is pending — the server
-  // serialises turns per thread — so we do NOT disable on "thinking".
-  const hasContent = dom['input'].value.trim().length > 0 || state.attachments.length > 0;
-  dom['send'].disabled = !hasContent || !state.activeThreadId;
-  reflectSendSlot();
-}
-
-function autosize() {
-  const ta = dom['input'];
-  ta.style.height = 'auto';
-  ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
-  const n = ta.value.length;
-  dom['char-count'].hidden = n <= 4000;
-  if (n > 4000) dom['char-count'].textContent = t('composer.chars', { count: n });
-}
-
-function sendMessage() {
-  const text = dom['input'].value.trim();
-  if ((!text && !state.attachments.length) || !state.activeThreadId) return;
+/** What the box holds goes out. false: nothing goes, and the box keeps it. */
+function sendMessage({ text, files }) {
+  if (!state.activeThreadId) return false;
   // `@agent do the thing` is an Assign task request: confirm it in the dialog instead of sending
   // it as chat. Anything that is not a mention of an agent you may use sends as before.
-  if (!state.attachments.length && tasksUi.interceptSend(text, state.activeThreadId)) return;
-  const draftThread = state.activeThreadId;   // the thread this text belongs to
+  if (!files.length && tasksUi.interceptSend(text, state.activeThreadId)) return false;
   // Note: intentionally NOT blocked while a reply is pending — queued sends are
   // serialised server-side, so the user can fire off several in a row.
 
-  let full = text;
-  if (state.attachments.length) {
-    // Images as markdown; videos as [[media:...]]; documents as [[doc:...]].
-    const refs = state.attachments.map((a) => {
-      if (a.kind === 'document') return `[[doc:${a.id}|${a.name}]]`;
-      if (a.kind === 'video') return `[[media:${a.url}|${a.name}]]`;
-      return `![${a.name}](${a.url})`;
-    }).join('\n');
-    full = text ? `${text}\n\n${refs}` : refs;
-  }
-  if (full.length > 65536) { toast(t('toast.too_long'), true); return; }
+  const full = [text, fileRefs(files)].filter(Boolean).join('\n\n');
+  if (full.length > 65536) { toast(t('toast.too_long'), true); return false; }
   const frame = { type: 'send', thread_id: state.activeThreadId, text: full, client_msg_id: newClientMsgId() };
   // Included in the frame itself (not a separate call) so a reconnect replay
   // — which resends this exact object unchanged — carries the quote too.
@@ -3302,7 +3251,7 @@ function sendMessage() {
   const quickAction = currentQuickAction();
   if (quickAction) frame.action = quickAction.id;
   const ok = !!(socket && socket.send(frame));
-  if (!ok) { toast(t('toast.offline'), true); return; }
+  if (!ok) { toast(t('toast.offline'), true); return false; }
   trackPendingSend(frame);
   // Show what was just sent, immediately. Before this the composer emptied and
   // nothing appeared until the server's broadcast came back — on a slow link
@@ -3311,20 +3260,14 @@ function sendMessage() {
   showOptimisticSend(frame.client_msg_id, state.activeThreadId, full,
     quickAction ? { action: { id: quickAction.id, label: quickAction.label } } : {});
 
-  dom['input'].value = '';
-  // The words are in the outbox now, so the draft copy of them is no longer a
-  // safety net — it is a second copy that would reappear in the composer the
-  // next time this thread is opened.
-  clearDraftFor(draftThread);
-  clearAttachments();
   clearReplyTarget();
   clearQuickAction();
-  autosize();
   // Optimistic "thinking" — shows the typing bubble + waiting label right away
   // (the composer itself stays usable for queued follow-up messages).
   state.thinking[state.activeThreadId] = true;
   state.turnSince[state.activeThreadId] ||= Date.now();
   reflectComposerState();
+  return true;
 }
 
 // ===================== Local store (drafts / outbox / offline reading) ======
@@ -3389,27 +3332,6 @@ async function restoreLocalState() {
 }
 
 // -- drafts ------------------------------------------------------------------
-const DRAFT_DEBOUNCE_MS = 400;
-let draftTimer = null;
-let draftPending = null;   // {tid, text} — the thread it was TYPED in
-
-function scheduleDraftSave() {
-  const tid = state.activeThreadId;
-  if (!tid) return;
-  // The thread id is captured here rather than read inside the timeout: a
-  // switch during the debounce window would otherwise file one thread's words
-  // under another thread's name.
-  draftPending = { tid, text: dom['input'].value };
-  clearTimeout(draftTimer);
-  draftTimer = setTimeout(flushDraft, DRAFT_DEBOUNCE_MS);
-}
-
-function flushDraft() {
-  clearTimeout(draftTimer); draftTimer = null;
-  const p = draftPending; draftPending = null;
-  if (p) saveDraft(p.tid, p.text);
-}
-
 function saveDraft(tid, text) {
   if (!tid) return;
   const has = !!(text && text.trim());
@@ -3419,32 +3341,12 @@ function saveDraft(tid, text) {
   ensureLocalStore().setDraft(tid, has ? text : '').catch(() => {});
 }
 
-/** Drop every local write still waiting on a timer. Called the moment the
- *  profile leaves (lockToTarget) and on reboot: a write that was scheduled for one
- *  profile must never land for the next. */
+/** Drop every local write still waiting on a timer, and what the box holds. Called the moment
+ *  the profile leaves (lockToTarget) and on reboot: a write that was scheduled for one
+ *  profile must never land for the next, nor its words and files stay in the page. */
 function cancelLocalWrites() {
-  clearTimeout(draftTimer); draftTimer = null; draftPending = null;
+  msgBox.reset();
   clearTimeout(cacheRefreshTimer); cacheRefreshTimer = null;
-}
-
-function clearDraftFor(tid) {
-  if (!tid) return;
-  clearTimeout(draftTimer); draftTimer = null; draftPending = null;
-  const had = state.drafts.delete(tid);
-  if (had) touchThreadRow(tid);
-  ensureLocalStore().clearDraft(tid).catch(() => {});
-}
-
-/** Put a thread's saved draft back in the composer, unless the user has already
- *  started typing into it while the read was in flight. */
-async function restoreDraft(threadId) {
-  let text = '';
-  try { text = await ensureLocalStore().getDraft(threadId); } catch { return; }
-  if (!text) return;
-  if (state.activeThreadId !== threadId) return;   // switched away mid-read
-  if (dom['input'].value) return;                  // already typing — never clobber
-  dom['input'].value = text;
-  autosize(); updateSendEnabled();
 }
 
 // -- offline reading ---------------------------------------------------------
@@ -3670,9 +3572,7 @@ function clearPendingSend(clientMsgId) {
     clearInterval(pendingSweepTimer); pendingSweepTimer = null;
     // Everything delivered: if the Retry chip restored this text and the user
     // hasn't typed over it, take it back out of the composer.
-    if (restoredComposerText !== null && dom['input'].value === restoredComposerText) {
-      dom['input'].value = ''; autosize(); updateSendEnabled();
-    }
+    if (restoredComposerText !== null && msgBox.text === restoredComposerText) msgBox.text = '';
     restoredComposerText = null;
   }
   updateRetryChip();
@@ -3727,9 +3627,8 @@ function retryPendingSends() {
   if (!stale.length) { updateRetryChip(); return; }
   if (!dom['input'].value.trim()) {
     const text = stale.map((p) => p.text).join('\n\n');
-    dom['input'].value = text;
     restoredComposerText = text;
-    autosize(); updateSendEnabled();
+    msgBox.text = text;
   }
   for (const p of stale) { p.sentAt = now; if (socket) socket.send(p.frame); }
   updateRetryChip();
@@ -3752,98 +3651,9 @@ function handleSendRejected(p, reason) {
   }
   // The composer cleared optimistically — put the text back so nothing is lost.
   if (p && p.text && !dom['input'].value.trim()) {
-    dom['input'].value = p.text;
-    autosize(); updateSendEnabled();
-    dom['input'].focus();
+    msgBox.text = p.text;
+    msgBox.focus();
   }
-}
-
-// ===================== Attachments =====================
-function renderAttachments() {
-  const p = dom['attach-preview'];
-  p.replaceChildren();
-  p.classList.toggle('hidden', state.attachments.length === 0);
-  state.attachments.forEach((a, i) => {
-    let thumb;
-    const previewSrc = a.previewUrl || a.url;
-    // The composer was the last surface still building an <img>/<video> in
-    // No-Image Mode. Every other one guards (mediaThumbEl, the Characters page,
-    // the File Server, reactions) — this one drew a real thumbnail
-    // of the picture you had just attached, on a device whose whole claim is
-    // that it shows none. A local object URL fetches nothing over the network,
-    // but "nothing is downloaded" is only half the promise: NIM says pictures
-    // are OMITTED, and one on screen is one on screen. So an image/video chip
-    // degrades to exactly what a document chip already is — a file-type glyph
-    // plus the filename, which still tells you what is queued to send.
-    const asFile = a.kind === 'document' || nimEnabled();
-    if (asFile) {
-      thumb = el('span', { class: 'chip-doc-icon' }, [fileIcon()]);
-    } else if (a.kind === 'video') {
-      thumb = el('video', { src: previewSrc, muted: '', loop: '', playsinline: '' });
-      thumb.muted = true; thumb.play().catch(() => {});
-    } else {
-      thumb = el('img', { src: previewSrc, alt: a.name });
-    }
-    const label = asFile
-      ? el('span', { class: 'chip-label', text: a.name.slice(0, 30) })
-      : null;
-    const children = [thumb];
-    if (label) children.push(label);
-    // The glyph is aria-hidden (railIcon marks it so), which left this button
-    // with no accessible name at all — a screen reader announced "button" and
-    // nothing else, and with several files queued there was no way to tell
-    // which one it removed. The file name goes in the label for that reason.
-    children.push(el('button', {
-      class: 'rm',
-      'aria-label': t('composer.remove_attachment', { name: a.name || t('composer.attachment') }),
-      title: t('composer.remove_attachment', { name: a.name || t('composer.attachment') }),
-      onclick: () => { const [rm] = state.attachments.splice(i, 1); if (rm && rm.previewUrl) URL.revokeObjectURL(rm.previewUrl); renderAttachments(); updateSendEnabled(); },
-    }, [railIcon(RAIL_ICONS.close)]));
-    const chip = el('div', { class: 'chip' + (asFile ? ' doc-chip' : '') }, children);
-    p.append(chip);
-  });
-}
-function clearAttachments() {
-  state.attachments.forEach((a) => { if (a.previewUrl) URL.revokeObjectURL(a.previewUrl); });
-  state.attachments = [];
-  renderAttachments();
-}
-
-async function handleFiles(files) {
-  for (const file of files) {
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-    // Anything that isn't a renderable image/video is shared as a downloadable
-    // file (the "＋" accepts any file type).
-    const isDoc = !isImage && !isVideo;
-    // Reject oversize files BEFORE uploading (server enforces the same caps).
-    const maxMB = isImage ? 25 : isVideo ? 200 : 50;
-    if (file.size > maxMB * 1024 * 1024) {
-      // {kind} is a separate key so translators can inflect it to fit the
-      // carrier sentence rather than having three near-duplicate sentences.
-      toast(t('files.too_large', {
-        name: file.name,
-        limit: maxMB,
-        kind: t(isImage ? 'files.kind_images' : isVideo ? 'files.kind_videos' : 'files.kind_files'),
-      }), true);
-      continue;
-    }
-    try {
-      const r = await api.upload(file);
-      state.attachments.push({
-        url: r.url,
-        // Local object URL for the composer thumbnail, so the preview needs no request. Revoked on clear.
-        previewUrl: (isImage || isVideo) ? URL.createObjectURL(file) : null,
-        name: file.name || t(isDoc ? 'common.file' : isVideo ? 'common.video' : 'common.image'),
-        kind: r.kind || (isDoc ? 'document' : isVideo ? 'video' : 'image'),
-        id: r.id,
-        mime: r.mime,
-        size: r.size,
-      });
-    } catch (e) { toast(t('files.upload_failed', { error: e.message }), true); }
-  }
-  renderAttachments();
-  updateSendEnabled();
 }
 
 // ===================== Lightbox =====================
@@ -4044,9 +3854,6 @@ async function openThread(id, { background = false, botId = null } = {}) {
   // Where the unread part begins (the server's oldest unread reply), read before
   // markThreadRead below clears it: the thread opens on that line, not past it.
   const unreadSince = switching && !background ? (state.unread[id] || state.attention[id] || null) : null;
-  // Whatever is half-typed belongs to the thread being LEFT. Flush it before
-  // the active id moves, or the debounce timer files it under the new one.
-  if (switching && !background) flushDraft();
   if (!background && !lockBusy) chatCharacter.lift();   // a chat the person opened: the lock is behind them
   suppressScrollSave = true;
   // The jump-to-new counter is per-view: a real switch starts it fresh so it
@@ -4089,15 +3896,11 @@ async function openThread(id, { background = false, botId = null } = {}) {
   if (t && t.status === 'thinking') state.thinking[id] = true;
   if (!background) rememberCharacter((t && t.bot_id) || botId || state.selectedBotId);
   if (switching && !background) {
-    clearAttachments();
     clearReplyTarget();
     clearQuickAction();
-    // The composer belongs to a thread now. Empty it and put this thread's own
-    // draft back (asynchronously — a slow disk must not delay the first paint,
-    // and restoreDraft re-checks that we are still here and still empty).
-    dom['input'].value = '';
-    autosize(); updateSendEnabled();
-    void restoreDraft(id);
+    // This thread's own words and files. The words come from the disk a moment later, and
+    // never over what was typed meanwhile.
+    msgBox.chat = id;
   }
   renderThreads();
   renderChatHeader();
@@ -4870,10 +4673,8 @@ function applyNimChange() {
   // bot select, a bots WS frame) happened to come along. Same omission this
   // function's own comment records for renderBots/renderThreadList.
   updateThreadListHeader();
-  // Composer chips are painted once, when a file is attached — so a NIM flip
-  // with something already queued left its thumbnail on screen. Same class of
-  // omission as #tl-avatar above.
-  renderAttachments();
+  // The small pictures of files that wait in the box.
+  msgBox.refresh();
   if (state.activeThreadId) renderMessages(false);
   // Settings is built once when the modal opens and has no tab-change rebuild, so a
   // NIM flip from Appearance left pictures live on the Characters page of the SAME
@@ -5134,7 +4935,7 @@ async function setSettingsTab(target, { focusTab = false } = {}) {
       paintHelpPane();
       break;
     case 'people': {
-      const people = await lazy('people', () => import('./people.js?v=27'), pane);
+      const people = await lazy('people', () => import('./people.js?v=28'), pane);
       if (people) await people.mountPeopleSettings(pane, {
         toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, chooseFace,
         extraGroups: () => peopleRuleGroups(),
@@ -5408,7 +5209,7 @@ async function mountPicturePools(pane) {
   pools.hidden = true;
   if (!sessionCan('manage_characters')) { host.replaceChildren(); return; }
   try {
-    const mod = await import('./pool-setup.js?v=3');
+    const mod = await import('./pool-setup.js?v=4');
     if (mine !== poolOverviewSeq || typeof mod.mountPoolOverview !== 'function') return;
     await mod.mountPoolOverview(host, {
       toast, confirm: (msg, o) => uiConfirm(msg, o), openTab: (tab) => setSettingsTab(tab),
@@ -5710,7 +5511,7 @@ async function mountSystemSection(pane) {
     }
   }
   const bk = document.getElementById('sys-backups-host');
-  if (bk) lazy('backup', () => import('./backup.js?v=11'), bk).then((m) => m && m.mountBackups(bk, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, isProtected: !!state.auth.protected }));
+  if (bk) lazy('backup', () => import('./backup.js?v=12'), bk).then((m) => m && m.mountBackups(bk, { toast, confirm: (msg, o) => uiConfirm(msg, o), role: state.role, isProtected: !!state.auth.protected }));
   mountSchemaHosts(pane);
 }
 
@@ -7589,13 +7390,7 @@ const tasksUi = createTasksUi({
   navButton: document.getElementById('tasks-btn'),
   onAssigned: (_task, { fromComposer } = {}) => {
     // A mention in the composer became a task: the words are in the task now, not a draft.
-    if (fromComposer) {
-      const draftThread = state.activeThreadId;
-      dom['input'].value = '';
-      if (draftThread) clearDraftFor(draftThread);
-      autosize();
-      updateSendEnabled();
-    }
+    if (fromComposer) msgBox.clear();
   },
 });
 if (document.getElementById('tasks-btn')) {
@@ -8213,36 +8008,8 @@ function initModalFocusGuard() {
 
 function wireEvents() {
   initModalFocusGuard();
-  dom['send'].addEventListener('click', sendMessage);
-  dom['stop'].addEventListener('click', stopReply);
   dom['retry-chip-btn'].addEventListener('click', retryPendingSends);
   dom['reply-chip-cancel'].addEventListener('click', clearReplyTarget);
-  dom['input'].addEventListener('input', () => {
-    autosize(); updateSendEnabled(); scheduleDraftSave();
-  });
-  dom['input'].addEventListener('keydown', (e) => {
-    // isComposing: Enter that confirms an input-method word (Japanese, Chinese…) is not a send.
-    if (e.key !== 'Enter' || e.isComposing) return;
-    // With a mouse or trackpad: Enter sends, Ctrl/Cmd+Enter inserts a new line, Shift+Enter is
-    // the textarea's own new line. Touch-only (docs/design/conversation-2026-12.md): Enter is a
-    // new line and Ctrl/Cmd+Enter sends, so a tablet with a keyboard and no trackpad has a key.
-    const touch = touchOnly();
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      if (touch) { sendMessage(); return; }
-      const ta = dom['input'];
-      ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
-      autosize();
-      updateSendEnabled();
-      return;
-    }
-    if (e.shiftKey) return;
-    // Touch-only (no Shift+Enter on a screen keyboard): Enter is a new line, Send sends.
-    if (touch) return;
-    e.preventDefault();
-    sendMessage();
-  });
-  dom['input'].setAttribute('enterkeyhint', touchOnly() ? 'enter' : 'send');
   dom['new-chat'].addEventListener('click', newChat);
   wireArchivedButton();
   // Settings.
@@ -8424,18 +8191,16 @@ function wireEvents() {
   document.querySelectorAll('form[data-no-submit]').forEach((f) =>
     f.addEventListener('submit', (e) => e.preventDefault()));
 
-  // The paperclip, a pasted picture and the File Server's Upload button and drop are caught by
-  // the kit (js/chatdrop.js catchFiles); handleFiles() and uploadToFileServer() send them.
-  const files = catchFiles({
-    attachHost: $('composer-files'), attachButton: dom['attach-btn'], pasteHost: $('composer-paste'), input: dom['input'],
+  // The File Server's Upload button and drop are caught by the kit (js/chatdrop.js); the
+  // paperclip and a pasted picture by the message box (js/message-box.js).
+  catchFiles({
     fsModal: dom['fileserver-backdrop'].querySelector('.fs-modal'), fsButton: dom['fs-upload-btn'],
-    onAttach: (list) => handleFiles(list),
     onShare: (list) => { uploadToFileServer(list); },
   });
   // The ⚡ menu's "Upload a file" and the empty chat's "Upload to chat" chip are
   // this same picker (js/quick-actions.js folds the paperclip into ⚡ while ⚡
   // is shown, and leaves it where ⚡ is hidden, e.g. quick_actions: false).
-  setQuickUpload(() => { if (!dom['attach-btn'].disabled) files.chooseAttachment(); });
+  setQuickUpload(() => { if (!dom['attach-btn'].disabled) msgBox.choose(); });
   // ⚡ pack curation, 🩺 host dashboard and 🔌 Connect an AI are Settings tabs
   // now — see wireSettingsTabs() and openSettingsTab().
 
@@ -8445,7 +8210,7 @@ function wireEvents() {
     host: $('chatview'),
     canInsert: () => !!state.activeThreadId && !dom['attach-btn'].disabled,
     canServer: () => (!dom['fs-chip'].classList.contains('hidden') ? 'fileserver' : ''),
-    onInsert: (files) => handleFiles(files),
+    onInsert: (files) => msgBox.take(files),
     onServer: (files) => { uploadToFileServer(files); },
   });
 
@@ -8874,8 +8639,7 @@ async function editDraft(threadId, change) {
   if (threadId !== state.activeThreadId) text = await ensureLocalStore().getDraft(threadId).catch(() => '') || '';
   if (threadId !== state.activeThreadId) { saveDraft(threadId, change(text)); return; }
   // Open, or opened while its draft was read (the box may still wait for the same words).
-  dom['input'].value = change(dom['input'].value || text);
-  dom['input'].dispatchEvent(new Event('input', { bubbles: true }));
+  msgBox.text = change(msgBox.text || text);
 }
 
 function extSettingsPane(owner, id, spec = {}) {
@@ -11658,7 +11422,7 @@ async function init() {
   applyDeviceDefaults();
   // Fetched only where setup is not finished (the server sends the steps to whoever may finish it).
   const setup = await schemaApi.wizard().catch(() => null);
-  const setupModule = setup?.needed && Array.isArray(setup.steps) ? await lazy('wizard', () => import('./wizard.js?v=14')) : null;
+  const setupModule = setup?.needed && Array.isArray(setup.steps) ? await lazy('wizard', () => import('./wizard.js?v=15')) : null;
   if (setup?.needed && Array.isArray(setup.steps) && !setupModule) toast(t('settings.part_failed'), true);
   const wizard = await setupModule?.maybeStartWizard({
     toast, openTab: (tab) => openSettingsTab(tab),

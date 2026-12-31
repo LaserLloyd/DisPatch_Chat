@@ -159,7 +159,6 @@
     "send": "إرسال",
     "stop": "إيقاف الرد",
     "stopping": "جارٍ الإيقاف…",
-    "waiting": "في انتظار الرد…",
     "offline": "غير متصل — جارٍ إعادة الاتصال…",
     "chars": {
       "zero": "لا أحرف",
@@ -170,8 +169,6 @@
       "other": "{count} حرف"
     },
     "not_delivered": "لم تُسلَّم الرسالة",
-    "remove_attachment": "إزالة {name}",
-    "attachment": "مرفق",
     "reply_label": "الرد على {name}",
     "reply_cancel": "إلغاء الرد"
   },

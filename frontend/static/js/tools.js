@@ -50,7 +50,7 @@
 // Pure-ish module: no side effects at import time (it is in sw.js SHELL and
 // imported by main.js). main.js injects everything app-shaped via wireTools().
 
-import { api } from './api.js?v=41';
+import { api } from './api.js?v=42';
 import { SOURCE_URL } from './about.js?v=28';
 import { t, relTimeLong } from './i18n.js?v=5';
 import { closeMenu } from './menu.js?v=4';

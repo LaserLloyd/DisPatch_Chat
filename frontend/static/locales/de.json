@@ -155,15 +155,12 @@
     "send": "Senden",
     "stop": "Antwort stoppen",
     "stopping": "Wird gestoppt…",
-    "waiting": "Warte auf Antwort…",
     "offline": "Offline — verbinde neu…",
     "chars": {
       "one": "{count} Zeichen",
       "other": "{count} Zeichen"
     },
     "not_delivered": "Nachricht nicht zugestellt",
-    "remove_attachment": "{name} entfernen",
-    "attachment": "Anhang",
     "reply_label": "Antwort an {name}",
     "reply_cancel": "Antwort abbrechen"
   },

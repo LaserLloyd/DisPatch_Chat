@@ -88,6 +88,7 @@ function startUpload() {
   if (uploadFn) uploadFn();
 }
 
+export const isAllowed = () => allowed;
 export function getActions() { return actions.slice(); }
 export function currentAction() { return current; }
 

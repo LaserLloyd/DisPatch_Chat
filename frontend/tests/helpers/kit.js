@@ -73,6 +73,16 @@ export function loadFiles(win) {
   return win.UIComponents;
 }
 
+const BOX = ['parts/ui-layers.js', 'parts/ui-files.js', 'parts/ui-composer.js'].map((f) => readFileSync(join(KIT, f), 'utf8'));
+
+/** The same, with the message box. */
+export function loadComposer(win) {
+  const UI = loadKit(win);
+  const names = ['window', 'document', 'globalThis', 'self', 'CustomEvent'];
+  if (!UI.composer) for (const src of BOX) new Function(...names, src)(win, win.document, win, win, win.CustomEvent);
+  return win.UIComponents;
+}
+
 const WAITS = readFileSync(join(KIT, 'parts/ui-waits.js'), 'utf8');
 
 /** The same, with the waiting line. */

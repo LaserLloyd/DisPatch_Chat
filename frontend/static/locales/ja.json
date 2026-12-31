@@ -154,14 +154,11 @@
     "send": "送信",
     "stop": "返信を停止",
     "stopping": "停止しています…",
-    "waiting": "返信を待っています…",
     "offline": "オフライン — 再接続中…",
     "chars": {
       "other": "{count} 文字"
     },
     "not_delivered": "メッセージを送信できませんでした",
-    "remove_attachment": "{name} を削除",
-    "attachment": "添付ファイル",
     "reply_label": "{name}への返信",
     "reply_cancel": "返信をキャンセル"
   },

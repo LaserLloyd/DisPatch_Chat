@@ -96,7 +96,7 @@ test('main.js: the line is dropped with the turn and on a lock; the composer doe
   const fn = (name) => new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n\\}\\n`).exec(main)[0];
   assert.match(fn('paintTurnPhase'), /if \(!text \|\| !host\) \{ turnLine\.drop\(\);/);
   assert.match(fn('closeAllOverlays'), /turnLine\.drop\(\);/);
-  assert.doesNotMatch(fn('reflectStopButton') + fn('updateSendEnabled'), /turnLine|UIComponents/);
+  assert.doesNotMatch(fn('reflectStopButton') + fn('sendMessage'), /turnLine|UIComponents/);
   assert.match(main, /if \(on\) \{ noteTurnStart\(data\.thread_id, data\.turn_ms\); state\.turnSince\[data\.thread_id\] \|\|= Date\.now\(\); \}\s+else delete state\.turnSince\[data\.thread_id\];/);
   for (const f of ['parts/ui-waits.js', 'parts/ui-waits.css']) {
     assert.ok(readFileSync(join(STATIC, 'index.html'), 'utf8').includes(`/static/ui-theme/${f}"`), f);

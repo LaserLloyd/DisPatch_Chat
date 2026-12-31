@@ -221,7 +221,7 @@ test('actionTagEl: label, id fallback, truncation, and null without an action', 
 // ---------------------------------------------------------------------------
 
 test('sendMessage puts the action id in the WS frame, and clears the pill after the frame is out', () => {
-  const body = MAIN.slice(MAIN.indexOf('function sendMessage()'));
+  const body = MAIN.slice(MAIN.indexOf('function sendMessage('));
   const send = body.slice(0, body.indexOf('\n}\n'));
   assert.match(send, /const quickAction = currentQuickAction\(\)/);
   assert.match(send, /if \(quickAction\) frame\.action = quickAction\.id/);
@@ -377,7 +377,7 @@ test('the empty chat leads with an "Upload to chat" chip that opens the attach f
 });
 
 test('main.js hands the paperclip flow to ⚡; the strings exist in all eight locales', () => {
-  assert.match(MAIN, /setQuickUpload\(\(\) => \{ if \(!dom\['attach-btn'\]\.disabled\) files\.chooseAttachment\(\); \}\);/);
+  assert.match(MAIN, /setQuickUpload\(\(\) => \{ if \(!dom\['attach-btn'\]\.disabled\) msgBox\.choose\(\); \}\);/);
   assert.doesNotMatch(CSS, /\.attach-btn\.qa-folded \{ display: none/);
   for (const f of readdirSync(join(STATIC, 'locales')).filter((x) => x.endsWith('.json'))) {
     const q = JSON.parse(readFileSync(join(STATIC, 'locales', f), 'utf8')).quick;

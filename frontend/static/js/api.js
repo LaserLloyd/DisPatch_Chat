@@ -131,7 +131,7 @@ const UPLOAD_HARD_MAX = 4 * 1024 * 1024 * 1024;   // 4GB
 // XHR-based upload so we get real upload-progress events (fetch cannot report
 // them). Resolves with the parsed JSON body; rejects with an Error carrying
 // `.status`, and triggers the lock handler on a 401 (mirrors j()).
-function xhrUpload(url, file, onProgress, fields) {
+function xhrUpload(url, file, onProgress, fields, signal) {
   return new Promise((resolve, reject) => {
     if (file.size > UPLOAD_HARD_MAX) {
       reject(new Error(`File too large (max ${Math.floor(UPLOAD_HARD_MAX / (1024 ** 3))}GB)`));
@@ -166,6 +166,7 @@ function xhrUpload(url, file, onProgress, fields) {
     };
     xhr.onerror = () => reject(new Error('Network error during upload'));
     xhr.onabort = () => reject(new Error('Upload aborted'));
+    signal?.addEventListener('abort', () => xhr.abort());
     xhr.send(fd);
   });
 }
@@ -357,7 +358,7 @@ export const api = {
   // caller can never smuggle free text through this call.
   messageFeedback: (mid, body) => j(`/api/messages/${encodeURIComponent(mid)}/feedback`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) }),
 
-  upload: (file, onProgress) => xhrUpload('/api/upload', file, onProgress),
+  upload: (file, onProgress, signal) => xhrUpload('/api/upload', file, onProgress, null, signal),
 
   uploadAvatar: (botId, file, cropX, cropY, cropSize) => {
     const fd = new FormData();

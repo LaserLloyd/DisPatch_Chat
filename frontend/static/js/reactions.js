@@ -16,7 +16,7 @@
 // clicks but never moves focus, so a reaction landing mid-sentence doesn't eat
 // your keystrokes. The chat carries on underneath; dismissing takes one click.
 //
-import { api } from './api.js?v=41';
+import { api } from './api.js?v=42';
 import { el, RAIL_ICONS, iconLabel, glyphless, spriteIcon } from './util.js?v=25';
 import { t } from './i18n.js?v=5';
 import { nimEnabled } from './nim.js?v=10';

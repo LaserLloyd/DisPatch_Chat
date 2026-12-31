@@ -165,12 +165,9 @@ test('lockToTarget wipes the local store BEFORE it reboots', () => {
 });
 
 test('a send clears its draft, and typing schedules one', () => {
-  assert.match(MAIN, /clearDraftFor\(draftThread\)/,
-    'sendMessage() must clear the draft for the thread it sent into — the words '
-    + 'are in the outbox now, and a leftover draft puts them back in the '
-    + 'composer on the next open');
-  assert.match(MAIN, /addEventListener\('input',[\s\S]{0,140}scheduleDraftSave\(\)/,
-    'the composer input handler must schedule a draft save');
+  // The box (js/message-box.js) saves while one types and clears what was sent; it must do so in
+  // the profile's own store. message-box.test.js sees both happen.
+  assert.match(MAIN, /drafts: \{ get: \(id\) => ensureLocalStore\(\)\.getDraft\(id\), set: \(id, \{ text \}\) => saveDraft\(id, [^}]*, clear: \(id\) => saveDraft\(id, ''\) \}/);
 });
 
 test('a FAILED messages fetch is not treated as freshness', () => {

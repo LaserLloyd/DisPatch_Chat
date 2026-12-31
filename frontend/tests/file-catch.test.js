@@ -1,31 +1,33 @@
 // How a file comes into the app besides the chat's two-target overlay (tests/chatdrop.test.js):
 // the paperclip, a pasted picture and the File Server, caught by ThemeForge's files part
-// (js/chatdrop.js catchFiles), and the guard that keeps a stray drop from leaving the app.
+// (js/message-box.js, js/chatdrop.js catchFiles), and the guard that keeps a stray drop from leaving the app.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { catchFiles } from '../static/js/chatdrop.js';
+import { createMessageBox } from '../static/js/message-box.js';
 import { dom, setupDom, STATIC } from './helpers/app-test-env.js';
-import { loadFiles } from './helpers/kit.js';
+import { loadComposer } from './helpers/kit.js';
 
 const PAGE = `<!doctype html><body><nav id="rail"><p id="stray">rail</p></nav>
-  <button id="clip">attach</button><div id="composer-files" hidden></div><div id="composer-paste" hidden></div>
-  <textarea id="input"></textarea><div class="fs-modal"><button id="up">Upload</button><p id="in-fs">files</p></div>
+  <div id="composer-box"><form><button id="clip">attach</button><textarea id="input"></textarea><button id="stop"></button><button id="send"></button></form></div>
+  <div id="composer-files" hidden></div><div class="fs-modal"><button id="up">Upload</button><p id="in-fs">files</p></div>
   <input type="file" id="visible"></body>`;
 
 function setup() {
   const { win } = setupDom(PAGE, 'http://127.0.0.1:8765/');
-  loadFiles(win);
+  win.matchMedia ||= () => ({ matches: false });
+  loadComposer(win);
   const $ = (id) => win.document.getElementById(id);
   const got = [];
   const names = (list) => list.map((f) => f.name);
-  const files = catchFiles({
-    attachHost: $('composer-files'), attachButton: $('clip'), pasteHost: $('composer-paste'), input: $('input'),
-    fsModal: win.document.querySelector('.fs-modal'), fsButton: $('up'),
-    onAttach: (l) => got.push(['attach', names(l)]), onShare: (l) => got.push(['share', names(l)]),
+  const files = createMessageBox({
+    host: $('composer-box'), use: { field: $('input'), attach: $('clip'), send: $('send'), stop: $('stop') }, fileHost: $('composer-files'),
+    noPictures: () => true, touchOnly: () => false, drafts: false, toast: () => {}, upload: async () => ({}),
   });
+  catchFiles({ fsModal: win.document.querySelector('.fs-modal'), fsButton: $('up'), onShare: (l) => got.push(['share', names(l)]) });
   const file = (name, type) => new win.File(['x'], name, { type });
   const send = (target, type, key, data) => {
     const e = new win.Event(type, { bubbles: true, cancelable: true });
@@ -35,33 +37,34 @@ function setup() {
   };
   const drag = (target, type, list, types = ['Files']) => send(target, type, 'dataTransfer', { types, files: list, items: [], dropEffect: '' });
   const paste = (list) => send($('input'), 'paste', 'clipboardData', { files: list, items: [] });
-  return { win, $, got, files, file, drag, paste };
+  const attached = () => names(files.files.items.map((x) => x.file));
+  return { win, $, got, files, file, drag, paste, attached };
 }
 
 test('the paperclip and the quick menu open the same chooser; any type and several at once come in', { skip: dom.skip }, async () => {
-  const { win, $, got, files, file } = setup();
+  const { win, $, attached, files, file } = setup();
   const input = $('composer-files').querySelector('input[type="file"]');
   assert.ok(input.multiple);
-  assert.equal(input.getAttribute('accept'), null, 'what is allowed is decided by handleFiles and the server');
+  assert.equal(input.getAttribute('accept'), null, 'what is allowed is decided by the box and the server');
   let opened = 0;
   input.click = () => { opened += 1; };
   $('clip').click();
-  files.chooseAttachment();
+  files.choose();
   assert.equal(opened, 2);
   $('clip').disabled = true;
   $('clip').click();
   assert.equal(opened, 2, 'a disabled paperclip opens nothing');
   Object.defineProperty(input, 'files', { value: [file('a.pdf', 'application/pdf'), file('b.png', 'image/png')] });
   input.dispatchEvent(new win.Event('change'));
-  assert.deepEqual(got, [['attach', ['a.pdf', 'b.png']]]);
+  assert.deepEqual(attached(), ['a.pdf', 'b.png']);
 });
 
 test('a pasted picture is attached; pasted text stays text; another pasted file is not attached', { skip: dom.skip }, () => {
-  const { got, file, paste } = setup();
+  const { attached, file, paste } = setup();
   assert.equal(paste([]).defaultPrevented, false, 'text goes into the box');
   assert.equal(paste([file('image.png', 'image/png')]).defaultPrevented, true);
   paste([file('notes.pdf', 'application/pdf')]);
-  assert.deepEqual(got, [['attach', ['image.png']]]);
+  assert.deepEqual(attached(), ['image.png']);
 });
 
 test('the File Server takes a drop and its Upload button; the composer hosts are no drop target', { skip: dom.skip }, () => {
@@ -95,19 +98,17 @@ test('a drop nothing took never navigates, a link neither; dragged text is left 
 
 test('a page without the part does not throw', { skip: dom.skip }, () => {
   const { win } = setupDom(PAGE, 'http://127.0.0.1:8765/');
-  const $ = (id) => win.document.getElementById(id);
-  const files = catchFiles({ attachHost: $('composer-files'), attachButton: $('clip'), pasteHost: $('composer-paste'),
-    input: $('input'), fsModal: win.document.querySelector('.fs-modal'), fsButton: $('up') });
-  assert.doesNotThrow(() => files.chooseAttachment());
+  assert.doesNotThrow(() => catchFiles({ fsModal: win.document.querySelector('.fs-modal'), fsButton: win.document.getElementById('up') }));
 });
 
 test('main.js: one place sends, the guard is up before the sign-in screen, the part is loaded and precached', () => {
   const read = (p) => readFileSync(join(STATIC, p), 'utf8');
   const main = read('js/main.js');
   assert.match(main, /async function init\(\) \{\n(  \/\/[^\n]*\n)*  window\.UIComponents\?\.dropGuard\?\.\(\{ links: true \}\);/);
-  assert.match(main, /onAttach: \(list\) => handleFiles\(list\),\s+onShare: \(list\) => \{ uploadToFileServer\(list\); \},/);
+  assert.match(main, /onShare: \(list\) => \{ uploadToFileServer\(list\); \},/);
+  assert.match(main, /upload: \(\.\.\.file\) => api\.upload\(\.\.\.file\)/);
   assert.doesNotMatch(main, /dom\['input'\]\.addEventListener\('paste'|drop-hot|fs-file-input|dom\['file-input'\]/);
-  for (const f of ['parts/ui-files.js', 'parts/ui-files.css']) {
+  for (const f of ['parts/ui-files.js', 'parts/ui-files.css', 'parts/ui-composer.js', 'parts/ui-composer.css']) {
     assert.ok(read('index.html').includes(`/static/ui-theme/${f}"`), f);
     assert.ok(read('sw.js').includes(`'/static/ui-theme/${f}'`), f);
   }

@@ -155,15 +155,12 @@
     "send": "Send",
     "stop": "Stop reply",
     "stopping": "Stopping…",
-    "waiting": "Waiting for response…",
     "offline": "Offline — reconnecting…",
     "chars": {
       "one": "{count} char",
       "other": "{count} chars"
     },
     "not_delivered": "Message not delivered",
-    "remove_attachment": "Remove {name}",
-    "attachment": "attachment",
     "reply_label": "Replying to {name}",
     "reply_cancel": "Cancel reply"
   },

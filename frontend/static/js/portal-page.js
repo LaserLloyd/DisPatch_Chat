@@ -26,7 +26,7 @@
 //     note and a link that opens the page in a tab of its own.
 
 import { init as initI18n, t } from './i18n.js?v=5';
-import { api } from './api.js?v=41';
+import { api } from './api.js?v=42';
 import { renderSignIn } from './signin.js?v=22';
 import { announceSession } from './wake-cover.js?v=1';
 

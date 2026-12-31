@@ -19,11 +19,11 @@
 // Wording: UI verbs are "Assign task" / "Send to agent" (the brief); the backend is "OpenClaw" or
 // "Claude Agent" as the server names it; costs are always "estimate".
 
-import { api as realApi } from './api.js?v=41';
+import { api as realApi } from './api.js?v=42';
 import { t, relTime } from './i18n.js?v=5';
 import { el, errorText, spriteIcon } from './util.js?v=25';
 import { createTaskCard, stateLabel, costLabel } from './task_card.js?v=8';
-import { agentApi } from './agents.js?v=10';
+import { agentApi } from './agents.js?v=11';
 
 export const FILTER_STATES = ['', 'queued', 'running', 'awaiting_approval', 'succeeded', 'failed', 'cancelled'];
 const PROMPT_MAX = 20000;
@@ -790,6 +790,12 @@ export function createTasksUi(deps = {}) {
     return true;
   }
 
+  /** Whom the message box may name after "@": [{ name, label, hint }]. */
+  function mentions() {
+    if (!access.dispatch) return [];
+    return agents.filter((a) => a.available !== false).map((a) => ({ name: slug(a.name), label: a.name, hint: a.description || '' }));
+  }
+
   // ---- inline cards in a chat ----
 
   /** The card for a message the server stamped with `metadata.task_card.kind === 'assigned'`. */
@@ -835,7 +841,7 @@ export function createTasksUi(deps = {}) {
   }
 
   return {
-    refreshAccess, openPage, closePage, openAssign, openSchedules, interceptSend, cardForMessage, onFrame,
+    refreshAccess, openPage, closePage, openAssign, openSchedules, interceptSend, mentions, cardForMessage, onFrame,
     get access() { return access; },
     get agents() { return agents; },
     get isOpen() { return !!backdrop && !backdrop.classList.contains('hidden'); },
