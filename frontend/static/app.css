@@ -541,7 +541,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; 
 /* Stop is a way out of something, not the primary action, and it sits next to the button people aim for. */
 #stop { border: 1px solid var(--border-strong); color: var(--warning-text); }
 #stop:not(:disabled):hover { background: var(--error); border-color: var(--error); color: var(--on-error-fill); }
-#stop:disabled { cursor: progress; }
+#stop:disabled { cursor: progress; opacity: .55; }
 .composer-foot { display: flex; justify-content: space-between; min-height: 14px; margin-top: 4px; padding: 0 4px; }
 .char-count, .waiting { font-size: 0.6875rem; color: var(--text-muted); }
 .waiting { color: var(--warning-text); }
@@ -3093,6 +3093,7 @@ hr.rule { border: none; border-top: 1px solid var(--border-strong); margin: 8px 
 /* The send arrow sits on the accent fill, so it wants a hair more weight than
    the ghost buttons around it to read at the same visual density. */
 #send .rail-icon { stroke-width: 2; }
+#send[aria-busy="true"] .rail-icon { display: none; }     /* waiting for its files: the kit's ring stands alone */
 /* Inline icon + text, for the Bot Manager's chips (Safe / React / Pool /
    Change photo). These sit INSIDE the text flow, so the icon is sized in `em`
    to track the label and nudged down to sit on the same optical line. */
