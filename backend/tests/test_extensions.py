@@ -332,7 +332,7 @@ def test_ext_static_serves_allowlisted_types_with_headers(ext_env):
     assert r.status_code == 200 and "EXT" in r.text
     assert r.headers["content-type"].startswith("text/javascript")
     assert r.headers["x-content-type-options"] == "nosniff"
-    assert r.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'self'"
+    assert r.headers["content-security-policy"] == "default-src 'none'; script-src 'self'; frame-ancestors 'self'"
     assert r.headers["x-robots-tag"] == "noindex"
     assert r.headers["cache-control"] == "no-cache"
     etag = r.headers["etag"]
@@ -356,7 +356,7 @@ def test_ext_static_serves_a_module_and_its_model_file(ext_env):
     assert r.status_code == 200 and r.content == b"\x00\x01<script>"
     assert r.headers["content-type"] == "application/octet-stream"
     assert r.headers["x-content-type-options"] == "nosniff"
-    assert r.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'self'"
+    assert r.headers["content-security-policy"] == "default-src 'none'; script-src 'self'; frame-ancestors 'self'"
 
 
 def test_ext_static_caching_keys_on_the_assets_hash(ext_env):

@@ -123,7 +123,9 @@ STATIC_TYPES: dict[str, str] = {
     "woff2": "font/woff2",
 }
 STATIC_MAX_BYTES = 64 * 1024 * 1024
-STATIC_CSP = "default-src 'none'; frame-ancestors 'self'"
+#: ``script-src 'self'``: a worker takes its policy from its own file's answer, and an add-on's worker
+#: loads a second script of the add-on.
+STATIC_CSP = "default-src 'none'; script-src 'self'; frame-ancestors 'self'"
 #: ``private``: an operator-only resource is never for a shared cache, even
 #: though the content is the public add-on.
 CACHE_IMMUTABLE = "private, max-age=31536000, immutable"
