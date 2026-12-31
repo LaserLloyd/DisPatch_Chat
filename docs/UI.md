@@ -15,6 +15,7 @@ Copied from ThemeForge 2.6.2 into `frontend/static/ui-theme/`. **Never edit file
 | layers | the phone's Back button, dragging and swiping for your own panels | `frontend/static/ui-theme/parts/layers.md` |
 | viewer | any file full screen: pictures and video with swipe and zoom, sound, PDF, your own views, a card for the rest | `frontend/static/ui-theme/parts/viewer.md` |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | `frontend/static/ui-theme/parts/files.md` |
+| composer | the box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop | `frontend/static/ui-theme/parts/composer.md` |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | `frontend/static/ui-theme/parts/waits.md` |
 | lists | lists put in order by dragging, tables that sort and filter | `frontend/static/ui-theme/parts/lists.md` |
 | picker | a bar of characters, voices, models or accounts to choose from | `frontend/static/ui-theme/parts/picker.md` |

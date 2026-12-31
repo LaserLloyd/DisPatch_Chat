@@ -28,7 +28,7 @@ UIComponents.dropZone(document.querySelector('#ask'), { accept: 'image/*,.pdf', 
 | `targets` `hint` | places to drop on, and a line over them: [targets](files.targets.md) | none |
 | `onFiles(files)` `onRefused(list)` | what came in; without `onRefused` a toast says why | |
 
-`dropZone()` returns `{ choose(), take(files), disabled, destroy() }`; set `disabled = true` to switch it off for a while. `attachments(row, { send, maxFiles, onChange, thumbs, failed, retry })` returns `{ add(files), remove(id), clear(), items, busy }`; an item has `id`, `file`, `state` (`waiting`, `sending`, `done`, `failed`) and `result`. Without `send` the files wait until your form goes out. `fileSize(bytes)` writes a size in the person's language.
+`dropZone()` returns `{ choose(), take(files), disabled, destroy() }`; set `disabled = true` to switch it off for a while. `attachments(row, { send, maxFiles, onChange, thumbs, failed, retry })` returns `{ add(files), remove(id), clear(), refresh(), items, busy }` (`refresh()` asks `thumbs` again); an item has `id`, `file`, `state` (`waiting`, `sending`, `done`, `failed`) and `result`. Without `send` the files wait until your form goes out. `fileSize(bytes)` writes a size in the person's language.
 
 **Two things to do with a drop**, or places that depend on who asks and what comes: `targets`, on [their own page](files.targets.md).
 

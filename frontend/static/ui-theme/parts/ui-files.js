@@ -1,7 +1,7 @@
 /* GENERATED part ui-files.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 633e510629f169cf */
+   body sha256: 3dc68a54f6813c18 */
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
    (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
 
@@ -234,6 +234,18 @@
       if (held && next) next.querySelector('.ui-attachment__remove').focus();
       tell();
     }
+    // The small picture of a file, or a sign for its kind.
+    function face(item) {
+      const { file, there } = item, shows = typeof options.thumbs === 'function' ? options.thumbs() : options.thumbs, can = !there || !!file.url;
+      const film = shows === 'films' && /^video\//.test(file.type) && can, picture = film || shows !== false && /^image\/(?!svg)/.test(file.type) && can;
+      if (!picture) return node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : shows === false && /^image\//.test(file.type) ? 'image' : 'file-text'));
+      if (!there && !item.url) item.url = URL.createObjectURL(file);
+      const thumb = film ? node('video', { class: 'ui-attachment__thumb', muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' }) : node('img', { class: 'ui-attachment__thumb', alt: '' });
+      thumb.src = (there ? file.url : item.url) + (film ? '#t=0.1' : '');
+      return thumb;
+    }
+    // `thumbs` is asked again, as when somebody switches pictures off.
+    function refresh() { list.forEach((x) => { const now = face(x); x.thumb.replaceWith(now); x.thumb = now; }); }
     /* What the server has already, for a form that is opened again: [{ name, size, type, url, result }]. It is not sent once more. */
     function have(files) { put([...files].map((f) => ({ name: String(f.name || ''), size: f.size === undefined ? -1 : f.size, type: String(f.type || ''), url: f.url && UI.safeUrl(f.url) ? f.url : '', result: f.result })), true); }
     function add(files) { put(files, false); }
@@ -241,15 +253,14 @@
       const room = (options.maxFiles || Infinity) - list.length, wanted = [...files];
       if (wanted.length > room) UI.toast(t('filesMany', tray, { count: options.maxFiles }), { kind: 'warning' });
       wanted.slice(0, Math.max(0, room)).forEach((file) => {
-        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there }, shows = typeof options.thumbs === 'function' ? options.thumbs() : options.thumbs, film = shows === 'films' && /^video\//.test(file.type) && (!there || !!file.url), picture = film || shows !== false && /^image\/(?!svg)/.test(file.type) && (!there || !!file.url);
-        if (there) item.result = file.result; else if (picture) item.url = URL.createObjectURL(file);
-        const thumb = film ? node('video', { class: 'ui-attachment__thumb', muted: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true' }) : picture ? node('img', { class: 'ui-attachment__thumb', alt: '' }) : node('span', { class: 'ui-attachment__thumb ui-tray__icon' }, UI.icon(/^(audio|video)\//.test(file.type) ? 'play' : shows === false && /^image\//.test(file.type) ? 'image' : 'file-text'));
-        if (picture) thumb.src = (there ? file.url : item.url) + (film ? '#t=0.1' : '');
+        const item = { id: ++count, file, state: there ? 'done' : 'waiting', there };
+        if (there) item.result = file.result;
+        item.thumb = face(item);
         item.note = node('span', { class: 'ui-tray__note' });
         item.bar = node('progress', { class: 'ui-progress ui-tray__bar', max: 1, 'aria-label': file.name, hidden: true });
         // With the app's word for it, the button says it.
         item.again = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm' + (options.retry ? '' : ' ui-btn--icon'), type: 'button', hidden: true, 'aria-label': options.retry ? options.retry + ': ' + file.name : t('filesRetry', tray, { name: file.name }), on: { click: () => start(item) } }, options.retry || UI.icon('refresh-cw'));
-        item.el = node('div', { class: 'ui-attachment', role: 'listitem' }, thumb,
+        item.el = node('div', { class: 'ui-attachment', role: 'listitem' }, item.thumb,
           node('span', { class: 'ui-tray__text' }, node('span', { class: 'ui-attachment__name', text: file.name, title: file.name }), item.note, item.bar), item.again,
           node('button', { class: 'ui-attachment__remove', type: 'button', 'aria-label': t('filesRemove', tray, { name: file.name }), on: { click: () => remove(item.id) } }));
         list.push(item); tray.append(item.el);
@@ -258,7 +269,7 @@
       tell();
     }
     const me = {
-      add, have, remove,
+      add, have, remove, refresh,
       get items() { return list.map((x) => ({ id: x.id, file: x.file, state: x.state, result: x.result, there: x.there })); },
       get busy() { return list.some((x) => x.state === 'sending'); },
       clear() { list.slice().forEach((x) => remove(x.id)); },
