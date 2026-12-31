@@ -553,6 +553,15 @@ async def recent_jobs(base: str) -> list[dict]:
     return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
 
+async def model_files(base: str) -> dict[str, list[str]]:
+    """The model files the render backend can load now, by folder ({} when the server does not
+    say, or its backend is not running)."""
+    status, doc, _ = await _call("GET", base + "/ui/api/catalog", timeout=LIST_TIMEOUT_S, cap=LIST_MAX_BYTES)
+    folders = doc.get("folders") if status < 400 and isinstance(doc, dict) and doc.get("available") else None
+    return {str(k): [f for f in v if isinstance(f, str)] for k, v in folders.items()
+            if isinstance(v, list)} if isinstance(folders, dict) else {}
+
+
 def _job(status: int, doc: Any, headers: httpx.Headers) -> dict:
     if status >= 400:
         raise _refusal(status, doc, headers)

@@ -1579,6 +1579,7 @@
     "POST /api/advisor/digest",
     "POST /api/agents/schedules",
     "POST /api/apps/imagestudio/clear",
+    "POST /api/apps/imagestudio/edits/who",
     "POST /api/apps/imagestudio/edits/{job_id}/cancel",
     "POST /api/apps/imagestudio/edits/{job_id}/retry",
     "POST /api/apps/imagestudio/estimate",

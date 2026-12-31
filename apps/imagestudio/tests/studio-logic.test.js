@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROMPT_MAX, editChoices, editLine, startedEdit, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount, parseSeed,
+  PROMPT_MAX, drawsInStyle, editChoices, editLine, startedEdit, isGenerateShortcut, shortcutLabel, promptStatus, canGenerate, clampCount, parseSeed,
   buildRequest, cropRect, defaultCropPos, avatarSquare, galleryItems, galleryInfo, isMetered,
   ratioLabel, ratioText, stepIndex, wheelShouldChain, canScroll, INNER_SCROLLPORTS,
   SORTS, normalizeSort, sortRows, clearFromHere, DELETE_SCOPES, normalizeScope, deleteConfirmKey, sendMetadata,
@@ -757,4 +757,13 @@ test('how an edit stands', () => {
   assert.deepEqual(editLine({ state: 'queued', position: null }), ['edit.waiting']);
   assert.deepEqual(editLine({ state: 'running', percent: 40 }), ['edit.drawing_percent', { n: 40 }]);
   assert.deepEqual(editLine({ state: 'running', percent: 40, away: true }), ['edit.away']);
+});
+
+test('it is said that the new part will look drawn, unless the picture is a drawing or something else draws it', () => {
+  const sources = [{ id: 'workflows', ways: [{ id: 'd', style: 'drawn' }, { id: 'p', style: 'photo' }] }, { id: 'openai', ways: [] }];
+  assert.equal(drawsInStyle(sources, 'workflows|', { style: '', way: 'd' }), true);
+  assert.equal(drawsInStyle(sources, 'workflows|d', { style: 'photo', way: 'p' }), true);
+  assert.equal(drawsInStyle(sources, 'workflows|', { style: 'drawn', way: 'd' }), false);
+  assert.equal(drawsInStyle(sources, 'workflows|', { style: '', way: 'p' }), false);
+  assert.equal(drawsInStyle(sources, 'openai|', { style: 'photo', way: 'd' }), false);
 });

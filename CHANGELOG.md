@@ -20,9 +20,11 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the original's size, whatever the drawer sent back; the edge is soft. "Before and after" compares both, and the result can
   be changed again, sent to a chat or used like any other picture.
 - **Who draws it** is read from the image server's own list of workflows (`/v1/workflows`): those that take a mask, and
-  those that change a picture by instruction. One whose last job was refused because something is not installed does not count as working. "Automatic"
+  those that change a picture by instruction. One counts as working while the model
+  files it names are there (`/ui/api/catalog`; a file under another folder or with a date in front of its name is found too) and it was not
+  refused lately for something that is not installed. An edit that is refused for that goes on by itself with the next best one, and its tile says so. "Automatic"
   takes the one that fits the picture's style (from the workflow or words it was made with, the bot whose chat it is from,
-  or a camera's mark in the file); you can name another. OpenAI's picture models (`gpt-image-*`) are a second source, within
+  or a camera's mark in the file); you can name another. The dialog says when a photo's new part would look drawn. OpenAI's picture models (`gpt-image-*`) are a second source, within
   the daily spend cap. The button is there only while one of them can do it (`supports.mask` in `/state`).
 - **An edit is a job of its own.** It waits in the image server's queue for as long as it takes, shows its place and how
   far it is, can be stopped and begun again, and goes on after DisPatch was restarted without drawing anything twice.

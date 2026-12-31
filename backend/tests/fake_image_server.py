@@ -4,7 +4,7 @@ the answers in the shape of a real one. It draws at once or slowly, keeps its jo
 DisPatch puts back can be the original.
 
 In a test: ``httpx.ASGITransport(app=FakeImageServer(folder))``. By hand:
-``python fake_image_server.py <folder> <port> [seconds a drawing takes]``.
+``python fake_image_server.py <folder> <port> [seconds a drawing takes] [a workflow to refuse]``.
 """
 from __future__ import annotations
 
@@ -64,12 +64,14 @@ class FakeImageServer:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.workflows = json.loads(json.dumps(WORKFLOWS))
         self.missing: set[str] = set()              # model files that are not there
+        self.refuses: set[str] = set()              # workflows that are refused for another reason
+        self.says_files = True                      # whether it lists its model files
         self.starts: list[dict] = []                # the bodies of POST /v1/jobs
         self.waiting = 0.0                          # seconds a job waits for a card first
         book = self.folder / "jobs.json"
         self.jobs: dict[str, dict] = json.loads(book.read_text()) if book.exists() else {}
         self.app = Starlette(routes=[
-            Route("/v1/models", self.models), Route("/v1/workflows", self.listed), Route("/v1/jobs", self.recent),
+            Route("/v1/models", self.models), Route("/v1/workflows", self.listed), Route("/ui/api/catalog", self.catalog), Route("/v1/jobs", self.recent),
             Route("/v1/jobs", self.start, methods=["POST"]), Route("/v1/jobs/{id}", self.look),
             Route("/v1/jobs/{id}/cancel", self.cancel, methods=["POST"]), Route("/files/{name:path}", self.file)])
 
@@ -85,6 +87,10 @@ class FakeImageServer:
 
     async def listed(self, _r: Request):
         return JSONResponse({"object": "list", "data": self.workflows, "kinds": ["t2i", "edit", "inpaint"]})
+
+    async def catalog(self, _r: Request):
+        there = [i["default"] for w in self.workflows for i in w["inputs"] if i["type"] == "model" and i["default"] not in self.missing]
+        return JSONResponse({"available": self.says_files, "folders": {"diffusion_models": there} if self.says_files else {}})
 
     async def recent(self, _r: Request):
         rows = sorted(self.jobs.values(), key=lambda j: j["created"], reverse=True)
@@ -115,7 +121,9 @@ class FakeImageServer:
              "ready_at": time.time() + self.waiting}
         if names.get("model", {}).get("default") in self.missing:
             j.update(state="failed", code="comfy_rejected", ended=time.time(),
-                     error="[comfy_rejected] The graph was refused: the model file is not in the list")
+                     error="[comfy_rejected] The graph was refused: Value not in list: 'x' not in (list of length 3)")
+        elif w["id"] in self.refuses:
+            j.update(state="failed", code="comfy_rejected", ended=time.time(), error="[comfy_rejected] A node needs another input")
         else:
             self.draw(j, given["base64"], mask["base64"] if mask else "", size)
         self.jobs[jid] = j
@@ -180,4 +188,6 @@ if __name__ == "__main__":
     import uvicorn
     fake = FakeImageServer(Path(sys.argv[1]), float(sys.argv[3]) if len(sys.argv) > 3 else 0.0)
     fake.waiting = fake.seconds / 2
+    if len(sys.argv) > 4:                           # refuse this workflow, and do not say which files are there
+        fake.refuses, fake.says_files = {sys.argv[4]}, False
     uvicorn.run(fake, host="127.0.0.1", port=int(sys.argv[2]), log_level="warning")

@@ -265,5 +265,7 @@
   "edit.done": "The changed picture is there.",
   "edit.compare": "Before and after",
   "edit.before": "Before",
-  "edit.after": "After"
+  "edit.after": "After",
+  "edit.drawn_style": "This one draws in a drawn style: in a photo, the new part will look drawn.",
+  "edit.instead": "“{refused}” could not run, so “{way}” draws it."
 }

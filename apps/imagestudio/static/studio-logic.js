@@ -523,6 +523,15 @@ export function startedEdit(value) {
   return { provider: String(value).slice(0, at), model: String(value).slice(at + 1) };
 }
 
+/** Whether to say that the new part will look drawn: what draws it does so in a drawn style, and the
+ *  picture is a photo or may be one. `who`: {style, way} from /edits/who. */
+export function drawsInStyle(sources, value, who) {
+  const { provider, model } = startedEdit(value);
+  const s = (sources || []).find((x) => x.id === provider);
+  const way = ((s && s.ways) || []).find((w) => w.id === (model || (who && who.way)));
+  return !!way && way.style === 'drawn' && !(who && who.style === 'drawn');
+}
+
 /** How an open edit stands, as a locale key and its values. */
 export function editLine(job) {
   if (job.away) return ['edit.away'];

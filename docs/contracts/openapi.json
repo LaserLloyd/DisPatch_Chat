@@ -3377,6 +3377,21 @@
         "title": "PersonPatch",
         "type": "object"
       },
+      "PictureIn": {
+        "description": "Which picture is meant: a reference as /generate takes it; an upload without its data.",
+        "properties": {
+          "reference": {
+            "additionalProperties": true,
+            "title": "Reference",
+            "type": "object"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "title": "PictureIn",
+        "type": "object"
+      },
       "PinsIn": {
         "properties": {
           "ids": {
@@ -5804,6 +5819,43 @@
           }
         },
         "summary": "Edits"
+      }
+    },
+    "/api/apps/imagestudio/edits/who": {
+      "post": {
+        "description": "For one picture: its style (\"drawn\", \"photo\", \"\" = not known) and the image server's\nworkflow that \"Automatic\" would take for it, before the words are written.",
+        "operationId": "edit_who_api_apps_imagestudio_edits_who_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Who"
       }
     },
     "/api/apps/imagestudio/edits/{edit_id}/before": {

@@ -300,6 +300,7 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
 .st-edit-crop { min-width: 0; }
 .st-edit-crop .ui-crop__stage { max-height: min(56dvh, 640px); }
 .st-edit-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.st-edit-drawn { margin: 0; padding: 8px 10px; border-radius: 8px; border-inline-start: 3px solid var(--warning, var(--accent)); background: var(--bg-tertiary); font-size: 0.8125rem; line-height: 1.4; }
 .st-edit-side > label { font-weight: 600; font-size: 0.7812rem; }
 .st-edit ~ .st-dlg-actions { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 10px 18px; background: var(--bg-primary); }
 .st-edit ~ .st-dlg-actions > p { flex: 1; min-width: 0; margin: 0; align-self: center; }
@@ -307,6 +308,9 @@ body.st-page *, body.st-page *::before, body.st-page *::after { box-sizing: bord
   .st-dlgwrap:has(.st-edit) { padding: 6px; }
   .st-edit { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .st-edit-crop .ui-crop__stage { max-height: 40dvh; }
+  /* "Drawn by" is out of sight there, so what it warns of stands above the words. */
+  .st-edit:has(.st-edit-drawn:not(:empty)) .ui-crop__stage { max-height: 32dvh; }
+  .st-edit-drawn { order: -1; }
   .st-page .st-dlg #st-edit-words { min-height: 64px; }
 }
-.st-dlg p:empty { display: none; }
+.st-page .st-dlg p:empty { display: none; }

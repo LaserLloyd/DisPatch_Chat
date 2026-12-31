@@ -7,7 +7,7 @@
 // and after a failure begun again. It is offered while GET /edits names somebody who can do it.
 
 import { api, t, el, toast } from '/static/js/app-sdk.js?v=17';
-import { editChoices, editLine, isGenerateShortcut, startedEdit } from './studio-logic.js?v=21';
+import { drawsInStyle, editChoices, editLine, isGenerateShortcut, startedEdit } from './studio-logic.js?v=21';
 
 const API = '/api/apps/imagestudio';
 /** How often the page asks how its edits stand. */
@@ -59,7 +59,7 @@ export function createEdits(page) {
   function item(j) {
     const over = j.state === 'failed' || j.state === 'cancelled';
     return {
-      id: `edit-${j.id}`, edit: j.id, state: over ? 'failed' : 'busy', caption: j.prompt, meta: j.way_name || j.way,
+      id: `edit-${j.id}`, edit: j.id, state: over ? 'failed' : 'busy', caption: j.prompt, meta: j.instead_of ? t('edit.instead', { refused: j.instead_of, way: j.way_name }) : j.way_name || j.way,
       note: j.state === 'failed' ? t('pending.failed', { error: j.error }) : j.state === 'cancelled' ? t('edit.stopped')
         : t(j.state === 'running' ? 'edit.drawing' : 'edit.waiting'),
     };
@@ -77,12 +77,17 @@ export function createEdits(page) {
 
   /** The dialog for one picture: `ref` as /generate takes it, `src` what is shown. */
   async function begin(ref, src) {
-    try { await load(); } catch (e) { page.status(e.message, true); return; }
+    let who;
+    try {
+      [who] = await Promise.all([
+        api(`${API}/edits/who`, { method: 'POST', body: { reference: { ...ref, data: undefined } } }), load()]);
+    } catch (e) { page.status(e.message, true); return; }
     if (!possible()) { page.status(t('edit.none'), true); return; }
     const place = el('div', { class: 'st-edit-crop' });
     const words = el('textarea', { id: 'st-edit-words', rows: '2', placeholder: t('edit.words_hint') });
     const choices = editChoices(E.sources, page.preferred());
     const by = el('select', { id: 'st-edit-by' }, choices.map((c) => el('option', { value: c.value, text: c.parts.map((p) => (p.key ? t(p.key) : p.text)).join(' · ') })));
+    const drawn = el('p', { class: 'st-edit-drawn', role: 'status' });
     const cost = el('p', { class: 'st-muted' });
     const why = el('p', { class: 'st-error', role: 'alert' });
     const cancel = el('button', { type: 'button', class: 'st-btn', text: t('common.cancel') });
@@ -91,6 +96,7 @@ export function createEdits(page) {
       const s = E.sources.find((x) => x.id === startedEdit(by.value).provider);
       cost.textContent = s && s.price_note ? t('cost.note', { provider: s.label, note: s.price_note }) : '';
       cost.hidden = !cost.textContent;
+      drawn.textContent = drawsInStyle(E.sources, by.value, who) ? t('edit.drawn_style') : '';
     };
     const send = async () => {
       if (go.disabled) return;
@@ -117,7 +123,7 @@ export function createEdits(page) {
       el('p', { class: 'st-muted', text: t('edit.hint') }),
       el('div', { class: 'st-edit' }, [place, el('div', { class: 'st-edit-side' }, [
         el('label', { for: 'st-edit-words', text: t('edit.words') }), words,
-        ...(choices.length > 1 ? [el('label', { for: 'st-edit-by', text: t('edit.by') }), by] : []), cost,
+        ...(choices.length > 1 ? [el('label', { for: 'st-edit-by', text: t('edit.by') }), by] : []), drawn, cost,
       ])]),
     ], [why, cancel, go], () => editor.destroy());
     const editor = window.UIComponents.crop(place, { src, tools: ['mask'], wheel: true, brush: 48 });

@@ -46,6 +46,8 @@ AWAY_S = 5.0
 LOOK_S = 1.0
 #: How long the list of what the image server can do is good for.
 WAYS_TTL_S = 30.0
+#: How long a refusal counts when nothing says whether its cause is gone. Then the next edit tries again.
+REFUSAL_LASTS_S = 3600.0
 
 
 class Refused(Exception):
@@ -68,7 +70,8 @@ class Edits:
         self._take, self._free = take_slot, free_slot
         self._jobs: dict[str, dict] = {}
         self._tasks: dict[str, asyncio.Task] = {}
-        self._known: dict[str, Any] = {"base": None, "at": 0.0, "rows": {}, "ways": []}
+        self._known: dict[str, Any] = {"base": None, "at": 0.0, "rows": {}, "files": {}, "ways": []}
+        self._refusals: dict[str, float] = {}       # the server's id of a refused job -> when it was first seen
 
     # ---------------------------------------------------- what the image server can do
 
@@ -81,15 +84,22 @@ class Edits:
             return k["ways"]
         rows: list[dict] = []
         jobs: list[dict] = []
+        files: dict[str, list[str]] = {}
         try:
             rows = await image_server_api.workflows(base) or []
             if rows:
                 jobs = await image_server_api.recent_jobs(base)
+                files = await image_server_api.model_files(base)
         except image_server_api.ServerError:
             rows = []
         k.update(base=base, at=time.monotonic(), rows={str(r.get("id")): r for r in rows},
-                 ways=image_edits.ways(rows, jobs))
+                 files=files, ways=image_edits.ways(rows, self._still_counting(jobs), files))
         return k["ways"]
+
+    def _still_counting(self, jobs: list[dict]) -> list[dict]:
+        now, refused = time.monotonic(), {str(j.get("job_id")) for j in jobs if j.get("state") == "failed"}
+        self._refusals = {i: self._refusals.get(i, now) for i in refused}
+        return [j for j in jobs if now - self._refusals.get(str(j.get("job_id")), now) < REFUSAL_LASTS_S]
 
     def works(self) -> bool:
         """Whether the image server could do it when it was last asked."""
@@ -117,7 +127,7 @@ class Edits:
     @staticmethod
     def public(j: dict) -> dict:
         return {k: j.get(k) for k in ("id", "state", "provider", "way", "way_name", "asked", "prompt", "created_at",
-                                      "percent", "position", "away", "error")}
+                                      "percent", "position", "away", "error", "instead_of")}
 
     def _save(self, j: dict) -> None:
         dest = self.dir_of(j["id"]) / "job.json"
@@ -168,6 +178,7 @@ class Edits:
 
     async def _pick(self, j: dict) -> None:
         """Who draws it: the workflow the person asked for, or the best that works now."""
+        j.update(refused=[], instead_of="")
         if j["provider"] != "workflows":
             res = self._resolve(j["provider"], j["asked"])
             if res is None or not image_providers.supports(res).get("mask"):
@@ -187,6 +198,18 @@ class Edits:
                  seed=j["asked_seed"] if j["asked_seed"] is not None else random.randrange(2**31))
         self._save(j)
         self._spawn(j, slot=True)
+
+    async def _with_another(self, j: dict) -> bool:
+        """The workflow was refused because something is not installed: the same job goes on with
+        the best other one that works. False when there is none."""
+        j["refused"].append(j["way"])
+        way = image_edits.choose([w for w in await self.ways(fresh=True) if w["id"] not in j["refused"]], j["style"])
+        if way is None or not self._mine(j):
+            return False
+        j.update(state="queued", tries=j["tries"] + 1, remote="", percent=None, position=None,
+                 instead_of=j["instead_of"] or j["way_name"], way=way["id"], way_name=way["name"])
+        self._save(j)
+        return True
 
     def _spawn(self, j: dict, *, slot: bool) -> None:
         self._jobs[j["id"]] = j
@@ -308,6 +331,14 @@ class Edits:
                     raise
 
     async def _on_server(self, j: dict, picture, mask) -> None:
+        while True:
+            try:
+                return await self._one_try(j, picture, mask)
+            except (_NotInstalled, image_server_api.ServerError) as e:
+                if getattr(e, "code", "") not in image_edits.NOT_INSTALLED or not await self._with_another(j):
+                    raise
+
+    async def _one_try(self, j: dict, picture, mask) -> None:
         base = self._base()
         await self.ways()
         row = self._known["rows"].get(j["way"])
@@ -322,7 +353,8 @@ class Edits:
             row = self._known["rows"].get(j["way"])
         frame = image_edits.frame_for(row, mask)
         if not j["remote"]:
-            inputs = await asyncio.to_thread(image_edits.job_inputs, row, frame, picture, mask, j["prompt"], j["seed"])
+            inputs = await asyncio.to_thread(image_edits.job_inputs, row, frame, picture, mask, j["prompt"], j["seed"],
+                                             self._known["files"])
             body = {"workflow": j["way"], "inputs": inputs, "priority": 1, "client": self._client,
                     "when_busy": "queue", "max_wait_s": MAX_WAIT_S, "idempotency_key": f"{j['id']}-{j['tries']}"}
             doc = await self._until_heard(j, lambda: image_server_api.start_job(base, body))
@@ -342,9 +374,7 @@ class Edits:
             await asyncio.sleep(max(0.0, LOOK_S - (time.monotonic() - asked)))
         files = [o.get("files_rel") for o in doc.get("outputs") or [] if isinstance(o, dict)]
         if state != "done" or not files or not isinstance(files[0], str):
-            if state == "failed":
-                self._known["at"] = 0.0         # it may be one that is not installed: look again
-            raise image_edits.EditError(_reason(doc))
+            raise _NotInstalled(doc) if doc.get("error_code") in image_edits.NOT_INSTALLED else image_edits.EditError(_reason(doc))
         while True:
             try:
                 drawn = await self._fetch(files[0])
@@ -393,6 +423,14 @@ class Edits:
             if held is not None:
                 held.commit()                   # anything but a plain refusal may have been billed
         await self._done(j, frame, picture, mask, drawn)
+
+
+class _NotInstalled(image_edits.EditError):
+    """The image server took the job and then could not run the workflow as it is installed."""
+
+    def __init__(self, doc: dict) -> None:
+        super().__init__(_reason(doc))
+        self.code = str(doc["error_code"])
 
 
 def _reason(doc: dict) -> str:

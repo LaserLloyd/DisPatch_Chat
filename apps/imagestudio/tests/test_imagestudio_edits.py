@@ -112,20 +112,50 @@ def test_wait_cancel_retry_dismiss(world):
     assert not (c.studio._dir() / "edits" / jid).exists()
 
 
-def test_a_workflow_that_is_not_installed_fails_and_retry_takes_another(world):
+def ways(c):
+    return {w["id"]: w["works"] for w in c.get(BASE + "/edits").json()["sources"][0]["ways"]}
+
+
+def look_again(c):
+    c.studio.EDITS._known["at"] = 0.0
+
+
+def test_a_workflow_without_its_files_is_left_out_and_comes_back_with_them(world):
     c = world
     c.fake.missing = {"photo.safetensors"}
-    jid = edit(c, prompt="a photo of a ball").json()["job"]["id"]
-    j = until(lambda: [j for j in jobs(c) if j["state"] == "failed"])[0]
-    assert j["way"] == "mask-photo" and "not installed" in j["error"] and "[" not in j["error"]
-    ways = {w["id"]: w["works"] for w in c.get(BASE + "/edits").json()["sources"][0]["ways"]}
-    assert ways == {"mask-drawn": True, "mask-photo": False, "by-words": True}
-    c.post(f"{BASE}/edits/{jid}/retry")
+    assert ways(c) == {"mask-drawn": True, "mask-photo": False, "by-words": True}
+    who = c.post(BASE + "/edits/who", json={"reference": {"kind": "data_url"}}).json()
+    assert who == {"style": "", "way": "mask-drawn"}
+    edit(c, prompt="a photo of a ball")
     assert until(lambda: images(c))[0]["model"] == "by-words"
+    c.fake.missing = set()
+    look_again(c)
+    assert ways(c)["mask-photo"] is True
+    assert c.post(BASE + "/edits/who", json={"reference": {"kind": "data_url"}}).json()["way"] == "mask-photo"
     c.fake.workflows = []
-    c.studio.EDITS._known["at"] = 0.0
+    look_again(c)
     assert c.get(BASE + "/edits").json()["sources"] == []
     assert edit(c).status_code == 409
+
+
+def test_a_refused_edit_goes_on_with_another_and_says_so(world, monkeypatch):
+    from dispatch_app_imagestudio import edits
+    c = world
+    c.fake.refuses, c.fake.says_files = {"mask-photo"}, False
+    edit(c, prompt="a photo of a ball", model="mask-photo")
+    row = until(lambda: images(c))[0]
+    assert row["model"] == "by-words" and row["instead_of"] == "Inpaint, photo realistic"
+    assert [b["workflow"] for b in c.fake.starts] == ["mask-photo", "by-words"]
+    assert ways(c)["mask-photo"] is False and c.studio._inflight == {}
+    # Nothing says whether it was repaired: after a while the next edit tries it again.
+    monkeypatch.setattr(edits, "REFUSAL_LASTS_S", 0.0)
+    look_again(c)
+    assert ways(c)["mask-photo"] is True
+    # When no other is left the edit fails, with the reason.
+    c.fake.refuses = {"mask-photo", "by-words", "mask-drawn"}
+    edit(c, prompt="a photo of a ball")
+    j = until(lambda: [j for j in jobs(c) if j["state"] == "failed"])[0]
+    assert "not installed" in j["error"] and "[" not in j["error"] and len(c.fake.starts) == 5
 
 
 def test_a_restart_in_the_middle_goes_on_with_the_same_job(world, env):

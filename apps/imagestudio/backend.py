@@ -454,7 +454,8 @@ def _public_row(row: dict) -> dict:
         "reference", "batch", "created_at", "day", "currency",
         "size", "negative", "steps", "cfg", "prompt_sent")}
     if row.get("edit_id"):
-        out.update(edit_id=row["edit_id"], model_name=row.get("model_name"), before=_before(row))
+        out.update(edit_id=row["edit_id"], model_name=row.get("model_name"), instead_of=row.get("instead_of"),
+                   before=_before(row))
     return out
 
 
@@ -689,6 +690,11 @@ class GenerateIn(BaseModel):
     negative: str = Field(default="", max_length=NEGATIVE_MAX)
     steps: int | None = Field(default=None, ge=1, le=200)
     cfg: float | None = Field(default=None, gt=0, le=30)
+
+
+class PictureIn(BaseModel):
+    """Which picture is meant: a reference as /generate takes it; an upload without its data."""
+    reference: dict
 
 
 class DraftIn(BaseModel):
@@ -1107,7 +1113,8 @@ def _store_edit(j: dict, blob: bytes) -> None:
     size = "x".join(map(str, Image.open(io.BytesIO(blob)).size))
     _store([blob], j["prompt"], j["provider"], j["way"], "", j["seed"] if j["provider"] == SERVER_PROVIDER_ID else None,
            False, False, j["owner"], None,
-           {"size": size, "edit_id": j["id"], "model_name": j["way_name"], "before": j["before"]})
+           {"size": size, "edit_id": j["id"], "model_name": j["way_name"], "before": j["before"],
+            "instead_of": j.get("instead_of") or ""})
 
 
 EDITS = Edits(folder=lambda: _dir() / "edits", base=lambda: _gallery_base(), client=SERVER_CLIENT_TAG,
@@ -1151,8 +1158,8 @@ def _media_of(ref: dict, request: Request) -> str:
     return str((_row_of(ref, request) if ref.get("kind") == "result" else ref).get("url") or "")
 
 
-async def _style_of(ref: dict, picture: bytes, prompt: str, request: Request) -> str:
-    """Drawn or a photo: by who made the picture and from which words, by the bot whose chat it is
+async def _style_of(ref: dict, picture: bytes | None, prompt: str, request: Request) -> str:
+    """Drawn, a photo or "" (nothing says it): by who made the picture and from which words, by the bot whose chat it is
     from, by the camera in the file, by the new words."""
     said: list[str] = []
     workflow = ""
@@ -1166,7 +1173,7 @@ async def _style_of(ref: dict, picture: bytes, prompt: str, request: Request) ->
     if workflow:
         known = next((w for w in _workflows if w.get("name") == workflow), {})
         said.insert(0, " ".join([workflow, known.get("display_name") or "", known.get("description") or ""]))
-    camera = await asyncio.to_thread(image_edits.is_photo_file, picture)
+    camera = picture is not None and await asyncio.to_thread(image_edits.is_photo_file, picture)
     return image_edits.style_of(*said, "photo" if camera else "", prompt)
 
 
@@ -1489,6 +1496,16 @@ def build(ctx):
         mine = [j for j in EDITS.all() if _mine([{"owner_profile_id": j["owner"]}], request)]
         return {"sources": await _edit_sources(policy.of(request).principal),
                 "jobs": [EDITS.public(j) for j in sorted(mine, key=lambda j: j["created_at"])]}
+
+    @router.post("/edits/who", dependencies=op)
+    async def edit_who(body: PictureIn, request: Request):
+        """For one picture: its style ("drawn", "photo", "" = not known) and the image server's
+        workflow that "Automatic" would take for it, before the words are written."""
+        from app import policy
+        style = await _style_of(body.reference, None, "", request)
+        way = (image_edits.choose(await EDITS.ways(), style)
+               if image_access.allows_server(policy.of(request).principal) else None)
+        return {"style": style, "way": way["id"] if way else ""}
 
     @router.post("/edits/{job_id}/cancel", dependencies=op)
     async def edit_cancel(job_id: str, request: Request):

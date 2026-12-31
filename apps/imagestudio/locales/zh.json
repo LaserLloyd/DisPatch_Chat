@@ -264,5 +264,7 @@
   "edit.done": "更改后的图片已完成。",
   "edit.compare": "前后对比",
   "edit.before": "之前",
-  "edit.after": "之后"
+  "edit.after": "之后",
+  "edit.drawn_style": "它以绘画风格绘制：在照片中，新的部分会像画出来的。",
+  "edit.instead": "“{refused}”无法运行，因此由“{way}”绘制。"
 }

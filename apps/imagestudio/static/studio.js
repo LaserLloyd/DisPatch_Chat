@@ -1566,6 +1566,7 @@ function tileMeta(r) {
   if (r.currency && PAY_LABELS[r.currency]) bits.push(t(PAY_LABELS[r.currency]));
   if (r.seed != null) bits.push(t('tile.seed', { n: r.seed }));
   if (r.reference) bits.push(t('tile.ref_used'));
+  if (r.instead_of) bits.push(t('edit.instead', { refused: r.instead_of, way: r.model_name }));
   return bits.filter(Boolean).join(' · ');
 }
 

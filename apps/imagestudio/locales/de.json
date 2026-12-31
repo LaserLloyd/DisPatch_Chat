@@ -265,5 +265,7 @@
   "edit.done": "Das geänderte Bild ist da.",
   "edit.compare": "Vorher und nachher",
   "edit.before": "Vorher",
-  "edit.after": "Nachher"
+  "edit.after": "Nachher",
+  "edit.drawn_style": "Hier wird im Zeichenstil gemalt: In einem Foto sieht der neue Teil gezeichnet aus.",
+  "edit.instead": "„{refused}“ konnte nicht laufen, darum zeichnet „{way}“."
 }

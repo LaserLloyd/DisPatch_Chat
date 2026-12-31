@@ -30,7 +30,9 @@
   demand from the same provider, and the lightbox steps through every picture in
   a thread. **Change a part** paints over a spot of any picture and has only that
   spot drawn anew: by an image server that lists a workflow for it (`/v1/workflows`,
-  kind `inpaint` or `edit`), or by OpenAI's picture models.
+  kind `inpaint` or `edit`), or by OpenAI's picture models. The model behind a
+  workflow has a licence of its own, and some allow private use only: look at it
+  before you use a result for anything else.
 - **One key for everything**: pick MiniMax, OpenAI or xAI, paste one key, and
   chat, pictures and (where offered) knowledge search are set up and tested.
 - **Apps** you drop in as folders, and a Settings → Tools section that shows what

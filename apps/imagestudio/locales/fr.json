@@ -266,5 +266,7 @@
   "edit.done": "L’image modifiée est prête.",
   "edit.compare": "Avant et après",
   "edit.before": "Avant",
-  "edit.after": "Après"
+  "edit.after": "Après",
+  "edit.drawn_style": "Celui-ci dessine dans un style dessiné : sur une photo, la nouvelle partie aura l’air dessinée.",
+  "edit.instead": "« {refused} » n’a pas pu fonctionner, c’est donc « {way} » qui dessine."
 }

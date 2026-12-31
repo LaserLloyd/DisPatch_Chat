@@ -95,9 +95,26 @@ def test_the_ways_are_what_the_list_offers_and_the_jobs_prove():
     assert ie.ways([odd, {**BY_ID["by-words"], "problems": ["x"]}], []) == []
 
 
+def test_the_files_that_are_there_overrule_an_old_refusal():
+    no = {**job("by-words", "failed", "2026-01-01T09:00:00", "comfy_rejected"), "error": "Value not in list: 'x' not in (list of length 9)"}
+
+    def works(files, jobs=(no,)):
+        return next(w["works"] for w in ie.ways(WORKFLOWS, list(jobs), files) if w["id"] == "by-words")
+    assert works({}) is False and works({"diffusion_models": ["other.safetensors"]}, ()) is False
+    assert works({"diffusion_models": ["words.safetensors"]}) is True
+    assert works({"diffusion_models": ["words.safetensors"]}, [{**no, "error": "A node needs another input"}]) is False
+    # The same file in another folder, or with something in front of its name; but not a guess between two.
+    row, moved = BY_ID["by-words"], {"diffusion_models": ["new\\\\26-05_Words.safetensors", "x.safetensors"]}
+    im, mask = ie.prepare(noise((640, 640)), painted((640, 640), (100, 100, 300, 300)))
+    assert works(moved) and ie.job_inputs(row, ie.frame_for(row, mask), im, mask, "a", 1, moved)["model"] == moved["diffusion_models"][0]
+    assert works({"diffusion_models": ["a_words.safetensors", "b_words.safetensors"]}) is False
+    assert "model" not in ie.job_inputs(row, ie.frame_for(row, mask), im, mask, "a", 1, {"diffusion_models": ["words.safetensors"]})
+
+
 def test_the_style_chooses_among_those_that_work():
     ways = ie.ways(WORKFLOWS, [])
     assert ie.choose(ways, "drawn")["id"] == "mask-drawn" and ie.choose(ways, "photo")["id"] == "mask-photo"
+    assert ie.choose(ways, "")["id"] == "mask-photo"             # it may be a photo
     for w in ways:
         w["works"] = w["id"] != "mask-photo"
     assert ie.choose(ways, "photo")["id"] == "by-words"          # rather than a photo with a drawn spot

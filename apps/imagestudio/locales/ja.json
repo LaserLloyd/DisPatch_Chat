@@ -264,5 +264,7 @@
   "edit.done": "変えた画像ができました。",
   "edit.compare": "前と後",
   "edit.before": "前",
-  "edit.after": "後"
+  "edit.after": "後",
+  "edit.drawn_style": "これはイラスト調で描きます。写真では、新しい部分が絵のように見えます。",
+  "edit.instead": "「{refused}」が動かなかったため、「{way}」が描きます。"
 }
