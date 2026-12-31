@@ -242,7 +242,7 @@
   "options.failed": "L'option n'a pas pu être exécutée.",
   "edit.tile": "Changer une partie",
   "edit.title": "Changer une partie de l’image",
-  "edit.hint": "Peignez sur l’endroit, puis dites ce qui doit s’y trouver. Le reste de l’image ne change pas.",
+  "edit.hint": "Peignez sur tout ce qui doit changer, et un peu autour. Dites ensuite ce qui doit s’y trouver. Le reste de l’image reste tel quel.",
   "edit.box": "Changer une partie d’une image",
   "edit.box_hint": "Peignez sur un endroit et dites ce qui doit s’y trouver. Avec votre image ou l’un des résultats.",
   "edit.words": "Que doit-il y avoir ici ?",

@@ -241,7 +241,7 @@
   "options.failed": "Die Option konnte nicht ausgeführt werden.",
   "edit.tile": "Teil ändern",
   "edit.title": "Einen Teil des Bildes ändern",
-  "edit.hint": "Übermale die Stelle und schreibe, was dort sein soll. Der Rest des Bildes bleibt, wie er ist.",
+  "edit.hint": "Übermale alles, was sich ändern soll, und ein wenig darum herum. Sag dann, was dort sein soll. Der Rest des Bildes bleibt, wie er ist.",
   "edit.box": "Einen Teil eines Bildes ändern",
   "edit.box_hint": "Übermale eine Stelle und schreibe, was dort sein soll. Mit einem eigenen Bild oder einem aus den Ergebnissen.",
   "edit.words": "Was soll dort sein?",

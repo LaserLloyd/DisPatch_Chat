@@ -241,7 +241,7 @@
   "options.failed": "The option could not be run.",
   "edit.tile": "Change a part",
   "edit.title": "Change a part of the picture",
-  "edit.hint": "Paint over the spot, then say what should be there. The rest of the picture stays as it is.",
+  "edit.hint": "Paint over all of what should change, and a little around it. Then say what should be there. The rest of the picture stays as it is.",
   "edit.box": "Change a part of a picture",
   "edit.box_hint": "Paint over a spot and say what should be there. Your own picture, or any in the results.",
   "edit.words": "What should be there?",

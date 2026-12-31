@@ -242,7 +242,7 @@
   "options.failed": "No se pudo ejecutar la opción.",
   "edit.tile": "Cambiar una parte",
   "edit.title": "Cambiar una parte de la imagen",
-  "edit.hint": "Pinta sobre la zona y di qué debe haber ahí. El resto de la imagen se queda como está.",
+  "edit.hint": "Pinta sobre todo lo que deba cambiar y un poco alrededor. Luego di qué debe haber ahí. El resto de la imagen queda como está.",
   "edit.box": "Cambiar una parte de una imagen",
   "edit.box_hint": "Pinta sobre una zona y di qué debe haber ahí. Con una imagen tuya o una de los resultados.",
   "edit.words": "¿Qué debe haber ahí?",
