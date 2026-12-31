@@ -727,6 +727,7 @@ see [Settings pane kit](#settings-pane-kit)), and the slots:
 | Slot | What it does |
 |---|---|
 | `chatHeader.addAction(node)` | your button in the chat header, before the thread menu → `remove()` |
+| `composer.addAction(node)` / `composer.addBar(node)` | your button in the message box, beside Send / a line of your own over the row → `remove()`. `composer.field()` is the textarea: insert at the cursor and fire `input`, never move or wrap it. `composer.editDraft(threadId, fn)` gives `fn` the unsent text of a chat and keeps what it returns, in the box when that chat is open, else in its draft; nothing is sent. Feature-test with `'composer' in shell` (since 2026-12-31) |
 | `settings.pane(id, {render, onShow, onHide, title, titleKey, glyph, public})` | `'voice'` takes over Settings → Voice (`dispose()` gives it back to the install page); any other id makes a **new Settings tab** (see [Settings panes](#settings-panes)) → `dispose()` removes it |
 | `settings.open(id)` / `settings.close()` | opens Settings on a tab / closes it (asking first when it has unsaved edits) |
 | `bots.rowExtra(fn(bot, onChange, ctx))` | a control in each bot's Details on the Characters page; `onChange({voice})` saves that field; `ctx = {surface: 'character-details'}` (see [Settings pane kit](#settings-pane-kit)) |

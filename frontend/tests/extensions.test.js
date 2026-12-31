@@ -328,6 +328,7 @@ test('the shell object is frozen and carries the contract members', dom, withDom
   }
   for (const k of ['t', 'tHtml', 'has', 'applyDom', 'list', 'n', 'lang']) assert.equal(typeof shell.i18n[k], 'function', k);
   assert.equal(typeof shell.chatHeader.addAction, 'function');
+  for (const name of ['addAction', 'addBar', 'field', 'editDraft']) assert.equal(typeof shell.composer[name], 'function');
   assert.equal(typeof shell.settings.pane, 'function');
   assert.equal(typeof shell.settings.open, 'function');
   assert.equal(typeof shell.settings.close, 'function', 'an extension can close Settings');

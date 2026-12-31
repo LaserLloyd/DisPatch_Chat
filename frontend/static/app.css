@@ -4216,6 +4216,18 @@ body.tools-sheet-open::after {
    --------------------------------------------------------------------------- */
 .chat-actions-ext { display: contents; }
 .chat-actions-ext[hidden] { display: none; }
+/* An add-on's button in the message box, and its own line over the row. */
+.composer-ext { display: contents; }
+.composer-ext[hidden], .composer-ext-bar[hidden] { display: none; }
+/* The field gives up the button's width: its hint stays on one line, and on a phone the row closes up. */
+.composer-row:has(> .composer-ext > :not([hidden])) #input::placeholder { white-space: nowrap; overflow: hidden; }
+@media (max-width: 599px) {
+  .composer-row:has(> .composer-ext > :not([hidden])) { gap: 2px; }
+  /* Written text gets the whole width, with the buttons under it where they were. */
+  .composer-row:has(> .composer-ext > :not([hidden])):has(> #input:not(:placeholder-shown)) { flex-wrap: wrap; }
+  .composer-row:has(> .composer-ext > :not([hidden])) > #input:not(:placeholder-shown) { order: -1; flex: 1 0 100%; padding-inline: 10px; }
+  .composer-row:has(> #input:not(:placeholder-shown)) > .composer-ext > :not([hidden]) { margin-inline-start: auto; }
+}
 #ext-pane-voice { padding-bottom: 18px; }
 .ext-row .dev-row-text code,
 .plugins-voice-missing .dev-row-text code { font-family: var(--font-mono); font-size: 0.92em; }

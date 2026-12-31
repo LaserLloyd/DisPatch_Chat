@@ -176,7 +176,7 @@
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-diff.css" />
   <link rel="stylesheet" href="/static/ui-theme/parts/ui-approvals.css" />
   <link rel="stylesheet" href="/static/theme.css?v=14" />
-  <link rel="stylesheet" href="/static/app.css?v=169" />
+  <link rel="stylesheet" href="/static/app.css?v=170" />
   <link rel="stylesheet" href="/static/wake-cover.css?v=1" />
   <link rel="stylesheet" href="/static/dashboard.css?v=9" />
   <link rel="stylesheet" href="/static/tasks.css?v=6" />
@@ -443,6 +443,8 @@
              Hidden while nothing is picked. -->
         <div class="qa-bar" id="qa-bar" hidden></div>
         <div class="attach-preview hidden" id="attach-preview"></div>
+        <!-- An add-on's own line over the row (js/ext-sdk.js composer.addBar). -->
+        <div class="composer-ext-bar" id="composer-ext-bar" hidden></div>
         <div class="composer-row">
           <button class="icon-btn ghost attach-btn" id="attach-btn" type="button" title="Attach a file" aria-label="Attach a file" data-i18n-attr="title=composer.attach;aria-label=composer.attach"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><use href="/static/ui-theme/icons.svg#paperclip"/></svg></button>
           <!-- Quick actions menu: the bolt opens the list (hidden until the
@@ -457,6 +459,9 @@
                vice-versa on an English UI). Re-evaluated per keystroke by the
                browser, from the first strong character. -->
           <textarea id="input" rows="1" dir="auto" placeholder="Type a message…" aria-label="Message" data-i18n-attr="placeholder=composer.placeholder;aria-label=composer.aria" autocomplete="off"></textarea>
+          <!-- An add-on's button for the message, as speaking in place of typing
+               (js/ext-sdk.js composer.addAction). -->
+          <span class="composer-ext" id="composer-ext" hidden></span>
           <!-- Stop and Send share a slot: while a turn is in flight and the
                field is empty, Stop stands where Send was (main.js
                reflectSendSlot). Typing brings Send back beside it, because
@@ -1418,6 +1423,6 @@
        open a code block. -->
   <script defer src="/static/ui-theme/vendor/marked/marked.umd.js"></script>
   <script defer src="/static/ui-theme/vendor/dompurify/purify.min.js"></script>
-  <script type="module" src="/static/js/main.js?v=248"></script>
+  <script type="module" src="/static/js/main.js?v=249"></script>
 </body>
 </html>

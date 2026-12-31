@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added (speaking into the message box)
+
+- **A place for a microphone in the message box.** With an up-to-date DisPatch Voice add-on there is a microphone beside Send: speak, and the words go
+  in at the cursor. Nothing is sent by itself. Without the add-on, or with voice off, the box is as before.
+- **`shell.composer`** for add-ons: a button beside Send, a line over the row, the text field, and the unsent words of a chat (docs/extensions.md).
+
 ### Fixed (stopping, sign-in)
 
 - **DisPatch stops at once** while it draws spare pictures for a bot's shelf. The picture that is being made is given up and no other is begun; before,

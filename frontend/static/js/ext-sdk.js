@@ -16,6 +16,12 @@
 //   threadFace(thread, bot) → { src, letter }           honours No-Image Mode
 //   toast, confirm, prompt, navigate
 //   chatHeader.addAction(node, { before })              → remove()
+//   composer.addAction(node) / composer.addBar(node)    → remove()
+//       the message box: a button beside Send / a line of your own over the row
+//   composer.field()                    its textarea (insert at the cursor and fire `input`;
+//                                       never move or wrap it)
+//   composer.editDraft(threadId, fn)    fn(text) → the new unsent text of that chat, in the box
+//                                       when it is open, else in its draft; nothing is sent
 //   settings.pane(id, { render, onShow, onHide })       → dispose()
 //       id 'voice' is the pre-declared Voice tab. Any other id matching
 //       [a-z][a-z0-9-]{1,30} (not a built-in tab) makes the shell create a tab
@@ -51,6 +57,7 @@
 // session, and does nothing on a locked or remembered device.
 // Settings UI rework (2026-12): `ui`, the Settings builders, and the third
 // `rowExtra` argument; an add-on feature-tests `'ui' in shell`.
+// 2026-12-31: `composer`, places in the message box (an add-on feature-tests `'composer' in shell`).
 // 3.0 ops (2026-10-19): `can(permission)` — Members use voice now, so an add-on
 // that used to assume "unlocked = may configure the server" asks instead (voice
 // administration is `manage_plugins`; the server decides either way).
@@ -176,6 +183,12 @@ export function createShell(owner = null) {
     navigate: (view) => call('navigate', view),
     // slots
     chatHeader: Object.freeze({ addAction: own('addHeaderAction') }),
+    composer: Object.freeze({
+      addAction: own('addComposerAction'),
+      addBar: own('addComposerBar'),
+      field: () => call('composerField'),
+      editDraft: (threadId, change) => call('editDraft', threadId, change),
+    }),
     settings: Object.freeze({
       pane: own('settingsPane'),
       open: (id) => call('openSettings', id),

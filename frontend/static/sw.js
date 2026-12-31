@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v288';  // v288: ThemeForge 2.6.1: approval cards and changed files are the kit's (ui-approvals, ui-diff join SHELL), and so are formulas (ui-maths; its library is KEPT once it was needed).
+const CACHE = 'local-chat-v289';  // v289: the message box has a place for an add-on's button and line (shell.composer).
 // v287: ThemeForge 2.6.0: the kit's theme cards, a colour of one's own and reading settings in Appearance (display-prefs.js is gone), the new character maker and its face finder, a chat character driven by the reply.
 // v286: v286: a model's reasoning in a box above its reply, and a text style per bot (new js/text-style.js joins SHELL; markdown.js, main.js, characters-page.js and what imports them).
 // v285: message text is the kit's markdown part (ui-markdown, ui-thinking; marked, DOMPurify and highlight.js now under ui-theme/vendor/).
@@ -546,7 +546,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '169',
+  '/static/app.css': '170',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -575,7 +575,7 @@ const VERSIONS = {
   '/static/js/connections.js': '13',
   '/static/js/cxn-overview.js': '4',
   '/static/js/dashboard.js': '16',
-  '/static/js/ext-sdk.js': '38',
+  '/static/js/ext-sdk.js': '39',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
@@ -588,7 +588,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '5',
-  '/static/js/main.js': '248',
+  '/static/js/main.js': '249',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',

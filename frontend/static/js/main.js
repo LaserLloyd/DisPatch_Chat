@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=41';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange,
-} from './ext-sdk.js?v=38';
+} from './ext-sdk.js?v=39';
 import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -346,7 +346,7 @@ const dom = {};
  'spane-appearance', 'spane-account', 'spane-voice', 'spane-characters', 'spane-connections',
  'spane-people', 'spane-plugins', 'spane-system', 'sfoot-health', 'avatar-pool-panel',
  // Extensions: the chat-header action slot, the Settings → Voice tab and its body.
- 'chat-actions-ext', 'stab-voice', 'ext-pane-voice',
+ 'chat-actions-ext', 'composer-ext', 'composer-ext-bar', 'stab-voice', 'ext-pane-voice',
  // Sign-in / lock / security
  'lock-screen', 'lock-title', 'lock-sub', 'lock-dots', 'lock-error', 'keypad',
  'lock-submit', 'lock-forgot', 'lock-cancel', 'lock-recover', 'lock-recover-hint', 'recover-code', 'recover-new-pin',
@@ -8850,10 +8850,8 @@ async function checkVoiceAgain() {
 
 // ---- The shell's implementation (js/ext-sdk.js installShell) ----
 
-function addHeaderAction(owner, node, { before = 'thread-menu-btn' } = {}) {
-  const slot = dom['chat-actions-ext'];
+function addTo(slot, owner, node) {
   if (!slot || !(node instanceof Node)) return () => {};
-  void before;   // one slot today, placed before #thread-menu-btn in the markup
   node.dataset.extOwner = owner || '';
   slot.append(node);
   slot.hidden = false;
@@ -8861,6 +8859,23 @@ function addHeaderAction(owner, node, { before = 'thread-menu-btn' } = {}) {
     node.remove();
     slot.hidden = !slot.childElementCount;
   };
+}
+
+// One slot today, placed before #thread-menu-btn in the markup.
+const addHeaderAction = (owner, node) => addTo(dom['chat-actions-ext'], owner, node);
+
+// The message box: a button beside Send, a line over the row, and the words kept for a chat.
+const addComposerAction = (owner, node) => addTo(dom['composer-ext'], owner, node);
+const addComposerBar = (owner, node) => addTo(dom['composer-ext-bar'], owner, node);
+
+/** `change(text)` gives the new unsent text of a chat: in the box when that chat is open, else in its draft. */
+async function editDraft(threadId, change) {
+  let text = '';
+  if (threadId !== state.activeThreadId) text = await ensureLocalStore().getDraft(threadId).catch(() => '') || '';
+  if (threadId !== state.activeThreadId) { saveDraft(threadId, change(text)); return; }
+  // Open, or opened while its draft was read (the box may still wait for the same words).
+  dom['input'].value = change(dom['input'].value || text);
+  dom['input'].dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function extSettingsPane(owner, id, spec = {}) {
@@ -9155,7 +9170,8 @@ installShell({
   navigate: (view) => navigate(view),
   openSettings: (id) => openSettingsTab(id),
   closeSettings: () => { if (settingsOpen()) closeBotManager(); },
-  addHeaderAction, settingsPane: extSettingsPane, botRowExtra, registerTools, openToolPane,
+  addHeaderAction, addComposerAction, addComposerBar, composerField: () => dom['input'], editDraft,
+  settingsPane: extSettingsPane, botRowExtra, registerTools, openToolPane,
   historyPush,
   // An extension whose use makes no touches (a voice chat) keeps the idle
   // auto-lock from firing mid-conversation; bumpIdle's own rules apply (only

@@ -50,6 +50,8 @@
 
 ## Add-ons
 
+- **Speaking instead of typing**: a microphone in the message box writes what you say at
+  the cursor and sends nothing by itself (with the DisPatch Voice add-on).
 - **Voice chat**: talk to a thread hands-free, or type on the call screen while
   replies are still spoken. The separate package
   [DisPatch_Voice](https://github.com/LaserLloyd/DisPatch_Voice); a GPU machine
