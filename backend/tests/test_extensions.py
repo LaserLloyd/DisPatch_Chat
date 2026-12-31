@@ -35,7 +35,7 @@ def _only_site(monkeypatch, site: Path) -> None:
     """Discovery sees ONLY the entry points of the fake dist under `site`.
 
     These tests must hold in DisPatch's environment with or without the real
-    add-on installed (the live box runs `uv run --with-editable DisPatch_Voice`,
+    add-on installed (an installation may run `uv run --with-editable DisPatch_Voice`,
     so a real `voice` entry point is normally there): without this filter the
     real one shows up beside the fake and the counts are off by one."""
     real = extensions._entry_points

@@ -1,106 +1,28 @@
-# Screenshots cleared for the public repo — one filename per line.
+# The pictures in this folder that may be published, one file name per line.
 #
-# scripts/scrub_check.py refuses any image under docs/screenshots/ that is not
-# named here. This list exists because a picture is the one thing in this repo
-# no scanner can read: SKIP_SUFFIXES stops the content scan at `.png`, so a
-# capture of a running instance — bot names, avatars, message previews, mailbox
-# addresses, all rendered as pixels — passes every other rule in that file.
-#
-# So the check is a human one. Before adding a line here, OPEN the file and
-# confirm it shows none of:
-#   * a real person's name, handle or email address
-#   * an uploaded or generated avatar belonging to a real install
-#   * real message text, thread titles or client records
-#   * hostnames, tailnet names, LAN addresses or filesystem paths
-#
-# The screenshots below are deliberately SYNTHETIC: a fictional roster (Nova,
-# and letter-block avatars), invented household chatter, and no address of any
-# kind. That is the standard for anything that ships here. Capture new ones
-# against a seeded staging instance, never against the live app.
-#
-# Removed 2026-09-20 rather than listed, because they were captures of the real
-# instance: staging-emails-{1280,390}.png carried three live mailbox addresses
-# in plain pixels, and staging-clients-*.png carried the operator's own avatar
-# and a real first name. Re-shoot them from synthetic data if the Emails and
-# Clients tabs need documenting.
+# A picture is the one thing no text check can read, so somebody opens each one before it is
+# listed here. Every picture is taken on a scratch installation with made-up bots, people and
+# messages, and shows no address and no file path.
 
-# Re-shot 2026-10-09 for 2.0.0 from a seeded scratch instance (Nova/Atlas/Scout,
-# letter-block avatars, invented chatter) and opened one by one before listing.
-
-# Safe Mode with an empty roster: no threads, no names, no message text.
-# 2.3.0 (2026-10-14), captured on a fresh scratch install (Atlas + the two
-# seeded chats, no real roster, no address or path in frame):
 welcome.png
 ai-models.png
 quick-actions.png
 plugins-tab.png
 voice-screen.png
-# voice-screen.png re-shot 2026-10-14 (2.3.7): the typed sample now says Lisbon.
-
-# The first-run guide's pictures (frontend/static/guide/, shipped inside the
-# app and shown in the seeded Atlas chats). Same rule, checked by
-# scripts/scrub_check.py; opened one by one 2026-10-14 (Atlas + the seeded
-# chats, letter-block avatars, no address, path or real name in frame).
 guide/welcome.png
 guide/bots-tab.png
 guide/ai-models.png
 guide/plugins-tab.png
 guide/quick-actions.png
 guide/voice-screen.png
-
-# README gallery (docs/screenshots/readme/), opened one by one 2026-10-19: Atlas,
-# demo-model, invented household chat, Ada/Mia/Sam letter-block profiles, empty
-# Tasks page; no address, path or real name in frame.
 readme/chat.png
 readme/people-profiles.png
-
-# Re-shot 2026-10-23 for 4.0.0 from a fresh scratch install with synthetic data
-# (Alex/Sam/Mia, Nova/Scout letter avatars, the shipped Atlas avatar, invented chatter, a
-# localhost connection address only) and opened one by one: welcome, ai-models,
-# quick-actions, plugins-tab, bot-manager, desktop-*, mobile-*, settings-theme and
-# readme/{people-profiles,settings}. voice-screen.png is still a 3.x capture.
-
-# 4.1 (2026-10-25): the Using DisPatch guide's pictures, shot as the shared User profile on a
-# fresh scratch install (Nova/Scout letter-block bots, the shipped Atlas avatar, the DisPatch
-# mark, invented chatter about a beach trip and a birthday card; no address, path or real
-# name in frame) and opened one by one.
 guide/phone-chats.png
 guide/phone-bots.png
 guide/composer-menu.png
 guide/profile-picture.png
-
-# Re-shot 2026-12-03 for the Settings rework from a fresh scratch install with synthetic
-# data (Alex/Ada/Sam/Mia, Nova/Scout letter-block bots, the shipped Atlas avatar, the
-# DisPatch mark, demo-model on a loopback connection, invented dinner chatter) and opened
-# one by one: welcome, ai-models, quick-actions, plugins-tab, bot-manager, settings-theme,
-# readme/{chat,settings,people-profiles}, guide/{welcome,ai-models,quick-actions,
-# plugins-tab,bots-tab,profile-picture}. No System tab, no file path, no address other
-# than loopback, no real name in frame. The other pictures are unchanged.
-# ai-models.png and guide/ai-models.png re-shot again 2026-12-03 (same data and framing) after the
-# Automatic chooser label became "Automatic (free only)"; opened both, nothing cut off or private.
-
-# Re-shot 2026-12-03 because the 4.0 captures carried a drawn character portrait in the rail
-# that is not a shipped asset: every avatar in frame must be a letter block or a file shipped
-# in backend/app/default_avatars/ or backend/app/starter_packs/pictures/. Fresh scratch
-# install, invented data only (Alex/Sam/Mia, Nova/Scout letter blocks, the shipped Atlas
-# avatar, the DisPatch mark, demo-model, the dinner plan, the weekend chores checklist and the
-# birthday card and beach chats seeded through the API), opened one by one: desktop-glacier,
-# desktop-midnight-gold, desktop-checklist, mobile-chats, mobile-thread, readme/tasks,
-# guide/phone-bots, guide/phone-chats, guide/composer-menu. No address, path or real name.
-# voice-screen and guide/voice-screen re-shot the same day with the voice add-on loaded and its
-# own test speech double (no models, no outside call): Atlas with its shipped avatar, the
-# invented Lisbon line, opened one by one.
-
-# Re-shot 2026-12-24 from a fresh scratch install with invented data (Sam/Kim/Robin/Kids,
-# Nova/Chef/Garden letter or emoji bots, the shipped Atlas avatar, demo-model, an invented
-# household board) and opened one by one at full size: no address, path or real name.
 readme/tools.png
 readme/phone.png
 readme/connections.png
 readme/characters.png
-# 2026-12-31, a scratch instance: a made-up bot (Nova) with a made-up drawn character, invented chatter.
 readme/talking-character.png
-
-# Re-shot 2026-12-24 for the Settings and chat column layout, same invented data, opened one
-# by one: readme/{chat,tools,connections,characters,people-profiles}, welcome, quick-actions,
-# ai-models, plugins-tab. No address, path or real name.
