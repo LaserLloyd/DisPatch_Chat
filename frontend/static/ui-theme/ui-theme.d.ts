@@ -625,7 +625,8 @@ declare global {
     film(clip: string | object, options?: { fps?: number; size?: number; back?: string | null; signal?: AbortSignal }): Promise<{ blob: Blob; type: string; ext: 'mp4' | 'webm'; seconds: number }>;
     on(type: 'state' | 'clip' | 'mark' | 'word' | 'tap' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
     supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; reactions: string[]; states: string[]; canvas: boolean; film: boolean; motion: boolean };
-    step(ms: number): unknown; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean }; destroy(): void;
+    /** Moves it on and draws it. `calm`: nothing that is seen moves, so an app with its own clock may draw seldom until it is false. */
+    step(ms: number): { readonly calm: boolean; [more: string]: unknown }; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean; calm: boolean }; destroy(): void;
   }
   interface UIStageMaker {
     (host: HTMLElement, options?: UIStageOptions): UIStage;
