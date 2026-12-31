@@ -93,3 +93,10 @@ ar file mostly says روبوت. A native pass should settle one word each.
 
 Three keys added in all eight files: `settings.toc_aria`, `security.lost_pin`, `links.add_title`. One English
 string got shorter and was drafted again in each language: `security.recovery_note`.
+
+## Talking character maker (machine draft, unreviewed)
+
+In all eight files under `rig`: 108 new `rig.maker.*` keys, `rig.choose_file` and `rig.file_bad`; two English
+strings changed and were drafted again (`rig.maker.describe`, `rig.maker.wrong`, now "It is an animal"). Drafted,
+need native review. Check in particular the short variant names (`face_*`, `is_*`, `style_*`), and `canAsk` /
+`notSeen`, where `{provider}` can be the phrase in `rig.maker.provider`.

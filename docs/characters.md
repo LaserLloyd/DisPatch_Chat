@@ -175,8 +175,8 @@ asks first, with the number of copies, and fills in whatever a copy is missing: 
 
 ## Talking character
 
-A bot can have a talking character: a drawing that moves and speaks, made from its picture in **Details**. It is
-one JSON file per bot (`<data>/bot-rigs/<bot id>.json`); the picture files are never touched, and removing the
+A bot can have a talking character: a drawing that moves and speaks, made from its picture in **Details**, or brought in
+there with **Choose a file** (it is shown first, and kept by *Use this one*). It is one JSON file per bot (`<data>/bot-rigs/<bot id>.json`); the picture files are never touched, and removing the
 character goes back to the picture (or, for a pack animal, to the kit's animal of that name). The roster says what
 a bot shows as `rig`: its own saved character, its household bot's (a linked copy without a picture of its own,
 not Atlas), a pack animal, or nothing.

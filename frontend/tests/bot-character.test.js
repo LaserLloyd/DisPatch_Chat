@@ -339,6 +339,39 @@ test('row: "removed" is said only when something was removed or no own character
   assert.deepEqual(await after(new Error('403: Not yours to change.')), { said: ['Not yours to change.'], changed: 0 });
 });
 
+test('row: a character from a file is shown first and kept as the file has it', { ...dom }, async () => {
+  await english();
+  const pick = async (r, text) => {
+    const input = r.q('input[type=file]');
+    Object.defineProperty(input, 'files', { value: [{ text: async () => text }], configurable: true });
+    input.dispatchEvent(new window.Event('change'));
+    await settle();
+  };
+  const sent = [];
+  let changed = 0;
+  const r = rowFor(ownRig, { args: { call: async (method, url, o) => { sent.push([method, url, o.json]); }, onChanged: async () => { changed += 1; } } });
+  await settle();
+  await pick(r, 'not json');
+  assert.match(r.said.at(-1), /not a talking character/);
+  assert.equal(r.q('.cp-rig-use').parentElement.hidden, true);
+
+  const raw = { format: 'forge-rig', later: { field: 1 } };
+  await pick(r, JSON.stringify(raw));
+  assert.equal(r.q('.cp-rig-use').parentElement.hidden, false);
+  assert.equal(r.q('.cp-rig-make').parentElement.hidden, true);
+  assert.deepEqual(sent, [], 'nothing is kept yet');
+  r.q('.cp-rig-cancel').click();
+  await settle();
+  assert.equal(r.q('.cp-rig-make').parentElement.hidden, false);
+
+  await pick(r, JSON.stringify(raw));
+  r.q('.cp-rig-use').click();
+  await settle();
+  assert.deepEqual(sent, [['PUT', '/api/me/characters/robin/rig', raw]]);
+  assert.equal(changed, 1);
+  assert.equal(r.said.at(-1), 'Talking character saved.');
+});
+
 /** openMaker with a stand-in maker: what it is given, and what it sends. */
 async function makerPage({ service, mayUseImages = true, row = bot(null), put = async () => ({ ok: true, rig: ownRig }) } = {}) {
   await english();
