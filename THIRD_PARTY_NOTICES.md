@@ -17,7 +17,7 @@ further plugin licensed GPL-3.0-or-later. DisPatch never downloads, imports
 or redistributes any of them.
 
 **CoreForge (themes, controls and icons).** `frontend/static/ui-theme/` is the
-CoreForge 3.0.0 drop-in bundle (https://github.com/LaserLloyd/CoreForge),
+CoreForge 3.0.0 drop-in bundle, a development build (https://github.com/LaserLloyd/CoreForge),
 vendored whole and checked by `python -m forgeui vendor --check`. The code,
 tokens and the 105 line icons in `icons.svg` are licensed MIT-0 (no conditions,
 no notice needed); the licence text ships beside them in `icons-LICENSE.txt`.

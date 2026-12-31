@@ -14,7 +14,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed (the interface kit)
 
-- **The shared parts come from CoreForge 3.0.0**, the kit that was called ThemeForge. The save bar of a long form stands at its top and stays there.
+- **The shared parts come from CoreForge 3.0.0** (a development build until its release), the kit that was called ThemeForge. The save bar of a long form stands at its top and stays there.
 - **Close settings is the kit's standard button**, the same in every app that uses it. Closing Settings, or opening another section, keeps what you typed and had
   not saved: the fields and the bar are there when you come back. A lock or another profile clears it.
 - **What you typed in a bot's Details is kept** when the bot changes somewhere else at the same time; it used to be thrown away with the old panel.
