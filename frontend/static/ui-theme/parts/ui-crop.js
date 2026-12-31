@@ -1,7 +1,7 @@
 /* GENERATED part ui-crop.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 49c4b28d256a5fe5 */
+   body sha256: 993084a958e018bd */
 /* ui-crop.js: cut, turn, straighten and flip a picture, its light and colours, and a mask painted on it (optional part of
    CoreForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
 
@@ -636,7 +636,8 @@
     if (src.tagName === 'CANVAS') return global.createImageBitmap(src);
     if (typeof src !== 'string' && src.tagName !== 'IMG') return src;
     const url = typeof src === 'string' ? src : src.currentSrc || src.src;
-    // A page may show an address and still not fetch it (blob: under a strict policy): then it comes from a picture.
+    // A page may show an address and still not fetch it (data: and blob: under a strict policy): then it comes from a picture.
+    if (/^(data|blob):/i.test(url)) return throughPage(url);
     return global.fetch(url).then((answer) => answer.blob()).catch(() => throughPage(url));
   }
   async function throughPage(url) { const img = Object.assign(new global.Image(), { src: url }); await img.decode(); return global.createImageBitmap(img); }

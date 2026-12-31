@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3db3a352afdfa534 */
+   body sha256: b45264357da108c6 */
 /* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of CoreForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -390,12 +390,18 @@
   // Copying a picture needs https (or localhost) and a browser that has ClipboardItem.
   const canCopyImage = () => !!(global.isSecureContext && global.navigator.clipboard && global.navigator.clipboard.write && global.ClipboardItem);
   async function copyImage(url) {
-    const res = await global.fetch(url, { credentials: 'same-origin' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    let blob = await res.blob();
-    if (blob.type !== 'image/png') {
+    let blob = null;
+    // A strict policy forbids to fetch data: and blob:, but not to show them: those are drawn again.
+    if (!/^(data|blob):/i.test(url)) {
+      const res = await global.fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      blob = await res.blob();
+    }
+    if (!blob || blob.type !== 'image/png') {
       // Browsers take only PNG on the clipboard: anything else is drawn again.
-      const bmp = await global.createImageBitmap(blob);
+      const shown = blob || Object.assign(new global.Image(), { src: url });
+      if (!blob) await shown.decode();
+      const bmp = await global.createImageBitmap(shown);
       const c = doc.createElement('canvas');
       c.width = bmp.width; c.height = bmp.height;
       c.getContext('2d').drawImage(bmp, 0, 0);
