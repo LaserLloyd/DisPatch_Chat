@@ -435,13 +435,16 @@ export function mountCharactersPage(host, opts = {}) {
     { const sum = document.getElementById('ssum-characters');   // the phone list's one-liner: your characters
       if (sum && banner.hidden) { sum.textContent = t('settings.sum_characters', { count: (data.mine || []).length }); sum.dataset.counted = '1'; } }
     if (nimOn() !== nimWas) { nimWas = !nimWas; dropPanels = true; }
-    // A panel built from an older row would show stale switches and chips: drop it.
+    // A panel built from an older row would show stale switches and chips: drop it. One with
+    // unsaved changes stays as it is until they are saved or discarded ('' = it is old by then).
     const all = dropPanels;
     dropPanels = false;
     for (const key of [...panels.keys()]) {
       const i = key.indexOf(':');
       const cur = rowsOf(key.slice(0, i)).find((r) => r.id === key.slice(i + 1));
-      if (all || !cur || sigOf(cur) !== panelSig.get(key)) { panels.delete(key); panelSig.delete(key); }
+      if (!all && cur && sigOf(cur) === panelSig.get(key)) continue;
+      if (cur && panels.get(key).saveBar?.dirty()) { panelSig.set(key, ''); continue; }
+      panels.delete(key); panelSig.delete(key);
     }
     for (const [key, { handle, panel }] of [...rigRows]) {
       if (panels.get(key) !== panel) { handle.destroy(); rigRows.delete(key); continue; }
@@ -586,6 +589,8 @@ export function mountCharactersPage(host, opts = {}) {
     const actLi = act && list.contains(act) ? act.closest('.cp-row') : null;
     const actCls = actLi ? ['cp-menu-btn', 'cp-details-btn'].find((c) => act.classList.contains(c)) : null;
     list.replaceChildren(...shown.map((r) => rowNode(r)));
+    // A field being typed in moves along with its panel, which is put in a moment later.
+    if (actLi && act.closest('.cp-detail-body')) setTimeout(() => { if (act.isConnected) act.focus({ preventScroll: true }); });
     if (actLi && actCls) {
       const again = [...list.children].find((x) => x.dataset.bot === actLi.dataset.bot);
       const target = again && again.querySelector(`.${actCls}`);
@@ -1076,9 +1081,9 @@ export function mountCharactersPage(host, opts = {}) {
       kitSection({ id: row.id, name: row.name }, { toast: say, ask, chatsOnly: true }).then((k) => kitHost.replaceChildren(k)).catch(() => {});
     }
     box.replaceChildren(...kids);
-    // Saved together by the bar at the bottom of the panel; the rows marked off save by themselves.
+    // Saved together by the panel's bar; the rows marked off save by themselves.
     if (!ro) {
-      saveBarFor(box, { onSave: async () => {
+      box.saveBar = saveBarFor(box, { onDiscard: () => { if (panelSig.get(key) === '') load(); }, onSave: async () => {
         if (f.text_style.error) throw new Error(f.text_style.error);
         const form = {};
         for (const k of Object.keys(f)) form[k] = (f[k].type === 'checkbox') ? f[k].checked : f[k].value;

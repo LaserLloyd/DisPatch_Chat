@@ -24,10 +24,7 @@ export function liveRates({ small, pose, heard = () => false }) {
   return {
     ...rates(),
     get talking() { return heard() ? 30 : rates().talking; },
-    get idle() {
-      if (small()) return rates(true).idle;
-      return pose() && !pose().calm ? rates().talking : rates().idle;
-    },
+    get idle() { return pose() && !pose().calm ? rates().talking : rates(small()).idle; },
   };
 }
 

@@ -163,9 +163,10 @@ test('at rest it is drawn often while something moves, not when it is small', ()
   assert.equal(fps.idle, C.rates().talking);
   pose.calm = true;
   assert.equal(fps.idle, C.rates().idle);
-  pose.calm = false;
   small = true;
   assert.equal(fps.idle, C.rates(true).idle);
+  pose.calm = false;
+  assert.equal(fps.idle, C.rates().talking, 'a movement is drawn in full in the small place too');
 });
 
 test('the kit draws it on its own clock at those rates', { ...dom }, async () => {

@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (the interface kit)
+
+- **The shared parts come from CoreForge 3.0.0**, the kit that was called ThemeForge. The save bar of a long form stands at its top and stays there.
+- **What you typed in a bot's Details is kept** when the bot changes somewhere else at the same time; it used to be thrown away with the old panel.
+- **A character in the small place** beside a chat (a phone, a chat in its own window) is drawn more often while it moves; it used to turn in visible steps.
+
 ### Changed (saving)
 
 - **Save stays in view.** A bot's Details, the bot editor, a person, an agent and a connection show a bar with Save and Discard as soon as something

@@ -580,6 +580,16 @@ test('a refresh drops an open Details panel whose row changed, and a failed fetc
   mod.refreshCharactersPage(); await new Promise((r) => setTimeout(r, 250)); await settle();
   assert.equal(rowEl(host, 'poet').querySelector('.cp-details input[id$="-description"]').value, 'changed elsewhere', 'a changed row rebuilds its panel');
   assert.equal(rowEl(host, 'poet').querySelector('.cp-details [data-feature="hidden"] input').checked, true);
+  // What is typed and not saved stays, focus included; Discard then shows what is stored now.
+  const field = rowEl(host, 'poet').querySelector('.cp-details input[id$="-name"]');
+  field.focus(); field.value = 'Poet the second'; field.dispatchEvent(new window.Event('input', { bubbles: true }));
+  data = manage(); data.mine[1] = row({ id: 'poet', name: 'Poet', description: 'changed again' });
+  mod.refreshCharactersPage(); await new Promise((r) => setTimeout(r, 250)); await settle();
+  assert.equal(rowEl(host, 'poet').querySelector('.cp-details input[id$="-name"]').value, 'Poet the second');
+  assert.equal(document.activeElement, field);
+  rowEl(host, 'poet').querySelector('.cp-details [data-ui-discard]').click();
+  await new Promise((r) => setTimeout(r, 250)); await settle();
+  assert.equal(rowEl(host, 'poet').querySelector('.cp-details input[id$="-description"]').value, 'changed again');
 });
 
 test('deleting your own copy warns that the household copy can be fetched again', { skip: dom.skip }, async () => {
