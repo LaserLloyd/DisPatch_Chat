@@ -7,12 +7,12 @@ stay English.
 |---|---|
 | Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeMore` `describeHint` `make` `withBody` `scene` `sceneHint` `service` |
 | While it works | `loading` `finding` `asking` `drawing` `stop` |
-| The taps | `tapHelp` `tapEarly` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
+| The taps | `tapHelp` `tapEarly` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` `tapChest1` `tapChest2` |
 | Ways to a face | `whichFace` `oneFace` `stillLooking` `canAsk` `notSeen` `again` `find` `ask` `front` `adjust` |
 | The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` `whole` |
-| What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+| What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `addChest` `chest` `half` `halfSize` `noChest` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
 | Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
 | Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `special` `specialHint` `thenSmooth` `onlyNew` `noService` `drawingFaces` `stopped` `someOff` `retryOff` |
