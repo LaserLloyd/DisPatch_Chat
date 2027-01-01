@@ -42,7 +42,7 @@ function fakeKit({ check = (r) => ({ rig: { ...r, checked: true } }), rigs = { o
       const s = { host, o, gone: false, destroy() { s.gone = true; } };
       stages.push(s);
       return s;
-    }, { check, rigs }),
+    }, { check, rigs, views: () => ['face', 'shoulders', 'whole'] }),
   };
   return { asked, stages, ui, load: async (name) => { asked.push(name); return ui; } };
 }
@@ -66,14 +66,16 @@ test('a saved character is fetched and checked; a ready animal comes from its pa
   assert.deepEqual(urls, [ownRig.url]);
   assert.equal(saved.source, 'own');
   assert.equal(saved.rig.checked, true);
-  assert.equal('shape' in saved, false, 'a circle, as always');
+  assert.equal(saved.view, '', 'as its file says');
   const owl = await C.characterFor(bot({ kind: 'animal', source: 'pack', name: 'owl' }), deps);
   assert.deepEqual([owl.rig.n, owl.source], ['owl', 'pack']);
   await C.characterFor(bot({ kind: 'animal', source: 'pack', name: 'frog' }), deps);
   assert.deepEqual(kit.asked, ['stage', 'animals', 'rigs'], 'the frog is in rigs, the others in animals');
   assert.equal(urls.length, 1, 'an animal fetches no file');
   const whole = await C.characterFor(bot(ownRig), { ...deps, fetchRig: async () => ({ shape: 'full' }) });
-  assert.equal(whole.shape, 'full', 'kept with the character when it was saved');
+  assert.equal(whole.view, 'whole');
+  const near = await C.characterFor(bot(ownRig), { ...deps, fetchRig: async () => ({ shape: 'full', view: 'face' }) });
+  assert.equal(near.view, 'face', 'what was chosen comes before the shape');
 });
 
 test('any failure is null: no rig, a bad address, a linked picture, a refused package, a dead fetch, an unknown animal', async () => {
@@ -287,6 +289,7 @@ test('row: none, own, the household bot\'s, a ready animal and a broken one', { 
   await settle();
   assert.equal(own.kit.stages.length, 1, 'a live circle');
   assert.equal(own.q('.cp-rig-make').textContent, 'Make a new one');
+  assert.equal(own.q('.cp-rig-make').hidden, false, 'Edit cannot open this one');
   assert.equal(own.q('.cp-rig-remove').hidden, false);
   assert.equal(own.text(), '', 'its own character needs no line about where it comes from');
   own.h.destroy();
@@ -385,7 +388,7 @@ test('a character from a file: shown, and kept as the file has it by the Save at
 });
 
 /** openMaker with a stand-in maker: what it is given, and what it sends. */
-async function makerPage({ service, mayUseImages = true, row = bot(null), put = async () => ({ ok: true, rig: ownRig }) } = {}) {
+async function makerPage({ service, mayUseImages = true, row = bot(null), from = null, put = async () => ({ ok: true, rig: ownRig }) } = {}) {
   await english();
   const { host } = page();
   const kit = fakeKit();
@@ -393,7 +396,7 @@ async function makerPage({ service, mayUseImages = true, row = bot(null), put = 
   const calls = [];
   const services = Array.isArray(service) ? [...service] : [service];
   kit.ui.maker = Object.assign((box, options) => {
-    const m = { options, gone: false, ready: Promise.resolve(true), destroy() { m.gone = true; } };
+    const m = { options, box, opened: [], gone: false, ready: Promise.resolve(true), open(rig) { m.opened.push(rig); return Promise.resolve(true); }, destroy() { m.gone = true; } };
     built.push(m);
     return m;
   }, { words: { use: 'Save character', cost: '{usd}', chin: 'Chin' } });
@@ -405,7 +408,7 @@ async function makerPage({ service, mayUseImages = true, row = bot(null), put = 
     return { ok: true, text: 'looked' };
   };
   const said = [];
-  const api = C.openMaker({ host, row, base: '/api/me/characters/robin/rig', call, say: (m) => said.push(m), mayUseImages, deps: { loadKit: kit.load } });
+  const api = C.openMaker({ host, row, base: '/api/me/characters/robin/rig', call, say: (m) => said.push(m), from, mayUseImages, deps: { loadKit: kit.load } });
   await settle();
   return { host, api, built, calls, said, kit };
 }
@@ -471,22 +474,19 @@ test('maker: nothing is saved before Save, which sends the checked character and
   assert.equal(p.built[0].gone, true);
 
   const whole = await makerPage({ mayUseImages: false });
-  await whole.built[0].options.onAccept({ rig: { n: 1 }, shape: 'full' });
-  assert.deepEqual(whole.calls.at(-1).json, { n: 1, shape: 'full' });
-  const round = await makerPage({ mayUseImages: false });
-  await round.built[0].options.onAccept({ rig: { n: 1 }, shape: 'circle' });
-  assert.deepEqual(round.calls.at(-1).json, { n: 1 });
+  await whole.built[0].options.onAccept({ rig: { n: 1, shape: 'full', maker: { whole: 'W', view: { name: 'whole' } } } });
+  assert.deepEqual(whole.calls.at(-1).json, { n: 1, shape: 'full', view: 'whole', maker: { whole: 'W', view: { name: 'whole' } } }, 'all of it, the view by its name');
 });
 
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
 
-test('a character of one picture that would keep its mouth shut is saved as one that talks', { ...dom }, async () => {
-  const p = await makerPage({ mayUseImages: false });
-  assert.equal(p.built[0].options.bends, true, 'no service can draw the mouth: the maker bends it');
-  await p.built[0].options.onAccept({ rig: onePicture({ mouth: {}, speaks: 'still' }) });
-  assert.equal(p.calls.at(-1).json.parts[0].art.face.speaks, 'bent');
-  const helped = await makerPage({ service: AVAILABLE });
-  assert.equal(helped.built[0].options.bends, false, 'the maker offers to draw it, which it does not for a bent one');
+test('a character talks from the start, with a service too; what the maker says about its mouth is kept', { ...dom }, async () => {
+  for (const service of [null, AVAILABLE]) {
+    const p = await makerPage({ service });
+    assert.equal(p.built[0].options.bends, true);
+    await p.built[0].options.onAccept({ rig: onePicture({ mouth: {}, speaks: 'still' }) });
+    assert.equal(p.calls.at(-1).json.parts[0].art.face.speaks, 'still', 'it was chosen there');
+  }
 });
 
 test('row: how it speaks is said, and a mouth that stays shut is set moving with one press', { ...dom }, async () => {
@@ -510,19 +510,16 @@ test('row: how it speaks is said, and a mouth that stays shut is set moving with
   assert.equal(changed, 1);
 });
 
-test('how much shows: what the picture can give, kept beside the character, the whole of it in a frame', async () => {
+test('how much shows, and the mouth: one choice, here and in the maker', async () => {
   const K = await import('../static/js/character-kit.js');
-  const stored = { size: [1024, 1024], focus: { x: 1, y: 1, w: 1 }, parts: [{ art: { face: { head: { x: 500, y: 400, w: 200, h: 240 } } } }] };
-  assert.deepEqual(K.viewsOf(stored).map((v) => v.name), ['face', 'shoulders', 'waist', 'whole']);
-  const near = { ...stored, parts: [{ art: { face: { head: { x: 500, y: 460, w: 400, h: 600 } } } }] };
-  assert.deepEqual(K.viewsOf(near).map((v) => v.name), ['face', 'shoulders', 'whole'], 'the picture ends before the waist');
-  for (const { focus: { x, y, w } } of K.viewsOf(stored)) assert.ok(x - w / 2 >= 0 && x + w / 2 <= 1024 && y - w / 2 >= 0 && y + w / 2 <= 1024);
-  assert.deepEqual(K.viewsOf({ size: [10, 10], parts: [{ art: { draw: [] } }] }), [], 'a drawn animal has no such views');
-  const whole = K.withView(stored, 'whole');
-  assert.deepEqual([whole.shape, whole.view, K.viewOf(whole)], ['full', 'whole', 'whole']);
-  const face = K.withView(whole, 'face');
-  assert.equal('shape' in face, false);
-  assert.equal(face.parts, stored.parts, 'nothing else of it changes');
+  const old = { size: [800, 1000], shape: 'full', ...onePicture({ mouth: {}, speaks: 'still' }) };
+  assert.deepEqual([K.viewOf(old), K.viewOf({}), K.narrowOf(old, ''), K.narrowOf(old, 'face')], ['whole', '', 0.8, 1]);
+  assert.deepEqual(K.forMaker(K.withView(old, 'face')).maker, { version: 1, view: { name: 'face' } });
+  const made = { ...old, maker: { version: 1, view: { name: 'whole', from: 1 }, set: { bends: false, shut: true } } };
+  const face = K.withView(made, 'face');
+  assert.deepEqual([face.view, face.maker.view, made.maker.view.name], ['face', { name: 'face', from: 1 }, 'whole']);
+  assert.equal(K.fromMaker({ ...face, maker: { view: { name: '' } } }).view, undefined, 'set by hand in the maker');
+  assert.deepEqual(K.withMouth(made, 'bent').maker.set, { bends: true, shut: false });
 });
 
 test('row: Edit opens the maker with this character; a choice is kept at once', { ...dom }, async () => {
@@ -537,6 +534,7 @@ test('row: Edit opens the maker with this character; a choice is kept at once', 
   r.q('.cp-rig-edit').click();
   assert.deepEqual(adjusted, [['robin', stored]]);
   r.q('[data-view="face"]').click();
+  assert.equal(r.q('[data-view="face"]').getAttribute('aria-pressed'), 'true', 'before the server has answered');
   await settle();
   assert.equal(sent[0].view, 'face');
   const household = rowFor({ ...ownRig, source: 'template' }, { args: { onAdjust: () => {}, deps: { loadKit: fakeKit().load, characterFor: async () => ({ rig: stored, source: 'template', stored }) } } });
@@ -546,31 +544,23 @@ test('row: Edit opens the maker with this character; a choice is kept at once', 
   assert.equal(household.q('.cp-rig-preview').disabled, false, 'but it can be looked at');
 });
 
-test('maker with a stored character: its marks and drawn faces go in, a shut mouth and the chosen view stay', async () => {
-  const K = await import('../static/js/character-kit.js');
-  const given = [];
-  const maker = { ready: Promise.resolve(), from: null, set face(v) { given.push(v); },
-    pieces: { pieces: [], own: async (name) => { given.push(name); return name !== 'open'; }, use: () => false } };
-  await K.bringBack(maker, { face: { head: 1 }, faces: [['wide', PNG], ['open', PNG]] });
-  assert.deepEqual(given, [{ head: 1 }, 'wide', 'open']);
-});
-
-test('an edited character keeps, to the byte, what the maker does not show', async () => {
-  const Y = await import('../static/js/character-carry.js');
-  const stored = { name: 'Robin', size: [10, 10], focus: { w: 9 }, view: 'whole', shape: 'full', features: {}, images: { picture: 'P', 'take-wide': 'W', lids: 'L', mouths: 'M', round: 'R', 'chest-1': 'C' },
-    parts: [{ id: 'face', art: { image: 'picture', face: { eyes: [1], mouth: { a: 1 }, takes: { mouth: { wide: { image: 'take-wide' } } }, strips: { mouth: { sheet: 'mouths' }, lids: { sheet: 'lids' }, turn: { sheet: 'round' } } } } },
-      { id: 'chest-1', art: { image: 'chest-1', at: [1, 2, 3, 4], of: 'chest-1' } }] };
-  const made = { name: 'Robin Redd', focus: { w: 5 }, features: { eyes: 'present' }, images: { picture: 'P2', 'take-wide': 'WIDE' }, parts: [{ id: 'face', art: { image: 'picture', face: { eyes: [2], mouth: { a: 1 }, takes: { mouth: { wide: { image: 'take-wide' } } } } } }] };
-  const was = { marks: { head: '', neck: '', eyes: '', mouth: '' }, focus: 'f', drawn: { mouth: '', eyes: '', looks: '', turns: '' } };
-  assert.deepEqual(Y.carryOver(stored, { ...made, name: 'Robin' }, was, was).rig, stored, 'nothing changed: the same file');
-  const one = Y.carryOver(stored, made, was, { ...was, marks: { ...was.marks, eyes: 'moved' } });
-  assert.deepEqual(one.rig, { ...stored, name: 'Robin Redd', features: made.features, parts: [{ id: 'face', art: { ...stored.parts[0].art, face: { ...stored.parts[0].art.face, eyes: [2] } } }, stored.parts[1]] });
-  assert.deepEqual([one.kept, one.dropped], [['chest', 'smooth', 'turns'], []]);
-  const two = Y.carryOver(stored, made, was, { ...was, marks: { ...was.marks, mouth: 'moved' }, focus: 'nearer' });
-  assert.deepEqual(two.rig.images, { picture: 'P', lids: 'L', round: 'R', 'chest-1': 'C', 'take-wide': 'WIDE' }, 'the mouths were moved: the pictures between them no longer fit');
-  assert.deepEqual([two.kept, two.dropped], [['chest', 'turns'], ['smooth']]);
-  assert.deepEqual([two.rig.focus, two.rig.view, two.rig.shape], [{ w: 5 }, undefined, undefined], 'the view was changed in the maker');
-  assert.deepEqual(two.rig.parts[1], stored.parts[1]);
+test('maker with a stored character: it is opened as it was kept; a file of it has no picture it was made from', { ...dom }, async () => {
+  const stored = { n: 2, maker: { version: 1, whole: 'W' } };
+  const p = await makerPage({ mayUseImages: false, from: stored });
+  assert.equal(p.built[0].options.picture, '', 'not the bare picture');
+  assert.deepEqual(p.built[0].opened, [stored]);
+  p.built[0].made = { rig: stored };
+  const files = [];
+  const real = [URL.createObjectURL, URL.revokeObjectURL];
+  URL.createObjectURL = (b) => { files.push(b); return 'blob:x'; };
+  URL.revokeObjectURL = () => {};
+  const link = Object.assign(document.createElement('a'), { href: 'blob:kit', download: 'Robin.json' });
+  p.built[0].box.append(link);
+  const press = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  link.dispatchEvent(press);
+  [URL.createObjectURL, URL.revokeObjectURL] = real;
+  assert.equal(press.defaultPrevented, true);
+  assert.deepEqual(JSON.parse(await files[0].text()), { n: 2 });
 });
 
 test('maker: a refused save rejects with the reason for the bar; Back and destroy() end it and the maker', { ...dom }, async () => {

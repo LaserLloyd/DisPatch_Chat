@@ -127,6 +127,14 @@ def _text(value: str) -> None:
                    "rig_unsafe")
 
 
+def _made_from(doc: dict) -> dict[str, str]:
+    """The pictures the kit's maker keeps beside a character to open it again: the picture before
+    something was taken off it, and ALL of the picture that was brought."""
+    maker = doc.get("maker")
+    found = {k: maker.get(k) for k in ("source", "whole")} if isinstance(maker, dict) else {}
+    return {k: v for k, v in found.items() if isinstance(v, str) and v}
+
+
 def _walk(doc: dict) -> int:
     """Every key and string in ``doc`` but the pictures and the labels; returns the drawn shapes."""
     nodes = shapes = 0
@@ -198,7 +206,9 @@ def check(doc: object) -> dict:
     parts = doc.get("parts")
     if not (isinstance(parts, list) and 1 <= len(parts) <= MAX_PARTS and all(isinstance(p, dict) for p in parts)):
         raise _bad("That talking character has no parts, or far too many.")
-    if _walk(doc) > MAX_SHAPES:
+    made_from = _made_from(doc)
+    plain = {**doc, "maker": {k: v for k, v in doc["maker"].items() if k not in made_from}} if made_from else doc
+    if _walk(plain) > MAX_SHAPES:
         raise _bad("That talking character has too many shapes.")
     pictures = doc.get("images") or {}
     clips = doc.get("clips") or {}
@@ -208,7 +218,7 @@ def check(doc: object) -> dict:
     # `still`, the picture a stage falls back on, is a picture too: never an address.
     if doc.get("still") and doc["still"] not in pictures.values():
         raise _bad("A talking character may only carry its own PNG, JPEG or WebP pictures.", "rig_picture")
-    for address in pictures.values():
+    for address in (*pictures.values(), *made_from.values()):
         dots += picture_dots(address)
         if dots > MAX_DOTS:
             raise _bad("The pictures in that talking character are too large together.", "rig_picture")
@@ -224,6 +234,16 @@ def encode(doc: dict) -> bytes:
     if len(out) > MAX_BYTES:
         raise too_large()
     return out
+
+
+def without_maker(data: bytes) -> bytes:
+    """A stored rig for somebody else than the one who made it: without the ``maker`` block, which
+    can hold the whole picture that was brought. It is drawn the same and can still be changed."""
+    if b'"maker"' not in data:
+        return data
+    doc = json.loads(data)
+    doc.pop("maker", None)
+    return encode(doc)
 
 
 # --------------------------------------------------------------------------- #
@@ -304,22 +324,49 @@ def same_as(bot_id: str, template_id: str) -> bool:
     if mine is None or theirs is None:
         return False
     try:
-        return mine.read_bytes() == theirs.read_bytes()
-    except OSError:
+        return without_maker(mine.read_bytes()) == without_maker(theirs.read_bytes())
+    except (OSError, ValueError, RigError):
         return False
 
 
 def copy(source_id: str, target_id: str) -> bool:
-    """Give ``target_id`` the rig ``source_id`` has of its own; False when it has none."""
+    """Give ``target_id`` the rig ``source_id`` has of its own; False when it has none. A copy
+    goes between a person and the household, so what it was made from stays behind."""
     source = path_of(source_id)
     if source is None or not source.is_file():
         return False
     try:
-        _write(target_id, source.read_bytes())
-    except (OSError, RigError):
+        _write(target_id, without_maker(source.read_bytes()))
+    except (OSError, ValueError, RigError):
         log.warning("could not copy the talking character of %s to %s", source_id, target_id, exc_info=True)
         return False
     return True
+
+
+def mended(data: bytes) -> bytes:
+    """A chest saved before 2027-01-01 11:30 lost what makes its two halves a pair and ties the
+    cloth to them (the page put the file through a reader that dropped it). All of it follows from
+    what is still there, so it is put back as the file is read; the file itself is not touched."""
+    if b'"chest-1"' not in data:
+        return data
+    doc = json.loads(data)
+    changed = False
+    for part in doc["parts"]:
+        arts = part.get("arts")
+        for art in (*(arts.values() if isinstance(arts, dict) else ()), part.get("art")):
+            face = art.get("face") if isinstance(art, dict) else None
+            soft = face.get("soft") if isinstance(face, dict) else None
+            named = {s.get("name"): s for s in soft or () if isinstance(s, dict)}
+            one, two = named.get("chest-1"), named.get("chest-2")
+            if not one or not two or one.get("half") or two.get("half"):
+                continue
+            for n, (mine, other) in enumerate(((one, two), (two, one)), 1):
+                mine.update(group="chest", half=n, other={k: other.get(k) for k in ("at", "size", "turn")})
+            cloth = named.get("top")
+            if cloth and not cloth.get("cover") and "top-mask" in (doc.get("images") or {}):
+                cloth["cover"] = {"outline": None, "mask": "top-mask", "hold": None}
+            changed = True
+    return encode(doc) if changed else data
 
 
 #: Files already checked: path -> (mtime_ns, size, good).
@@ -342,7 +389,7 @@ def _read_checked(path: Path, owner: str) -> bytes | None:
             good = False
             log.warning("the talking character of %s is not used: %s", owner, e.code)
         _CHECKED[str(path)] = seen = (st.st_mtime_ns, st.st_size, good)
-    return data if seen[2] else None
+    return mended(data) if seen[2] else None
 
 
 def load_checked(bot: config.Bot) -> bytes | None:

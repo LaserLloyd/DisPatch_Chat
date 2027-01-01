@@ -1911,11 +1911,11 @@ def export_chunks(profile_id: str) -> Iterator[str]:
     yield json.dumps(head, ensure_ascii=False)[:-1] + ', "bots": ['
     for i, b in enumerate(list_personal(profile_id)):
         row = {k: b.get(k) for k in ("id", "name", "emoji", "description", "voice", "personality")}
-        # Its own talking character, whole (it is the owner's data, not a link to it). One bot
-        # at a time: each may be several megabytes.
+        # Its own talking character, as it is shown: the file may be passed on, so the picture it
+        # was made from is left out. One bot at a time: each may be several megabytes.
         rig = bot_rigs.load_own(row["id"])
         yield (("," if i else "") + json.dumps(row, ensure_ascii=False)[:-1]
-               + ', "rig": ' + (rig.decode("utf-8") if rig else "null") + "}")
+               + ', "rig": ' + (bot_rigs.without_maker(rig).decode("utf-8") if rig else "null") + "}")
         del rig
     yield '], "threads": ['
     first = True

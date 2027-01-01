@@ -280,6 +280,48 @@ def test_sharing_takes_the_rig_to_the_new_template(scratch):
     assert bot_rigs.path_of(mine.id).is_file()                  # the original keeps its own
 
 
+MADE_FROM = {"version": 1, "style": "", "set": {"shut": True}, "source": data_url(), "whole": data_url()}
+
+
+def test_what_the_maker_keeps_for_the_next_time_is_kept_and_checked_like_every_picture():
+    assert bot_rigs.parse(raw(rig(maker=MADE_FROM)))["maker"] == MADE_FROM
+    for bad in ("https://example.com/a.png", "data:image/svg+xml;base64,AAAA", "x"):
+        with pytest.raises(bot_rigs.RigError):
+            bot_rigs.parse(raw(rig(maker={**MADE_FROM, "whole": bad})))
+    with pytest.raises(bot_rigs.RigError):
+        bot_rigs.parse(raw(rig(maker={**MADE_FROM, "more": data_url()})))
+
+
+def test_a_chest_that_lost_its_pair_is_whole_again_when_it_is_read(scratch):
+    def chest(pair):
+        at = ([40, 90], [60, 90])
+        half = [{"kind": "bust", "name": f"chest-{i + 1}", "at": at[i], "size": [8, 9], "turn": 0, "group": "chest" if pair else "",
+                 "half": i + 1 if pair else 0, "other": {"at": at[1 - i], "size": [8, 9], "turn": 0} if pair else None} for i in (0, 1)]
+        top = {"kind": "cloth", "name": "top", "over": ["chest"],
+               "cover": {"outline": None, "mask": "top-mask", "hold": None} if pair else None}
+        doc = rig(images={"head": data_url("webp"), "top-mask": data_url()})
+        doc["parts"][0]["arts"]["rest"]["face"] = {"soft": [*half, top]}
+        return doc
+    mine = config.upsert_bot(config.Bot(id="robin", name="Robin"))
+    for pair in (False, True):
+        bot_rigs.save(mine.id, raw(chest(pair)))
+        assert json.loads(bot_rigs.load_own(mine.id)) == chest(True)
+
+
+def test_a_character_leaves_its_maker_without_the_picture_it_was_made_from(scratch):
+    s = scratch
+    s.connection()
+    boss = s.admin()
+    mine = profiles_service.create_personal(boss.id, {"name": "Robin"})
+    _save(mine.id, maker=MADE_FROM)
+    tid = characters_manage.share(policy.profile_principal(boss), mine.id)["template"]["id"]
+    assert b'"maker"' in bot_rigs.load_own(mine.id)
+    assert b'"maker"' not in bot_rigs.load_own(tid)
+    assert bot_rigs.same_as(mine.id, tid), "the same character all the same"
+    bot = next(b for b in json.loads("".join(profiles_service.export_chunks(boss.id)))["bots"] if b["id"] == mine.id)
+    assert bot["rig"]["parts"] and "maker" not in bot["rig"]
+
+
 def test_reset_drops_the_copys_own_rig(scratch):
     s = scratch
     s.connection()

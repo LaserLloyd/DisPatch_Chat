@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v302';  // v302: Test for a talking character (new js/character-test.js).
+const CACHE = 'local-chat-v303';  // v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
+// v302: Test for a talking character (new js/character-test.js).
 // v301: preview, Edit and how much shows for a talking character (new js/character-kit.js, js/character-carry.js).
 // v300: a talking character made from one picture moves its mouth (js/bot-character.js).
 // v299: the shared parts are refreshed; a character saved as a whole picture is shown whole.
@@ -428,7 +429,7 @@ const SHELL = [
   '/static/ui-theme/parts/ui-lists.css', '/static/ui-theme/parts/ui-lists.js',
   '/static/ui-theme/parts/ui-picker.css', '/static/ui-theme/parts/ui-picker.js', '/static/js/bot-rail.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
-  '/static/js/bot-character.js', '/static/js/character-carry.js', '/static/js/character-test.js', '/static/js/character-kit.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
+  '/static/js/bot-character.js', '/static/js/character-test.js', '/static/js/character-kit.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/ui-theme/parts/ui-finder.js',
@@ -574,18 +575,17 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '11',
+  '/static/js/bot-character.js': '12',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/character-carry.js': '1',
-  '/static/js/character-kit.js': '2',
-  '/static/js/character-test.js': '1',
-  '/static/js/characters-page.js': '36',
+  '/static/js/character-kit.js': '3',
+  '/static/js/character-test.js': '2',
+  '/static/js/characters-page.js': '37',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '14',
+  '/static/js/chat-character.js': '15',
   '/static/js/chat-dock.js': '2',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -606,7 +606,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '259',
+  '/static/js/main.js': '260',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',

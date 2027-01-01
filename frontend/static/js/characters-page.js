@@ -368,7 +368,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=11'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=12'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();
@@ -665,7 +665,6 @@ export function mountCharactersPage(host, opts = {}) {
   /** The maker, empty or with the character `from`, or the page for one from a `file`, or the one that tries `test`. */
   async function makeCharacter(row, key, base, { file, from, test } = {}) {
     if (rigMaker || nimOn()) return;
-    let told = '';
     try {
       await openStage(async (box) => {
         const m = await rigModule();
@@ -674,13 +673,11 @@ export function mountCharactersPage(host, opts = {}) {
           : m.openMaker({ host: box, row, base, call, say, from, sample: voiceOf(row), mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
-        told = saved?.told || '';
         return saved;
       });
     } catch (e) { say(errorText(e), true); }
     const entry = rigRows.get(key);
     if (!entry || dead) return;
-    entry.handle.tell(told);
     entry.handle.focus();
   }
 

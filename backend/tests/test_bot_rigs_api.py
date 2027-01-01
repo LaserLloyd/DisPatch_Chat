@@ -100,6 +100,17 @@ def test_reading_a_rig_follows_the_picture_for_every_caller(hh, bots):
     assert all(seen["out", t] == 401 for t in TARGETS)
 
 
+def test_only_who_may_change_a_bot_gets_what_its_character_was_made_from(hh, bots):
+    from rig_samples import data_url, rig
+    for bid in (bots.tmpl, bots.max):
+        bot_rigs.save(bid, raw(rig(maker={"version": 1, "whole": data_url()})))
+    bot_rigs.delete(bots.maxcopy)                            # it shows the template's
+    as_ = _callers(hh)
+    has = lambda who, bid: "maker" in as_(who).get(f"/api/bots/{bid}/rig").json()      # noqa: E731
+    assert has("Olive", bots.tmpl) and has("Max", bots.max)
+    assert not has("Max", bots.tmpl) and not has("Max", bots.maxcopy) and not has("machine", bots.tmpl)
+
+
 #: who may PUT / DELETE ``/api/bots/<id>/rig``; everything else listed is refused with that status.
 BOTS_WRITE = {
     "Olive": {"tmpl": 200, "tmplb": 200, "olive": 200, "max": 404, "eve": 404},

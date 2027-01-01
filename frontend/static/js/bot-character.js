@@ -15,10 +15,9 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
-import { carryOver, samePicture, standing, unseenIn } from './character-carry.js?v=1';
-import { bringBack, mouthOf, narrowOf, playThrough, shapeOf, takeApart, viewOf, viewsOf, withMouth, withView } from './character-kit.js?v=2';
+import { forMaker, fromMaker, mouthOf, narrowOf, playThrough, shownAs, viewOf, withMouth, withView } from './character-kit.js?v=3';
 
-export { mouthOf, narrowOf, shapeOf, withMouth };
+export { mouthOf, narrowOf, shownAs, withMouth };
 
 const enc = encodeURIComponent;
 const APP = 'DisPatch';
@@ -73,7 +72,7 @@ export function loadKit(name, deps = {}) {
   return run;
 }
 
-export { openTest } from './character-test.js?v=1';
+export { openTest } from './character-test.js?v=2';
 
 // ------------------------------------------------------------------ which character
 
@@ -84,7 +83,7 @@ async function fetchRig(url) {
 }
 
 /**
- * The ONE answer to "what character does this bot have?": `{ rig, source, shape?, stored? }` ready for
+ * The ONE answer to "what character does this bot have?": `{ rig, source, view, stored? }` ready for
  * UIComponents.stage (`stored`: the file as it is kept), or null. `bot` is anything with the server's `rig` field (a roster record or
  * a Characters row). The server has already decided which one wins. Under No-Image Mode: null,
  * without any request. Any failure: null, and the caller keeps showing the picture.
@@ -96,21 +95,21 @@ export async function characterFor(bot, deps = {}) {
   const kit = deps.loadKit || loadKit;
   try {
     let rig = null;
-    let shape = {};
+    let view = '';
     let stored = null;
     if (spec.kind === 'saved') {
       if (typeof spec.url !== 'string' || !spec.url.startsWith('/api/')) return null;
       const raw = await (deps.fetchRig || fetchRig)(spec.url);
       // Checked here as on the server: a picture is carried inside the file, never fetched.
       rig = (await kit('stage')).stage.check(raw, { dataOnly: true }).rig;
-      shape = shapeOf(raw);
+      view = viewOf(raw);
       stored = raw;
     } else if (spec.kind === 'animal' && typeof spec.name === 'string') {
       const rigs = (await kit(spec.name === 'frog' ? 'rigs' : 'animals')).stage.rigs;
       rig = Object.hasOwn(rigs, spec.name) ? rigs[spec.name] : null;
     }
     // Asked again: it may have been switched on while the file was on its way.
-    return rig && !hidden() ? { rig, source: spec.source, ...shape, ...(stored ? { stored } : {}) } : null;
+    return rig && !hidden() ? { rig, source: spec.source, view, ...(stored ? { stored } : {}) } : null;
   } catch (e) {
     console.warn(`[character] cannot be drawn: avatar ${e?.word || e?.message || e}`);
     return null;
@@ -142,7 +141,6 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
   const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true' });
   const line = el('p', { class: 'ui-setting__desc', role: 'status' });
   const doing = el('p', { class: 'cp-rig-doing', role: 'status' });
-  const told = el('p', { class: 'ui-setting__desc cp-rig-told', role: 'status', hidden: 'hidden' });
   const note = el('p', { class: 'ui-setting__desc cp-rig-stale', text: t('rig.stale'), hidden: 'hidden' });
   const play = button('preview', { onclick: () => preview() });
   const size = button('larger', { 'aria-pressed': 'false', text: t('rig.larger'), onclick: () => {
@@ -160,7 +158,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
   const choose = button('choose', { text: t('rig.choose_file'), onclick: () => file.click() });
   const node = el('div', { class: 'ui-setting cp-block cp-rig', role: 'group', 'aria-labelledby': id }, [
     el('div', { class: 'ui-setting__label', id, text: t('rig.title') }),
-    line, main, told, choices, note,
+    line, main, choices, note,
     el('div', { class: 'set-actions' }, [make, choose, remove, file])]);
 
   // ---- the preview
@@ -186,15 +184,20 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
     el('span', { class: 'cp-rig-choice__label', text: label }),
     answers.length ? el('div', { class: 'ui-segmented' }, answers.map(([value, text]) => el('button', {
       type: 'button', 'aria-pressed': String(value === now), dataset: { [name]: value }, text,
-      onclick: () => { if (value !== now) { pressed = `[data-${name}="${value}"]`; change(next(value)); } } }))) : null,
+      onclick: (e) => {
+        if (value === now) return;
+        pressed = `[data-${name}="${value}"]`;
+        for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));      // seen at once; keeping it takes a moment
+        change(next(value));
+      } }))) : null,
     says ? el('p', { class: 'ui-setting__desc', text: says }) : null].filter(Boolean));
 
-  function paintChoices({ rig, source, stored }) {
+  function paintChoices(ui, { rig, source, stored }) {
     const mouth = mouthOf(rig);
     const own = source === 'own' && !!stored;
-    const views = own ? viewsOf(stored) : [];
+    const views = own && mouth ? ui.stage.views(stored) : [];
     const rows = [];
-    if (views.length) rows.push(choice('view', t('rig.view_label'), views.map((v) => [v.name, t(`rig.view_${v.name}`)]), viewOf(stored), (v) => withView(stored, v)));
+    if (views.length) rows.push(choice('view', t('rig.view_label'), views.map((v) => [v, t(`rig.view_${v}`)]), viewOf(stored), (v) => withView(stored, v)));
     if (mouth) {
       const mayChoose = own && (mouth.how === 'bent' || mouth.how === 'still');
       rows.push(choice('mouth', t('rig.mouth_label'), mayChoose ? [['bent', t('rig.mouth_moves')], ['still', t('rig.mouth_shut')]] : [], mouth.how,
@@ -225,7 +228,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
       if (onChanged) await onChanged({ quiet: true });
     } catch (e) {
       say(e.message, true);
-      for (const b of choices.querySelectorAll('button')) b.disabled = false;
+      if (!gone) show();
     }
   }
 
@@ -258,9 +261,9 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
         if (gone || mine !== turn) return;
         // The one before stays until the new one has drawn.
         const place = el('div', { class: 'cp-rig-place' });
-        place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.shape)));
+        place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.view)));
         holder.append(place);
-        next = ui.stage(place, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shapeOf(got) });
+        next = ui.stage(place, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shownAs(got.view) });
         main.hidden = false;
         if (next.ready) await next.ready;
         if (gone || mine !== turn) { clear(next); place.remove(); return; }
@@ -269,11 +272,13 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
         bot = next;
         drawn = got;
         edit.hidden = !(got.source === 'own' && got.stored && mouthOf(got.rig) && onAdjust);
-        paintChoices(got);
+        make.hidden = !edit.hidden;
+        paintChoices(ui, got);
         return;
       } catch { clear(next); /* said below */ }
     }
     stop();
+    make.hidden = false;
     line.textContent = t('rig.broken');
     line.hidden = false;
   }
@@ -281,6 +286,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
   function paint() {
     const own = !!current.rig && current.rig.source === 'own';
     make.textContent = t(own ? 'rig.again' : 'rig.make');
+    make.hidden = own;                                    // Edit opens it; where it cannot, show() brings this back
     remove.hidden = !own;
     note.hidden = !(current.rig && current.rig_stale);   // the server knows, also after a reload
     const key = JSON.stringify(current.rig || null);
@@ -314,8 +320,6 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
     node,
     update(next) { if (!gone && next) { current = next; paint(); } },
     focus() { try { (main.hidden ? make : play).focus(); } catch { /* ignore */ } },
-    /** What became of it when it was edited. */
-    tell(text) { told.textContent = text; told.hidden = !text; },
     destroy() { gone = true; stop(); },
   };
 }
@@ -456,7 +460,7 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
       raw = JSON.parse(await file.text());
       const { rig } = ui.stage.check(raw, { dataOnly: true });
       if (dead) return;
-      bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false }, ...shapeOf(raw) });
+      bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false }, ...shownAs(viewOf(raw)) });
       set('ready', word('unsavedIn'));
       save.focus();
     } catch (e) {
@@ -478,18 +482,15 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
   let maker = null;
   let ui = null;
   let dead = false;
-  let parts = null;          // `from`, as the maker can take it
-  let began = null;          // the maker as it stood with `from` in it
   let resolve;
   const done = new Promise((ok) => { resolve = ok; });
 
   const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
   const service = el('div', { class: 'cp-rig-service' });
-  const back2 = el('p', { class: 'ui-setting__desc cp-rig-brought', role: 'status', hidden: 'hidden' });
   const box = el('div', { class: 'cp-rig-maker' }, [el('p', { class: 'muted', text: t('chars.loading') })]);
   const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
-  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, back2, box, problem]));
+  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, box, problem]));
   try { heading.focus(); } catch { /* ignore */ }
 
   function finish(value) {
@@ -501,34 +502,24 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
   }
   const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
 
-  async function accept({ rig, shape }) {
-    ui.stage.check(rig, { dataOnly: true });
-    // Kept as the maker made it: reading it again may leave something out. How it is shown is kept with it: the kit's own file has no place for that.
-    // Without drawn mouths it talks with the one of its picture, bent; Details has the choice to keep it shut.
-    let next = { ...rig, ...shapeOf({ shape }) };
-    let told = '';
-    if (from) {
-      const now = standing(maker);
-      const all = { kept: [], dropped: unseenIn(from) };
-      const got = (await samePicture(parts.picture, rig)) ? carryOver(from, rig, began || now, now) : all;
-      if (got !== all) next = got.viewed ? { ...got.rig, ...shapeOf({ shape }) } : got.rig;
-      told = [got.kept.length && t('rig.told_kept', { what: named(got.kept) }), got.dropped.length && t('rig.told_dropped', { what: named(got.dropped) })].filter(Boolean).join(' ');
-    }
-    const out = await keep({ call, base, rig: withMouth(next, from && mouthOf(from)?.how === 'still' ? 'still' : 'bent') });
+  /** Kept as the maker made it, its notes for the next time (`maker`) included. */
+  async function accept({ rig }) {
+    const out = await keep({ call, base, rig: fromMaker(rig) });
     if (dead) return;
     say(t('rig.saved'));
-    finish({ ...out, told });
+    finish(out);
   }
 
-  const named = (parts2) => parts2.map((k) => t(`rig.part_${k}`)).join(', ');
-  const tell = (text) => { back2.textContent = text; back2.hidden = !text; };
-  /** What of the character the maker does not show, and whether it stays: said before it is saved. */
-  async function sayWhatStays(rig) {
-    const unseen = unseenIn(from);
-    if (!unseen.length) { tell(''); return; }
-    const same = await samePicture(parts.picture, rig);
-    if (!dead) tell(t(same ? 'rig.edit_kept' : 'rig.edit_new_picture', { what: named(unseen) }));
-  }
+  /** "Save as a file" in the maker: a file may be passed on, so the picture it was made from stays here. */
+  box.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[download]');
+    if (!link || !maker?.made) return;
+    e.preventDefault();
+    const { maker: _notes, ...rig } = fromMaker(maker.made.rig);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(rig)], { type: 'application/json' }));
+    el('a', { href: url, download: link.download }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, true);
 
   function build(svc) {
     if (maker) maker.destroy();
@@ -537,16 +528,16 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
     const draw = (q) => editPicture({ call, url, wait: deps.wait, ...q });
     maker = ui.maker(box, {
       // without a picture of its own there is nothing to fetch: the person chooses one
-      picture: parts ? parts.picture : String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
+      picture: from ? '' : String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
       name: (from && from.name) || row.name,
       voice: sample ? ({ text, signal }) => sample(text, signal) : null,
       app: APP,
       finder: ui.finder({ from: `${MODELS}face-finder/`, pets: `${MODELS}pet-finder/` }),
       ...kitWords(ui.maker),
       onAccept: accept,
-      onChange: ({ rig }) => { if (began) sayWhatStays(rig); },
-      // With a service the maker offers to draw the mouth, and only says so for one that is not bent.
-      bends: !helped,
+      // It talks from the start, with the mouth of its picture bent; with a service the maker offers to draw one.
+      bends: true,
+      frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,
@@ -556,16 +547,7 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
         create: draw,
       } : {}),
     });
-    if (parts) bring(maker);
-  }
-
-  /** The character as it was, in the maker. */
-  async function bring(to) {
-    tell(t('rig.back_busy'));
-    await bringBack(to, parts);
-    if (dead || maker !== to) return;
-    began = standing(to);
-    await sayWhatStays(to.made.rig);
+    if (from) maker.open(forMaker(from));
   }
 
   const askService = async () => {
@@ -607,7 +589,6 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       await kit('finder');
       ui = await kit('maker');
       const svc = await askService();
-      if (from) parts = await takeApart(from);
       if (dead) return;
       explain(svc);
       build(svc);

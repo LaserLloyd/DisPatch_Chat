@@ -4,7 +4,7 @@
 // the stage reports nothing about soft parts and sizes, so those are for the eye. Nothing is changed.
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { facesOf, mouthOf, narrowOf, pause, shapeOf, speak } from './character-kit.js?v=2';
+import { facesOf, mouthOf, narrowOf, pause, shownAs, speak } from './character-kit.js?v=3';
 
 const MOUTHS = ['open', 'wide', 'round', 'teeth', 'small', 'smile', 'frown'];     // what the stage can be told to show
 const LOOKS = ['happy', 'laugh', 'surprised', 'sad', 'angry'];
@@ -125,7 +125,7 @@ export function openTest({ host, row, got, sample = null, ui }) {
   const button = (name, text, onclick, more = '') => el('button', { type: 'button', class: `ui-btn ${more} cp-test-${name}`, text, onclick });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.test_title', { name: row.name }) });
   const place = el('div', { class: 'cp-rig-place' });
-  place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.shape)));
+  place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.view)));
   const holder = el('div', { class: 'cp-rig-stage cp-test-stage', 'aria-hidden': 'true' }, [place]);
   const now = el('p', { class: 'cp-test-now', role: 'status', text: t('rig.test_hint') });
   const all = button('all', t('rig.test_all'), () => (running ? halt() : run(checks.map((_, i) => i))), 'ui-btn--primary');
@@ -146,7 +146,7 @@ export function openTest({ host, row, got, sample = null, ui }) {
     el('div', { class: 'cp-test-said' }, [sum, el('ol', { class: 'cp-test-list' }, rows.map((r) => r.item))])]));
   try { heading.focus(); } catch { /* ignore */ }
 
-  const bot = ui.stage(place, { avatar: got.rig, name: row.name, personality: { sleep: false }, ...shapeOf(got) });
+  const bot = ui.stage(place, { avatar: got.rig, name: row.name, personality: { sleep: false }, ...shownAs(got.view) });
   const faults = [];
   bot.on('error', ({ word }) => faults.push(word));
 

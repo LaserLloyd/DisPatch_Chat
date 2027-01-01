@@ -13,7 +13,10 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   laughing, surprised. **Larger** shows it big.
 - **Test** goes through everything a talking character can do, one thing at a time: breathing, eyes, each mouth, talking, each face, head, ring, soft parts, and its size in each place. Each line says whether it
   plays, is not there and which step of Edit adds it, or failed and why; what the character cannot report is left to the eye. It changes nothing.
-- **Edit** opens the character maker with the character as it is: its picture, marks, drawn faces, name and view. What the maker does not show, a chest for example, stays as it was, and that is said.
+- **Edit** opens the character maker with the character as it is, all of it: its picture, marks, drawn faces and the pictures between them, a chest, name and view.
+- **In the character maker:** a close look at the face, a handle that turns each eye, a clearer chest step, a preview of its own in the frame the chat has, and three ways for a mouth that is not drawn: have it drawn, bend the
+  one of the picture, or keep it shut. The same choice stands in the bot's Details.
+- What a character was made from stays with who made it: the whole picture that was brought is left out of a file saved from the maker, of an export, of a copy shared with the household, and of what others who use the bot are sent.
 - **How much shows:** face, head and shoulders, to the waist, or the whole picture, as far as the picture goes. It changes at once, everywhere the character is shown.
 - Add-ons can give a bot's voice for such a line (`bots.voiceSample`).
 
@@ -26,6 +29,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
   talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
 - **Image Studio:** a workflow without a picture no longer covers the list and the form.
+- **A chest moves as it was made, the cloth over it too.** One saved before is put right when it is read.
 
 ### Changed (the talking character)
 

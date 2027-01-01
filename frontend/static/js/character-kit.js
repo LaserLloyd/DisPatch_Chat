@@ -1,6 +1,6 @@
 // What DisPatch does to a talking character beyond drawing it: how it speaks, how much of it shows,
-// playing it through, and giving it back to the kit's maker. All of it that knows the inside of a
-// character file (the kit's docs/RIGS.md) or works around what the maker cannot do yet is here.
+// and playing it through. All of it that knows the inside of a character file (the kit's
+// docs/RIGS.md and maker.adjust.md) is here.
 
 /** The faces of a character that are one bent picture. */
 export const facesOf = (rig) => ((rig && rig.parts) || []).flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art]))
@@ -25,53 +25,41 @@ export function mouthOf(rig) {
 export function withMouth(rig, how) {
   const next = structuredClone(rig);
   for (const face of facesOf(next)) if (face.mouth && !drawnMouths(face)) face.speaks = how;
+  if (next.maker?.set) Object.assign(next.maker.set, { bends: how === 'bent', shut: how === 'still' });      // the maker's own word for the same choice
   return next;
 }
 
 // ------------------------------------------------------------------ how much of it shows
 
-/** The stage's option `shape` for a character: 'full' shows all of its picture, in a frame; else a circle. */
-export const shapeOf = (stored) => (stored && stored.shape === 'full' ? { shape: 'full' } : {});
+/**
+ * How much of a stored character shows: a name of the kit's views ('face', 'shoulders', 'waist',
+ * 'whole'), or '' for what the file itself says. It is kept in the file as `view`.
+ */
+export const viewOf = (stored) => (stored && (stored.view || (stored.shape === 'full' ? 'whole' : ''))) || '';
+
+/** The stage's options for a character that shows as `viewOf()` says. */
+export const shownAs = (view) => (view ? { view } : {});
 
 /** A tall whole picture is drawn narrower, so that it is no higher than a circle in the same place: 0 to 1. */
-export const narrowOf = (rig, shape) => (shape === 'full' && rig.size ? Math.min(1, rig.size[0] / rig.size[1]) : 1);
+export const narrowOf = (rig, view) => ((view || viewOf(rig)) === 'whole' && rig.size ? Math.min(1, rig.size[0] / rig.size[1]) : 1);
 
-/** How wide each view is, and how far its middle lies below that of the head, in heights of the head. */
-const VIEWS = { face: [1.3, 0], shoulders: [2.1, 0.35], waist: [3.6, 1.1] };
-const inside = (at, wide, size) => Math.max(wide / 2, Math.min(size - wide / 2, at));
-
-/**
- * The views this picture can give, nearest first: 'face', 'shoulders', 'waist', 'whole'. A circle
- * is never wider than the picture; one that would show hardly more than the nearer one is left out.
- */
-export function viewsOf(rig) {
-  const [face] = facesOf(rig);
-  const head = face && face.head;
-  if (!head || !rig.size) return [];
-  const [w, h] = rig.size;
-  const room = Math.min(w, h);
-  const views = [];
-  let last = 0;
-  for (const [name, [wide, down]] of Object.entries(VIEWS)) {
-    const across = Math.min(room, head.h * wide);
-    if (across < last * 1.2) continue;
-    last = across;
-    views.push({ name, focus: { x: Math.round(inside(head.x, across, w)), y: Math.round(inside(head.y + head.h * down, across, h)), w: Math.round(across), face: 0 } });
-  }
-  return [...views, { name: 'whole', focus: { x: Math.round(w / 2), y: Math.round(h / 2), w: Math.max(w, h), face: 0 } }];
-}
-
-/** Which of them was chosen in Settings; '' = as the maker left it. */
-export const viewOf = (stored) => stored.view || (stored.shape === 'full' ? 'whole' : '');
-
-/** The same character showing that much. The choice is kept in the file, beside `shape`. */
+/** The same character showing that much, also when the maker opens it. */
 export function withView(stored, name) {
-  const view = viewsOf(stored).find((v) => v.name === name);
-  if (!view) return stored;
-  const next = { ...stored, focus: view.focus, view: name };
-  delete next.shape;
-  return name === 'whole' ? { ...next, shape: 'full' } : next;
+  const next = { ...stored, view: name };
+  if (stored.maker) next.maker = { ...stored.maker, view: { ...stored.maker.view, name } };
+  return next;
 }
+
+/** What the maker hands over, with the view that was chosen in it. */
+export function fromMaker(rig) {
+  const { view, ...rest } = rig;
+  const name = rig.maker?.view?.name || '';
+  return name ? { ...rest, view: name } : rest;
+}
+
+/** A stored character for the maker: one from before the maker kept its own notes gets the chosen view told. */
+export const forMaker = (stored) => (stored.maker || !viewOf(stored) ? stored
+  : { ...stored, maker: { version: 1, view: { name: viewOf(stored) } } });
 
 // ------------------------------------------------------------------ playing it through
 
@@ -153,68 +141,4 @@ export async function playThrough({ ui, bot, rig, line, sample, step, signal }) 
   bot.look(null);
   bot.stop();
   bot.state('auto');
-}
-
-// ------------------------------------------------------------------ back into the maker
-
-const picture = (src) => new Promise((ok, no) => {
-  const img = new Image();
-  img.onload = () => ok(img);
-  img.onerror = () => no(new Error('a picture of the character cannot be read'));
-  img.src = src;
-});
-
-/**
- * What the kit's maker can be given of a stored character: `{ picture, face, faces: [[name, picture]] }`.
- * The maker takes a picture, its marks and drawn faces as whole pictures; each stored face is a piece
- * of one, laid back on it here. The rest it cannot take: js/character-carry.js.
- */
-export async function takeApart(rig) {
-  const [w, h] = rig.size;
-  const sheet = () => Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const img = {};
-  for (const [name, src] of Object.entries(rig.images)) img[name] = await picture(src);
-  const arts = [...rig.parts].sort((a, b) => (a.z || 0) - (b.z || 0)).map((p) => p.art || p.arts?.rest || Object.values(p.arts || {})[0]).filter((a) => a && img[a.image]);
-  const base = sheet();
-  for (const a of arts) base.getContext('2d').drawImage(img[a.image], ...a.at);
-  const over = (...draw) => {
-    const c = sheet();
-    const g = c.getContext('2d');
-    g.drawImage(base, 0, 0);
-    g.drawImage(...draw);
-    return c.toDataURL('image/png');
-  };
-  const face = facesOf(rig)[0];
-  const faces = [];
-  const { takes = {}, strips = {} } = face;
-  for (const group of Object.values(takes)) {
-    for (const [name, t] of Object.entries(group || {})) if (t && img[t.image]) faces.push([name, over(img[t.image], ...t.at)]);
-  }
-  const KEYS = { mouth: ['open', 'wide', 'round', 'teeth', 'ajar', 'soft'], lids: { down: 'shut', half: 'half' }, happy: { happy: 'happy', laugh: 'laugh' } };
-  for (const [row, names] of Object.entries(KEYS)) {
-    const s = strips[row];
-    if (!s || !img[s.sheet]) continue;
-    const [cw, ch] = s.cell;
-    const across = Math.floor(img[s.sheet].naturalWidth / cw);
-    for (const [key, name] of Array.isArray(names) ? names.map((n) => [n, n]) : Object.entries(names)) {
-      const n = s.keys[key];
-      if (n !== undefined) faces.push([name, over(img[s.sheet], (n % across) * cw, Math.floor(n / across) * ch, cw, ch, ...s.at)]);
-    }
-  }
-  const { head, neck, eyes, mouth } = face;
-  return { picture: base.toDataURL('image/png'), face: { head, neck, eyes: eyes || [], mouth: mouth || null }, faces };
-}
-
-/** Gives the maker, once its picture is there, the marks and the drawn faces. */
-export async function bringBack(maker, { face, faces }) {
-  // The maker looks for the face by itself first. The marks are known: they are there as soon as its picture is, and again after it has looked.
-  let looked = false;
-  const ready = Promise.resolve(maker.ready).finally(() => { looked = true; });
-  while (!looked && !maker.from) await new Promise((ok) => { setTimeout(ok, 50); });
-  if (!looked) maker.face = face;
-  await ready;
-  maker.face = face;
-  for (const [name, src] of faces) {
-    try { if (!(await maker.pieces.own(name, src))) maker.pieces.use(name, true); } catch (e) { console.warn(`[character] ${name} did not come back: ${e.message}`); }
-  }
 }

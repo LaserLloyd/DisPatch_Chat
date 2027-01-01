@@ -130,6 +130,9 @@ async def get_rig(request: Request, bot_id: str):
     data = await asyncio.to_thread(bot_rigs.load_checked, bot)
     if data is None:
         raise fail(404, "rig_not_found", "This bot has no talking character.")
+    shown = bot_rigs.character_for(bot)
+    if not (shown and shown["source"] == "own" and characters_manage._editable(bot, caller(request))):
+        data = await asyncio.to_thread(bot_rigs.without_maker, data)      # only who may change it gets what it was made from
     return Response(content=data, media_type="application/json", headers=_HEADERS)
 
 

@@ -82,10 +82,9 @@ const DYNAMIC = [
   // js/bot-character.js  paintChoices():  how a character speaks, mouthOf().how
   { re: /^rig\.mouth_(drawn|bent|still|none)$/, built: 'bot-character.js  t(`rig.mouth_${mouth.how}`)' },
   // js/character-kit.js:  viewsOf() names, playThrough() steps, unseenIn() parts
-  { re: /^rig\.view_(face|shoulders|waist|whole)$/, built: 'bot-character.js  t(`rig.view_${v.name}`)' },
+  { re: /^rig\.view_(face|shoulders|waist|whole)$/, built: 'bot-character.js  t(`rig.view_${v}`)' },
   { re: /^rig\.step_(rest|voice|talk|turn|laugh|surprised|move)$/, built: 'bot-character.js  t(`rig.step_${name}`)' },
   { re: /^rig\.(check|result|why|sum)_[a-z_]+$/, built: 'character-test.js  t(`rig.check_${check.key}`), its results and reasons' },
-  { re: /^rig\.part_(chest|soft|pieces|extras|smooth|turns)$/, built: 'bot-character.js  t(`rig.part_${k}`)' },
   // js/plugins.js  lookupLabel():  `plugins.lookup_${id}` over the server's livetools names
   { re: /^plugins\.lookup_[a-z_]+$/, built: 'plugins.js  lookupLabel()' },
   // js/main.js  renderHarness():  t('harness.state_' + svc)
