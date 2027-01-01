@@ -935,12 +935,15 @@ def test_a_marker_failure_after_the_reply_is_not_a_failed_turn(adv_env, monkeypa
 def test_spawned_work_is_tracked_and_concurrency_is_capped(adv_env, monkeypatch):
     tmp_path, _ = adv_env
     tracked: list = []
-    state = {"now": 0, "peak": 0}
+    state = {"now": 0, "peak": 0, "full": None}
 
     async def ask(agent, key, msg, timeout):
         state["now"] += 1
         state["peak"] = max(state["peak"], state["now"])
-        await asyncio.sleep(0.02)
+        # Nobody leaves before as many are in as may be: however slow the machine is.
+        if state["now"] >= advisor.MAX_CONCURRENT_DISPATCHES:
+            state["full"].set()
+        await state["full"].wait()
         state["now"] -= 1
         return "# x\n\ny"
     hooks, _ = _rec_hooks(tmp_path, ask=ask, tracked=tracked)
@@ -948,6 +951,7 @@ def test_spawned_work_is_tracked_and_concurrency_is_capped(adv_env, monkeypatch)
     cfg = advisor.AdvisorConfig.from_bot(config.get_bot("adv"))
 
     async def go():
+        state["full"] = asyncio.Event()
         markers = [("research", "worker", f"Topic number {i} worth a look") for i in range(3)]
         for _ in range(2):
             await advisor._act_on_markers(cfg, "t1", markers, [])
