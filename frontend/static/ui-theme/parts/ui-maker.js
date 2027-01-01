@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 986af19fc14f452a */
+   body sha256: 2f718daa6e3f9c70 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1885,7 +1885,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       fix);
     /* ---- Keeping it: what the bar says ----
        Kept is the character as it was when it was saved, as text; as soon as it is another one there is something to save again. */
-    let away = false, sent = '', went = '', filed = '', saving = false, unsaved = '', fresh = 0;
+    let away = false, sent = '', went = '', filed = '', saving = false, unsaved = '', fresh = 0, /* One that is being opened: with it comes what was kept of it, at once. */ arrives = null;
     const who = () => (title ? say('named', { name: title }) : say('unnamed')), textOf = (m) => m.text || (m.text = JSON.stringify(m.rig)), same = () => !!made && !!sent && textOf(made) === sent;
     function keep() {
       const there = !!made && !!face && phaseNow !== 'tap', v = { name: who(), app: o.app }; anew.hidden = seeIt.hidden = save.hidden = use.hidden = away; back.hidden = !away; anew.disabled = saving; nameRow.hidden = !there || away;
@@ -2201,7 +2201,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
+        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -2225,7 +2225,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const size = () => Object.values(raw.images).concat(M.source, M.whole).reduce((n, x) => n + x.length, 0); ['whole', 'source'].forEach((k) => { if (size() > 11e6) M[k] = ''; }); raw.maker = M;
     }
     /* A character that is there already, taken back in (open.js): all that was set is set, its faces are those it has, and nothing is drawn. false when it was not made from a picture. */
-    async function reopen(rig) {
+    async function reopen(rig, was = {}) {
       const mine = ++turn, got = await during(say('loading'), async () => { const given = typeof rig === 'string' ? await (await fetch(rig)).json() : rig && typeof rig.text === 'function' ? JSON.parse(await rig.text()) : rig, a = await opened(given); return Object.assign(a, { all: a.whole && a.from ? await image(a.whole) : null }); }); if (!got || mine !== turn) return false;
       faces.clear(); smooth.clear(); old = null; every = null; away = false; born = null; photo = null; asIs = false; style = got.style; fileName = ''; nameBox.value = title = got.rig.name; marks(got.keep); crowd.parentElement.hidden = true; asked = false; nature = natureOf(o.description); above = 0;
       const own1 = canvasOf(got.p.w, got.p.h), g = own1.getContext('2d'), m = g.createImageData(got.p.w, got.p.h); m.data.set(got.p.d); g.putImageData(m, 0, 0); original = own1; whole = got.all || own1; crop = got.all ? got.from.slice(0, 2) : [0, 0]; grain = got.all ? got.from[2] : 0; take(got.p); placed();
@@ -2234,13 +2234,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const room = faces.room, loose = more.list.filter((x) => x.loose), cutNow = set.cutout ? alpha : null; layers = alpha && { alpha, parts: loose.map((x) => x.loose), room: room && room.d ? room : null, url: (got.pieces.find((x) => x.k === 'scene') || {}).url || '' };
       line = { p, alpha: cutNow, url: got.picture, sign: (cutNow ? loose : []).map((x) => layers.parts.indexOf(x.loose)).join() + !!room + (chest ? chest.sign : '') };
       lent = { was: got.was, kept: got.kept, rest: got.rest, strange: got.rest.parts.length + got.rest.soft.length + Object.keys(got.rest.also).length > 0 }; packs = { p, source: got.source, whole: got.whole, from: got.from };
-      refresh(); picky = true; accept(face); await rebuildNow(); if (over || mine !== turn || !made) return false; sent = textOf(made); went = say('savedHere', { name: who() }); keep(); return true;
+      refresh(); picky = true; accept(face); arrives = { sent: was.sent }; await rebuildNow(); arrives = null; if (over || mine !== turn || !made) return false; went = say('savedHere', { name: who() }); keep(); return true;
     }
     /* Start over from the picture: what was drawn goes, all that was set stays. The character as it was is held until another one comes, so the same button brings it back. */
     const drawnOnes = () => faces.pieces.some((x) => x.name !== 'scene') || smooth.has('mouth') || smooth.has('turn') || smooth.has('lids');
     function overNow() { overRow.hidden = !face || !(old || drawnOnes()); overBtn.disabled = faces.busy; const word = old ? 'bringBack' : 'startOver'; if (overBtn.dataset.uiWord !== word) { overBtn.dataset.uiWord = word; overBtn.textContent = say(word); overSays.textContent = say(old ? 'startedOver' : 'startOverMore'); } }
     async function startOver() {
-      if (!made || faces.busy || saving) return false; if (old) { const was = old; if (!await reopen(JSON.parse(was.text))) return false; sent = was.sent; went = was.went; keep(); overNow(); overBtn.focus({ preventScroll: true }); return true; }
+      if (!made || faces.busy || saving) return false; if (old) { const was = old; if (!await reopen(JSON.parse(was.text), was)) return false; went = was.went; keep(); overNow(); overBtn.focus({ preventScroll: true }); return true; }
       old = { text: textOf(made), sent, went }; faces.undraw(); smooth.clear(); if (lent && lent.was) lent.was = null; every = null; await rebuildNow(); offerTalk(); overNow(); return true;
     }
     /* A chest that was added comes into view by itself, and the view goes back when it is taken away again: unless somebody has set the view since. */

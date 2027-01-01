@@ -676,6 +676,7 @@ declare global {
     (host: HTMLElement, options?: UIStageOptions): UIStage;
     create(host: HTMLElement, options?: UIStageOptions): UIStage;
     clock(): UIStageClock;
+    /** Wakes the graphics card for this page, once, at a moment nobody waits: while the app starts. `side`: the largest canvas to come, in dots. False where there is none. */ prepare(side?: number): Promise<boolean>;
     /** The names of the views this character has: 'face', 'shoulders', 'waist', 'whole'. */ views(rig: UIRig): string[];
     readonly contract: 1; /** How much a soft part moves, for `lively` of a file: 'calm', 'natural', 'lively'. */ readonly strengths: string[];
     /** `dataOnly`: every picture has to be inside the package. For one that came from a person. */
