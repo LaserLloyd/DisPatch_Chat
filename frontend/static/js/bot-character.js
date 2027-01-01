@@ -343,10 +343,10 @@ const KEPT_MS = 20 * 60 * 1000;
  * or a 5xx, for as long as the server keeps a result. A 4xx ends it.
  * Stop (the signal) deletes the job, also one whose number arrives after the press.
  */
-export async function editPicture({ call, url, pictures = [], prompt, aspect, signal, wait = pause, now = Date.now }) {
+export async function editPicture({ call, url, pictures = [], prompt, aspect, signal, start = ['edit', { pictures, prompt, aspect }], wait = pause, now = Date.now }) {
   const stopped = () => new DOMException('stopped', 'AbortError');
   if (signal.aborted) throw stopped();
-  const { job } = await call('POST', `${url}/edit`, { json: { pictures, prompt, aspect }, timeoutMs: 120000 });
+  const { job } = await call('POST', `${url}/${start[0]}`, { json: start[1], timeoutMs: 120000 });
   const at = `${url}/edit/${enc(job)}`;
   let dropped = false;
   const drop = () => {
@@ -538,6 +538,9 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       // It talks from the start, with the mouth of its picture bent; with a service the maker offers to draw one.
       bends: true,
       frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
+      // What lies under a chest is drawn by the household's own image server, with a mask and for nothing.
+      ...(svc && svc.fill ? { under: { name: t('rig.image_server'), can: { edit: true, mask: true }, price: 0,
+        edit: ({ image, mask, worn = '', signal }) => draw({ signal, start: ['fill', { picture: image, mask, worn }] }) } } : {}),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,

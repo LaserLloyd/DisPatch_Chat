@@ -319,8 +319,8 @@ def mask_as(row: dict, mask: Image.Image) -> Image.Image:
 
 
 def job_inputs(row: dict, frame: Frame, picture: Image.Image, mask: Image.Image, prompt: str, seed: int,
-               files: dict[str, list[str]] | None = None) -> dict:
-    """The typed inputs of one job."""
+               files: dict[str, list[str]] | None = None, *, without: str = "", denoise: float = DENOISE) -> dict:
+    """The typed inputs of one job. ``without``: what must not be drawn, for a workflow that is told so."""
     im, m = frame.cut(picture, mask)
     names, types = _named(row), _by_type(row)
 
@@ -342,7 +342,9 @@ def job_inputs(row: dict, frame: Frame, picture: Image.Image, mask: Image.Image,
     if "seed" in types:
         out[types["seed"]["name"]] = seed
     if "denoise" in names:
-        out["denoise"] = DENOISE
+        out["denoise"] = denoise
+    if without and "negative_prompt" in names:
+        out["negative_prompt"] = without
     if "width" in names and "height" in names:
         out["width"], out["height"] = frame.size
         if names.get("custom_size", {}).get("type") == "bool":

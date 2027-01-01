@@ -181,6 +181,7 @@ _r(("PUT", "DELETE"), "/api/bots/{bot_id}/rig", _R(P.MANAGE_CHARACTERS, note="ke
 _r("GET", "/api/bots/{bot_id}/rig/service", _R(P.USE_IMAGES, note="can a picture service draw for this bot now; never a key; no machine"))
 _r("POST", "/api/bots/{bot_id}/rig/look", _R(P.USE_IMAGES, note="one look at a picture, for a bot the caller may change; no machine"))
 _r("POST", "/api/bots/{bot_id}/rig/edit", _R(P.USE_IMAGES, note="one drawing from a picture, as a job; no machine"))
+_r("POST", "/api/bots/{bot_id}/rig/fill", _R(P.USE_IMAGES, note="one drawing under a moving part by the image server, as a job; no machine"))
 _r(("GET", "DELETE"), "/api/bots/{bot_id}/rig/edit/{job_id}", _R(P.USE_IMAGES, note="the starter's own drawing for that bot; anything else is 404"))
 _r(("PUT", "DELETE"), "/api/llm/image/plan-key", _R(P.MANAGE_CONNECTIONS, note="say the MiniMax key in use is a subscription's; no machine"))
 _r("POST", "/api/bots/{bot_id}/avatar/restore", _R(P.MANAGE_CHARACTERS, machine=[M.AVATARS]))
@@ -573,6 +574,7 @@ OWNER_SCOPED: dict[str, str] = {
     "/api/bots/{bot_id}/rig/service": "character",
     "/api/bots/{bot_id}/rig/look": "character",
     "/api/bots/{bot_id}/rig/edit": "character",
+    "/api/bots/{bot_id}/rig/fill": "character",
     "/api/bots/{bot_id}/rig/edit/{job_id}": "character",
     "/api/characters/{character_id}": "character",
     "/api/avatar-pool/{bot_id}": "character",

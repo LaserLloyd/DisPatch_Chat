@@ -71,7 +71,7 @@ import re
 import tempfile
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -1674,6 +1674,31 @@ class ApiImages:
             if held is not None:
                 held.commit()           # anything but a plain refusal may have been billed
             run.finished = time.monotonic()
+
+    def enqueue_own(self, drawing: Awaitable[bytes], *, owner: str, bot_id: str) -> str:
+        """Start one drawing that costs nothing (the image server's own) and answer its id: kept and
+        asked for like :meth:`enqueue_edit`'s."""
+        self._gc()
+        rid = f"api-{uuid.uuid4().hex}"
+        run = self._runs[rid] = _Run(task=None, started=time.monotonic(), owner=owner, bot_id=bot_id)
+
+        async def go() -> None:
+            try:
+                run.data = await drawing
+            except asyncio.CancelledError:
+                run.error = "cancelled"
+                raise
+            except image_jobs.ImageJobError as e:
+                run.error = e.message
+                log.info("a drawing on the image server failed: %s", e.message)
+            except Exception as e:  # never let a task die silently
+                log.error("a drawing on the image server crashed (%s)", type(e).__name__)
+                run.error = "something went wrong on this computer"
+            finally:
+                run.finished = time.monotonic()
+
+        run.task = asyncio.ensure_future(go())
+        return rid
 
     def edit_run(self, job_id: str) -> _Run | None:
         """A drawing's run, read without taking it: a paid picture stays until it is dropped or

@@ -7,6 +7,7 @@
 * ``GET    /api/bots/{id}/rig/service``   can a picture service look and draw for this caller now
 * ``POST   /api/bots/{id}/rig/look``      where is the face in this picture
 * ``POST   /api/bots/{id}/rig/edit``      draw one part from the picture (a job: ``GET`` / ``DELETE``)
+* ``POST   /api/bots/{id}/rig/fill``      what lies under a moving part, by the image server (the same kind of job)
 * ``PUT|DELETE /api/llm/image/plan-key``  "the MiniMax key in use belongs to a subscription"
 
 A press is refused unless every one of these holds, in this order: ``use_images`` (the gate), the
@@ -43,6 +44,7 @@ from . import (
     config,
     fsperm,
     image_access,
+    image_fill,
     image_guard,
     image_jobs,
     image_providers,
@@ -197,6 +199,14 @@ class LookIn(BaseModel):
 
     picture: str
     prompt: str
+
+
+class FillIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    picture: str
+    mask: str
+    worn: str = ""
 
 
 class EditIn(BaseModel):
@@ -354,7 +364,8 @@ async def rig_service(request: Request, bot_id: str):
         reason = "limit"
     return {"available": not reason, "reason": reason, "message": _message(reason, request),
             "may_confirm": caller(request).can(Permission.MANAGE_CONNECTIONS.value),
-            "provider": "MiniMax", "price": PRICE, "left": left}
+            "provider": "MiniMax", "price": PRICE, "left": left,
+            "fill": image_access.allows_server(caller(request)) and await image_fill.available()}
 
 
 async def _look(res: image_providers.Resolved, subject: str, payload: LookIn) -> str:
@@ -418,6 +429,20 @@ async def rig_edit(request: Request, bot_id: str, payload: EditIn):
         _SLOTS.pop(subject, None)
         raise
     _SLOTS[subject] = job
+    audit(request, "character.rig_draw", bot.id)
+    return {"job": job}
+
+
+@router.post("/api/bots/{bot_id}/rig/fill", status_code=202)
+async def rig_fill(request: Request, bot_id: str, payload: FillIn):
+    """What lies under a moving part, drawn by the image server. Asked for like ``rig_edit``'s."""
+    bot = editable_bot(request, bot_id)
+    if not image_access.allows_server(caller(request)):
+        raise fail(403, "rig_not_allowed", "Your profile may not use the image server.")
+    _check_picture(payload.picture)
+    _check_picture(payload.mask)
+    picture, mask = (base64.b64decode(x.split(",", 1)[1]) for x in (payload.picture, payload.mask))
+    job = image_providers.backend.enqueue_own(image_fill.draw(picture, mask, worn=payload.worn), owner=_subject(request), bot_id=bot.id)
     audit(request, "character.rig_draw", bot.id)
     return {"job": job}
 

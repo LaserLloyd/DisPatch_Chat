@@ -3213,6 +3213,7 @@
     "test_payer": "A test picture counts toward your own daily limits."
   },
   "rig": {
+    "image_server": "your image server",
     "title": "Talking character",
     "none": "No talking character yet.",
     "make": "Make one",

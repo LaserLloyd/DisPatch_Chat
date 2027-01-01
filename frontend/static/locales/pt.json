@@ -3244,6 +3244,7 @@
     "test_payer": "Uma imagem de teste conta nos seus próprios limites diários."
   },
   "rig": {
+    "image_server": "o seu servidor de imagens",
     "title": "Personagem que fala",
     "none": "Ainda não há personagem que fala.",
     "make": "Criar",

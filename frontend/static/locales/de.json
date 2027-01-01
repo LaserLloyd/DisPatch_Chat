@@ -3213,6 +3213,7 @@
     "test_payer": "Ein Testbild zählt zu deinen eigenen Tageslimits."
   },
   "rig": {
+    "image_server": "deinen Bildserver",
     "title": "Sprechende Figur",
     "none": "Noch keine sprechende Figur.",
     "make": "Erstellen",
