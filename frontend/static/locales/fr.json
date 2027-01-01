@@ -3344,6 +3344,9 @@
     "draw_mouth": "Dessiner sa bouche",
     "draw_hint": "Des bouches dessinées sont plus belles qu’une bouche déformée. Le nombre d’images et leur prix sont indiqués avant tout envoi.",
     "maker": {
+      "underNone": "Rien n’y est caché qui puisse être peint. Vérifie les points de la poitrine, puis réessaie.",
+      "chestWorn": "Ce que c’est, en mots",
+      "wornHint": "Par exemple : un haut blanc à rayures bleues",
       "chestMeet": "Laquelle est devant : touchez pour changer",
       "chestMeets": "Là où elles se touchent",
       "meet_line": "Une ligne entre les deux",

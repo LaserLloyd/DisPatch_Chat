@@ -3344,6 +3344,9 @@
     "draw_mouth": "Dibujar su boca",
     "draw_hint": "Las bocas dibujadas se ven mejor que una doblada. Se te dice cuántas imágenes son y cuánto cuestan antes de enviar nada.",
     "maker": {
+      "underNone": "Ahí no hay nada oculto que se pueda pintar. Revisa los puntos del pecho e inténtalo de nuevo.",
+      "chestWorn": "Qué es, en palabras",
+      "wornHint": "Por ejemplo: una camiseta blanca con rayas azules",
       "chestMeet": "Cuál está delante: toca para cambiarlo",
       "chestMeets": "Donde se juntan",
       "meet_line": "Una línea entre ambas",

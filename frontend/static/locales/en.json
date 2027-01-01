@@ -3313,6 +3313,9 @@
     "draw_mouth": "Draw its mouth",
     "draw_hint": "Drawn mouths look better than a bent one. You are told how many pictures and what they cost before anything is sent.",
     "maker": {
+      "underNone": "Nothing is hidden there that could be painted. Check the dots of the chest, then try again.",
+      "chestWorn": "What it is, in words",
+      "wornHint": "For example: a white top with blue stripes",
       "chestMeet": "Which one is in front: tap to change it",
       "chestMeets": "Where they meet",
       "meet_line": "A line between them",

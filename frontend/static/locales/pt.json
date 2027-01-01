@@ -3344,6 +3344,9 @@
     "draw_mouth": "Desenhar a boca",
     "draw_hint": "Bocas desenhadas ficam melhores que uma curvada. Você vê quantas imagens são e quanto custam antes de qualquer envio.",
     "maker": {
+      "underNone": "Não há nada escondido ali que possa ser pintado. Verifica os pontos do peito e tenta de novo.",
+      "chestWorn": "O que é, em palavras",
+      "wornHint": "Por exemplo: uma blusa branca com riscas azuis",
       "chestMeet": "Qual está à frente: toque para mudar",
       "chestMeets": "Onde se encontram",
       "meet_line": "Uma linha entre as duas",
