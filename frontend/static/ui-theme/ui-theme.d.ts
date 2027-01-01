@@ -626,7 +626,7 @@ declare global {
   type UISceneSource = UIScene | HTMLElement | string | null;
   interface UIHearingOptions { from: string; late?: number; script?: string }
   interface UIHearing extends UILipsReader { readonly on: boolean; readonly why: string; readonly ready: Promise<boolean> | null; hear(clip: AudioBuffer | ArrayBuffer | Blob): Promise<[number, number][]>; destroy(): void }
-  interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; /** 'full': the whole picture in a frame, not a face in a circle. Left out: as the character says. */ shape?: 'circle' | 'full'; /** How much is seen; comes before `shape`. */ view?: UIStageView; /** An element that shows the words as they are said. */ captions?: HTMLElement | null; /** The eyes follow the pointer. */ watch?: boolean; seed?: number; /** A button on the character when the browser holds sound back: true, or your own words. */ unmute?: boolean | string; clock?: 'page' | 'manual' | UIStageClock; /** Drawings a second at most: one number, or one for each state, such as { idle: 8 }. */ fps?: number | Partial<Record<UIStageState, number>>; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean; /** Breath and small sway between glances and blinks: 1, or less; 0 is none, the cheapest rest. */ life?: number } }
+  interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; /** 'full': the whole picture in a frame, not a face in a circle. Left out: as the character says. */ shape?: 'circle' | 'full'; /** How much is seen; comes before `shape`. */ view?: UIStageView; /** false: a mouse or a finger does not move its soft parts. */ touch?: boolean; /** An element that shows the words as they are said. */ captions?: HTMLElement | null; /** The eyes follow the pointer. */ watch?: boolean; seed?: number; /** A button on the character when the browser holds sound back: true, or your own words. */ unmute?: boolean | string; clock?: 'page' | 'manual' | UIStageClock; /** Drawings a second at most: one number, or one for each state, such as { idle: 8 }. */ fps?: number | Partial<Record<UIStageState, number>>; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean; /** Breath and small sway between glances and blinks: 1, or less; 0 is none, the cheapest rest. */ life?: number } }
   interface UILipsReader { open(node: AudioNode): void; read(seconds: number): string | number | Record<string, number> | null; close(): void }
   interface UILips extends UILipsReader { readonly on: boolean; readonly why: string; ready?: Promise<boolean> }
   interface UISpeech { words?: Array<{ text: string; start: number; end: number }>; visemes?: Array<[number, string | number]>; from?: number }
@@ -637,6 +637,7 @@ declare global {
   interface UIStageVoice { add(chunk: string): UIStageVoice; end(): UIStageVoice; stop(): void }
   /** How much of a character is seen: by name, or a place in the units of its picture; '' is what its file says. */
   type UIStageView = 'face' | 'shoulders' | 'waist' | 'whole' | '' | { x?: number; y?: number; w: number; shape?: 'full' };
+  interface UIStageTouch { at: [number, number]; to?: number[]; hard?: number; size?: number }
   interface UIStage {
     readonly el: HTMLElement; readonly canvas: HTMLCanvasElement; readonly ready: Promise<boolean>;
     /** Why there is no character, after `ready` gave false; else null. The event `error` carries the same. */
@@ -655,6 +656,9 @@ declare global {
     look(x: number | null, y?: number): UIStage; play(clip: string | object, options?: { mirror?: boolean }): boolean; poke(): UIStage; idle(name: string): UIStage;
     /** Sound was held back: shows the button, and a tap calls `retry` inside the tap. A retry that rejects or throws shows it again; false takes it away. */
     blocked(retry?: (() => unknown) | false): UIStage;
+    /** Its soft parts, touched while it goes on. `place`: from a point of the window to a place of the package. The lists are the parts it landed on. */
+    place(x: number, y: number): [number, number] | null; hit(blow: UIStageTouch): string[]; touch(name: 'poke' | 'pat' | 'slap' | 'squeeze', touch: UIStageTouch): string[];
+    press(hand: { at: [number, number]; size?: number }): { readonly on: string[]; to(by: [number, number, number?]): void; free(): void };
     /** Shows more or less of the same character. */ view(view: UIStageView): Promise<boolean>; /** The names this one has. */ readonly views: string[];
     avatar(next: UIRig | string | null): Promise<boolean>; audio(source: UIStageSound | null): boolean; mic(source: UIStageSound | null): boolean; lips(reader: UILipsReader | null): UIStage;
     /** A ready scene by its name, a scene package, a picture address, or an element of your own such as a video. Null takes it away. */
@@ -663,7 +667,7 @@ declare global {
     pose(clip: string | object, ms: number, seconds?: number): boolean;
     /** Records a clip as a video file that plays (mp4, else webm), in real time. `back` 'none' leaves the background out. */
     film(clip: string | object, options?: { fps?: number; size?: number; back?: string | null; signal?: AbortSignal }): Promise<{ blob: Blob; type: string; ext: 'mp4' | 'webm'; seconds: number }>;
-    on(type: 'state' | 'clip' | 'mark' | 'word' | 'tap' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
+    on(type: 'state' | 'clip' | 'mark' | 'word' | 'tap' | 'touch' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
     supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; reactions: string[]; states: string[]; canvas: boolean; film: boolean; motion: boolean };
     /** Moves it on and draws it. `calm`: nothing that is seen moves, so an app with its own clock may draw seldom until it is false. */
     step(ms: number): { readonly calm: boolean; [more: string]: unknown }; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean; calm: boolean }; destroy(): void;
@@ -673,7 +677,7 @@ declare global {
     create(host: HTMLElement, options?: UIStageOptions): UIStage;
     clock(): UIStageClock;
     /** The names of the views this character has: 'face', 'shoulders', 'waist', 'whole'. */ views(rig: UIRig): string[];
-    readonly contract: 1;
+    readonly contract: 1; /** How much a soft part moves, for `lively` of a file: 'calm', 'natural', 'lively'. */ readonly strengths: string[];
     /** `dataOnly`: every picture has to be inside the package. For one that came from a person. */
     check(rig: unknown, options?: { dataOnly?: boolean }): { rig: UIRig; notes: string[] };
     open(file: Blob): Promise<UIRig>;

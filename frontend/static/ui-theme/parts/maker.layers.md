@@ -12,6 +12,8 @@ its middle, its width, where it hangs from and its lowest point ([maker.view.md]
 `chest-1`, `chest-2` and `top` ([stage.cloth.md](stage.cloth.md)), with the neckline as `lines`. Bare skin gets no `top`. No service is asked: what was hidden
 gets the plain colours of what is seen beside it, since only the strip a moving edge uncovers shows. It takes about a second, again after each change of the dots.
 
+How much it moves is a choice beside it: calm, natural or lively (`lively` in the file, [stage.life.md](stage.life.md)). Poke it in the picture that talks: it gives way.
+
 **The view follows it.** "How much of the picture shows" goes up by itself until both halves and the top are seen, with room to move, and anybody can
 set it differently afterwards. Taking the chest away brings the view back, unless it was set since. A circle is kept where one holds the head and the chest; else, on most
 pictures that end at the chest, the frame takes the shape of the picture. It is larger than the circle, so the head stays large. The character says so itself (`rig.shape`, and `shape` of `onAccept`), and a stage shows it that way.
