@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** A view of a talking character that is framed past the edge of its picture no longer shows a dark strip.
 - **2027-01-01:** "Let it talk" in the character maker draws all of its pictures again, several at a time.
 - **2027-01-01:** In the character maker you drag the frame of each view yourself, and turn what each half of a chest hangs from.
 - **2027-01-01:** While a character that is shown as a whole picture thinks, its frame stands still and only the gap in it moves.

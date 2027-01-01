@@ -32,6 +32,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
   talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
+- **A view framed past the edge of a character's picture** ends there with the plain backdrop; a dark strip showed before.
 - **"Let it talk" draws all its pictures.** DisPatch let each person have one drawing at a time and refused the others the character maker asks for beside it, so one picture came and the rest failed.
 - **Image Studio:** a workflow without a picture no longer covers the list and the form.
 - **A character shown as a whole picture thinks without its frame turning:** the frame stands still and the gap runs along it.
