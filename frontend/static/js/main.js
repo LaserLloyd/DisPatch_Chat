@@ -2867,6 +2867,17 @@ const chatCharacter = createCharacterGate({
   })),
 });
 
+/** The browser wakes the graphics card for a page once, and the page stands still meanwhile (the kit's
+ *  docs/parts/stage.chat.md). Done once the page is up and idle, so that the first chat with a character opens without it. */
+let charactersWoken = false;
+function wakeCharacters() {
+  if (charactersWoken || nimEnabled() || !settingOn() || !state.bots.some((b) => b.rig)) return;
+  charactersWoken = true;
+  const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok));      // Safari has no idle callback
+  idle().then(() => import('./bot-character.js?v=13')).then((m) => m.loadKit('stage')).then(async (ui) => { await idle(); return ui.stage.prepare(); })
+    .catch((e) => console.warn('[character]', e));
+}
+
 /** What happens to a reply in the open chat: for its character, and for an add-on that reads it aloud. */
 function replyEvent(name, ...args) {
   chatCharacter.call(name, ...args);
@@ -10541,6 +10552,7 @@ async function startApp() {
   try {
     const r = await api.bots();   // the server lists exactly what this profile may use
     state.bots = r.bots || [];
+    wakeCharacters();
   } catch (e) {
     // A 401 means the session ended under us: the WS `hello` (or the 401 handler) will sort out
     // who we are now. Never leave the app dead with no socket.
