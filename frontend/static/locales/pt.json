@@ -3244,7 +3244,6 @@
     "test_payer": "Uma imagem de teste conta nos seus próprios limites diários."
   },
   "rig": {
-    "is_drawing": "A imagem é um desenho, não uma fotografia",
     "image_server": "o seu próprio servidor de imagens (grátis; a primeira pode demorar dois minutos)",
     "title": "Personagem que fala",
     "none": "Ainda não há personagem que fala.",
@@ -3345,6 +3344,8 @@
     "draw_mouth": "Desenhar a boca",
     "draw_hint": "Bocas desenhadas ficam melhores que uma curvada. Você vê quantas imagens são e quanto custam antes de qualquer envio.",
     "maker": {
+      "mouthAsk": "Há algo especial na boca? Por exemplo presas, aparelho, um espaço",
+      "shutHere": "Desenhado aqui, sem o serviço de imagens.",
       "nowFace": "Agora: {names}.",
       "ways": "Como os rostos são desenhados",
       "wayPart": "Mudar só a boca e os olhos",

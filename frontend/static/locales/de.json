@@ -3213,7 +3213,6 @@
     "test_payer": "Ein Testbild zählt zu deinen eigenen Tageslimits."
   },
   "rig": {
-    "is_drawing": "Das Bild ist eine Zeichnung, kein Foto",
     "image_server": "deinen eigenen Bildserver (kostenlos; das erste kann zwei Minuten dauern)",
     "title": "Sprechende Figur",
     "none": "Noch keine sprechende Figur.",
@@ -3314,6 +3313,8 @@
     "draw_mouth": "Mund zeichnen lassen",
     "draw_hint": "Gezeichnete Münder sehen besser aus als ein gebogener. Wie viele Bilder es sind und was sie kosten, steht da, bevor etwas gesendet wird.",
     "maker": {
+      "mouthAsk": "Ist am Mund etwas Besonderes? Zum Beispiel Fangzähne, eine Zahnspange, eine Lücke",
+      "shutHere": "Hier gezeichnet, ohne den Bilddienst.",
       "nowFace": "Gerade: {names}.",
       "ways": "Wie die Gesichter gezeichnet werden",
       "wayPart": "Nur Mund und Augen ändern",

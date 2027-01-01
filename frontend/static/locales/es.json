@@ -3244,7 +3244,6 @@
     "test_payer": "Una imagen de prueba cuenta para tus propios límites diarios."
   },
   "rig": {
-    "is_drawing": "La imagen es un dibujo, no una foto",
     "image_server": "tu propio servidor de imágenes (gratis; la primera puede tardar dos minutos)",
     "title": "Personaje que habla",
     "none": "Aún no hay personaje que hable.",
@@ -3345,6 +3344,8 @@
     "draw_mouth": "Dibujar su boca",
     "draw_hint": "Las bocas dibujadas se ven mejor que una doblada. Se te dice cuántas imágenes son y cuánto cuestan antes de enviar nada.",
     "maker": {
+      "mouthAsk": "¿Hay algo especial en la boca? Por ejemplo colmillos, aparato dental, un hueco",
+      "shutHere": "Dibujado aquí, sin el servicio de imágenes.",
       "nowFace": "Ahora: {names}.",
       "ways": "Cómo se dibujan sus caras",
       "wayPart": "Cambiar solo la boca y los ojos",

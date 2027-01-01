@@ -3244,7 +3244,6 @@
     "test_payer": "Une image de test compte dans vos propres limites quotidiennes."
   },
   "rig": {
-    "is_drawing": "L’image est un dessin, pas une photo",
     "image_server": "votre propre serveur d’images (gratuit ; la première peut prendre deux minutes)",
     "title": "Personnage qui parle",
     "none": "Pas encore de personnage qui parle.",
@@ -3345,6 +3344,8 @@
     "draw_mouth": "Dessiner sa bouche",
     "draw_hint": "Des bouches dessinées sont plus belles qu’une bouche déformée. Le nombre d’images et leur prix sont indiqués avant tout envoi.",
     "maker": {
+      "mouthAsk": "La bouche a-t-elle quelque chose de particulier ? Par exemple des crocs, un appareil, un espace",
+      "shutHere": "Dessiné ici, sans le service d’images.",
       "nowFace": "En cours : {names}.",
       "ways": "Comment ses visages sont dessinés",
       "wayPart": "Changer seulement la bouche et les yeux",

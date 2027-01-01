@@ -3213,7 +3213,6 @@
     "test_payer": "A test picture counts toward your own daily limits."
   },
   "rig": {
-    "is_drawing": "The picture is a drawing, not a photo",
     "image_server": "your own image server (free; the first one can take two minutes)",
     "title": "Talking character",
     "none": "No talking character yet.",
@@ -3314,6 +3313,8 @@
     "draw_mouth": "Draw its mouth",
     "draw_hint": "Drawn mouths look better than a bent one. You are told how many pictures and what they cost before anything is sent.",
     "maker": {
+      "mouthAsk": "Anything special about the mouth? For example fangs, braces, a gap",
+      "shutHere": "Drawn here, without the picture service.",
       "nowFace": "Now: {names}.",
       "ways": "How its faces are drawn",
       "wayPart": "Change only the mouth and eyes",
