@@ -72,7 +72,7 @@ export function loadKit(name, deps = {}) {
   return run;
 }
 
-export { openTest } from './character-test.js?v=3';
+export { openTest } from './character-test.js?v=4';
 
 // ------------------------------------------------------------------ which character
 

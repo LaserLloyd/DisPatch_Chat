@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v304';  // v304: interface kit CoreForge a71953e; a character can be poked (js/chat-dock.js, js/character-test.js).
+const CACHE = 'local-chat-v305';  // v305: interface kit CoreForge ceefc8e: a chest in layers in the character maker.
+// v304: interface kit CoreForge a71953e; a character can be poked (js/chat-dock.js, js/character-test.js).
 // v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
 // v302: Test for a talking character (new js/character-test.js).
 // v301: preview, Edit and how much shows for a talking character (new js/character-kit.js, js/character-carry.js).
@@ -576,17 +577,17 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '13',
+  '/static/js/bot-character.js': '14',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
   '/static/js/character-kit.js': '4',
-  '/static/js/character-test.js': '3',
-  '/static/js/characters-page.js': '38',
+  '/static/js/character-test.js': '4',
+  '/static/js/characters-page.js': '39',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '16',
+  '/static/js/chat-character.js': '17',
   '/static/js/chat-dock.js': '3',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -607,7 +608,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '261',
+  '/static/js/main.js': '262',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',

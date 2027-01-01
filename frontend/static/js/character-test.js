@@ -113,7 +113,7 @@ export function checksOf(rig) {
 
 const nameOf = ({ what }) => {
   if (!what) return '';
-  const word = MOUTHS.concat(LOOKS, 'left', 'right').includes(what) ? t(`rig.maker.face_${what}`) : what === 'chest' ? t('rig.test_chest') : /^chest-[12]$/.test(what) ? t('rig.test_half', { n: what.slice(-1) }) : what;
+  const word = MOUTHS.concat(LOOKS, 'left', 'right').includes(what) ? t(`rig.maker.face_${what}`) : /^(chest|top)$/.test(what) ? t('rig.test_chest') : /^(chest|worn)-[12]$/.test(what) ? t('rig.test_half', { n: what.slice(-1) }) : what;
   return word;
 };
 const titleOf = (check) => t(`rig.check_${check.key}`, { what: nameOf(check) });

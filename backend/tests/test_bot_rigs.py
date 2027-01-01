@@ -280,7 +280,8 @@ def test_sharing_takes_the_rig_to_the_new_template(scratch):
     assert bot_rigs.path_of(mine.id).is_file()                  # the original keeps its own
 
 
-MADE_FROM = {"version": 1, "style": "", "set": {"shut": True}, "source": data_url(), "whole": data_url()}
+MADE_FROM = {"version": 1, "style": "", "set": {"shut": True}, "source": data_url(), "whole": data_url(),
+             "extras": [{"meet": "left", "wear": "follows", "middle": 0.1, "under": {"url": data_url()}}, {"how": "sways"}]}
 
 
 def test_what_the_maker_keeps_for_the_next_time_is_kept_and_checked_like_every_picture():
@@ -290,6 +291,8 @@ def test_what_the_maker_keeps_for_the_next_time_is_kept_and_checked_like_every_p
             bot_rigs.parse(raw(rig(maker={**MADE_FROM, "whole": bad})))
     with pytest.raises(bot_rigs.RigError):
         bot_rigs.parse(raw(rig(maker={**MADE_FROM, "more": data_url()})))
+    with pytest.raises(bot_rigs.RigError):
+        bot_rigs.parse(raw(rig(maker={**MADE_FROM, "extras": [{"under": {"url": "https://example.com/a.png"}}]})))
 
 
 def test_a_chest_that_lost_its_pair_is_whole_again_when_it_is_read(scratch):

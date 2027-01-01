@@ -127,12 +127,28 @@ def _text(value: str) -> None:
                    "rig_unsafe")
 
 
-def _made_from(doc: dict) -> dict[str, str]:
-    """The pictures the kit's maker keeps beside a character to open it again: the picture before
-    something was taken off it, and ALL of the picture that was brought."""
+def _made_from(doc: dict) -> tuple[dict, list[str]]:
+    """``doc`` without the pictures the kit's maker keeps beside a character to open it again, and
+    those pictures: the one before something was taken off it (``source``), ALL of the one that was
+    brought (``whole``), and what was drawn for the place under a chest (``extras[].under.url``)."""
     maker = doc.get("maker")
-    found = {k: maker.get(k) for k in ("source", "whole")} if isinstance(maker, dict) else {}
-    return {k: v for k, v in found.items() if isinstance(v, str) and v}
+    if not isinstance(maker, dict):
+        return doc, []
+    plain, found = dict(maker), []
+
+    def take(box: dict, key: str) -> None:
+        if isinstance(box.get(key), str) and box[key]:
+            found.append(box.pop(key))
+
+    take(plain, "source")
+    take(plain, "whole")
+    if isinstance(plain.get("extras"), list):
+        plain["extras"] = [{**x, "under": dict(x["under"])} if isinstance(x, dict) and isinstance(x.get("under"), dict) else x
+                           for x in plain["extras"]]
+        for x in plain["extras"]:
+            if isinstance(x, dict) and isinstance(x.get("under"), dict):
+                take(x["under"], "url")
+    return {**doc, "maker": plain}, found
 
 
 def _walk(doc: dict) -> int:
@@ -206,8 +222,7 @@ def check(doc: object) -> dict:
     parts = doc.get("parts")
     if not (isinstance(parts, list) and 1 <= len(parts) <= MAX_PARTS and all(isinstance(p, dict) for p in parts)):
         raise _bad("That talking character has no parts, or far too many.")
-    made_from = _made_from(doc)
-    plain = {**doc, "maker": {k: v for k, v in doc["maker"].items() if k not in made_from}} if made_from else doc
+    plain, made_from = _made_from(doc)
     if _walk(plain) > MAX_SHAPES:
         raise _bad("That talking character has too many shapes.")
     pictures = doc.get("images") or {}
@@ -218,7 +233,7 @@ def check(doc: object) -> dict:
     # `still`, the picture a stage falls back on, is a picture too: never an address.
     if doc.get("still") and doc["still"] not in pictures.values():
         raise _bad("A talking character may only carry its own PNG, JPEG or WebP pictures.", "rig_picture")
-    for address in (*pictures.values(), *made_from.values()):
+    for address in (*pictures.values(), *made_from):
         dots += picture_dots(address)
         if dots > MAX_DOTS:
             raise _bad("The pictures in that talking character are too large together.", "rig_picture")
