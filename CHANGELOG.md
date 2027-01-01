@@ -7,6 +7,12 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
+  talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
+- **Image Studio:** a workflow without a picture no longer covers the list and the form.
+
 ### Changed (the talking character)
 
 - **The first turn of a head no longer stops the page** for a moment.

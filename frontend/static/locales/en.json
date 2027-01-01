@@ -3234,6 +3234,13 @@
     "choose_file": "Choose a file",
     "file_large": "That talking character is too big: 12 MB at most.",
     "file_bad": "That file is not a talking character that can be shown here.",
+    "mouth_drawn": "Its mouth moves: drawn, {count} pictures.",
+    "mouth_bent": "Its mouth moves: bent out of its one picture.",
+    "mouth_still": "Its mouth stays shut when it talks.",
+    "mouth_none": "No mouth is marked on its picture, so none moves.",
+    "mouth_label": "When it talks",
+    "mouth_moves": "Mouth moves",
+    "mouth_shut": "Mouth stays shut",
     "maker": {
       "drop": "Drop in any picture with a face",
       "dropMore": "A photo, a drawing, a pet, a toy. It stays on this device.",

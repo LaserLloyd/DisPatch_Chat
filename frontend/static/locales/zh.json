@@ -3190,6 +3190,13 @@
     "choose_file": "选择文件",
     "file_large": "这个会说话的角色太大了：最多 12 MB。",
     "file_bad": "这个文件不是可以在这里显示的会说话角色。",
+    "mouth_drawn": "嘴会动：已绘制，{count} 张图片。",
+    "mouth_bent": "嘴会动：由它唯一的图片弯曲而成。",
+    "mouth_still": "说话时嘴保持闭合。",
+    "mouth_none": "图片上没有标出嘴，所以嘴不会动。",
+    "mouth_label": "说话时",
+    "mouth_moves": "嘴会动",
+    "mouth_shut": "嘴保持闭合",
     "maker": {
       "drop": "拖入任意带有面部的图片",
       "dropMore": "照片、图画、宠物、玩具。图片留在本设备上。",

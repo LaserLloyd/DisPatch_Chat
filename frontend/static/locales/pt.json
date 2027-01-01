@@ -3265,6 +3265,13 @@
     "choose_file": "Escolher um arquivo",
     "file_large": "Esse personagem que fala é grande demais: no máximo 12 MB.",
     "file_bad": "Esse arquivo não é um personagem que fala que possa ser mostrado aqui.",
+    "mouth_drawn": "A boca se move: desenhada, {count} imagens.",
+    "mouth_bent": "A boca se move: curvada a partir da sua única imagem.",
+    "mouth_still": "A boca fica fechada quando fala.",
+    "mouth_none": "Nenhuma boca está marcada na imagem, então nenhuma se move.",
+    "mouth_label": "Quando fala",
+    "mouth_moves": "A boca se move",
+    "mouth_shut": "A boca fica fechada",
     "maker": {
       "drop": "Solte qualquer imagem com um rosto",
       "dropMore": "Uma foto, um desenho, um animal, um brinquedo. Ela fica neste dispositivo.",

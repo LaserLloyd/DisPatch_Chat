@@ -3265,6 +3265,13 @@
     "choose_file": "Choisir un fichier",
     "file_large": "Ce personnage qui parle est trop volumineux : 12 Mo au maximum.",
     "file_bad": "Ce fichier n’est pas un personnage qui parle pouvant être affiché ici.",
+    "mouth_drawn": "Sa bouche bouge : dessinée, {count} images.",
+    "mouth_bent": "Sa bouche bouge : déformée à partir de sa seule image.",
+    "mouth_still": "Sa bouche reste fermée quand il parle.",
+    "mouth_none": "Aucune bouche n’est marquée sur son image, donc aucune ne bouge.",
+    "mouth_label": "Quand il parle",
+    "mouth_moves": "La bouche bouge",
+    "mouth_shut": "La bouche reste fermée",
     "maker": {
       "drop": "Déposez une image avec un visage",
       "dropMore": "Une photo, un dessin, un animal, un jouet. Elle reste sur cet appareil.",

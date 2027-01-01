@@ -3234,6 +3234,13 @@
     "choose_file": "Datei wählen",
     "file_large": "Diese sprechende Figur ist zu groß: höchstens 12 MB.",
     "file_bad": "Diese Datei ist keine sprechende Figur, die hier angezeigt werden kann.",
+    "mouth_drawn": "Der Mund bewegt sich: gezeichnet, {count} Bilder.",
+    "mouth_bent": "Der Mund bewegt sich: aus dem einen Bild gebogen.",
+    "mouth_still": "Der Mund bleibt beim Sprechen geschlossen.",
+    "mouth_none": "Auf dem Bild ist kein Mund markiert, deshalb bewegt sich keiner.",
+    "mouth_label": "Beim Sprechen",
+    "mouth_moves": "Mund bewegt sich",
+    "mouth_shut": "Mund bleibt zu",
     "maker": {
       "drop": "Ein Bild mit einem Gesicht hierher ziehen",
       "dropMore": "Ein Foto, eine Zeichnung, ein Haustier, ein Spielzeug. Es bleibt auf diesem Gerät.",

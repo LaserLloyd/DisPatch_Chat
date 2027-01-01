@@ -466,16 +466,48 @@ test('maker: nothing is saved before Save, which sends the checked character and
   assert.equal(typeof kept.then, 'function');
   assert.deepEqual((await p.api.done).rig, ownRig);
   await kept;
-  assert.deepEqual(p.calls, [{ key: 'PUT /api/me/characters/robin/rig', json: { n: 1, checked: true } }]);
+  assert.deepEqual(p.calls, [{ key: 'PUT /api/me/characters/robin/rig', json: { n: 1 } }]);
   assert.deepEqual(p.said, ['Talking character saved.']);
   assert.equal(p.built[0].gone, true);
 
   const whole = await makerPage({ mayUseImages: false });
   await whole.built[0].options.onAccept({ rig: { n: 1 }, shape: 'full' });
-  assert.deepEqual(whole.calls.at(-1).json, { n: 1, checked: true, shape: 'full' });
+  assert.deepEqual(whole.calls.at(-1).json, { n: 1, shape: 'full' });
   const round = await makerPage({ mayUseImages: false });
   await round.built[0].options.onAccept({ rig: { n: 1 }, shape: 'circle' });
-  assert.deepEqual(round.calls.at(-1).json, { n: 1, checked: true });
+  assert.deepEqual(round.calls.at(-1).json, { n: 1 });
+});
+
+const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
+
+test('a character of one picture that would keep its mouth shut is saved as one that talks', { ...dom }, async () => {
+  const p = await makerPage({ mayUseImages: false });
+  assert.equal(p.built[0].options.bends, true, 'no service can draw the mouth: the maker bends it');
+  await p.built[0].options.onAccept({ rig: onePicture({ mouth: {}, speaks: 'still' }) });
+  assert.equal(p.calls.at(-1).json.parts[0].art.face.speaks, 'bent');
+  const helped = await makerPage({ service: AVAILABLE });
+  assert.equal(helped.built[0].options.bends, false, 'the maker offers to draw it, which it does not for a bent one');
+});
+
+test('row: how it speaks is said, and a mouth that stays shut is set moving with one press', { ...dom }, async () => {
+  await english();
+  assert.deepEqual(C.mouthOf(onePicture({ mouth: {}, takes: { mouth: { open: {}, wide: {} } } })), { how: 'drawn', count: 2 });
+  assert.equal(C.mouthOf(onePicture({ speaks: 'still' })).how, 'none');
+  assert.equal(C.mouthOf({ parts: [{ art: {} }] }), null);
+  const stored = onePicture({ mouth: {}, speaks: 'still' });
+  const sent = [];
+  let changed = 0;
+  const r = rowFor(ownRig, { args: {
+    call: async (method, url, o) => { sent.push([method, url, o.json]); return { ok: true }; },
+    onChanged: async () => { changed += 1; },
+    deps: { loadKit: fakeKit().load, characterFor: async () => ({ rig: stored, source: 'own', stored }) } } });
+  await settle();
+  assert.match(r.text(), /stays shut when it talks/);
+  r.q('[data-mouth="bent"]').click();
+  await settle();
+  assert.deepEqual(sent, [['PUT', '/api/me/characters/robin/rig', onePicture({ mouth: {}, speaks: 'bent' })]]);
+  assert.equal(stored.parts[0].art.face.speaks, 'still', 'the one on the screen is not touched');
+  assert.equal(changed, 1);
 });
 
 test('maker: a refused save rejects with the reason for the bar; Back and destroy() end it and the maker', { ...dom }, async () => {

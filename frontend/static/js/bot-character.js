@@ -81,8 +81,8 @@ async function fetchRig(url) {
 export const shapeOf = (stored) => (stored && stored.shape === 'full' ? { shape: 'full' } : {});
 
 /**
- * The ONE answer to "what character does this bot have?": `{ rig, source, shape? }` ready for
- * UIComponents.stage, or null. `bot` is anything with the server's `rig` field (a roster record or
+ * The ONE answer to "what character does this bot have?": `{ rig, source, shape?, stored? }` ready for
+ * UIComponents.stage (`stored`: the file as it is kept), or null. `bot` is anything with the server's `rig` field (a roster record or
  * a Characters row). The server has already decided which one wins. Under No-Image Mode: null,
  * without any request. Any failure: null, and the caller keeps showing the picture.
  */
@@ -94,22 +94,49 @@ export async function characterFor(bot, deps = {}) {
   try {
     let rig = null;
     let shape = {};
+    let stored = null;
     if (spec.kind === 'saved') {
       if (typeof spec.url !== 'string' || !spec.url.startsWith('/api/')) return null;
       const raw = await (deps.fetchRig || fetchRig)(spec.url);
       // Checked here as on the server: a picture is carried inside the file, never fetched.
       rig = (await kit('stage')).stage.check(raw, { dataOnly: true }).rig;
       shape = shapeOf(raw);
+      stored = raw;
     } else if (spec.kind === 'animal' && typeof spec.name === 'string') {
       const rigs = (await kit(spec.name === 'frog' ? 'rigs' : 'animals')).stage.rigs;
       rig = Object.hasOwn(rigs, spec.name) ? rigs[spec.name] : null;
     }
     // Asked again: it may have been switched on while the file was on its way.
-    return rig && !hidden() ? { rig, source: spec.source, ...shape } : null;
+    return rig && !hidden() ? { rig, source: spec.source, ...shape, ...(stored ? { stored } : {}) } : null;
   } catch (e) {
     console.warn(`[character] cannot be drawn: avatar ${e?.word || e?.message || e}`);
     return null;
   }
+}
+
+// ------------------------------------------------------------------ how it speaks
+
+/** The faces of a character that are one bent picture (the kit's docs/RIGS.md, "How it speaks"). */
+const facesOf = (rig) => ((rig && rig.parts) || []).flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art]))
+  .map((a) => a && a.face).filter(Boolean);
+/** How many pictures of its mouth were drawn. */
+const drawnMouths = (face) => face.strips?.mouth?.count || Object.keys(face.takes?.mouth || {}).length;
+
+/** `{ how, count }`: 'drawn', 'bent' (out of its one picture), 'still', 'none' (no mouth is marked); null: not such a character. */
+export function mouthOf(rig) {
+  const [face] = facesOf(rig);
+  if (!face) return null;
+  const count = drawnMouths(face);
+  if (count) return { how: 'drawn', count };
+  if (!face.mouth) return { how: 'none', count };
+  return { how: face.speaks === 'still' ? 'still' : 'bent', count };
+}
+
+/** The same character with its one picture's mouth moving ('bent') or staying shut ('still'). */
+export function withMouth(rig, how) {
+  const next = structuredClone(rig);
+  for (const face of facesOf(next)) if (face.mouth && !drawnMouths(face)) face.speaks = how;
+  return next;
 }
 
 // ------------------------------------------------------------------ the row
@@ -125,6 +152,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
   let bot = null;         // the live stage
   let turn = 0;
   let gone = false;
+  let pressed = '';       // the choice just made: the focus stays on it
 
   const id = `cpr-${String(row.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true', hidden: 'hidden' });
@@ -134,9 +162,10 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
   const remove = el('button', { type: 'button', class: 'ui-btn cp-rig-remove', text: t('rig.remove') });
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: 'hidden', tabindex: '-1', 'aria-label': t('rig.choose_file') });
   const choose = el('button', { type: 'button', class: 'ui-btn cp-rig-choose', text: t('rig.choose_file'), onclick: () => file.click() });
+  const speaks = el('div', { class: 'cp-rig-mouth', hidden: 'hidden' });
   const node = el('div', { class: 'ui-setting cp-block cp-rig', role: 'group', 'aria-labelledby': id }, [
     el('div', { class: 'ui-setting__label', id, text: t('rig.title') }),
-    holder, line, note,
+    holder, line, speaks, note,
     el('div', { class: 'set-actions' }, [make, choose, remove, file])]);
 
   const stop = () => {
@@ -144,7 +173,35 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
     if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
     holder.replaceChildren();
     holder.hidden = true;
+    speaks.hidden = true;
   };
+
+  /** How it speaks, in words, and for a character of one picture the choice. */
+  function paintMouth({ rig, source, stored }) {
+    const mouth = mouthOf(rig);
+    speaks.hidden = !mouth;
+    if (!mouth) return;
+    const says = el('p', { class: 'ui-setting__desc', role: 'status', text: t(`rig.mouth_${mouth.how}`, { count: mouth.count }) });
+    const choice = source === 'own' && (mouth.how === 'bent' || mouth.how === 'still') && el('div', { class: 'ui-segmented', role: 'group', 'aria-label': t('rig.mouth_label') },
+      [['bent', 'rig.mouth_moves'], ['still', 'rig.mouth_shut']].map(([how, key]) => el('button', {
+        type: 'button', 'aria-pressed': String(mouth.how === how), dataset: { mouth: how }, text: t(key), onclick: () => { pressed = how; change(withMouth(stored, how)); } })));
+    speaks.replaceChildren(...[says, choice].filter(Boolean));
+    if (pressed === mouth.how && choice) choice.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    pressed = '';
+  }
+
+  /** One thing of a stored character changed here: kept at once, like every choice in Settings. */
+  async function change(next) {
+    for (const b of speaks.querySelectorAll('button')) b.disabled = true;
+    try {
+      await keep({ call, base, rig: next });
+      say(t('rig.saved'));
+      if (onChanged) await onChanged();
+    } catch (e) {
+      say(e.message, true);
+      for (const b of speaks.querySelectorAll('button')) b.disabled = false;
+    }
+  }
 
   async function show() {
     stop();
@@ -161,6 +218,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
         const ui = await (deps.loadKit || loadKit)('stage');
         if (gone || mine !== turn) return;
         holder.hidden = false;
+        paintMouth(got);
         bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shapeOf(got) });
         return;
       } catch { /* said below */ }
@@ -387,8 +445,10 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
   const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
 
   async function accept({ rig, shape }) {
-    // How it is shown is kept with it: the kit's own file has no place for it.
-    const out = await keep({ call, base, rig: { ...ui.stage.check(rig, { dataOnly: true }).rig, ...shapeOf({ shape }) } });
+    ui.stage.check(rig, { dataOnly: true });
+    // Kept as the maker made it: reading it again may leave something out. How it is shown is kept with it: the kit's own file has no place for that.
+    // Without drawn mouths it talks with the one of its picture, bent; Details has the choice to keep it shut.
+    const out = await keep({ call, base, rig: { ...withMouth(rig, 'bent'), ...shapeOf({ shape }) } });
     if (dead) return;
     say(t('rig.saved'));
     finish(out);
@@ -407,6 +467,8 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
       finder: ui.finder({ from: `${MODELS}face-finder/`, pets: `${MODELS}pet-finder/` }),
       ...kitWords(ui.maker),
       onAccept: accept,
+      // With a service the maker offers to draw the mouth, and only says so for one that is not bent.
+      bends: !helped,
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,

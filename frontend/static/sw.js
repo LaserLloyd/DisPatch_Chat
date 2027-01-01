@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v299';  // v299: the shared parts are refreshed; a character saved as a whole picture is shown whole.
+const CACHE = 'local-chat-v300';  // v300: a talking character made from one picture moves its mouth (js/bot-character.js).
+// v299: the shared parts are refreshed; a character saved as a whole picture is shown whole.
 // v298: the shared parts are refreshed; the first turn of a head no longer stops the page.
 // v297: the character maker saves by the kit's bar at its top.
 // v296: the shared parts are CoreForge 3.0.0; the save bar stands at the top.
@@ -571,15 +572,15 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '8',
+  '/static/js/bot-character.js': '9',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/characters-page.js': '33',
+  '/static/js/characters-page.js': '34',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '11',
+  '/static/js/chat-character.js': '12',
   '/static/js/chat-dock.js': '2',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -600,7 +601,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '256',
+  '/static/js/main.js': '257',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -651,7 +652,7 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '16',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '26',
+  '/static/profiles.css': '27',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
   '/static/theme.css': '16',

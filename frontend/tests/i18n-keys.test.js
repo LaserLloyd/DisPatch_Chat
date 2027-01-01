@@ -79,6 +79,8 @@ const DYNAMIC = [
   // js/bot-character.js  kitWords():  t(`rig.maker.${k}`) over the kit's UIComponents.maker.words
   // (bot-character.test.js holds the two lists to each other, so no dead one stays).
   { re: /^rig\.maker\.[a-zA-Z]+$/, built: 'bot-character.js  t(`rig.maker.${k}`)' },
+  // js/bot-character.js  paintMouth():  how a character speaks, mouthOf().how
+  { re: /^rig\.mouth_(drawn|bent|still|none)$/, built: 'bot-character.js  t(`rig.mouth_${mouth.how}`)' },
   // js/plugins.js  lookupLabel():  `plugins.lookup_${id}` over the server's livetools names
   { re: /^plugins\.lookup_[a-z_]+$/, built: 'plugins.js  lookupLabel()' },
   // js/main.js  renderHarness():  t('harness.state_' + svc)
