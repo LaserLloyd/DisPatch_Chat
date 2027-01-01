@@ -1,8 +1,8 @@
 # maker: its words
 
-Every text [maker](maker.md) shows or says aloud is in `UIComponents.maker.words`, English. Pass your own as `words`; keys you leave out
-stay English. The newer ones are among the kit's own words too and come in the language of the page (`locales/`): `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`
-and all under *Close up*, *How much is seen*, *Preview*, *A shut mouth*, *A half of a chest*, *How a chest meets*, *At the picture* and *Changing one*.
+Every text [maker](maker.md) shows or says aloud is among the kit's own words, so it comes in the language of the page (`locales/`, eight of them), also when
+the language is set or changed while the maker is open. Pass your own as `words`: each key you give wins, the rest stay as they are. The English ones are in `UIComponents.maker.words`.
+To change one for a whole page, `setStrings({ makerTapEye: '…' })`: `tapEye` is `makerTapEye`, `face_open` is `makerFaceOpen`.
 
 | for | keys |
 |---|---|

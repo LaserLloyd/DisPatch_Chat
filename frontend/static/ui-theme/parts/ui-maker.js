@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 374dc67466b973c5 */
+   body sha256: c76286cd61b909fb */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1040,9 +1040,28 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     startAgain: 'Start again', startAgainMore: 'Puts this character aside and starts with a new picture', aside: '{name} is put aside. The next picture takes its place.', bringBack: 'Bring it back',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
-  /* These are among the kit's own words too, so without the app's they are in the language of the page (locales/). */
-  const SPOKEN = { naming: 'makerName', nameHint: 'makerNameHint', hear: 'makerHear', hearStop: 'makerHearStop', hearLine: 'makerHearLine', allDone: 'makerDone', zoomFace: 'makerZoomFace', zoomAll: 'makerZoomAll', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', eyeTurn: 'makerEyeTurn', half: 'makerHalf', halfTop: 'makerHalfTop', halfLow: 'makerHalfLow', halfWide: 'makerHalfWide', halfReset: 'makerHalfReset', chestMeet: 'makerChestMeet', chestMeets: 'makerChestMeets', meet_line: 'makerMeetLine', meet_left: 'makerMeetLeft', meet_right: 'makerMeetRight', chestWears: 'makerChestWears', wear_follows: 'makerWearFollows', wear_hangs: 'makerWearHangs', wear_hard: 'makerWearHard', under: 'makerUnder', underFree: 'makerUnderFree', underNone: 'makerUnderNone', chestWorn: 'makerChestWorn', wornHint: 'makerWornHint', adjustIt: 'makerAdjustIt', tryHere: 'makerTryHere', tryHint: 'makerTryHint',
-    preview: 'makerPreview', shutIt: 'close', atRest: 'makerAtRest', talking: 'makerTalking', turning: 'makerTurning', moving: 'makerMoving', willShut: 'makerWillShut', staysShut: 'makerStaysShut', bendIt: 'makerBend', keepShut: 'makerKeepShut', bentTalk: 'makerBentTalk', viewed: 'makerViewed', view_face: 'makerViewFace', view_shoulders: 'makerViewShoulders', view_waist: 'makerViewWaist', view_whole: 'makerViewWhole', notOpen: 'makerNotOpen', startOver: 'makerStartOver', startOverMore: 'makerStartOverMore', startedOver: 'makerStartedOver' };
+  /* Each is among the kit's own words too, so without the app's it is in the language of the page (locales/): `tapEye` is `makerTapEye` there, `face_open` is `makerFaceOpen`, and these have another name. */
+  const SPOKEN = { naming: 'makerName', allDone: 'makerDone', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', shutIt: 'close', bendIt: 'makerBend', cancel: 'cancel', retryOff: 'faultRetry', isDrawing: 'makerAlreadyDrawn' };
+  const spoken = (k) => SPOKEN[k] || 'maker' + k[0].toUpperCase() + k.slice(1).replace(/_(\w)/g, (a, c) => c.toUpperCase());
+
+  /* speaker(word) → say(key, values), which remembers what it said. say.over(...roots): the page has another language now; what stands in those nodes is said again, in place, so that nothing that is going on is
+     disturbed. It answers with a function that does the same for a text kept elsewhere. */
+  function speaker(word) {
+    let all = new Map(); const say = (k, v) => { const text = fill(word(k), Object.assign({ provider: word('provider') }, v)); all.set(text, [k, v]); return text; };
+    say.over = (...roots) => {
+      const was = all, long = [...was.keys()].filter((t) => t.trim()).sort((a, b) => b.length - a.length), done = new Map(); all = new Map();
+      const one = (text) => { if (done.has(text)) return done.get(text); done.set(text, text); const [k, v] = was.get(text), now = say(k, v && k !== 'named' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, was.has(x) ? one(x) : x])) : v); done.set(text, now); return now; };
+      /* Several sentences may stand in one text, a face has its state behind its name, and a button its key behind its word. */
+      const turned = (text) => (was.has(text) ? one(text) : text.includes(': ') && text.split(': ').every((t) => was.has(t)) ? text.split(': ').map(one).join(': ') : long.reduce((t, old) => ((old.length > 11 && t.includes(old)) || t.startsWith(old + ' (') ? t.split(old).join(one(old)) : t), text));
+      long.forEach(one);
+      roots.forEach((root) => {
+        const walk = doc.createTreeWalker(root, 4); while (walk.nextNode()) { const n = walk.currentNode, now = turned(n.data); if (now !== n.data) n.data = now; }
+        root.querySelectorAll('[aria-label], [title], [placeholder]').forEach((n) => ['aria-label', 'title', 'placeholder'].forEach((a) => { const t = n.getAttribute(a); if (t && turned(t) !== t) n.setAttribute(a, turned(t)); }));
+      });
+      return turned;
+    };
+    return say;
+  }
 
   /* ---- From drawn mouths and lids to strips, in the browser (docs/BETWEEN.md) ----
      The same work as forgeui/between/ does in Python: every take laid on the resting picture, cut to the lips, the chin and the jaw, the ways
@@ -1956,9 +1975,9 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.name === 'under' && { name: q.name, worn: q.worn, avoid: q.avoid, strength: q.strength, mask: q.mask })) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, under: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, under: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options);
     let painter = o.painter || plainPainter(o);
-    const given = o.words || {}, say = (k, v) => fill(SPOKEN[k] && given[k] === undefined ? UI.t(SPOKEN[k], host) : W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
+    const given = o.words || {}, say = speaker((k) => (k === 'provider' && (o.provider || (painter && painter.name))) || (given[k] === undefined ? UI.t(spoken(k), host) : given[k])), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '', grain = 0, packs = null, lent = null, old = null;          // old: the character before it was started over; grain: dots of `whole` for one of p, when `original` does not say it; packs: pictures for the file, made once; lent: what an opened character brought along
     let title = String(o.name || '').trim().slice(0, 80), closing = false;       // closing: the last face has come, and what follows from it is not done yet
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false };          // bends: the mouth of the picture is bent while none is drawn; shut: somebody chose that it stays shut
@@ -2561,6 +2580,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); }
     /* A picture pasted anywhere on the page is for the maker while it can be seen, unless something else took it. */
     const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
+    /* The language came after the tool, or changed: the words file of a page may still be on its way. */
+    const respeak = () => { const now = say.over(el); went = now(went); unsaved = now(unsaved); if (old) old.went = now(old.went); offerTalk(); }; doc.addEventListener('ui-strings', respeak);
 
     hearing(''); hearing('', preview.hear); hearable();
     const me = {
@@ -2568,12 +2589,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, grained()]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); doc.removeEventListener('ui-strings', respeak); el.remove(); }
     };
     return me;
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { underWords, wornAs, zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, meetOf, paintedUnder, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
+  maker.sums = { spoken, underWords, wornAs, zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, meetOf, paintedUnder, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);
