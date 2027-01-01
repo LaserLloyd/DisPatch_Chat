@@ -504,7 +504,6 @@ test('maker: faces under a mask are the image server\'s, as the drawing or the p
   assert.deepEqual(p.calls.filter((c) => c.key === 'POST /api/bots/robin/rig/fill').map((c) => c.json.style), ['film', 'drawn']);
   const alone = await makerPage({ service: { available: false, fill: true } });
   assert.equal(typeof alone.built[0].options.faces.edit, 'function', 'without a picture service too');
-  assert.deepEqual([alone.built[0].options.styles, alone.built[0].options.style], [false, 'drawn'], 'and nothing is asked that only the service could do');
 });
 
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
@@ -575,11 +574,11 @@ test('row: Edit opens the maker with this character; a choice is kept at once', 
   assert.equal(household.q('.cp-rig-preview').disabled, false, 'but it can be looked at');
 });
 
-test('maker with a stored character: it is opened as it was kept, as a drawing; a file of it has no picture it was made from', { ...dom }, async () => {
+test('maker with a stored character: it is opened as it was kept; a file of it has no picture it was made from', { ...dom }, async () => {
   const stored = { n: 2, maker: { version: 1, whole: 'W' } };
   const p = await makerPage({ mayUseImages: false, from: stored });
   assert.equal(p.built[0].options.picture, '', 'not the bare picture');
-  assert.deepEqual(p.built[0].opened, [{ n: 2, maker: { version: 1, whole: 'W', style: 'drawn' } }], 'from before it was noted what the picture is: a drawing');
+  assert.deepEqual(p.built[0].opened, [stored]);
   p.built[0].made = { rig: stored };
   const files = [];
   const real = [URL.createObjectURL, URL.revokeObjectURL];

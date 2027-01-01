@@ -3313,6 +3313,9 @@
     "draw_mouth": "Mund zeichnen lassen",
     "draw_hint": "Gezeichnete Münder sehen besser aus als ein gebogener. Wie viele Bilder es sind und was sie kosten, steht da, bevor etwas gesendet wird.",
     "maker": {
+      "drawnOrPhoto": "Ist es eine Zeichnung oder ein Foto? Ein gezeichneter Mund wird anders gemacht.",
+      "gainsNow": "{name} stammt aus einer früheren Version. Neu gespeichert schließt sich der Mund sauber.",
+      "seenDouble": "Zwei Münder beim Sprechen? Das liegt an den früher gezeichneten Bildern. Beginne neu vom Bild, dann werden sie neu gezeichnet.",
       "mouthAsk": "Ist am Mund etwas Besonderes? Zum Beispiel Fangzähne, eine Zahnspange, eine Lücke",
       "shutHere": "Hier gezeichnet, ohne den Bilddienst.",
       "nowFace": "Gerade: {names}.",

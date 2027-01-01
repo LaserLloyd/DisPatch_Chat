@@ -546,8 +546,6 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
         faces: { name: t('rig.image_server'), seconds: 30, parallel: 1, says: 'caption', can: { edit: true, mask: true },
           edit: (q) => fill({ ...q, style: maker.style || 'film' }) },
       } : {}),
-      // The maker asks whether the picture is a drawing where the service can redraw a photo; without it, it is one.
-      ...(helped ? {} : { styles: false, style: 'drawn' }),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,
@@ -558,11 +556,7 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
         create: draw,
       } : {}),
     });
-    if (from) {
-      // One kept before the maker noted what its picture is: a drawing. The maker does not ask about one that has faces.
-      const stored = forMaker(from);
-      maker.open(stored.maker?.style ? stored : { ...stored, maker: { version: 1, ...stored.maker, style: 'drawn' } });
-    }
+    if (from) maker.open(forMaker(from));
   }
 
   const askService = async () => {
