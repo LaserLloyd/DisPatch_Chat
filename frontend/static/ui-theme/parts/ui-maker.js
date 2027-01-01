@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 2f718daa6e3f9c70 */
+   body sha256: 33010c7c3bd1133d */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -400,6 +400,7 @@
   const portrait = (who, how, body) => `A portrait of one character: ${who}. ${seen(how, body)}`;
   const NEW = (words, body) => portrait(words, REST, body);
   const FRONT = 'Draw the character in the picture again as a portrait. Keep who it is, the style, the colours, the hair or fur and the clothes. ' + seen();
+  const UNDER = 'The smooth, blurred area in the middle of this picture is missing. Paint it in: what is drawn around it, the clothing or the body, goes on evenly through it, with the same folds, pattern, colours, light and style, flat and plain. Add nothing new. Everything outside that area stays exactly as it is, in the same place.';
   const EMPTY = 'Remove the character completely, with the hair, the ears, any tail, the clothes and everything it wears or holds. Show the same empty place behind it: the wall, the furniture and the things that are already there go on naturally where it was. No person, no animal. Everything else stays exactly as it is, in the same place, with the same light, blur and colours.';
   const SCENE = (words) => `An empty place for a character to stand in front of: ${words}. Seen straight on at eye height, calm, softly out of focus, nobody in it, no text, no frame.`;
 
@@ -994,6 +995,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   async function asUrl(v) { if (v && typeof v === 'object' && typeof v.b64_json === 'string') v = 'data:image/png;base64,' + v.b64_json; if (v && typeof v.arrayBuffer === 'function') v = await text(v); if (typeof v !== 'string' || !UI.safeUrl(v)) throw fault('noPicture'); return v; }
 
   const WORDS = {
+    chestMeet: 'Which one is in front: tap to change it', chestMeets: 'Where they meet', meet_line: 'A line between them', meet_left: 'The left one in front', meet_right: 'The right one in front', chestWears: 'What is worn over it', wear_follows: 'Follows the shape', wear_hangs: 'Hangs straight', wear_hard: 'Is firm and hardly gives', under: 'Generate what is underneath', underFree: 'Back to the free fill', adjustIt: 'Adjust', tryHere: 'Try it', tryHint: 'Press, drag and let go: it moves as it will in the app.',
     drop: 'Drop in any picture with a face', dropMore: 'A photo, a drawing, a pet, a toy. It stays on this device.', choose: 'Choose a picture', camera: 'Take a photo', other: 'Another picture',
     finding: 'Looking for the face', loading: 'Opening the picture', asking: 'Asking {provider} where the face is', drawing: 'Drawing. This can take a minute.', stop: 'Stop',
     tapHelp: 'No face found here yet, so show it with a few taps.', tapEye: 'Tap the middle of an eye', tapEye2: 'Tap the other eye', tapMouth: 'Tap the middle of the mouth', noEye: 'There is no eye', oneEye: 'Only one eye shows', noMouth: 'There is no mouth', nothing: 'With no eyes and no mouth there is nothing to move. Tap at least one.',
@@ -1019,7 +1021,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
   /* These are among the kit's own words too, so without the app's they are in the language of the page (locales/). */
-  const SPOKEN = { naming: 'makerName', nameHint: 'makerNameHint', hear: 'makerHear', hearStop: 'makerHearStop', hearLine: 'makerHearLine', allDone: 'makerDone', zoomFace: 'makerZoomFace', zoomAll: 'makerZoomAll', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', eyeTurn: 'makerEyeTurn', half: 'makerHalf', halfTop: 'makerHalfTop', halfLow: 'makerHalfLow', halfWide: 'makerHalfWide', halfReset: 'makerHalfReset',
+  const SPOKEN = { naming: 'makerName', nameHint: 'makerNameHint', hear: 'makerHear', hearStop: 'makerHearStop', hearLine: 'makerHearLine', allDone: 'makerDone', zoomFace: 'makerZoomFace', zoomAll: 'makerZoomAll', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', eyeTurn: 'makerEyeTurn', half: 'makerHalf', halfTop: 'makerHalfTop', halfLow: 'makerHalfLow', halfWide: 'makerHalfWide', halfReset: 'makerHalfReset', chestMeet: 'makerChestMeet', chestMeets: 'makerChestMeets', meet_line: 'makerMeetLine', meet_left: 'makerMeetLeft', meet_right: 'makerMeetRight', chestWears: 'makerChestWears', wear_follows: 'makerWearFollows', wear_hangs: 'makerWearHangs', wear_hard: 'makerWearHard', under: 'makerUnder', underFree: 'makerUnderFree', adjustIt: 'makerAdjustIt', tryHere: 'makerTryHere', tryHint: 'makerTryHint',
     preview: 'makerPreview', shutIt: 'close', atRest: 'makerAtRest', talking: 'makerTalking', turning: 'makerTurning', moving: 'makerMoving', willShut: 'makerWillShut', staysShut: 'makerStaysShut', bendIt: 'makerBend', keepShut: 'makerKeepShut', bentTalk: 'makerBentTalk', viewed: 'makerViewed', view_face: 'makerViewFace', view_shoulders: 'makerViewShoulders', view_waist: 'makerViewWaist', view_whole: 'makerViewWhole', notOpen: 'makerNotOpen', startOver: 'makerStartOver', startOverMore: 'makerStartOverMore', startedOver: 'makerStartedOver' };
 
   /* ---- From drawn mouths and lids to strips, in the browser (docs/BETWEEN.md) ----
@@ -1137,6 +1139,70 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     return Object.keys(out.strips).length ? out : null;
   }
 
+  /* ---- Under a chest: where each half ends below, and what comes to be seen there when it lifts. Of the picture's own dots alone; no page in here. ----
+     All lists are of one box, w by h; dots three numbers a dot, body 0 to 1. */
+  const FOLD = { around: .3, steep: .55, least: .045, clearer: 1.5, deep: .42, darkest: .3, mirror: 1.1 };
+
+  /* The brightness of a dot, 0 to 1. */
+  const greyOf = (dots) => Float32Array.from({ length: dots.length / 3 }, (_, k) => (dots[k * 3] * .3 + dots[k * 3 + 1] * .59 + dots[k * 3 + 2] * .11) / 255);
+  /* How much like a drawn fold each place is: darker than what is above and below it, or an edge, looked at across it. along: 1 for a line that runs across, `w` ... its step. */
+  function creases(grey, w, h, step, d) {
+    const out = new Float32Array(w * h), n = grey.length; for (let k = 0; k < n; k++) { const a = k - step * d, b = k + step * d; if (a < 0 || b >= n || (step === 1 && floor(a / w) !== floor(b / w))) continue; out[k] = max(0, (grey[a] + grey[b]) / 2 - grey[k]) * 1.4 + abs(grey[a] - grey[b]) * .6; } return out;
+  }
+  /* The cheapest way through a field from one side to the other, near `first` and never steeper than three. cost(line, place): what a place costs. Gives the place for each line. */
+  function pathOf(lines, places, first, reach, cost) {
+    const wide = reach * 2 + 1, sum = new Float32Array(lines * wide), from = new Int8Array(lines * wide), out = new Float32Array(lines), at = (l, s) => round(first[l]) + s - reach;
+    for (let l = 0; l < lines; l++) for (let s = 0; s < wide; s++) {
+      const p = at(l, s); let best = l ? 1e9 : 0; if (l) for (let q = -3; q < 4; q++) { const t = p + q - at(l - 1, 0); if (t >= 0 && t < wide && sum[(l - 1) * wide + t] + abs(q) * .012 < best) { best = sum[(l - 1) * wide + t] + abs(q) * .012; from[l * wide + s] = q; } }
+      sum[l * wide + s] = best + (p < 0 || p >= places ? 3 : cost(l, p)) + .22 * ((s - reach) / reach) ** 2;
+    }
+    let s1 = 0; for (let s = 1; s < wide; s++) if (sum[(lines - 1) * wide + s] < sum[(lines - 1) * wide + s1]) s1 = s;
+    for (let l = lines - 1, p = at(l, s1); l >= 0; l--) { out[l] = p; if (l) p = p + from[l * wide + clamp(p - at(l, 0), 0, wide - 1)]; } return out;
+  }
+  /* foldOf(grey, w, h, halves, bridge): the lowest line of one half, or of two under one cloth: for each column where it is. halves: [{ at, size }] in the dots of the box. bridge: between two
+     halves it goes straight on. sure: how much clearer the line that was found is than what is around it, and how deep it is drawn. */
+  function foldOf(grey, w, h, halves, bridge) {
+    const tall = halves.reduce((a, q) => a + q.size[1], 0) / halves.length, reach = max(3, round(tall * FOLD.around)), d = max(1, round(tall * .035)), soft = blurred(grey, w, h, max(.8, tall * .012)), crease = creases(soft, w, h, w, d), first = new Float32Array(w);
+    const low = (q, x) => { const u = (x - q.at[0]) / q.size[0]; return q.at[1] + q.size[1] * max(FOLD.steep, abs(u) < 1 ? Math.sqrt(1 - u * u) : 0); };
+    for (let x = 0; x < w; x++) { const on = halves.map((q) => low(q, x)), between = halves.length > 1 && x > halves[0].at[0] && x < halves[1].at[0]; first[x] = between && bridge ? max(...on, (halves[0].at[1] + halves[0].size[1] * .9) * (1 - (x - halves[0].at[0]) / (halves[1].at[0] - halves[0].at[0])) + (halves[1].at[1] + halves[1].size[1] * .9) * (x - halves[0].at[0]) / (halves[1].at[0] - halves[0].at[0])) : max(...on); }
+    const line = pathOf(w, h, first, reach, (x, y) => -min(.3, crease[y * w + x]) * 3.2), on = [], around = [];
+    halves.forEach((q) => { for (let x = max(0, round(q.at[0] - q.size[0] * .7)); x < min(w, q.at[0] + q.size[0] * .7); x++) { const y = clamp(line[x], 0, h - 1); if (y > h - 3) continue; on.push(crease[y * w + x]); for (let j = -reach; j <= reach; j += 3) { const k = clamp(round(first[x]) + j, 0, h - 1) * w + x; around.push(crease[k]); } } });
+    const mean = (l) => (l.length ? l.reduce((a, v) => a + v, 0) / l.length : 0), deep = mean(on), rough = mean(around), even = line.map((v, x) => { let sum = 0, many = 0; const r = max(1, round(tall * .025)); for (let i = -r; i <= r; i++) { sum += line[clamp(x + i, 0, w - 1)]; many++; } return sum / many; });
+    /* The dark line itself belongs to the half: it ends below it, and not with the shadow after it, which gets lighter much more slowly. */
+    const past = Float32Array.from(even, (y, x) => { const top = clamp(round(y), 0, h - 1), most = tall * .09; let on = 0, dark = soft[top * w + x], steep = 0; while (on < most && top + on + 2 < h) { const now = soft[(top + on + 1) * w + x], up = now - dark; if (on > 1 && up < max(.006, steep * .6)) break; steep = max(steep, up); dark = now; on++; } return on; }), lower = evenly(past, w, 1, max(2, round(tall * .06)));
+    return { line: even.map((y, x) => y + lower[x] + 1 + tall * .02), d, sure: deep > FOLD.least && deep > rough * FOLD.clearer, deep, clear: deep / (rough + .001) };
+  }
+  /* againOf(list, wide, w, h, body, line, from, look, most): how far down what is drawn below the line comes again, such as the next stripe; 0 when nothing does. list: `wide` numbers a dot; from, look: where it begins to look, below the line. */
+  function againOf(list, wide, w, h, body, line, from, look, most) {
+    const at = (a, b) => { let d = 0; for (let c = 0; c < wide; c++) d += abs(list[a * wide + c] - list[b * wide + c]); return d; }, far = (t) => { let sum = 0, n = 0; for (let x = 0; x < w; x += 2) { const y0 = floor(line[x]) + 1 + from; for (let y = y0; y < y0 + look && y + t < h; y += 2) { const a = y * w + x, b = a + t * w; if (body[a] < .9 || body[b] < .9) continue; sum += at(a, b); n++; } } return n > 40 ? sum / n : 1e9; };
+    const all = []; for (let t = 1; t < most; t++) all.push(far(t)); const some = all.filter((v) => v < 1e9); if (some.length < 8) return 0;
+    const rough = some.reduce((a, v) => a + v, 0) / some.length; let best = 0; for (let t = 4; t < all.length - 1; t++) if (all[t] <= all[t - 1] && all[t] <= all[t + 1] && all[t] < rough * .5 && (!best || all[t] < all[best - 1] * .85)) best = t + 1; return best;
+  }
+  /* shadeOf(grey, w, h, body, line, tall): the shadow that lies under the fold: what is left of the light for each place below the line, 1 where there is none. Each place is held against the same place of the
+     pattern further down, or without one against what is there; on the way down it only gets lighter. */
+  function shadeOf(grey, w, h, body, line, tall) {
+    const deep = max(4, round(tall * FOLD.deep)), out = new Float32Array(w * h).fill(1), raw = new Float32Array(w * (deep + 1)).fill(1), again = againOf(grey, 1, w, h, body, line, deep, round(tall * .5), round(tall * .9));
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; if (y0 + deep + 3 >= h) continue; const some = []; if (!again) for (let y = y0 + deep; y < min(h, y0 + deep * 1.5); y++) some.push(grey[y * w + x]); const light = some.sort((a, b) => a - b)[some.length >> 1];
+      for (let j = 0; j <= deep; j++) { const y = y0 + j, y1 = again ? y + again * ceil((deep - j + 1) / again) : 0; raw[j * w + x] = again ? (y1 < h ? clamp((grey[y * w + x] + .02) / (grey[y1 * w + x] + .02), 0, 1.15) : 1) : clamp((grey[y * w + x] + .02) / (light + .02), 0, 1.15); } }
+    const even = evenly(raw, w, deep + 1, max(1, round(tall * .025)));
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; let most = FOLD.darkest; for (let j = 0; j <= deep && y0 + j < h; j++) { most = max(most, min(1, even[j * w + x])); const v = most > .975 ? 1 : most, t = j / deep; out[(y0 + j) * w + x] = v + (1 - v) * eased(clamp((t - .7) / .3)); } } return out;
+  }
+  /* weaveOf(source, w, h, body, line, tall): what is drawn on what lies below the fold, apart from its colours: again, how far apart it comes again, 0 when it does not; wide, the colours without it. */
+  function weaveOf(source, w, h, body, line, tall) { const again = againOf(source, 3, w, h, body, line, round(tall * .06), round(tall * .5), round(tall * .9)); return { again, wide: evenly4(source, w, h, max(2, round(max(tall * .09, again * .55))), line, body) }; }
+  /* turnedOver(under, source, weave, body, w, h, line, tall, much): what a lifted half shows is what is worn or seen below its fold. Its colours flow in first (`under` has them), then what is drawn there is laid over
+     them and runs out upwards: a pattern that comes again goes on by itself, so stripes stay straight and meet; anything else is turned over at the fold, where it meets itself. under: four numbers a dot, changed in
+     place. source: the dots with their shadow taken off. */
+  function turnedOver(under, source, { again, wide }, body, w, h, line, tall, much) {
+    const far = tall * FOLD.mirror, skip = round(tall * .06);
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1, room = h - 1 - y0; if (room < 3) continue; for (let y = max(0, floor(y0 - far)); y < y0; y++) {
+      const up = y0 - y, turn = up % (2 * room), y1 = again ? y + again * ceil((up + skip) / again) : y0 + (turn > room ? 2 * room - turn : turn); if (y1 >= h) continue; const a = y1 * w + x, k = y * w + x, on = (1 - eased(clamp(up / far))) * body[a] * much[k]; if (on <= 0) continue; for (let c = 0; c < 3; c++) under[k * 4 + c] = clamp(under[k * 4 + c] + (source[a * 3 + c] - wide[a * 3 + c]) * on, 0, 255);
+    } }
+  }
+  /* The colours without what is drawn on them, of what lies below the line alone. body: what counts, 0 to 1. */
+  function evenly4(source, w, h, r, line, body) {
+    const from = new Int32Array(w * h), out = new Float32Array(w * h * 3); for (let x = 0; x < w; x++) { const y0 = min(h - 1, floor(line[x]) + 1); for (let y = 0; y < h; y++) from[y * w + x] = max(y, min(h - 1, 2 * y0 - y)) * w + x; }
+    const has = evenly(Float32Array.from(from, (q) => body[q]), w, h, r); for (let c = 0; c < 3; c++) { const b = evenly(Float32Array.from(from, (q) => source[q * 3 + c] * body[q]), w, h, r); for (let k = 0; k < b.length; k++) out[k * 3 + c] = has[k] > .02 ? b[k] / has[k] : source[from[k] * 3 + c]; } return out;
+  }
   /* ---- A chest in layers: each half a picture of its own, what is worn over them another, and what is under them complete. Made of the picture's own dots alone. No page in here, so tests run it alone. ---- */
 
   /* The three numbers a dot is judged by: its hue in two, whatever the light, and a little of its brightness. */
@@ -1194,44 +1260,86 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
   /* bustOf(p, alpha, face, pair): the chest of a picture taken apart. alpha: the figure, 0 to 1; pair: its two halves, [{ at, size }, { at, size }], the left one of the picture first.
      Gives { d, alpha } the picture with what is under them complete; parts [{ name, sheet: { w, h, d }, at }] from behind to the front; cover, where cloth is, or null when there is none; and `soft` for the file.
-     Under a half and under cloth lies the colour of what is seen beside it, plainly: only the strip that a moving edge can uncover is ever seen. */
-  function bustOf(p, alpha, face, pair) {
-    const { w: W, h: H } = p, big = (pair[0].size[0] + pair[1].size[0]) / 2, xs = pair.flatMap(({ at, size }) => [at[0] - size[0] * 1.6, at[0] + size[0] * 1.6]), ys = pair.flatMap(({ at, size }) => [at[1] - size[1] * 1.9, at[1] + size[1] * 1.6]);
+     Under a half and under cloth lies the colour of what is seen beside it, plainly: only the strip that a moving edge can uncover is ever seen.
+     With more said it is taken apart as that says. meet: 'line', the two meet and one cloth spans both; 'left' or 'right', that one lies before the other, and each has its own piece of cloth. wear: 'follows', what is
+     worn ends under each half in a fold, which opens when it lifts (fold.js); 'hangs', it goes straight on down; 'hard', it hardly gives; 'auto', by whether a fold is drawn. middle: how far the line between them was moved. */
+  /* meetOf(pair): how two halves meet, by where they lie: the larger one before the other when they overlap and are not of one size, as from the side; else at a line. */
+  const meetOf = ([a, b]) => { const over = (a.size[0] + b.size[0] - hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])) / min(a.size[0], b.size[0]), more = a.size[0] * a.size[1] / (b.size[0] * b.size[1]); return over < .12 || max(more, 1 / more) < 1.25 ? 'line' : more > 1 ? 'left' : 'right'; };
+  const WORN = { follows: 'tight', hangs: 'tight', hard: 'stiff' }, TIES = { follows: .5, hangs: .35, hard: .7, apart: .06 };
+  function bustOf(p, alpha, face, pair, { meet = '', wear = '', middle = 0 } = {}) {
+    if (meet === 'auto') meet = meetOf(pair); const front = meet === 'left' ? 1 : meet === 'right' ? 2 : 0, asked = !!(meet || wear);
+    const { w: W, h: H } = p, big = (pair[0].size[0] + pair[1].size[0]) / 2, xs = pair.flatMap(({ at, size }) => [at[0] - size[0] * 1.6, at[0] + size[0] * 1.6]), ys = pair.flatMap(({ at, size }) => [at[1] - size[1] * 1.9, at[1] + size[1] * (asked ? 2.4 : 1.6)]);
     const x0 = max(0, floor(min(...xs))), y0 = max(0, floor(min(...ys))), w = min(W, ceil(max(...xs))) - x0, h = min(H, ceil(max(...ys))) - y0, n = w * h, each = (f) => { const out = new Float32Array(n); for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) out[k] = f(x + x0, y + y0, k); return out; };
     const mid = [0, 1].map((c) => (pair[0].at[c] + pair[1].at[c]) / 2), tall = (pair[0].size[1] + pair[1].size[1]) / 2, body = each((x, y) => alpha[y * W + x]), { skin: found, other } = skinOn(p, face, [x0, y0, w, h], alpha, [face.neck, [mid[0], mid[1] - tall * .6], [mid[0], mid[1] - tall]]);
     /* A drawn outline of the skin is as thin as a line: it is no cloth, and goes with the skin. */
     const worn = Float32Array.from(found, (v, k) => (v < .5 && other[k] < .5 && body[k] > .5 ? 1 : 0)), broad = evenly(evenly(worn, w, h, big * .03).map((v) => (v > .8 ? 1 : 0)), w, h, big * .035), skin = Float32Array.from(found, (v, k) => max(v, worn[k] && broad[k] < .02 ? 1 : 0));
     const oval = pair.map(({ at, size }) => each((x, y) => hypot((x - at[0]) / size[0], (y - at[1]) / size[1]))), dots = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const i = ((y0 + floor(k / w)) * W + x0 + k % w) * 4; for (let c = 0; c < 3; c++) dots[k * 3 + c] = p.d[i + c]; }
     /* The line between the two: from row to row the darkest way down near the middle, which is the fold. */
-    const l = round(max(4, big * .45)), wide = 2 * l + 1, cost = new Float32Array(h * wide), from = new Int8Array(h * wide), at = (y, s) => clamp(round(mid[0] - x0) + s - l, 0, w - 1), seam = new Float32Array(h);
+    const l = round(max(4, big * .45)), wide = 2 * l + 1, cost = new Float32Array(h * wide), from = new Int8Array(h * wide), at = (y, s) => clamp(round(mid[0] + middle - x0) + s - l, 0, w - 1); let seam = new Float32Array(h);
     for (let y = 0; y < h; y++) for (let s = 0; s < wide; s++) { const k = y * w + at(y, s), dark = (dots[k * 3] + dots[k * 3 + 1] + dots[k * 3 + 2]) / 765; let best = y ? 1e9 : 0; if (y) for (let q = -1; q < 2; q++) if (s + q >= 0 && s + q < wide && cost[(y - 1) * wide + s + q] + abs(q) * .03 < best) { best = cost[(y - 1) * wide + s + q] + abs(q) * .03; from[y * wide + s] = q; } cost[y * wide + s] = best + dark + .25 * ((s - l) / l) ** 2; }
     let s1 = 0; for (let s = 1; s < wide; s++) if (cost[(h - 1) * wide + s] < cost[(h - 1) * wide + s1]) s1 = s; for (let y = h - 1; y >= 0; y--) { seam[y] = at(y, s1); s1 += from[y * wide + s1]; }
+    const grey = asked ? greyOf(dots) : null;
+    /* One before the other: then it is the side of the front one that parts them. */
+    if (front) { const q = pair[front - 1], way = front === 1 ? 1 : -1, first = Float32Array.from({ length: h }, (_, y) => q.at[0] - x0 + way * q.size[0] * Math.sqrt(1 - min(.85, abs((y + y0 - q.at[1]) / q.size[1])) ** 2)), side1 = creases(blurred(grey, w, h, max(.8, big * .012)), w, h, 1, max(1, round(big * .035))); seam = pathOf(h, w, first, max(3, round(big * .22)), (y, x) => -min(.3, side1[y * w + x]) * 3.2).map((x) => clamp(x + way * max(1, big * .045), 0, w - 1)); }          // its drawn line goes with it
     const some = skin.reduce((q, v, k) => q + (min(oval[0][k], oval[1][k]) < 1 ? v : 0), 0), all = body.reduce((q, v, k) => q + (min(oval[0][k], oval[1][k]) < 1 ? v : 0), 0) || 1, dressed = some < all * .97, over = big * .2;
     /* Skin that goes on past the oval lets go slowly; where the figure ends there it is an outline, and goes along whole. */
     const goesOn = (m, x, y) => { const { at: [cx, cy], size } = pair[m], u = (x - cx) / size[0], v = (y - cy) / size[1], far = 1.45 / max(.2, hypot(u, v)), i = round(cx + u * far * size[0]) - x0, j = round(cy + v * far * size[1]) - y0; return i < 0 || i >= w ? 0 : body[clamp(j, 0, h - 1) * w + i]; };
     /* A half: its own skin, and under the cloth a strip more; the lower of the two also past the fold, for when they part. */
     const cloth = each((x, y, k) => { const r = min(oval[0][k], oval[1][k]), rim = min(x - x0, w - 1 - x + x0, y - y0, h - 1 - y + y0 + (y0 + h >= H ? 1e4 : 0)); return (1 - skin[k]) * (1 - other[k]) * body[k] * eased(clamp((1.75 - r) / .3)) * eased(clamp(rim / (big * .2))); });
+    /* Where what is worn ends below, when it follows the shape: for each column, over both or for each half. */
+    const inBox = pair.map(({ at: [x, y], size }) => ({ at: [x - x0, y - y0], size })), folds = asked && wear !== 'hangs' && wear !== 'hard' ? (front ? inBox.map((q) => foldOf(grey, w, h, [q], false)) : [foldOf(grey, w, h, inBox, dressed)]) : [];
+    const sure = folds.length > 0 && folds.every((f) => f.sure), opens = folds.length > 0 && (wear === 'follows' || !wear || sure), as = opens ? 'follows' : wear === 'hard' ? 'hard' : 'hangs', foldFor = (m) => folds[front ? m : 0].line;
+    /* The line that is seen in each column, and the picture without the shadow that lies under it. */
+    const seenLine = opens && Float32Array.from({ length: w }, (_, x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; });
+    /* Where the two lines cross, what is drawn in the corner belongs to the halves: the line runs below it. */
+    const cross = opens && front ? [...seenLine].findIndex((v, x) => x >= seam[clamp(round(v), 0, h - 1)] && x > min(...inBox.map((q) => q.at[0]))) : -1;
+    const shade = opens && shadeOf(grey, w, h, body, seenLine, tall), source = opens ? dots.slice() : dots;
+    if (opens) for (let k = 0; k < n; k++) { const x = k % w + x0, y = floor(k / w), near = max(...pair.map((q) => 1 - eased(clamp((abs(x - q.at[0]) / q.size[0] - .9) / .25))), !front && x > pair[0].at[0] && x < pair[1].at[0] ? 1 : 0); shade[k] = y > seenLine[k % w] ? 1 - (1 - shade[k]) * near * body[k] : 1; if (shade[k] < 1) for (let c = 0; c < 3; c++) source[k * 3 + c] = min(255, dots[k * 3 + c] / shade[k]); }
+    const within = (m, k) => (opens && floor(k / w) > (front ? max(foldFor(m)[k % w], seenLine[k % w]) : foldFor(m)[k % w]) ? 0 : 1), sideOf = (m) => each((x, y) => (m ? -1 : 1) * (seam[y - y0] - (x - x0)));
+    /* Between the two, below where their outlines cross, is the body: neither takes that along. */
+    const ownSide = (m, x, y, k) => (front && opens && y > pair[m].at[1] && (x - pair[m].at[0]) * (m ? -1 : 1) > 0 ? 1 - eased(clamp((oval[m][k] - 1.06) / .04)) : 1), between1 = (k) => front && dressed && min(...[0, 1].map((m) => ownSide(m, k % w + x0, floor(k / w) + y0, k))) < .99;
     /* What is hidden of it is only there where something lies over it, so at rest the picture is as it was. */
     let above = Float32Array.from(skin, () => 0);
-    const parts = [1, 0].map((m) => {
-      const side = each((x, y) => (m ? -1 : 1) * (seam[y - y0] - (x - x0))), mine = each((x, y, k) => skin[k] * clamp(side[k] + .5) * (body[k] > .5 ? 1 : 0)), seen = Float32Array.from(mine, (v) => (v > .9 ? 1 : 0)), full = poured(dots, 3, seen, w, h), near = evenly(seen, w, h, over / 2);
-      const shape = each((x, y, k) => { const r = oval[m][k], up = eased(clamp((pair[m].at[1] - y) / pair[m].size[1] + .5)); return (1 - goesOn(m, x, y) * eased(clamp((oval[1 - m][k] - .9) / .4)) * eased(clamp((r - 1.02 + .17 * up) / (.16 + .24 * up)))) * (1 - eased(clamp((r - 1.35) / .2))) * body[k]; });
-      const cut = each((x, y, k) => shape[k] * max(mine[k], eased(clamp(near[k] / .16)) * eased(clamp((side[k] + over) / (over * .6))) * (max(cloth[k] * clamp(side[k] + 1), above[k]) > .01 ? 1 : 0))); above = cut;
-      return { name: 'chest-' + (m + 1), full, cut };
+    /* Above the front half nothing is drawn where the two part: there one runs into the other. */
+    const runs = (y) => (front ? eased(clamp((pair[front - 1].at[1] - y) / pair[front - 1].size[1] * 2.5 - 1.9)) * big * .5 : 0);
+    const parts = (front === 1 ? [0, 1] : [1, 0]).flatMap((m) => {
+      const side = sideOf(m), before1 = above, reach = front && m !== front - 1 ? big * .45 : over, list = [];
+      /* Its own piece of the cloth, where one half lies before the other: the one behind goes on under the one before it. */
+      const worn1 = front && dressed ? each((x, y, k) => cloth[k] * within(m, k) * ownSide(m, x, y, k) * max(front === m + 1 ? (runs(y) > 1 ? eased(clamp(side[k] / runs(y) + .5)) : side[k] >= 0 ? 1 : 0) : clamp(side[k] + .5), before1[k] > .01 && (y < pair[m].at[1] || oval[m][k] < 1.04) ? eased(clamp((side[k] + reach) / (reach * .6))) : 0)) : null;
+      if (worn1) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && side[k] > -runs(y0 + floor(k / w)) / 2 - (runs(y0 + floor(k / w)) > 1 ? 1 : 0) && within(m, k) ? 1 : 0)); list.push({ name: 'worn-' + (m + 1), full: poured(dots, 3, own2, w, h), cut: worn1 }); above = Float32Array.from(above, (v, k) => max(v, worn1[k])); }
+      const mine = each((x, y, k) => skin[k] * clamp(side[k] + .5) * (body[k] > .5 ? 1 : 0)), seen = Float32Array.from(mine, (v) => (v > .9 ? 1 : 0)), full = poured(dots, 3, seen, w, h), near = evenly(seen, w, h, reach / 2);
+      const shape = each((x, y, k) => { const low1 = opens ? eased(clamp((y - pair[m].at[1]) / pair[m].size[1] * 3)) * .3 : 0, r = oval[m][k] - low1, up = eased(clamp((pair[m].at[1] - y) / pair[m].size[1] + .5)); return (1 - goesOn(m, x, y) * eased(clamp((oval[1 - m][k] - .9) / .4)) * eased(clamp((r - 1.02 + .17 * up) / (.16 + .24 * up)))) * (1 - eased(clamp((r - 1.35) / .2))) * body[k] * within(m, k); });
+      const over1 = (k) => (worn1 ? max(worn1[k], before1[k]) : max(front ? 0 : cloth[k] * clamp(side[k] + 1), above[k]));
+      const cut = each((x, y, k) => shape[k] * max(mine[k], eased(clamp(near[k] / .16)) * eased(clamp((side[k] + reach) / (reach * .6))) * (over1(k) > .01 ? 1 : 0))); above = front ? Float32Array.from(above, (v, k) => max(v, cut[k])) : cut;
+      return list.concat({ name: 'chest-' + (m + 1), full, cut });
     }).reverse();
-    if (dressed) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 ? 1 : 0)); parts.push({ name: 'top', full: poured(dots, 3, own2, w, h), cut: cloth }); }
+    if (dressed && !front) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && within(0, k) ? 1 : 0)); parts.push({ name: 'top', full: poured(dots, 3, own2, w, h), cut: opens ? cloth.map((v, k) => v * within(0, k)) : cloth }); }
     /* What is under them: all that they cover is given the colours, and the outline, of what stands still around it. */
-    const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v) => (v < .01 ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = dots[k * 3 + c]; four[k * 4 + 3] = body[k]; }
-    const under = poured(four, 4, still, w, h), d = new Uint8ClampedArray(p.d), low = Float32Array.from(alpha); for (let k = 0; k < n; k++) { const o = (y0 + floor(k / w)) * W + x0 + k % w; for (let c = 0; c < 3; c++) d[o * 4 + c] = under[k * 4 + c]; low[o] = under[k * 4 + 3]; }
+    const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), below = (k) => opens && floor(k / w) > seenLine[k % w], shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v, k) => (v < .01 || below(k) || (open[k] > .02 && between1(k)) || (asked && other[k] > .02) ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = source[k * 3 + c]; four[k * 4 + 3] = body[k]; }
+    const under = poured(four, 4, still, w, h);
+    /* Under a fold it is what goes on below it, not an arm beside it: skin under skin, cloth under cloth. */
+    if (opens) { const same = body.map((v, k) => ((dressed ? skin[k] < .1 && other[k] < .02 : skin[k] > .9) ? v : 0)), like = (k) => same[k] > .97 && !(front && abs(k % w - cross) < big * .3 && floor(k / w) < seenLine[k % w] + tall * .22), weave = weaveOf(source, w, h, same, seenLine, tall), own3 = poured(weave.wide, 3, still.map((v, k) => (v && like(k) && (!below(k) || floor(k / w) > seenLine[k % w] + tall * .03) ? 1 : 0)), w, h); for (let k = 0; k < n; k++) { const x = k % w, up = seenLine[x] - floor(k / w); if (still[k] || up < 0) continue; const on = 1 - eased(clamp(up / tall / 1.4 - .3)); for (let c = 0; c < 3; c++) under[k * 4 + c] += (own3[k * 3 + c] - under[k * 4 + c]) * on; } turnedOver(under, source, weave, same, w, h, seenLine, tall, still.map((v, k) => (1 - v) * max(...pair.map((q) => 1 - eased(clamp((abs(k % w + x0 - q.at[0]) / q.size[0] - .85) / .3))), !front && k % w + x0 > pair[0].at[0] && k % w + x0 < pair[1].at[0] ? 1 : 0))); }
+    const hidden = asked && new Float32Array(W * H), d = new Uint8ClampedArray(p.d), low = Float32Array.from(alpha); for (let k = 0; k < n; k++) { const o = (y0 + floor(k / w)) * W + x0 + k % w; for (let c = 0; c < 3; c++) d[o * 4 + c] = under[k * 4 + c]; low[o] = under[k * 4 + 3]; if (hidden) hidden[o] = 1 - still[k]; }
+    /* The shadow under a half goes with it, as a thin dark veil on its lower edge: when the half lifts it leaves the body. */
+    if (opens) for (let k = 0; k < n; k++) { if (shade[k] > .995) continue; const m = front && (seam[floor(k / w)] - k % w) * (front === 1 ? 1 : -1) >= 0 ? front - 1 : front ? 2 - front : seam[floor(k / w)] - k % w >= 0 ? 0 : 1, to = parts.find((x) => x.name === (dressed ? (front ? 'worn-' + (m + 1) : 'top') : 'chest-' + (m + 1))); if (to.cut[k] > .004) continue; to.cut[k] = 1 - shade[k]; for (let c = 0; c < 3; c++) to.full[k * 3 + c] = 0; }
     /* Each only as large as what is in it, with a clear rim; at the edge of the picture none, so that nothing opens there. */
     const sheets = parts.map(({ name, full, cut }) => {
       let l0 = w, t0 = h, r0 = -1, b0 = -1; cut.forEach((v, k) => { if (v < .004) return; const x = k % w, y = floor(k / w); l0 = min(l0, x); r0 = max(r0, x); t0 = min(t0, y); b0 = max(b0, y); }); if (r0 < 0) return null; l0 = max(0, l0 - 2); t0 = max(0, t0 - 2); r0 = min(w - 1, r0 + 2); b0 = min(h - 1, b0 + 2);
       const sheet = { w: r0 - l0 + 1, h: b0 - t0 + 1 }; sheet.d = new Uint8ClampedArray(sheet.w * sheet.h * 4); for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) { const k = (y + t0) * w + x + l0, o = (y * sheet.w + x) * 4; for (let c = 0; c < 3; c++) sheet.d[o + c] = full[k * 3 + c]; sheet.d[o + 3] = cut[k] * 255; }
       return { name, sheet, at: [x0 + l0, y0 + t0, sheet.w, sheet.h] };
     }).filter(Boolean);
-    const soft = [{ kind: 'bust', name: 'chest', pair: pair.map(({ at: a, size }) => ({ at: a.map(round), size: size.map(round) })) }]; let cover = null;
-    if (dressed) { cover = new Float32Array(W * H).fill(1); for (let k = 0; k < n; k++) cover[(y0 + floor(k / w)) * W + x0 + k % w] = 1 - skin[k]; soft.push({ kind: 'cloth', name: 'top', over: ['chest'], material: 'tight', mask: 'top-mask', lines: necklines(skin, body, w, h, [mid[0] - x0, mid[1] - y0 - tall * .35], big).map((q) => q.map(([x, y]) => [round(x + x0), round(y + y0)])) }); }
-    return { d, alpha: low, parts: sheets, cover, soft };
+    const soft = [Object.assign({ kind: 'bust', name: 'chest', pair: pair.map(({ at: a, size }) => ({ at: a.map(round), size: size.map(round) })) }, front ? { front, tied: TIES.apart } : asked && dressed ? { tied: TIES[as] } : {})]; let cover = null;
+    if (dressed) { cover = new Float32Array(W * H).fill(1); for (let k = 0; k < n; k++) cover[(y0 + floor(k / w)) * W + x0 + k % w] = 1 - skin[k]; const lines = necklines(skin, body, w, h, [mid[0] - x0, mid[1] - y0 - tall * .35], big).map((q) => q.map(([x, y]) => [round(x + x0), round(y + y0)])), cloth1 = { kind: 'cloth', material: asked ? WORN[as] : 'tight', mask: 'top-mask', lines };
+      if (front) soft.push(...[1, 2].map((m) => Object.assign({}, cloth1, { name: 'worn-' + m, over: ['chest-' + m] }))); else soft.push(Object.assign({ kind: 'cloth', name: 'top', over: ['chest'] }, cloth1)); }
+    /* between: the line that was found between them, as points of the picture, for whoever shows it. */
+    return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
+  }
+  /* paintedUnder({ d, alpha, hidden }, w, painted, [x0, y0]): what somebody else painted for the place under the halves, laid into it. Only what is hidden is taken, and its light and colours are led over to those around
+     it, so that no edge shows. Changes d. painted: { w, h, d }, as large as the picture; x0, y0: where it lies. */
+  function paintedUnder({ d, alpha, hidden }, wide, painted, [x0, y0]) {
+    const { w, h } = painted, high = hidden.length / wide, n = w * h, off = new Float32Array(n * 3), known = new Float32Array(n), at = (k) => { const x = k % w + x0, y = floor(k / w) + y0; return x < 0 || y < 0 || x >= wide || y >= high ? -1 : y * wide + x; };
+    for (let k = 0; k < n; k++) { const o = at(k); if (o < 0 || hidden[o] > 0 || alpha[o] < .97) continue; known[k] = 1; for (let c = 0; c < 3; c++) off[k * 3 + c] = d[o * 4 + c] - painted.d[k * 4 + c]; }
+    const led = poured(off, 3, known, w, h); for (let k = 0; k < n; k++) { const o = at(k); if (o < 0 || !hidden[o]) continue; const rim = eased(clamp(min(k % w, w - 1 - k % w, floor(k / w), h - 1 - floor(k / w)) / (w * .03))) * hidden[o]; for (let c = 0; c < 3; c++) d[o * 4 + c] += (clamp(painted.d[k * 4 + c] + led[k * 3 + c], 0, 255) - d[o * 4 + c]) * rim; }
   }
   /* The edge of the cloth against the skin, seen from the middle of the neckline all round: lines of points that are to stay one curve. */
   function necklines(skin, body, w, h, [cx, cy], big) {
@@ -1316,6 +1424,14 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     parts.forEach(({ name, at, url }, n) => { rig.images[name] = url; rig.parts.push({ id: name, tags: ['body'], pivot: face.pivot, z: .1 * (n + 1), moves: {}, art: { image: name, at, with: face.id, of: name } }); });
   }
 
+  /* What a chest was made of: as long as this is the same it is not taken apart again. One from before its halves could meet in more than one way stays as it is until somebody changes it. */
+  const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? meetOf(x.pair) : 'line');
+  const renew = (x) => { if (!x.meet) { x.meet = 'auto'; x.wear = 'auto'; } };
+  /* Where they meet: a tap puts the next one before the other, or a line between them; a drag moves the line. */
+  function meetHandle(x, n, [w, h]) {
+    const [a, b] = x.pair, mid = (a.at[0] + b.at[0]) / 2, most = min(a.size[0], b.size[0]) * .5, line = meets(x) === 'line', at = [clamp(mid + (line ? x.middle || 0 : 0), 0, w), clamp(max(a.at[1] - a.size[1] * .5, b.at[1] - b.size[1] * .5), 0, h)];
+    return { k: 'chestMeet', n, shape: 'meet', at, chest: true, tap: () => { renew(x); x.meet = { line: 'left', left: 'right', right: 'line' }[meets(x)]; }, drag: (to) => { if (meets(x) !== 'line') return; renew(x); x.meet = 'line'; x.middle = clamp(to[0] - mid, -most, most); } };
+  }
   /* What sets a half of a chest lies on its outline: the edge it hangs from, its lowest edge, its outer side, and the middle to move it. An edge goes by itself and the one
      across from it stays. One that is beyond the picture is shown at its rim (`is`: where it really is). `named`: on which side its name stands at first, for one half. */
   function chestHandles(q, m, n, [w, h], dot) {
@@ -1325,18 +1441,18 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
   /* The outline of each half, the edge it hangs from, and the neckline as it was found, as long as it is the one of these halves. */
   function chestLines(x) {
-    const at = (q, t) => `${round((q.at[0] + Math.sin(t) * q.size[0]) * 10) / 10} ${round((q.at[1] - Math.cos(t) * q.size[1]) * 10) / 10}`, bow = (q, a, b) => `M${at(q, a)}A${q.size.map(round).join(' ')} 0 ${b - a > Math.PI ? 1 : 0} 1 ${at(q, b)}`, neck = x.apart && x.sign === JSON.stringify(x.pair) ? x.apart.soft.flatMap((s) => s.lines || []) : [];
-    return x.pair.flatMap((q) => [{ kind: 'half', d: bow(q, .75, Math.PI * 2 - .75) }, { kind: 'hang', d: bow(q, -.75, .75) }]).concat(neck.map((l) => ({ kind: 'neck', d: 'M' + l.map((v) => v.join(' ')).join('L') })));
+    const at = (q, t) => `${round((q.at[0] + Math.sin(t) * q.size[0]) * 10) / 10} ${round((q.at[1] - Math.cos(t) * q.size[1]) * 10) / 10}`, bow = (q, a, b) => `M${at(q, a)}A${q.size.map(round).join(' ')} 0 ${b - a > Math.PI ? 1 : 0} 1 ${at(q, b)}`, now = x.apart && x.sign === chestSign(x), front = { left: 0, right: 1 }[meets(x)], path = (l) => 'M' + l.map((v) => v.join(' ')).join('L'), neck = now ? x.apart.soft.flatMap((s) => s.lines || []) : [];
+    return x.pair.flatMap((q, m) => [{ kind: front === undefined ? 'half' : m === front ? 'front' : 'behind', d: bow(q, .75, Math.PI * 2 - .75) }, { kind: 'hang', d: bow(q, -.75, .75) }]).concat(neck.map((l) => ({ kind: 'neck', d: path(l) })), now && front === undefined && x.apart.between ? [{ kind: 'between', d: path(x.apart.between) }] : []);
   }
 
-  /* extras(o): the list of them with its buttons. o lends it the tool: { say, btn, tap(steps, done), changed(), face(), size(), during, find }. */
+  /* extras(o): the list of them with its buttons. o lends it the tool: { say, btn, tap(steps, done), changed(), face(), size(), during, find, under }. under: { can(), price(), paint(x) }, a service that paints what lies under a chest. */
   function extras(o) {
     const { say, btn } = o; let list = []; const small = { class: 'ui-btn ui-btn--sm' };
     const file = node('input', { type: 'file', accept: 'image/png,image/webp,image/*', hidden: true }), rows = node('ul', { class: 'ui-maker__extras' });
     const add = (x) => { if (x.pair) x.first = JSON.stringify(x.pair); list.push(x); show(); o.changed(); if (o.added) o.added(x); };
     const piece = btn('addPiece', () => o.tap([['tapRoot', 'cancel'], ['tapTip', 'cancel']], ([at, tip]) => { if (at && tip && span(at, tip) > 3) add({ at, tip, wide: span(at, tip) * .4, how: 'sways' }); else o.changed(); }), small);
     /* A chest: two halves, the left one of the picture first. It is taken apart when the character is built (bust.js). */
-    const chest = btn('addChest', () => o.tap([['tapChest1', 'cancel'], ['tapChest2', 'cancel']], (two) => { if (two[0] && two[1] && span(...two) > 8) { const far = span(...two); add({ pair: two.sort((a, b) => a[0] - b[0]).map((at) => ({ at, size: [far * .52, far * .56] })), how: 'chest' }); } else o.changed(); }), small);
+    const chest = btn('addChest', () => o.tap([['tapChest1', 'cancel'], ['tapChest2', 'cancel']], (two) => { if (two[0] && two[1] && span(...two) > 8) { const far = span(...two); add({ pair: two.sort((a, b) => a[0] - b[0]).map((at) => ({ at, size: [far * .52, far * .56] })), how: 'chest', meet: 'auto', wear: 'auto' }); } else o.changed(); }), small);
     const top = btn('addTop', () => file.click(), small), arms = o.find && btn('addArms', async () => {
       const got = await o.find(); if (!got) return; const mid = o.face().head.x;
       /* An arm across the body would take the body along. */
@@ -1346,12 +1462,21 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const f = file.files[0]; file.value = ''; if (!f) return; const got = await o.during(say('loading'), async () => pixelsOf(await image(await text(f)), 512)); if (!got) return;
       const h = o.face().head, alpha = clear(got) ? null : backOf(got); add({ at: [h.x, h.y - h.h * .42], wide: h.w * .45, ratio: got.w / got.h, url: packed(got, alpha), how: 'goes' });
     });
+    /* How the halves meet, what is worn over them, and what lies under them: each as it was guessed until somebody says otherwise. */
+    let seen = () => {};
+    function chestRows(x) {
+      const pick = (word, k, all, put) => { const box = node('select', { class: 'ui-select', on: { change: () => { renew(x); put(box.value); seen(); o.changed(); } } }, ...all.map((v) => node('option', { value: v }, say(k + v)))); return { box, row: node('label', { class: 'ui-maker__pick' }, node('span', {}, say(word)), box) }; };
+      const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), under = node('div', { class: 'ui-maker__under' }, paint, free, cost);
+      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
+      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, under);
+    }
     function show() {
+      seen = () => {};
       rows.replaceChildren(...list.map((x, n) => {
         const how = node('select', { class: 'ui-select', 'aria-label': say('how'), on: { change: () => { x.how = how.value; if (x.pair) show(); o.changed(); } } }, ...(x.pair ? ['chest', 'stays'] : x.loose ? ['sways', 'stays'] : x.url ? ON_TOP_WAYS : PIECE_WAYS).map((k) => node('option', { value: k }, say(k)))); how.value = x.how;
         const drop = node('button', { type: 'button', class: 'ui-btn ui-btn--icon ui-btn--ghost', 'aria-label': say('remove'), title: say('remove'), on: { click: () => { list = list.filter((q) => q !== x); show(); o.changed(); (rows.querySelector('button') || piece).focus(); } } }, UI.icon('trash'));
         const much = x.pair && x.how === 'chest' && node('select', { class: 'ui-select', 'aria-label': say('howMuch'), on: { change: () => { x.lively = much.value; o.changed(); } } }, ...UI.stage.strengths.map((k) => node('option', { value: k }, say('much_' + k)))); if (much) much.value = x.lively || 'natural';
-        return node('li', {}, node('span', { class: 'ui-maker__nr' }, String(n + 1)), how, much || '', drop);
+        return node('li', {}, node('span', { class: 'ui-maker__nr' }, String(n + 1)), how, much || '', drop, x.pair && x.how === 'chest' ? chestRows(x) : '');
       }));
       piece.disabled = list.filter((x) => !x.url && !x.pair).length > 11; chest.hidden = list.some((x) => x.pair); if (arms) (arms.hidden = list.some((x) => x.how === 'waves'));
     }
@@ -1362,11 +1487,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       get chest() { return list.find((x) => x.pair && x.how === 'chest') || null; },
       bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how, more }) => Object.assign({ at, tip, wide, how }, more)),
       /* As it goes into the file: without what the rig has in other places. */
-      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively }))),
+      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }))),
+      /* The chest was taken apart anew, or what can be asked for has changed. */
+      told: () => seen(),
       /* The pictures on top, as parts and images of the rig. */
       put(rig, face, p) { list.forEach((x, n) => { if (x.loose) { rig.images['loose-' + n] = x.sheet; rig.parts.push(...besideIt(x, n)); } if (x.pair && x.how === 'chest' && x.apart) chestInto(rig, x.lively ? Object.assign({}, x.apart, { soft: x.apart.soft.map((s) => (s.kind === 'bust' ? Object.assign({}, s, { lively: x.lively }) : s)) }) : x.apart); if (!x.url) return; rig.images['top-' + n] = x.url; rig.parts.push(...onTop(x, n, face, p)); }); return rig; },
       /* size: of the picture; dot: how many of its dots one of the screen is. */
-      handles: (size, dot) => list.flatMap((x, n) => (x.pair ? x.pair.flatMap((q, m) => chestHandles(q, m, n, size, dot)) : x.url ? [{ k: 'extra', n, at: x.at, main: true, nr: n + 1, drag: (to) => { x.at = to; } }, { k: 'extraSize', n, at: [x.at[0] + x.wide, x.at[1]], drag: (to) => { x.wide = max(4, to[0] - x.at[0]); } }]
+      handles: (size, dot) => list.flatMap((x, n) => (x.pair ? x.pair.flatMap((q, m) => chestHandles(q, m, n, size, dot)).concat(x.how === 'chest' ? meetHandle(x, n, size) : []) : x.url ? [{ k: 'extra', n, at: x.at, main: true, nr: n + 1, drag: (to) => { x.at = to; } }, { k: 'extraSize', n, at: [x.at[0] + x.wide, x.at[1]], drag: (to) => { x.wide = max(4, to[0] - x.at[0]); } }]
         : [{ k: 'root', n, at: x.at, main: true, nr: n + 1, drag: (to) => { const d = [to[0] - x.at[0], to[1] - x.at[1]]; x.at = to; x.tip = [x.tip[0] + d[0], x.tip[1] + d[1]]; } }, { k: 'tip', n, at: x.tip, drag: (to) => { if (span(x.at, to) > 4) { x.wide *= span(x.at, to) / span(x.at, x.tip); x.tip = to; } } }])),
       lines: () => list.flatMap((x) => (x.pair ? chestLines(x) : x.url ? [] : [`M${x.at.map(round).join(' ')}L${x.tip.map(round).join(' ')}`]))
     };
@@ -1597,7 +1724,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       if (e.pointerType === 'mouse' && e.button > 1 || down.size > 1) return; if (!down.size) quiet = false; const grip = o.grip(); if (down.size && grip === 'moved') { e.stopPropagation(); return; }
       down.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (down.size === 2) { o.drop(); still(); e.preventDefault(); e.stopPropagation(); catches(e); quiet = true; last = null; hand = { kind: 'two', from: two(), view, r: rect() }; field.setAttribute('data-ui-held', ''); return; }
-      if (e.target.closest('.ui-maker__dot')) return; still(); if (e.button === 1) e.preventDefault(); hand = { kind: 'one', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
+      if (e.target.closest('.ui-maker__dot, .ui-maker__trial')) return; still(); if (e.button === 1) e.preventDefault(); hand = { kind: 'one', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
     }
     function drag(e) {
       if (!down.has(e.pointerId)) return; down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!hand) return;
@@ -1682,6 +1809,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
      until somebody has it drawn again. What a file cannot say by itself lies in `rig.maker`, which the stage does not read:
      { version, face, set, view, extras, style, source, whole }. source: the picture before something was taken off it; whole: the picture this one is a part of, with
      `from`, where it lies in that. Characters without it, made before, are read from what is there. */
+  const ofChest = (s) => (s.over || []).some((n) => /^chest(-\d)?$/.test(n));
   const MAKING = 1, WHOLE_MOST = 1536;
   const faceArt = (rig) => { for (const part of rig.parts) for (const k of Object.keys(part.arts)) { const a = part.arts[k]; if (a.face && a.image) return { part, art: a }; } return null; };
 
@@ -1703,16 +1831,16 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const tops = rig.parts.filter((q) => /^top-\d+$/.test(q.id) && mine(q)), from = M.extras || [];
     loose.forEach((q) => { const n = nr(q); list[n] = Object.assign(looseAt(q), from[n], { loose: { box: sheets[n].box, cover: sheets[n].cover }, sheet: rig.images[mine(q).image], lies: mine(q).at }); });
     tops.forEach((q) => { const n = nr(q); list[n] = Object.assign(topAt(q), from[n], { url: rig.images[mine(q).image] }); });
-    const chest = from.find((x) => x && x.pair) || (halves.length === 2 && { pair: halves.map(({ at: c, size }) => ({ at: c, size })), how: 'chest' }), worn1 = worn.filter((q) => /^(chest-\d+|top)$/.test(q.id));
+    const chest = from.find((x) => x && x.pair) || (halves.length === 2 && { pair: halves.map(({ at: c, size }) => ({ at: c, size })), how: 'chest' }), worn1 = worn.filter((q) => /^(chest-\d+|top|worn-\d+)$/.test(q.id));
     const rest = f.bones.map(({ at: a, tip, wide, how, name, soft, piece, from: o, spring, wide2 }) => Object.assign({ at: a, tip, wide, how }, name || soft || piece || spring || wide2 ? { more: { name, soft, piece, from: o, spring, wide2 } } : {})), put = (x) => { let n = 0; while (list[n]) n++; list[n] = x; };
-    if (chest) { const n = from.findIndex((x) => x && x.pair), x = JSON.parse(JSON.stringify(Object.assign({ first: JSON.stringify(chest.pair) }, chest))); if (x.how === 'chest' && halves.length) { x.sign = JSON.stringify(x.pair); x.apart = { soft: f.soft.filter((s) => s.group === 'chest' || (s.cloth && (s.over || []).includes('chest'))), mask: rig.images['top-mask'] || '', parts: worn1.map((q) => ({ name: q.id, at: mine(q).at, url: rig.images[mine(q).image] })) }; } if (n >= 0 && !list[n]) list[n] = x; else put(x); } rest.forEach(put);
+    if (chest) { const n = from.findIndex((x) => x && x.pair), x = JSON.parse(JSON.stringify(Object.assign({ first: JSON.stringify(chest.pair) }, chest))); if (x.how === 'chest' && halves.length) { x.sign = chestSign(x); x.apart = { soft: f.soft.filter((s) => s.group === 'chest' || (s.cloth && ofChest(s))), mask: rig.images['top-mask'] || '', parts: worn1.map((q) => ({ name: q.id, at: mine(q).at, url: rig.images[mine(q).image] })) }; } if (n >= 0 && !list[n]) list[n] = x; else put(x); } rest.forEach(put);
     /* The drawn faces. A patch lies on the picture where its `at` says. */
     const pieces = []; for (const group of Object.keys(f.takes || {})) for (const as of Object.keys(f.takes[group])) { const t = f.takes[group][as], k = /^take-/.test(t.image) ? t.image.slice(5) : as; if (!PIECES[k]) continue; const c = canvasOf(round(t.at[2]), round(t.at[3])); c.getContext('2d').drawImage(await shown(rig.images[t.image]), 0, 0, c.width, c.height); pieces.push({ k, url: rig.images[t.image], take: Object.assign({}, t, { group, wrong: null, spots: pieces.length ? [] : f.keeps || [], patch: pixelsOf(c, max(c.width, c.height)) }) }); }
     const behind = rig.parts.find((q) => q.id === 'scene' && mine(q)); if (behind) { const a = mine(behind), i = await shown(rig.images[a.image]), same = abs(a.at[2] - w) < 1 && abs(a.at[3] - h) < 1 && abs(a.at[0]) < 1; pieces.push({ k: 'scene', url: rig.images[a.image], take: { group: 'scene', wrong: null }, room: same ? pixelsOf(i, max(w, h)) : null }); }
     /* What the maker knows nothing of comes along as it is: other soft parts, pieces in front, parts and words of somebody else. */
     const known = new Set([part, behind].concat(loose, worn1, tops, rig.parts.filter((q) => /^(by|on)-\d+$/.test(q.id)))), strange = rig.parts.filter((q) => !known.has(q)), lent = {}; strange.forEach((q) => Object.values(q.arts).forEach((a) => { if (a.image) lent[a.image] = rig.images[a.image]; }));
     const also = {}; ['gravity', 'front', 'back', 'pieces'].forEach((k) => { if (f[k] && f[k].length) also[k] = f[k]; }); [].concat(f.front || [], f.back || []).forEach((q) => { if (q.mask) lent[q.mask] = rig.images[q.mask]; }); if (f.pieces) lent[f.pieces] = rig.images[f.pieces];
-    const soft = (f.soft || []).filter((s) => !chest || !(s.group === 'chest' || (s.cloth && (s.over || []).includes('chest')))); soft.forEach((s) => [s.mask, s.cover && s.cover.mask].concat((s.rides || []).map((q) => q.mask)).forEach((k) => { if (k) lent[k] = rig.images[k]; }));
+    const soft = (f.soft || []).filter((s) => !chest || !(s.group === 'chest' || (s.cloth && ofChest(s)))); soft.forEach((s) => [s.mask, s.cover && s.cover.mask].concat((s.rides || []).map((q) => q.mask)).forEach((k) => { if (k) lent[k] = rig.images[k]; }));
     const around = {}; Object.keys(rig).forEach((k) => { if (!['format', 'version', 'name', 'size', 'focus', 'shape', 'features', 'images', 'parts', 'maker'].includes(k)) around[k] = rig[k]; });
     const strips = f.strips && Object.keys(f.strips).length ? { strips: f.strips, images: Object.fromEntries(Object.values(f.strips).map((s) => [s.sheet, rig.images[s.sheet]])) } : null;
     return {
@@ -1796,7 +1924,15 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       field, page, over: overIt, keys: board, grip: () => grip, drop: () => { if (letGo) letGo(); }, tapping: () => !!taps, face: () => { if (!face || !p) return null; const h = face.head, pts = face.eyes.flatMap((e) => [e.from, e.to]).concat(face.mouth ? [face.mouth.from, face.mouth.to, face.mouth.chin] : []), xs = pts.map((q) => q[0]).concat(h.x - h.w * .58, h.x + h.w * .58), ys = pts.map((q) => q[1]).concat(h.y - h.h * .54, h.y + h.h * .54), at = (v, all) => clamp(v / all); return [at(min(...xs), p.w), at(min(...ys), p.h), at(max(...xs), p.w), at(max(...ys), p.h)]; },
       changed: (s) => { zoomNow.textContent = round(s * 100) + '%'; off(zoomOut, s <= LEAST); off(zoomIn, s >= MOST); off(zoomAll, s <= LEAST); if (p) place(); }
     }); let grip = '', letGo = null, intro = false;      // grip: a dot is pressed, or being moved; intro: nobody has touched a dot of the chest yet, so their names are shown
-    const again1 = btn('halfReset', () => { const x = more.list.find((q) => q.pair); if (!x || !x.first) return; x.pair = JSON.parse(x.first); x.since = Date.now(); intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); rebuild(); }, { class: PLAIN + ' ui-maker__reset' });
+    const again1 = btn('halfReset', () => { const x = more.list.find((q) => q.pair); if (!x || !x.first) return; x.pair = JSON.parse(x.first); delete x.middle; x.since = Date.now(); intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); rebuild(); }, { class: PLAIN + ' ui-maker__reset' });
+    /* At the picture itself: set the dots, or poke what moves. It is the character as it was built, on a stage that lies exactly over the picture. */
+    let trying = false; const trialOn = node('div', { class: 'ui-maker__trial', hidden: true }), setIt = btn('adjustIt', () => tryHere(false), { class: PLAIN, 'aria-pressed': 'true' }), pokeIt = btn('tryHere', () => tryHere(true), { class: PLAIN, 'aria-pressed': 'false' }), modes = node('div', { class: 'ui-maker__modes', role: 'group', 'aria-label': say('adjust'), hidden: true }, setIt, pokeIt); overIt.append(trialOn); board.prepend(modes);
+    const trial = {
+      bot: null, rig: null, can: () => !!made && !!more.chest && !taps && phaseNow !== 'tap',
+      update() { modes.hidden = !trial.can(); if (!trying) return; if (modes.hidden) { tryHere(false); return; } if (trial.rig === made.rig) return; trial.rig = made.rig; const { size } = made.rig, rig = Object.assign({}, made.rig, { shape: 'full', focus: { x: round(size[0] / 2), y: round(size[1] / 2), w: max(...size), face: 0 } }); if (trial.bot) trial.bot.avatar(rig); else { const bot = trial.bot = UI.stage(trialOn, { avatar: rig, personality: { sleep: false }, shape: 'full', ring: false }); bot.ready.then(() => { if (trial.bot === bot) { trialOn.hidden = false; field.setAttribute('data-ui-trying', ''); } }); } },
+      off() { if (trial.bot) trial.bot.destroy(); trial.bot = trial.rig = null; trialOn.replaceChildren(); trialOn.hidden = true; field.removeAttribute('data-ui-trying'); }
+    };
+    function tryHere(on) { if (on === trying || (on && !trial.can())) return; trying = on; setIt.setAttribute('aria-pressed', String(!on)); pokeIt.setAttribute('aria-pressed', String(on)); dots.inert = on; swing.stop(); hint.textContent = say(on ? 'tryHint' : 'adjust'); if (on) { trialOn.hidden = false; trial.update(); } else { trial.off(); place(); } }
     lines.setAttribute('class', 'ui-maker__lines'); lines.setAttribute('aria-hidden', 'true');
     const task = node('strong', { class: 'ui-maker__task', role: 'status' }), skip = btn('noEye', () => tapped(null)), hint = node('p', { class: 'ui-maker__hint' }, say('adjust'));
     const tapHelp = node('p', { class: 'ui-maker__hint' }), tapBar = node('div', { class: 'ui-maker__taps' }, tapHelp, task, node('div', { class: 'ui-maker__row' }, skip));
@@ -1828,7 +1964,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       d.imageSmoothingQuality = 'high'; d.drawImage(whole, (-cx - x0) * s, (-cy - y0) * s, W * s, H * s); d.drawImage(source, -x0 * s, -y0 * s, p.w * s, p.h * s); turn++; crop = [crop[0] + x0 * g, crop[1] + y0 * g]; const all = canvasOf(round(w * g), round(t * g)); all.getContext('2d').drawImage(whole, -crop[0], -crop[1]);
       original = g >= 1 ? all : c; grain = g / s; lay(pixelsOf(c, max(c.width, c.height))); placed(); const pts = (o1) => Object.fromEntries(Object.entries(o1).map(([q, v]) => [q, Array.isArray(v) ? to(v) : v])), old = face.head;
       face = { head: Object.assign({}, old, { x: to([old.x, 0])[0], y: to([0, old.y])[1], w: old.w * s, h: old.h * s }), neck: to(face.neck), eyes: face.eyes.map(pts), mouth: face.mouth && pts(face.mouth) }; found = null;
-      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => ({ at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); delete q.apart; delete q.sign; } return q; });
+      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => ({ at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); if (q.middle) q.middle *= s; delete q.under; delete q.apart; delete q.sign; } return q; });
       alpha = cutting = layers = line = figureAt = null; packs = null; if (lent) lent.kept = lent.was = null; faces.shift(s, -x0 * s, -y0 * s); smooth.shift(s, -x0 * s, -y0 * s); every = null; intro = false; zoom.face(); place();
     }
     const framed = () => { hush(); left(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } };
@@ -1840,6 +1976,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const whereTo = node('p', { class: 'ui-maker__hint' }), copyBtn = btn('save', () => download(), { class: 'ui-btn ui-btn--sm' }), kept = node('div', { class: 'ui-maker__row ui-maker__end', hidden: true }, whereTo, seeIt2, copyBtn, btn('startAgain', putAside, { class: 'ui-btn ui-btn--sm ui-btn--ghost', title: say('startAgainMore') })), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
+      under: { can: () => !!painter && !!painter.can.edit, price: () => price() + ' ' + say('goesTo'), paint: (x) => paintUnder(x) },
       say, btn, tap: (steps, done) => showWhere(steps, done), added: (x) => appeared(x), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
@@ -1879,7 +2016,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     let picky = false; const fix = node('details', { class: 'ui-maker__fix', open: true }, node('summary', { on: { click: () => { picky = !fix.open; } } }, say('fix')), node('div', { class: 'ui-maker__fixes' },
       node('div', { class: 'ui-maker__side' }, board, again1, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, hand, wrong, ask, front), overRow),
       node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), viewChoices(), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
-    fix.addEventListener('toggle', () => { if (!fix.open) { swing.stop(); return; } place(); if (face && !taps) zoom.face(); }); const other = btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
+    fix.addEventListener('toggle', () => { if (!fix.open) { swing.stop(); tryHere(false); return; } place(); if (face && !taps) zoom.face(); }); const other = btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
       node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, allDone, kept, other, faces.el),
       fix);
@@ -1954,7 +2091,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
     }
     function take(next) {
-      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '' }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
+      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); tryHere(false); modes.hidden = true; Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '' }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -2098,7 +2235,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* ---- Taps on the picture ---- */
     const STEPS = [['tapEye', 'noEye'], ['tapEye2', 'oneEye'], ['tapMouth', 'noMouth']];
     /* askTaps(steps, done): one question after another, each with a button for "there is none"; done gets a point or null for each. */
-    function askTaps(steps, done, help = 'tapShow') { halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); zoom.whole(); field.focus({ preventScroll: true }); }
+    function askTaps(steps, done, help = 'tapShow') { tryHere(false); modes.hidden = true; halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); zoom.whole(); field.focus({ preventScroll: true }); }
     /* A tap for something that moves may be anywhere: all of the picture is shown for it, and then what was added, or the view from before when nothing was. */
     let before = null; function showWhere(steps, done) { before = zoom.view; const n = more.list.length; askTaps(steps, (got) => { done(got); if (more.list.length === n) zoom.to(before, 260); before = null; /* What was hidden for the taps is above the picture again. */ seen1(); }); seen1(); }
     const seen1 = () => { if (board.scrollIntoView) board.scrollIntoView({ block: 'nearest' }); };
@@ -2106,7 +2243,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function appeared(x) {
       if (x.pair) { intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); return; } const wide = max(x.wide || 0, max(p.w, p.h) * .05), list = [x.at].concat(x.tip ? [x.tip] : []).flatMap((q) => [[q[0] - wide, q[1] - wide], [q[0] + wide, q[1] + wide]]); zoom.frame(boxOf(list), (before || zoom.view).s);
     }
-    const chestMoves = () => { const x = more.chest; if (x && face) swing.play(x.pair, face, p); };
+    const chestMoves = () => { if (trying) return; const x = more.chest; if (x && face) swing.play(x.pair, face, p); };
     const TAPPED = ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) { picky = true; shown({ eyes, mouth }); } else { begin(); tell(say('nothing'), true); } };
     /* Still looking after a while: the taps are there already. The first one ends the search; a face that is found first ends the taps. */
     function early() { if (!run || phaseNow !== 'busy' || !p) return; const going = run; run = null; askTaps(STEPS, TAPPED, 'tapEarly'); run = going; taps.early = true; tell(say('stillLooking')); }
@@ -2122,7 +2259,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     }
     /* Where the pointer is on the picture, at any zoom; `free`: also beside it. */
     const where = (e, free) => { const b = overIt.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; return free ? [x * p.w, y * p.h] : [clamp(x) * p.w, clamp(y) * p.h]; };
-    field.addEventListener('click', (e) => { if (taps && p && !zoom.quiet) tapped(where(e)); });
+    field.addEventListener('click', (e) => {
+      if (taps && p && !zoom.quiet) { tapped(where(e)); return; }
+      /* Where both halves are, a tap says which of them is in front. */
+      const x = more.chest; if (!x || !p || trying || zoom.quiet || e.target.closest('.ui-maker__dot')) return; const at = where(e); if (x.pair.every((q) => hypot((at[0] - q.at[0]) / q.size[0], (at[1] - q.at[1]) / q.size[1]) < 1)) cycle(handles().find((h) => h.tap));
+    });
+    /* The next way for two halves to meet, seen in the lines at once. */
+    function cycle(h) { if (!h) return; h.tap(); more.told(); place(); tell(say('meet_' + meets(more.chest))); rebuild(); }
     /* Without a pointer: the arrows move a cross, Enter sets it. */
     let cross = [0, 0]; const point = (at) => { cross = [clamp(at[0], 0, p.w), clamp(at[1], 0, p.h)]; aim.style.left = cross[0] / p.w * 100 + '%'; aim.style.top = cross[1] / p.h * 100 + '%'; };
     const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, stepOf = (e) => max(p.w, p.h) * (e.shiftKey ? .03 : .006) / zoom.s;
@@ -2153,7 +2296,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       return list.concat(more.handles([p.w, p.h], p.w / (field.clientWidth || p.w) / zoom.s));
     }
     /* What a dot does, as a small drawing in it. */
-    const GLYPHS = { move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', hang: 'M5 4h14M12 4v7M12 11a4.5 4.5 0 1 0 4.5 4.5', low: 'M12 3v18M7.5 7.5L12 3l4.5 4.5M7.5 16.5L12 21l4.5-4.5', wide: 'M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5', turn: 'M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2v4.8h-4.8' };
+    const GLYPHS = { move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', hang: 'M5 4h14M12 4v7M12 11a4.5 4.5 0 1 0 4.5 4.5', low: 'M12 3v18M7.5 7.5L12 3l4.5 4.5M7.5 16.5L12 21l4.5-4.5', wide: 'M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5', meet: 'M8.5 6.5a5.5 5.5 0 1 0 .01 0M15.5 6.5a5.5 5.5 0 1 0 .01 0', turn: 'M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2v4.8h-4.8' };
     const glyph = (k) => { const g = doc.createElementNS(SVG, 'svg'), line = doc.createElementNS(SVG, 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); line.setAttribute('d', GLYPHS[k]); g.append(line); return g; };
     /* The name of the dot that is pointed at, chosen or held, beside it: over it, higher under a finger, and below it where there is no room. */
     let tipped = -1, tipTimer = 0; function tipFor(i, finger) { clearTimeout(tipTimer); tipped = i; tip.toggleAttribute('data-ui-finger', !!finger); tip.textContent = dots.children[i].getAttribute('aria-label'); tip.hidden = false; tipAt(); }
@@ -2168,12 +2311,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       if (sign !== shownDots) {
         shownDots = sign; tip.hidden = true; if (letGo) letGo(); dots.replaceChildren(...list.map((h, i) => {
           if (h.k === 'tap') return node('span', { class: 'ui-maker__dot', 'data-ui-kind': 'tap' });
-          const name = say(h.k) + (h.nr ? ' ' + h.nr : ''), dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'data-ui-shape': h.shape || null, 'aria-label': name }, h.shape ? glyph(h.shape) : null, h.nr ? node('span', {}, String(h.nr)) : null, intro && h.named ? node('bdi', { class: 'ui-maker__named', 'data-ui-side': h.named, 'aria-hidden': 'true' }, say(h.k)) : null); let held = null, start = null;
-          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest) more.chest.since = Date.now(); q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
+          const name = say(h.k) + (h.nr ? ' ' + h.nr : ''), dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'data-ui-shape': h.shape || null, 'aria-label': name }, h.shape ? glyph(h.shape) : null, h.nr ? node('span', {}, String(h.nr)) : null, intro && h.named ? node('bdi', { class: 'ui-maker__named', 'data-ui-side': h.named, 'aria-hidden': 'true' }, say(h.k)) : null); let held = null, start = null, went1 = false;
+          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest) { more.chest.since = Date.now(); if (h.chest) renew(more.chest); } q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
           const done = () => { held = start = null; grip = ''; letGo = null; dot.removeAttribute('data-ui-held'); if (now()) tipOff(i); };
-          dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const q = now(), at = where(e, q.free), is = q.is || q.at; held = [is[0] - at[0], is[1] - at[1]]; start = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; grip = 'pressed'; letGo = done; dot.setAttribute('data-ui-held', ''); tipFor(i, e.pointerType === 'touch'); if (h.chest) chestMoves(); try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
+          dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const q = now(), at = where(e, q.free), is = q.is || q.at; held = [is[0] - at[0], is[1] - at[1]]; start = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; grip = 'pressed'; went1 = false; letGo = done; dot.setAttribute('data-ui-held', ''); tipFor(i, e.pointerType === 'touch'); if (h.chest) chestMoves(); try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
           /* A finger rests before it drags: until it has gone a little way the second one may still come for a pinch. */
-          dot.addEventListener('pointermove', (e) => { if (!held) return; if (start) { if (hypot(e.clientX - start[0], e.clientY - start[1]) < 4) return; start = null; } grip = 'moved'; go(move(where(e, now().free), held)); tipFor(i, e.pointerType === 'touch'); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { if (held) done(); }));
+          dot.addEventListener('pointermove', (e) => { if (!held) return; if (start) { if (hypot(e.clientX - start[0], e.clientY - start[1]) < 4) return; start = null; } grip = 'moved'; went1 = true; go(move(where(e, now().free), held)); tipFor(i, e.pointerType === 'touch'); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { if (held) done(); }));
+          if (h.tap) dot.addEventListener('click', () => { if (went1) { went1 = false; return; } cycle(now()); });
           dot.addEventListener('pointerenter', (e) => { if (!grip && e.pointerType !== 'touch') tipFor(i); }); dot.addEventListener('pointerleave', () => { if (!held && tipped === i) tipOff(i, 0); }); dot.addEventListener('blur', () => { if (tipped === i) tipOff(i, 0); });
           dot.addEventListener('focus', () => { const q = now(); if (!q || grip) return; if (dot.matches(':focus-visible')) { zoom.reveal([q.at[0] / p.w, q.at[1] / p.h]); tipFor(i); } });
           dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key], q = now(); if (!d) return; e.preventDefault(); e.stopPropagation(); if (q.turn && (h.shape === 'turn' || e.ctrlKey || e.altKey || e.metaKey)) { q.turn((d[0] + d[1]) * (e.shiftKey ? 5 : 1) * Math.PI / 180); after(); } else go(move(q.is || q.at, d.map((v) => v * stepOf(e)))); const at = now().at; zoom.reveal([at[0] / p.w, at[1] / p.h]); tipFor(i); });
@@ -2201,7 +2345,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
+        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -2271,15 +2415,26 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* A chest is taken apart anew a moment after its dots came to rest, for that takes a second. Gives a word for what it was made of. */
     let restTimer = 0, figureAt = null, builds = 0;
     async function apartFor(x) {
-      const now = JSON.stringify(x.pair); if (x.sign === now && x.apart) return now; if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
+      const now = chestSign(x); if (x.sign === now && x.apart) return now; if (x.under && (!x.fill || x.fill.url !== x.under.url)) { const { url, at } = x.under, c = canvasOf(at[2], at[2]); c.getContext('2d').drawImage(await image(url), 0, 0, at[2], at[2]); x.fill = { url, d: pixelsOf(c, at[2]) }; } if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
       /* Cut out once for each picture, whatever is dragged meanwhile; of all that waited for it only the last one goes on. */
       if (!alpha) { const at = p; if (!figureAt || figureAt.p !== at) { const mine = figureAt = { p: at, alpha: null, job: null }; mine.job = cutHere(at, source, face.head).catch(() => null).then((got) => { mine.alpha = got; mine.job = null; }); } if (figureAt.job) { const nr = builds; await figureAt.job; if (nr !== builds || at !== p) return null; } }
-      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = JSON.stringify(x.pair));
+      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = chestSign(x));
     }
     function chestOf(from, x) {
-      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      x.bare = got.hidden && { w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
       if (few) { few.d = new Uint8ClampedArray(few.w * few.h * 4).fill(255); for (let k = 0; k < few.w * few.h; k++) { const v = got.cover[min(p.h - 1, floor((floor(k / few.w) + .5) / few.h * p.h)) * p.w + min(p.w - 1, floor((k % few.w + .5) / few.w * p.w))] * 255; few.d[k * 4] = few.d[k * 4 + 1] = few.d[k * 4 + 2] = v; } }
-      x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })) }; return got;
+      x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })), between: got.between }; return got;
+    }
+    /* One picture from the service, for the place that the halves cover: a square around them, with that place smooth, and clear in the mask where there is one. */
+    async function paintUnder(x) {
+      if (!x.bare) { renew(x); delete x.sign; await rebuildNow(); if (!x.bare) return false; }
+      const b = x.bare, rows = [b.w, b.h, 0, 0]; for (let k = 0; k < b.hidden.length; k++) if (b.hidden[k]) { const u = k % b.w, v = floor(k / b.w); rows[0] = min(rows[0], u); rows[1] = min(rows[1], v); rows[2] = max(rows[2], u); rows[3] = max(rows[3], v); } if (rows[2] <= rows[0]) return false;
+      const side = ceil(max(rows[2] - rows[0], rows[3] - rows[1]) * 1.35), at = [round((rows[0] + rows[2] - side) / 2), round((rows[1] + rows[3] - side) / 2), side], onto = (pic) => { const c = canvasOf(b.w, b.h); c.getContext('2d').putImageData(new ImageData(pic, b.w, b.h), 0, 0); const q = canvasOf(SENT, SENT), g = q.getContext('2d'), k = SENT / side; g.imageSmoothingQuality = 'high'; return { q, g, draw: () => g.drawImage(c, -at[0] * k, -at[1] * k, b.w * k, b.h * k) }; };
+      const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
+      let mask; if (painter.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
+      const got = await during(say('drawing'), async (signal) => image(await asUrl(await painter.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: UNDER, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */
     function roomUrl(painted) { if (!layers.room) { layers.room = roomOf(p, painted, alpha); layers.url = packed(layers.room); } return layers.url; }
@@ -2318,15 +2473,15 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function hearable() { const yes = canHear(); if (!yes) hearIt.remove(); else if (!hearIt.parentNode) tries.firstChild.after(hearIt); }
     function hearing(state, at = hearIt) { at.dataset.uiHear = state; at.toggleAttribute('aria-busy', false); if (state === 'waiting') at.setAttribute('aria-busy', 'true'); at.replaceChildren(UI.icon(state ? 'square' : 'volume'), say(state ? 'hearStop' : 'hear')); }
     async function hear(bot = show, at = hearIt) {
-      if (!bot || !made) return; hush(); tell(''); const own = new AbortController(), { signal } = own, mine = voice = { stop() { own.abort(); hearing('', at); } }, text = say('hearLine'), { audioContext, lineSound, loudness, fitted, pacer } = UI.stage.sums; bot.state('auto'); hearing(o.voice ? 'waiting' : 'speaking', at);
+      if (!bot || !made) return; hush(); tell(''); const own = new AbortController(), { signal } = own, mine = voice = { stop() { own.abort(); hearing('', at); } }, text = say('hearLine'), { audioContext, borrowed, lineSound, loudness, fitted, pacer } = UI.stage.sums; let back = () => {}; bot.state('auto'); hearing(o.voice ? 'waiting' : 'speaking', at);
       try {
-        const ctx = o.voice && audioContext(); if (ctx) ctx.resume().catch(() => {});          // now, while the press counts
+        const ctx = o.voice && audioContext(); if (ctx) { back = borrowed(); signal.addEventListener('abort', () => back(), { once: true }); }          // now, while the press counts
         const got = o.voice ? await lineSound(await o.voice({ name: title, text, signal }), signal) : null; if (signal.aborted) return; hearing('speaking', at);
         if (got) {
           await ctx.resume(); if (signal.aborted) return; const p1 = pacer({ behind: Infinity }), words = got.words || fitted(p1.add(text, 0).concat(p1.end(0)), loudness(got.buffer)), from = ctx.createBufferSource(), out = ctx.createGain(); from.buffer = got.buffer; from.connect(out); out.connect(ctx.destination);
           const end = () => { bot.audio(null); bot.stop(); }; bot.audio(out); const t0 = ctx.currentTime; bot.say({ words }, () => (ctx.currentTime - t0) * 1000); from.start(); await new Promise((ok) => { from.onended = ok; /* Ended here and now: what stops this line may start another in the same moment. */ signal.addEventListener('abort', () => { from.stop(); end(); ok(); }, { once: true }); }); if (!signal.aborted) end();
         } else { const said = bot.speak(text); signal.addEventListener('abort', () => said.stop(), { once: true }); const how = await said.done; if (signal.aborted || how === 'end' || how === 'stopped') return; said.stop(); throw fault('noAnswer'); }
-      } catch (e) { if (!signal.aborted) tell(say('failed', { why: e && e.uiWord ? say(e.uiWord) : (e && e.message) || e }), true); } finally { if (voice === mine) { voice = null; hearing('', at); } }
+      } catch (e) { if (!signal.aborted) tell(say('failed', { why: e && e.uiWord ? say(e.uiWord) : (e && e.message) || e }), true); } finally { back(); if (voice === mine) { voice = null; hearing('', at); } }
     }
 
     function download() {
@@ -2345,12 +2500,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, grained()]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
+  maker.sums = { zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, meetOf, paintedUnder, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

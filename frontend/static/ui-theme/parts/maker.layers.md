@@ -12,6 +12,21 @@ its middle, its width, where it hangs from and its lowest point ([maker.view.md]
 `chest-1`, `chest-2` and `top` ([stage.cloth.md](stage.cloth.md)), with the neckline as `lines`. Bare skin gets no `top`. No service is asked: what was hidden
 gets the plain colours of what is seen beside it, since only the strip a moving edge uncovers shows. It takes about a second, again after each change of the dots.
 
+**How the halves meet** is guessed from where they lie and changed by a tap on the dot between them, or on the place where both are: a line between them (a drag moves it), the left one
+in front, the right one in front. At a line what is worn is one piece over both: a poke on one tugs the other and the cloth between (`tied`). With one in front each has its own piece, `worn-1` and
+`worn-2` instead of `top`, and the other one hardly moves (`front`). The cut follows the drawn outline where there is one near the dots.
+
+**What is worn** *follows the shape*: it ends in the fold under each half, which opens when the half lifts, and the drawn shadow goes up with it. Or it *hangs straight*, as a thick sweater does: one sheet with
+no fold to open. Or it *is firm* and hardly gives (`material` `stiff`). Guessed by whether a fold is drawn.
+
+**What is underneath** costs nothing: what is drawn below the fold goes on upwards, a pattern in its own step, anything else mirrored, over the colours around it. It fails where something else begins right below
+the fold, such as a belt, a print or a hand. *Generate what is underneath*, there with a painter that edits, has one picture painted (`edit` with `name: 'under'`, and a `mask` where the painter takes one). Its price stands beside it; nothing
+is asked for until it is pressed. Only what is hidden is taken from it, in the light of what is around. *Back to the free fill* takes it off.
+
+**Adjust, Try it** above the picture: the dots, or the character itself to press and drag, with the hand of the stage. The page does not scroll under it.
+
+A chest saved before this stays as it was until one of its dots or choices is changed. All is set in `rig.maker.extras`: `meet` `wear` `middle`, and `under.url`, a picture of a few dozen kB. An app that takes pictures out of a file takes that one too.
+
 How much it moves is a choice beside it: calm, natural or lively (`lively` in the file, [stage.life.md](stage.life.md)). Poke it in the picture that talks: it gives way.
 
 **The view follows it.** "How much of the picture shows" goes up by itself until both halves and the top are seen, with room to move, and anybody can

@@ -2,7 +2,7 @@
 
 Every text [maker](maker.md) shows or says aloud is in `UIComponents.maker.words`, English. Pass your own as `words`; keys you leave out
 stay English. The newer ones are among the kit's own words too and come in the language of the page (`locales/`): `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`
-and all under *Close up*, *How much is seen*, *Preview*, *A shut mouth*, *A half of a chest* and *Changing one*.
+and all under *Close up*, *How much is seen*, *Preview*, *A shut mouth*, *A half of a chest*, *How a chest meets*, *At the picture* and *Changing one*.
 
 | for | keys |
 |---|---|
@@ -25,6 +25,8 @@ and all under *Close up*, *How much is seen*, *Preview*, *A shut mouth*, *A half
 | Preview | `preview` `shutIt` `atRest` `talking` `turning` `moving` |
 | A shut mouth | `willShut` `staysShut` `bendIt` `keepShut` `bentTalk` |
 | A half of a chest | `half` `halfTop` `halfLow` `halfWide` `halfReset` |
+| How a chest meets, what it wears | `chestMeet` `chestMeets` `meet_line` `meet_left` `meet_right` `chestWears` `wear_follows` `wear_hangs` `wear_hard` `under` `underFree` |
+| At the picture | `adjustIt` `tryHere` `tryHint` |
 | Changing one | `startOver` `startOverMore` `startedOver` `notOpen` |
 | Putting it right | `fix` `wrong` |
 | What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
