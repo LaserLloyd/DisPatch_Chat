@@ -78,14 +78,14 @@ def test_a_booked_card_and_a_restarted_engine_are_said_in_plain_words(server, mo
     _, state = server
     state.update(state="failed", outputs=[], error="Workflow 'x' produced no usable output. " + "A notice. " * 40
                  + "; image 1/1 was lost: no record of prompt 1 (it was most likely restarted).")
-    with pytest.raises(image_jobs.ImageJobError, match="^the image server was restarted while it was drawing"):
+    with pytest.raises(image_jobs.ImageJobError, match=r"^the image server was restarted while it was drawing"):
         asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
 
     async def booked(_base, _body):
         raise image_server_api._refusal(503, {"error": {"message": "[vacating] the card is booked (priority 1)"}}, {})
 
     monkeypatch.setattr(image_server_api, "start_job", booked)
-    with pytest.raises(image_jobs.ImageJobError, match="^the image server is busy with other work"):
+    with pytest.raises(image_jobs.ImageJobError, match=r"^the image server is busy with other work"):
         asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
 
 
