@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 26ddd251a63e2f7b */
+   body sha256: f3fce220e8212135 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -186,6 +186,17 @@
 .ui-maker__talks { display: grid; justify-items: center; gap: var(--space-2); inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); text-align: center; border: 1px solid var(--accent); border-radius: var(--radius-container); background: var(--surface-2); }
 .ui-maker__talks p { margin: 0; text-wrap: balance; }
 
+/* The two ways to draw the faces. */
+.ui-maker__way { display: grid; gap: var(--space-2); inline-size: min(100%, 440px); min-inline-size: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; }
+.ui-maker__way[hidden] { display: none; }
+.ui-maker__way legend { padding: 0 0 var(--space-2); font-weight: var(--fw-medium); }
+.ui-maker__way label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; min-block-size: 44px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); cursor: pointer; }
+.ui-maker__way label:has(:checked) { border-color: var(--accent); }
+.ui-maker__way input { margin-block-start: .3em; accent-color: var(--accent); }
+.ui-maker__way strong { font-weight: var(--fw-medium); }
+.ui-maker__way em { font-style: normal; font-size: var(--fs-sm); color: var(--success-text); }
+.ui-maker__way small { display: block; font-size: var(--fs-sm); color: var(--text-secondary); }
+
 /* What belongs to this face: one line, folded. */
 .ui-maker__special { inline-size: 100%; text-align: start; }
 .ui-maker__special summary { padding-block: var(--space-1); cursor: pointer; font-size: var(--fs-sm); color: var(--text-secondary); }
@@ -215,6 +226,11 @@
 .ui-maker__face:is([data-ui-state="ready"], [data-ui-state="used"]) .ui-maker__thumb { border-color: var(--success); }
 .ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="failed"]) .ui-maker__thumb { border-color: var(--warning); }
 .ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="out"]) img { opacity: .45; }
+.ui-maker__off { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ui-maker__off li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-2); border: 1px solid var(--warning); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__off .ui-progress { flex: 1 1 120px; align-self: center; }
+.ui-maker__off p { margin-block: var(--space-1) var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+.ui-maker__cost { font-size: var(--fs-xs); color: var(--text-secondary); }
 .ui-maker__piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-container); background: var(--surface-2); }
 .ui-maker__piece > img { inline-size: 100%; max-block-size: 320px; object-fit: contain; border-radius: var(--radius-md); }
 @container (min-width: 420px) { .ui-maker__piece:has(> img) { grid-template-columns: 140px minmax(0, 1fr); } }

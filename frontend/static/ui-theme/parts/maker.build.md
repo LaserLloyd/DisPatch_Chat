@@ -53,7 +53,7 @@ and `scene`. Where something draws the pictures between them ([maker.smooth.md](
 
 **Save** can be pressed at any time: before a mouth is drawn it hands over a character that keeps its mouth shut, before the pictures between are there one that talks from face to face.
 
-**Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a
+**Requests** go out as many at once as the painter's `parallel` says, each once. One that failed stays in the panel with its reason, its price and its own *Draw it again*. After a
 failure of the key, the money or the plan, or when it is asked too often, the rest waits too, for *Go on*.
 
 **How long, how large:** with a service that takes 12 seconds a picture and three at once, about a minute for all. The finished

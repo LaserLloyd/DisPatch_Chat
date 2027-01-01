@@ -15,8 +15,8 @@ To change one for a whole page, `setStrings({ makerTapEye: '…' })`: `tapEye` i
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `addChest` `chest` `noChest` `how` `howMuch` `much_calm` `much_natural` `much_lively` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
-| Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
-| Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `special` `specialHint` `thenSmooth` `onlyNew` `noService` `drawingFaces` `stopped` `someOff` `retryOff` |
+| Why one is not used, or a hint | `muchMore`; `badHead` `badPlace` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
+| Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `special` `specialHint` `thenSmooth` `onlyNew` `noService` `drawingFaces` `nowFace` `ways` `wayPart` `wayPartFor` `wayWhole` `wayWholeFor` `waySuggested` `stopped` `someOff` `retryOff` |
 | The last step | `smoothing` `smoothOffer` `smoothAgain` `smoothFailed` `smoothNone` `fetchNets` `fetching` `lookAgain` |
 | Before sending | `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | Saving | `naming` `nameHint` `allDone` `use` `useIn` `save` `fileName` `named` `unnamed` `unsaved` `unsavedIn` `unsavedFile` `unsavedAgain` `unsavedEarly` `filedOnly` `saving` `savedIn` `savedHere` `savedFile` `notSaved` `noAnswer` `startAgain` `startAgainMore` `aside` `bringBack` |
@@ -34,7 +34,7 @@ To change one for a whole page, `setStrings({ makerTapEye: '…' })`: `tapEye` i
 | key | takes |
 |---|---|
 | `cost`, `many` | `{usd}`; `many`, `manyPlan`, `manyNone` also `{count}` |
-| `drawingFaces`, `stopped`, `madeOf` | `{done}`, `{count}`; `someOff`: `{names}`; `thenSmooth`: `{minutes}` |
+| `drawingFaces`, `stopped`, `madeOf` | `{done}`, `{count}`; `someOff`, `nowFace`: `{names}`; `thenSmooth`: `{minutes}` |
 | `takes`, `takesMore`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
 | `smoothing` | `{done}`, `{count}`; `fetching`: `{done}` in percent; `smoothFailed`: `{why}` |
 | `madeOf` | `{done}`, `{count}` |
