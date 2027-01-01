@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** A talking character has a Test in its bot's Details: everything it can do, one thing at a time, with a result for each and a summary.
 - **2027-01-01:** A talking character has a Preview in its bot's Details, an Edit button that opens it in the maker again without losing anything, and a choice of how much of the figure shows.
 - **2027-01-01:** A talking character made from one picture moves its mouth when it talks; a bot's Details have the choice to keep it shut. In Image Studio every workflow can be reached again.
 - **2027-01-01:** A talking character can be shown as a whole picture instead of in a circle, where a circle would cut it off. The character maker has a field for its name and lets you hear it speak.

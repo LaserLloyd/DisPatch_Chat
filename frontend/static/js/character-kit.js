@@ -3,7 +3,7 @@
 // character file (the kit's docs/RIGS.md) or works around what the maker cannot do yet is here.
 
 /** The faces of a character that are one bent picture. */
-const facesOf = (rig) => ((rig && rig.parts) || []).flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art]))
+export const facesOf = (rig) => ((rig && rig.parts) || []).flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art]))
   .map((a) => a && a.face).filter(Boolean);
 
 // ------------------------------------------------------------------ how it speaks
@@ -75,14 +75,14 @@ export function withView(stored, name) {
 
 // ------------------------------------------------------------------ playing it through
 
-const pause = (ms, signal) => new Promise((ok) => {
+export const pause = (ms, signal) => new Promise((ok) => {
   const end = () => { clearTimeout(timer); ok(); };
   const timer = setTimeout(end, ms);
   signal.addEventListener('abort', end, { once: true });
 });
 
 /** It says `line`: in `sound` (a Blob) where there is one, else without, its mouth moving either way. */
-async function speak({ ui, bot, line, sound, ctx, signal }) {
+export async function speak({ ui, bot, line, sound, ctx, signal }) {
   const { lineSound, loudness, fitted, pacer } = ui.stage.sums;       // as the maker's own "Hear it speak" does it
   if (sound) {
     const got = await lineSound(sound, signal);

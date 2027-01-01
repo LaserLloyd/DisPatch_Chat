@@ -84,6 +84,7 @@ const DYNAMIC = [
   // js/character-kit.js:  viewsOf() names, playThrough() steps, unseenIn() parts
   { re: /^rig\.view_(face|shoulders|waist|whole)$/, built: 'bot-character.js  t(`rig.view_${v.name}`)' },
   { re: /^rig\.step_(rest|voice|talk|turn|laugh|surprised|move)$/, built: 'bot-character.js  t(`rig.step_${name}`)' },
+  { re: /^rig\.(check|result|why|sum)_[a-z_]+$/, built: 'character-test.js  t(`rig.check_${check.key}`), its results and reasons' },
   { re: /^rig\.part_(chest|soft|pieces|extras|smooth|turns)$/, built: 'bot-character.js  t(`rig.part_${k}`)' },
   // js/plugins.js  lookupLabel():  `plugins.lookup_${id}` over the server's livetools names
   { re: /^plugins\.lookup_[a-z_]+$/, built: 'plugins.js  lookupLabel()' },

@@ -11,6 +11,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Preview of a talking character.** In a bot's Details, **Preview** plays it as it will look beside the chat, at the same size: at rest, talking a line in the bot's own voice, turning its head,
   laughing, surprised. **Larger** shows it big.
+- **Test** goes through everything a talking character can do, one thing at a time: breathing, eyes, each mouth, talking, each face, head, ring, soft parts, and its size in each place. Each line says whether it
+  plays, is not there and which step of Edit adds it, or failed and why; what the character cannot report is left to the eye. It changes nothing.
 - **Edit** opens the character maker with the character as it is: its picture, marks, drawn faces, name and view. What the maker does not show, a chest for example, stays as it was, and that is said.
 - **How much shows:** face, head and shoulders, to the waist, or the whole picture, as far as the picture goes. It changes at once, everywhere the character is shown.
 - Add-ons can give a bot's voice for such a line (`bots.voiceSample`).

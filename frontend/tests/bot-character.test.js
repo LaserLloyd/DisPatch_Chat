@@ -718,3 +718,29 @@ test('the module and the parts are cached for offline use and are not loaded at 
     assert.ok(!html.includes(f), `${f} is not in index.html`);
   }
 });
+
+test('the list of a test comes from what the file has', async () => {
+  const { checksOf } = await import('../static/js/character-test.js');
+  const keys = (rig) => checksOf(rig).map((c) => [c.key, c.what].filter(Boolean).join(' '));
+  const face = (more) => ({ parts: [{ id: 'face', art: { image: 'p', face: { eyes: [{}, {}], mouth: {}, ...more } } }] });
+  const drawn = keys(face({ takes: { mouth: { wide: {} }, looks: { sleepy: {} } } }));
+  assert.ok(['mouth wide', 'mouth open', 'face sleepy', 'soft', 'place_phone'].every((k) => drawn.includes(k)) && !drawn.includes('bent'));
+  const chest = face({ speaks: 'bent', soft: [{ kind: 'bust', name: 'chest-1' }, { kind: 'tail', name: 'brush' }, { kind: 'cloth', cloth: true, name: 'top' }] });
+  chest.parts.push({ id: 'chest-1', art: {} }, { id: 'hat', art: {} });
+  const got = keys(chest);
+  assert.ok(['bent', 'soft_hop chest-1', 'soft_poke chest-1', 'soft_hop brush', 'cloth top', 'part hat'].every((k) => got.includes(k)), got.join());
+  assert.ok(!got.includes('part chest-1') && !got.includes('soft'));
+});
+
+test('a check joins what the file has with what the stage reports', async () => {
+  const { checksOf } = await import('../static/js/character-test.js');
+  const list = checksOf({ parts: [{ id: 'face', art: { face: { eyes: [{}], mouth: {}, takes: { mouth: { wide: {} } } } } }] });
+  const run = async (what, reports) => {
+    const seen = { ch: {}, mouths: new Set(), moods: new Set() };
+    return list.find((c) => c.what === what).run({ bot: { viseme() {}, stop() {}, mood() {} }, seen, go: async () => { for (const m of reports) { seen.mouths.add(m); seen.moods.add(m); } } });
+  };
+  assert.deepEqual(await run('wide', ['closed', 'wide']), { state: 'plays', why: undefined });
+  assert.deepEqual(await run('wide', ['closed']), { state: 'failed', why: 'silent' });
+  assert.deepEqual(await run('round', ['round']), { state: 'none', why: 'no_mouth_picture' }, 'the stage says round although there is no such picture');
+  assert.deepEqual(await run('sad', ['sad']), { state: 'plays', why: 'bent_face' });
+});

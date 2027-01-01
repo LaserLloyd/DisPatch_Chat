@@ -16,7 +16,7 @@ import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
 import { carryOver, samePicture, standing, unseenIn } from './character-carry.js?v=1';
-import { bringBack, mouthOf, narrowOf, playThrough, shapeOf, takeApart, viewOf, viewsOf, withMouth, withView } from './character-kit.js?v=1';
+import { bringBack, mouthOf, narrowOf, playThrough, shapeOf, takeApart, viewOf, viewsOf, withMouth, withView } from './character-kit.js?v=2';
 
 export { mouthOf, narrowOf, shapeOf, withMouth };
 
@@ -73,6 +73,8 @@ export function loadKit(name, deps = {}) {
   return run;
 }
 
+export { openTest } from './character-test.js?v=1';
+
 // ------------------------------------------------------------------ which character
 
 async function fetchRig(url) {
@@ -121,11 +123,11 @@ export async function characterFor(bot, deps = {}) {
  * The "Talking character" row of a bot's Details: the character at the size it has beside a chat, with
  * Preview, Larger and Edit, how much of it shows and how it speaks. `call(method, url, opts)` is
  * profileReq, `confirm(o)` answers true / false. `onMake()` opens the maker, `onAdjust(row, stored)`
- * the maker with this character, `onFile(row, file)` the page for a character from a file;
+ * the maker with this character, `onTest(row, got)` the page that tries everything it can do, `onFile(row, file)` the page for a character from a file;
  * `onChanged()` follows a change or a removal. `sample(line, signal)`: its voice as a Blob, or null.
  * The page calls `update(row)` with each newer row and `destroy()` when the row goes.
  */
-export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, onFile, onChanged, sample = null, mayUseImages = false, deps = {} }) {
+export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, onTest, onFile, onChanged, sample = null, mayUseImages = false, deps = {} }) {
   let current = row;
   let shown;              // the `rig` the circle was last drawn for
   let bot = null;         // the live stage
@@ -148,7 +150,9 @@ export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, 
     size.setAttribute('aria-pressed', String(large));
   } });
   const edit = button('edit', { text: t('rig.edit'), onclick: () => onAdjust(current, drawn.stored) });
-  const main = el('div', { class: 'cp-rig-main', hidden: 'hidden' }, [holder, el('div', { class: 'cp-rig-side' }, [el('div', { class: 'set-actions' }, [play, size, edit]), doing])]);
+  const test = button('test', { text: t('rig.test'), onclick: () => { quiet(); onTest(current, drawn); } });
+  test.hidden = !onTest;
+  const main = el('div', { class: 'cp-rig-main', hidden: 'hidden' }, [holder, el('div', { class: 'cp-rig-side' }, [el('div', { class: 'set-actions' }, [play, size, test, edit]), doing])]);
   const choices = el('div', { class: 'cp-rig-choices', hidden: 'hidden' });
   const make = button('make', { onclick: () => onMake(current) });
   const remove = button('remove', { text: t('rig.remove') });

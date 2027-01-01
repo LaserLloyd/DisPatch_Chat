@@ -368,7 +368,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=10'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=11'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();
@@ -662,15 +662,15 @@ export function mountCharactersPage(host, opts = {}) {
   /** The bot's own voice for a line, where an add-on gives it one. */
   const voiceOf = (row) => (typeof d.voiceSampleFor === 'function' ? d.voiceSampleFor(row) : null);
 
-  /** The maker, empty or with the character `from`, or (`file`) the page for a character from a file. */
-  async function makeCharacter(row, key, base, { file, from } = {}) {
+  /** The maker, empty or with the character `from`, or the page for one from a `file`, or the one that tries `test`. */
+  async function makeCharacter(row, key, base, { file, from, test } = {}) {
     if (rigMaker || nimOn()) return;
     let told = '';
     try {
       await openStage(async (box) => {
         const m = await rigModule();
         if (dead || nimOn()) return null;
-        rigMaker = file ? m.openImport({ host: box, row, base, file, call, say })
+        rigMaker = test ? m.openTest({ host: box, row, got: test, sample: voiceOf(row), ui: window.UIComponents }) : file ? m.openImport({ host: box, row, base, file, call, say })
           : m.openMaker({ host: box, row, base, call, say, from, sample: voiceOf(row), mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
@@ -696,6 +696,7 @@ export function mountCharactersPage(host, opts = {}) {
       confirm: (o) => confirmBox(o),
       onMake: (cur) => makeCharacter(cur, key, base),
       onAdjust: (cur, from) => makeCharacter(cur, key, base, { from }),
+      onTest: (cur, test) => makeCharacter(cur, key, base, { test }),
       onFile: (cur, file) => makeCharacter(cur, key, base, { file }),
       onChanged: async ({ quiet } = {}) => { await load(); const e = rigRows.get(key); if (e && !quiet) e.handle.focus(); } });
     if (rigRows.has(key)) rigRows.get(key).handle.destroy();

@@ -423,6 +423,31 @@
 .cp-rig-service { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .cp-rig-service:empty { display: none; }
 .cp-rig-service > p { margin: 0; }
+/* The test of a character: it stays in view while the list goes by. */
+.cp-test-top { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-2); background: var(--bg-secondary); }
+.cp-test-top .set-actions { justify-content: center; }
+.cp-test-stage { --cp-rig-size: min(280px, 50vw, 34vh); min-height: min(280px, 50vw, 34vh); }
+.cp-test-stage[data-place="dock"] { --cp-rig-size: 168px; }
+.cp-test-stage[data-place="phone"] { --cp-rig-size: 104px; }
+.cp-test-stage[data-place="voice"] { --cp-rig-size: 184px; }
+.cp-test-stage[data-muted] .ui-stage { --ui-stage-ring: var(--text-disabled); }
+.cp-test-now { margin: 0; text-align: center; color: var(--text-primary); font-size: var(--fs-control); }
+.cp-test-sum { scroll-margin-top: calc(var(--cp-test-top, 0px) + var(--space-2)); margin-bottom: var(--space-3); font-size: var(--fs-control); padding: var(--space-3); border: 1px solid var(--divider); border-radius: var(--radius-md, 10px); }
+.cp-test-sum[hidden] { display: none; }
+.cp-test-sum > p { margin: 0; }
+.cp-test-sum > p + p { margin-top: var(--space-2); }
+.cp-test-said { min-width: 0; }
+@media (min-width: 1024px) {
+  .cp-test { display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+  .cp-test > :not(.cp-test-top, .cp-test-said) { grid-column: 1 / -1; }
+  .cp-test-stage { --cp-rig-size: 220px; min-height: 230px; }
+}
+.cp-test-list { display: flex; flex-direction: column; padding: 0; list-style: none; }
+.cp-test-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: center; gap: var(--space-3); border-top: 1px solid var(--divider); }
+.cp-test-row[aria-current] .cp-test-name { font-weight: var(--fw-semibold); }
+.cp-test-row > .cp-test-name { justify-self: start; padding-inline: var(--space-1); white-space: normal; text-align: start; }
+.cp-test-result { padding-block: var(--space-2); color: var(--text-secondary); font-size: var(--fs-control); }
+.cp-test-row[data-state="failed"] .cp-test-result { color: var(--danger-text, var(--text-primary)); font-weight: var(--fw-medium); }
 .cp-more-row > details { min-width: 0; }
 .cp-pool-host { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .cp-pool-host .set-card-title { margin-block: var(--space-3) 0; }
