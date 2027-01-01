@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ace1e8f2bf9eb8c5 */
+   body sha256: 5eec71e41124fc00 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -16,6 +16,9 @@
   .ui-maker > .ui-savebar > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); }
   .ui-maker > .ui-savebar > .ui-btn--ghost { flex: 0 0 auto; }
 }
+/* Its name stands over all of it, so that the bar can come and go beneath while somebody types. */
+.ui-maker__name { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; font-weight: var(--fw-medium); }
+.ui-maker__name > .ui-input { flex: 1; min-inline-size: 0; max-inline-size: 24rem; }
 .ui-maker__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 /* Nothing here yet: two ways to begin, equally large, that say what will happen. */
@@ -53,8 +56,10 @@
 .ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
 
 /* The character is what this is about: large, first, and it talks. */
-.ui-maker__stage { --ui-stage-size: min(320px, 78cqi); padding: var(--space-3); }
-.ui-maker__stage:has([data-ui-shape="full"]) { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
+.ui-maker__stage { --ui-stage-size: min(320px, 78cqi); position: relative; padding: var(--space-3); }
+.ui-maker__stage > .ui-stage[data-ui-shape="full"] { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
+/* A frame of another shape, until it has drawn. */
+.ui-maker__stage > .ui-maker__next { position: absolute; opacity: 0; pointer-events: none; }
 .ui-maker__says { min-block-size: 2.8em; margin: 0; max-inline-size: 34ch; text-align: center; line-height: 1.4; color: var(--text-secondary); text-wrap: balance; }
 .ui-maker__says [data-ui-now] { color: var(--text-primary); }
 .ui-maker__end { margin-block-start: var(--space-2); }
@@ -105,6 +110,13 @@
 .ui-maker__bill p { margin: 0; }
 
 /* Why it does not talk yet, and the one button that changes it. */
+/* The voice of a line: waiting for it, speaking, or not. */
+.ui-maker__hear > .ui-icon { inline-size: 1.1em; block-size: 1.1em; }
+.ui-maker__hear:not([data-ui-hear=""]) { border-color: var(--accent); }
+/* All of its faces are there. */
+.ui-maker__done { display: flex; align-items: center; justify-content: center; gap: var(--space-2); inline-size: min(100%, 440px); box-sizing: border-box; margin: 0; text-wrap: balance; color: var(--success-text); animation: ui-maker-done var(--dur-base) var(--ease-standard); }
+.ui-maker__done > .ui-icon { flex: none; inline-size: 20px; block-size: 20px; }
+@keyframes ui-maker-done { from { opacity: 0; transform: translateY(4px); } }
 .ui-maker__talks { display: grid; justify-items: center; gap: var(--space-2); inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); text-align: center; border: 1px solid var(--accent); border-radius: var(--radius-container); background: var(--surface-2); }
 .ui-maker__talks p { margin: 0; text-wrap: balance; }
 
@@ -142,6 +154,8 @@
 @container (min-width: 420px) { .ui-maker__piece:has(> img) { grid-template-columns: 140px minmax(0, 1fr); } }
 .ui-maker__piece p { margin-block: var(--space-1) var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); }
 
+html[data-motion="reduce"] .ui-maker__done { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ui-maker__done { animation: none; } }
 html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 100% 100%; }
 @media (prefers-reduced-motion: reduce) { .ui-maker__scan { animation: none !important; background-size: 100% 100%; } }
 .ui-maker__crowd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

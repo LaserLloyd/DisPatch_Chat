@@ -11,4 +11,9 @@ tail from the side, as a part `loose-0` on its carrier `by-0`, which sways. What
 its middle and its size. It is off until then, because a picture does not say whether it is wanted. The maker then tells skin from cloth by their colours and edges and makes the parts
 `chest-1`, `chest-2` and `top` ([stage.cloth.md](stage.cloth.md)), with the neckline as `lines`. Bare skin gets no `top`. No service is asked: what was hidden
 gets the plain colours of what is seen beside it, since only the strip a moving edge uncovers shows. It takes about a second, again after each change of the dots.
+
+**The view follows it.** "How much of the picture shows" goes up by itself until both halves and the top are seen, with room to move, and anybody can
+set it differently afterwards. Taking the chest away brings the view back, unless it was set since. A circle is kept where one holds the head and the chest; else, on most
+pictures that end at the chest, the frame takes the shape of the picture. It is larger than the circle, so the head stays large. `onAccept` then says `shape: 'full'`: hand that to your stage.
+
 Not told apart: an arm or long hair that lies across the chest, and cloth of the colour of the skin. `UIComponents.maker.sums.bustOf(picture, alpha, face, pair)` is the same without the tool.
