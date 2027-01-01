@@ -3342,6 +3342,10 @@
     "draw_mouth": "Dessiner sa bouche",
     "draw_hint": "Des bouches dessinées sont plus belles qu’une bouche déformée. Le nombre d’images et leur prix sont indiqués avant tout envoi.",
     "maker": {
+      "howMuch": "À quel point ça bouge",
+      "much_calm": "Calme",
+      "much_natural": "Naturel",
+      "much_lively": "Vif",
       "eyeTurn": "Tourner l’œil",
       "zoomFace": "Zoomer sur le visage",
       "zoomAll": "Image entière",

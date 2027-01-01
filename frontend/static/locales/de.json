@@ -3311,6 +3311,10 @@
     "draw_mouth": "Mund zeichnen lassen",
     "draw_hint": "Gezeichnete Münder sehen besser aus als ein gebogener. Wie viele Bilder es sind und was sie kosten, steht da, bevor etwas gesendet wird.",
     "maker": {
+      "howMuch": "Wie stark es sich bewegt",
+      "much_calm": "Ruhig",
+      "much_natural": "Natürlich",
+      "much_lively": "Lebhaft",
       "eyeTurn": "Auge drehen",
       "zoomFace": "Gesicht heranholen",
       "zoomAll": "Ganzes Bild",

@@ -3267,6 +3267,10 @@
     "draw_mouth": "口を描いてもらう",
     "draw_hint": "描いた口は、曲げた口よりきれいに見えます。何枚でいくらかは、送信する前に表示されます。",
     "maker": {
+      "howMuch": "動きの大きさ",
+      "much_calm": "ひかえめ",
+      "much_natural": "自然",
+      "much_lively": "活発",
       "eyeTurn": "目を回転",
       "zoomFace": "顔を拡大",
       "zoomAll": "画像全体",

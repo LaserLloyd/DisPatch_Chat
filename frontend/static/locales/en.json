@@ -3311,6 +3311,10 @@
     "draw_mouth": "Draw its mouth",
     "draw_hint": "Drawn mouths look better than a bent one. You are told how many pictures and what they cost before anything is sent.",
     "maker": {
+      "howMuch": "How much it moves",
+      "much_calm": "Calm",
+      "much_natural": "Natural",
+      "much_lively": "Lively",
       "eyeTurn": "Turn the eye",
       "zoomFace": "Zoom to the face",
       "zoomAll": "Whole picture",

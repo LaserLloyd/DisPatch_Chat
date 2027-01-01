@@ -3342,6 +3342,10 @@
     "draw_mouth": "Desenhar a boca",
     "draw_hint": "Bocas desenhadas ficam melhores que uma curvada. Você vê quantas imagens são e quanto custam antes de qualquer envio.",
     "maker": {
+      "howMuch": "Quanto se move",
+      "much_calm": "Calmo",
+      "much_natural": "Natural",
+      "much_lively": "Vivo",
       "eyeTurn": "Girar o olho",
       "zoomFace": "Ampliar o rosto",
       "zoomAll": "Imagem inteira",

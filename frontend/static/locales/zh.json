@@ -3267,6 +3267,10 @@
     "draw_mouth": "绘制它的嘴",
     "draw_hint": "绘制的嘴比弯曲的嘴更好看。在发送任何内容之前，会告诉你需要多少张图片以及费用。",
     "maker": {
+      "howMuch": "动作幅度",
+      "much_calm": "平静",
+      "much_natural": "自然",
+      "much_lively": "活泼",
       "eyeTurn": "旋转眼睛",
       "zoomFace": "放大脸部",
       "zoomAll": "整张图片",
