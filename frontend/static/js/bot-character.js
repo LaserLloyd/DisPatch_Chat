@@ -77,8 +77,11 @@ async function fetchRig(url) {
   return res.json();
 }
 
+/** The stage's option `shape` for a character: 'full' shows all of its picture, in a frame; else a circle. */
+export const shapeOf = (stored) => (stored && stored.shape === 'full' ? { shape: 'full' } : {});
+
 /**
- * The ONE answer to "what character does this bot have?": `{ rig, source }` ready for
+ * The ONE answer to "what character does this bot have?": `{ rig, source, shape? }` ready for
  * UIComponents.stage, or null. `bot` is anything with the server's `rig` field (a roster record or
  * a Characters row). The server has already decided which one wins. Under No-Image Mode: null,
  * without any request. Any failure: null, and the caller keeps showing the picture.
@@ -90,17 +93,19 @@ export async function characterFor(bot, deps = {}) {
   const kit = deps.loadKit || loadKit;
   try {
     let rig = null;
+    let shape = {};
     if (spec.kind === 'saved') {
       if (typeof spec.url !== 'string' || !spec.url.startsWith('/api/')) return null;
       const raw = await (deps.fetchRig || fetchRig)(spec.url);
       // Checked here as on the server: a picture is carried inside the file, never fetched.
       rig = (await kit('stage')).stage.check(raw, { dataOnly: true }).rig;
+      shape = shapeOf(raw);
     } else if (spec.kind === 'animal' && typeof spec.name === 'string') {
       const rigs = (await kit(spec.name === 'frog' ? 'rigs' : 'animals')).stage.rigs;
       rig = Object.hasOwn(rigs, spec.name) ? rigs[spec.name] : null;
     }
     // Asked again: it may have been switched on while the file was on its way.
-    return rig && !hidden() ? { rig, source: spec.source } : null;
+    return rig && !hidden() ? { rig, source: spec.source, ...shape } : null;
   } catch (e) {
     console.warn(`[character] cannot be drawn: avatar ${e?.word || e?.message || e}`);
     return null;
@@ -156,7 +161,7 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
         const ui = await (deps.loadKit || loadKit)('stage');
         if (gone || mine !== turn) return;
         holder.hidden = false;
-        bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false } });
+        bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shapeOf(got) });
         return;
       } catch { /* said below */ }
     }
@@ -340,7 +345,7 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
       raw = JSON.parse(await file.text());
       const { rig } = ui.stage.check(raw, { dataOnly: true });
       if (dead) return;
-      bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false } });
+      bot = ui.stage(holder, { avatar: rig, name: row.name, personality: { sleep: false }, ...shapeOf(raw) });
       set('ready', word('unsavedIn'));
       save.focus();
     } catch (e) {
@@ -381,8 +386,9 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
   }
   const fail = (text) => { problem.textContent = text || ''; problem.hidden = !text; };
 
-  async function accept({ rig }) {
-    const out = await keep({ call, base, rig: ui.stage.check(rig, { dataOnly: true }).rig });
+  async function accept({ rig, shape }) {
+    // How it is shown is kept with it: the kit's own file has no place for it.
+    const out = await keep({ call, base, rig: { ...ui.stage.check(rig, { dataOnly: true }).rig, ...shapeOf({ shape }) } });
     if (dead) return;
     say(t('rig.saved'));
     finish(out);

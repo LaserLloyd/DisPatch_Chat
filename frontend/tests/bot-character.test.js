@@ -66,11 +66,14 @@ test('a saved character is fetched and checked; a ready animal comes from its pa
   assert.deepEqual(urls, [ownRig.url]);
   assert.equal(saved.source, 'own');
   assert.equal(saved.rig.checked, true);
+  assert.equal('shape' in saved, false, 'a circle, as always');
   const owl = await C.characterFor(bot({ kind: 'animal', source: 'pack', name: 'owl' }), deps);
   assert.deepEqual([owl.rig.n, owl.source], ['owl', 'pack']);
   await C.characterFor(bot({ kind: 'animal', source: 'pack', name: 'frog' }), deps);
   assert.deepEqual(kit.asked, ['stage', 'animals', 'rigs'], 'the frog is in rigs, the others in animals');
   assert.equal(urls.length, 1, 'an animal fetches no file');
+  const whole = await C.characterFor(bot(ownRig), { ...deps, fetchRig: async () => ({ shape: 'full' }) });
+  assert.equal(whole.shape, 'full', 'kept with the character when it was saved');
 });
 
 test('any failure is null: no rig, a bad address, a linked picture, a refused package, a dead fetch, an unknown animal', async () => {
@@ -466,6 +469,13 @@ test('maker: nothing is saved before Save, which sends the checked character and
   assert.deepEqual(p.calls, [{ key: 'PUT /api/me/characters/robin/rig', json: { n: 1, checked: true } }]);
   assert.deepEqual(p.said, ['Talking character saved.']);
   assert.equal(p.built[0].gone, true);
+
+  const whole = await makerPage({ mayUseImages: false });
+  await whole.built[0].options.onAccept({ rig: { n: 1 }, shape: 'full' });
+  assert.deepEqual(whole.calls.at(-1).json, { n: 1, checked: true, shape: 'full' });
+  const round = await makerPage({ mayUseImages: false });
+  await round.built[0].options.onAccept({ rig: { n: 1 }, shape: 'circle' });
+  assert.deepEqual(round.calls.at(-1).json, { n: 1, checked: true });
 });
 
 test('maker: a refused save rejects with the reason for the bar; Back and destroy() end it and the maker', { ...dom }, async () => {

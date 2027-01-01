@@ -11,6 +11,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The first turn of a head no longer stops the page** for a moment.
 - **Soft parts of a character** move a little further in a laugh than before at the same setting, and go on moving while the head turns.
+- **A character can be shown whole.** Where a circle would cut off what moves, the character maker takes the whole picture in a frame, and it is shown so in its settings and beside its chat.
+- **The character maker** has a field for the character's name and a button to hear it speak.
 - **A chest can move with its own weight:** in the character maker under "What else moves", off until you tap it.
 
 ### Changed (making a talking character)

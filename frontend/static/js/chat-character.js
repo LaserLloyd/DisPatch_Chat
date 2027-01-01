@@ -4,7 +4,7 @@
 // stage (ui-theme/parts/stage.chat.md).
 
 import { createChatDock } from './chat-dock.js?v=2';
-import { characterFor, loadKit } from './bot-character.js?v=7';
+import { characterFor, loadKit, shapeOf } from './bot-character.js?v=8';
 
 // ------------------------------------------------------------------ pure decisions
 
@@ -238,7 +238,10 @@ export function createChatCharacter({
       // Another copy of the part may have taken the first one's place: ask the stage that is there now.
       const spec = botRecord.rig;
       const rig = spec.kind === 'animal' && ui.stage.rigs && Object.hasOwn(ui.stage.rigs, spec.name) ? ui.stage.rigs[spec.name] : got.rig;
-      const made = ui.stage(dock.face, { avatar: rig, name: botRecord.name, fps });
+      // A whole picture that is taller than wide gets narrower: the dock's place keeps its height.
+      const [wide, high] = got.shape === 'full' && rig.size ? rig.size : [1, 1];
+      dock.face.style.setProperty('--dp-narrow', String(Math.min(1, wide / high)));
+      const made = ui.stage(dock.face, { avatar: rig, name: botRecord.name, fps, ...shapeOf(got) });
       bot = made;
       // A drawing that gives up later (not its ears): the header picture and the room go back.
       made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(made.problem); });
