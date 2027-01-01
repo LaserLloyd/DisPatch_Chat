@@ -57,12 +57,11 @@ CLEAR.paste((0, 0, 0, 0), (300, 300, 700, 700))             # see-through = may 
 
 def test_only_the_place_of_the_mask_changes_and_it_is_drawn_anew_altogether(server):
     sent, _ = server
-    assert asyncio.run(image_fill.available())
-    out = Image.open(io.BytesIO(asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), worn="a plain white top"))))
+    out = Image.open(io.BytesIO(asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a plain white top", avoid="bust"))))
     assert out.size == (1024, 1024)
     assert (out.getpixel((500, 500)), out.getpixel((100, 100))) == ((255, 0, 0), (0, 0, 255))
     inputs = sent[0]["inputs"]
-    assert inputs["denoise"] == 1.0 and "a plain white top" in inputs["prompt"] and "bust" in inputs["negative_prompt"]
+    assert (inputs["denoise"], inputs["prompt"], inputs["negative_prompt"]) == (1.0, "a plain white top", "bust")
     mask = Image.open(io.BytesIO(base64.b64decode(inputs["mask"]["base64"])))
     assert (mask.getpixel((mask.width // 2, mask.height // 2)), mask.getpixel((5, 5))) == (255, 0)
 
@@ -71,5 +70,21 @@ def test_what_the_server_says_when_it_fails_is_the_answer(server):
     sent, state = server
     state.update(state="failed", error="[oom] The card is full", outputs=[])
     with pytest.raises(image_jobs.ImageJobError, match="The card is full"):
-        asyncio.run(image_fill.draw(PICTURE, _png(CLEAR)))
+        asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
     assert len(sent) == 1, "once"
+
+
+def test_a_job_that_was_started_is_waited_for_also_when_the_server_does_not_answer_for_a_while(server, monkeypatch):
+    sent, state = server
+    asked = []
+
+    async def job(_base, _id):
+        asked.append(1)
+        if len(asked) == 1:
+            raise image_server_api.ServerError("The image server did not answer", status=0)
+        return state if len(asked) > 2 else {**state, "state": "running"}
+
+    monkeypatch.setattr(image_fill, "AWAY_S", 0)
+    monkeypatch.setattr(image_server_api, "job", job)
+    assert asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
+    assert (len(asked), len(sent)) == (3, 1)

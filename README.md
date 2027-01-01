@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** What lies under a character's chest can be drawn by your own image server, from a few words for what is worn there.
 - **2027-01-01:** In the character maker the halves of a chest meet at a line or one lies in front of the other, each on a layer of its own, and "Try it" lets you press them right there.
 - **2027-01-01:** A talking character's chest moves when it talks, breathes and turns, and reacts when it is poked with a finger or the mouse.
 - **2027-01-01:** The character maker shows the face close up, turns an eye, has a preview of its own, and Edit opens everything a character has. A chest moves with the cloth over it.

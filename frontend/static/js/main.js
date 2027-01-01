@@ -123,7 +123,7 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=16';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=39';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=40';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=9';
 import { initAccountReset } from './account-reset.js?v=11';
@@ -2859,7 +2859,7 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=17')).then((m) => m.createChatCharacter({
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=18')).then((m) => m.createChatCharacter({
     app: dom.app, list: document.getElementById('threadlist'), messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), aloud: () => repliesAloud, onAway: (away) => chatCharacter.putAway(away), onFail: () => chatCharacter.fail(),
@@ -2874,7 +2874,7 @@ function wakeCharacters() {
   if (charactersWoken || nimEnabled() || !settingOn() || !state.bots.some((b) => b.rig)) return;
   charactersWoken = true;
   const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok));      // Safari has no idle callback
-  idle().then(() => import('./bot-character.js?v=14')).then((m) => m.loadKit('stage')).then(async (ui) => { await idle(); return ui.stage.prepare(); })
+  idle().then(() => import('./bot-character.js?v=15')).then((m) => m.loadKit('stage')).then(async (ui) => { await idle(); return ui.stage.prepare(); })
     .catch((e) => console.warn('[character]', e));
 }
 
@@ -8955,7 +8955,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=14').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=15').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),

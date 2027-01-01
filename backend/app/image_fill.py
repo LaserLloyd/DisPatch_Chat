@@ -1,8 +1,9 @@
 """What lies under a part of a talking character, drawn by the image server (``bot_rigs_api.py``).
 
-A chest that moves uncovers a strip of what is behind it. The maker sends the picture and a mask,
-see-through where it may change; the image server's own list says which workflow can draw that and
-works now (``image_edits.ways``), and its queue does the rest. One try: an error is the answer.
+A chest that moves uncovers a strip of what is behind it. The maker sends the picture, a mask that is
+see-through where it may change, and the words for what lies there; the image server's own list says
+which workflow can draw that and works now (``image_edits.ways``), and its queue does the rest. One
+try: what the server says when it fails is the answer.
 """
 from __future__ import annotations
 
@@ -17,36 +18,15 @@ from PIL import Image, ImageOps
 
 from . import config, image_edits, image_jobs, image_server_api
 
-#: Drawn anew altogether: at less the model finds the shape again that was there.
-DENOISE = 1.0
-#: What lies flat there, and what was there and must not come back. They steer the drawing. ``worn``:
-#: what it is, in a few words ("a plain white top"); without a name the model makes something up.
-FLAT = "flat torso, {worn}, completely flat plain fabric, flat colours, clean lines"
-WORN = "plain clothing in the colours around it"
-WITHOUT = "breasts, chest, bust, curves, bulge, outline, circles, shading, folds"
+#: As in Image Studio (``edits.py``): how long a job may wait for a card in the server's queue, and
+#: the pause before it is asked about again when the server did not answer.
+MAX_WAIT_S = 6 * 3600
+AWAY_S = 5.0
 
 
 def base() -> str:
     """The image server's own address, "" when there is none."""
     return re.sub(r"/mcp/?$", "", config.SETTINGS.image_server_url or "").rstrip("/")
-
-
-async def _offer(at: str) -> tuple[list[dict], dict[str, dict], dict[str, list[str]]]:
-    rows = await image_server_api.workflows(at) or []
-    files = await image_server_api.model_files(at) if rows else {}
-    ways = image_edits.ways(rows, await image_server_api.recent_jobs(at), files) if rows else []
-    return [w for w in ways if w["kind"] == "inpaint"], {str(r.get("id")): r for r in rows}, files
-
-
-async def available() -> bool:
-    """Whether the image server can draw a masked part right now."""
-    at = base()
-    if not at:
-        return False
-    try:
-        return any(w["works"] for w in (await _offer(at))[0])
-    except image_server_api.ServerError:
-        return False
 
 
 def _prepare(picture: bytes, mask: bytes) -> tuple[Image.Image, Image.Image]:
@@ -55,25 +35,39 @@ def _prepare(picture: bytes, mask: bytes) -> tuple[Image.Image, Image.Image]:
     return image_edits.prepare(picture, image_edits.png(clear))
 
 
-async def draw(picture: bytes, mask: bytes, *, worn: str = "", photo: bool = False) -> bytes:
-    """``picture`` with the place of ``mask`` filled, in its own size. Raises ImageJobError."""
+async def _ended(at: str, job_id: str) -> dict:
+    """The job once it is over."""
+    while True:
+        try:
+            doc = await image_server_api.job(at, job_id)
+        except image_server_api.ServerError as e:
+            if e.status not in (0, 408, 429, 502, 503, 504):
+                raise
+            await asyncio.sleep(max(AWAY_S, e.retry_after_s))
+            continue
+        if doc.get("state") in ("done", "failed", "cancelled"):
+            return doc
+
+
+async def draw(picture: bytes, mask: bytes, prompt: str, *, avoid: str = "", strength: float = 1.0) -> bytes:
+    """``picture`` with the place of ``mask`` drawn anew, in its own size. Raises ImageJobError."""
     at, job_id = base(), ""
     try:
         im, m = await asyncio.to_thread(_prepare, picture, mask)
-        ways, rows, files = await _offer(at)
-        way = image_edits.choose(ways, "photo" if photo else "drawn")
+        rows = await image_server_api.workflows(at) or []
+        files = await image_server_api.model_files(at)
+        ways = image_edits.ways(rows, await image_server_api.recent_jobs(at), files)
+        way = image_edits.choose([w for w in ways if w["kind"] == "inpaint"], "drawn")
         if way is None:
             raise image_jobs.ImageJobError("the image server cannot draw a part of a picture right now")
-        row = rows[way["id"]]
+        row = next(r for r in rows if r.get("id") == way["id"])
         frame = image_edits.frame_for(row, m)
-        inputs = await asyncio.to_thread(image_edits.job_inputs, row, frame, im, m, FLAT.format(worn=worn.strip() or WORN),
-                                         random.randrange(2**31), files, without=WITHOUT, denoise=DENOISE)
-        doc = await image_server_api.start_job(at, {"workflow": way["id"], "inputs": inputs, "priority": 1,
-                                                    "client": "dispatch", "when_busy": "queue",
-                                                    "idempotency_key": uuid.uuid4().hex})
-        job_id = doc["job_id"]
-        while doc.get("state") not in ("done", "failed", "cancelled"):
-            doc = await image_server_api.job(at, job_id)
+        inputs = await asyncio.to_thread(image_edits.job_inputs, row, frame, im, m, prompt, random.randrange(2**31),
+                                         files, without=avoid, denoise=strength)
+        job_id = (await image_server_api.start_job(at, {
+            "workflow": way["id"], "inputs": inputs, "priority": 1, "client": "dispatch", "when_busy": "queue",
+            "max_wait_s": MAX_WAIT_S, "idempotency_key": uuid.uuid4().hex}))["job_id"]
+        doc = await _ended(at, job_id)
         job_id = ""
         out = next((o["files_rel"] for o in doc.get("outputs") or [] if isinstance(o, dict) and o.get("files_rel")), "")
         if doc["state"] != "done" or not out:

@@ -281,7 +281,7 @@ def test_sharing_takes_the_rig_to_the_new_template(scratch):
 
 
 MADE_FROM = {"version": 1, "style": "", "set": {"shut": True}, "source": data_url(), "whole": data_url(),
-             "extras": [{"meet": "left", "wear": "follows", "middle": 0.1, "under": {"url": data_url()}}, {"how": "sways"}]}
+             "extras": [{"meet": "left", "wear": "follows", "middle": 0.1, "worn": "a plain white top", "under": {"url": data_url()}}, {"how": "sways"}]}
 
 
 def test_what_the_maker_keeps_for_the_next_time_is_kept_and_checked_like_every_picture():

@@ -538,9 +538,9 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       // It talks from the start, with the mouth of its picture bent; with a service the maker offers to draw one.
       bends: true,
       frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
-      // What lies under a chest is drawn by the household's own image server, with a mask and for nothing.
-      ...(svc && svc.fill ? { under: { name: t('rig.image_server'), can: { edit: true, mask: true }, price: 0,
-        edit: ({ image, mask, worn = '', signal }) => draw({ signal, start: ['fill', { picture: image, mask, worn }] }) } } : {}),
+      // What lies under a chest is drawn by the household's own image server where there is one, with a mask.
+      ...(svc && svc.fill ? { under: { name: t('rig.image_server'), seconds: 20, can: { edit: true, mask: true },
+        edit: ({ image, mask, prompt, avoid, strength, signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, avoid, strength }] }) } } : {}),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,

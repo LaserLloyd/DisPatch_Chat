@@ -478,6 +478,20 @@ test('maker: nothing is saved before Save, which sends the checked character and
   assert.deepEqual(whole.calls.at(-1).json, { n: 1, shape: 'full', view: 'whole', maker: { whole: 'W', view: { name: 'whole' } } }, 'all of it, the view by its name');
 });
 
+test('maker: what lies under a chest goes to the image server with its mask and words, and the mouths stay with the service', { ...dom }, async () => {
+  const none = await makerPage({ service: AVAILABLE });
+  assert.equal(none.built[0].options.under, undefined, 'no image server: whoever draws the mouths');
+  const p = await makerPage({ service: { ...AVAILABLE, fill: true } });
+  const { under, price, provider } = p.built[0].options;
+  assert.deepEqual([price, provider, under.price, under.can], [0.043, 'MiniMax', undefined, { edit: true, mask: true }]);
+  const asked = under.edit({ name: 'under', image: PNG, mask: PNG, prompt: 'flat torso, a red top', worn: 'a red top', avoid: 'bust', strength: 1, signal: AbortSignal.abort() });
+  await assert.rejects(asked, { name: 'AbortError' });
+  under.edit({ image: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1, signal: new AbortController().signal }).catch(() => {});
+  await settle();
+  const sent = p.calls.find((c) => c.key === 'POST /api/bots/robin/rig/fill');
+  assert.deepEqual(sent.json, { picture: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1 });
+});
+
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
 
 test('a character talks from the start, with a service too; what the maker says about its mouth is kept', { ...dom }, async () => {

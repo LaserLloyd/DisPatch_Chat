@@ -206,7 +206,9 @@ class FillIn(BaseModel):
 
     picture: str
     mask: str
-    worn: str = ""
+    prompt: str
+    avoid: str = ""
+    strength: float = 1.0
 
 
 class EditIn(BaseModel):
@@ -365,7 +367,7 @@ async def rig_service(request: Request, bot_id: str):
     return {"available": not reason, "reason": reason, "message": _message(reason, request),
             "may_confirm": caller(request).can(Permission.MANAGE_CONNECTIONS.value),
             "provider": "MiniMax", "price": PRICE, "left": left,
-            "fill": image_access.allows_server(caller(request)) and await image_fill.available()}
+            "fill": bool(image_fill.base()) and image_access.allows_server(caller(request))}
 
 
 async def _look(res: image_providers.Resolved, subject: str, payload: LookIn) -> str:
@@ -442,7 +444,7 @@ async def rig_fill(request: Request, bot_id: str, payload: FillIn):
     _check_picture(payload.picture)
     _check_picture(payload.mask)
     picture, mask = (base64.b64decode(x.split(",", 1)[1]) for x in (payload.picture, payload.mask))
-    job = image_providers.backend.enqueue_own(image_fill.draw(picture, mask, worn=payload.worn), owner=_subject(request), bot_id=bot.id)
+    job = image_providers.backend.enqueue_own(image_fill.draw(picture, mask, payload.prompt, avoid=payload.avoid, strength=payload.strength), owner=_subject(request), bot_id=bot.id)
     audit(request, "character.rig_draw", bot.id)
     return {"job": job}
 

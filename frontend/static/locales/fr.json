@@ -3244,7 +3244,7 @@
     "test_payer": "Une image de test compte dans vos propres limites quotidiennes."
   },
   "rig": {
-    "image_server": "votre serveur d’images",
+    "image_server": "votre propre serveur d’images (gratuit ; la première peut prendre deux minutes)",
     "title": "Personnage qui parle",
     "none": "Pas encore de personnage qui parle.",
     "make": "Créer",

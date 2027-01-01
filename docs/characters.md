@@ -216,7 +216,7 @@ character says them: its mouth follows the sound then.
 ### Drawing the parts with a picture service
 
 Making one by hand needs no service. The maker can also ask MiniMax to find the face and to draw the mouths and
-closed eyes (`POST .../rig/look`, `POST .../rig/edit`, a job read with `GET` and stopped with `DELETE`). That
+closed eyes (`POST .../rig/look`, `POST .../rig/edit`; `POST .../rig/fill` has the image server draw what lies under a chest; a job read with `GET` and stopped with `DELETE`). That
 works only when all of this holds, and otherwise the two buttons are not there:
 
 * the MiniMax service has a key and its address is MiniMax's own host over https;
