@@ -226,9 +226,9 @@ works only when all of this holds, and otherwise the two buttons are not there:
 * the person may use the picture service (**Who may make pictures**; not the shared default profile) and may
   change that bot.
 
-Limits: one drawing at a time each and four in all, 24 drawings and 60 looks a day each, and the household's daily
-picture spending limits (0.043 dollars a drawing, and 0.002 a look as a high guess). A refusal by the plan is shown as it is and nothing else is
-tried. A drawing that may have been paid for (a timeout, a server error) stays counted.
+How many pictures a person draws is not limited by DisPatch. What counts is the household's daily picture spending limits, where
+somebody set them (0.043 dollars a drawing, and 0.002 a look as a high guess). A refusal by the plan is shown as it is and nothing else is
+tried. Looking at a picture: one at a time each and four in all, 60 a day each. A drawing that may have been paid for (a timeout, a server error) stays counted.
 
 ## Voice
 

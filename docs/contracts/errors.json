@@ -2911,8 +2911,8 @@
     {
       "code": "rig_busy",
       "docs": "rig_busy",
-      "fix": "Wait for the running drawing, or press Stop.",
-      "message": "A drawing is already being made. Wait for it, or stop it.",
+      "fix": "Try again in a minute.",
+      "message": "The picture is still being looked at.",
       "patterns": [],
       "status": 429
     },
@@ -2944,7 +2944,7 @@
       "code": "rig_limit",
       "docs": "rig_limit",
       "fix": "Try again tomorrow.",
-      "message": "Today's drawings for talking characters are used up.",
+      "message": "Today's looks at pictures for talking characters are used up.",
       "patterns": [],
       "status": 429
     },

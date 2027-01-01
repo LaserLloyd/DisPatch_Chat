@@ -33,6 +33,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
   talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
 - **A view framed past the edge of a character's picture** ends there with the plain backdrop; a dark strip showed before.
+- **No picture limit in the character maker.** It stopped at 24 pictures a person a day; that is gone. Your picture service's own plan and the spending limits you set yourself still count.
 - **Character maker, faces:** your own image server can draw them now, free: only mouth and eyes change. The picture service redraws the whole picture, which suits a wide grin. With both, you pick; one is suggested. The maker asks whether the picture is a drawing or a photo, and what is special about the mouth, such as fangs. Shut eyes of a drawing are made on the spot, free. A face that failed shows why and has its own retry.
 - **Character maker:** it says how long the pictures take before you press. When your own image server is busy or was restarted, it says so in plain words.
 - **"Let it talk" draws all its pictures.** DisPatch let each person have one drawing at a time and refused the others the character maker asks for beside it, so one picture came and the rest failed.

@@ -116,8 +116,8 @@ def _wait(c, bot, job):
     raise AssertionError("the drawing never finished")
 
 
-def _used(hh, who="Max", kind="pictures") -> int:
-    return accounts.usage_get(hh.ids[who], f"rig_{kind}")
+def _looks(hh, who="Max") -> int:
+    return accounts.usage_get(hh.ids[who], "rig_looks")
 
 
 def _dollars(hh, who="Max") -> float:
@@ -142,7 +142,7 @@ def test_an_edit_is_one_request_with_the_fixed_size_and_its_picture_stays_until_
     assert svc.stub.sent() == {
         "model": "MiniMax-H3-Image", "prompt": PROMPT, "images": [{"image_url": data_url()}], "n": 1,
         "aspect_ratio": "3:2", "area": "1K", "output_format": "png", "response_format": "b64_json"}
-    assert _used(svc) == 1 and _dollars(svc) == pytest.approx(0.043)
+    assert _dollars(svc) == pytest.approx(0.043)
     assert svc.Max.delete(f"/api/bots/{svc.maxbot}/rig/edit/{job}").json() == {"ok": True}
     assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{job}").status_code == 404
 
@@ -158,7 +158,7 @@ def test_a_new_character_from_words_sends_no_picture(svc):
     assert r.status_code == 202, r.text
     assert _wait(svc.Max, svc.maxbot, r.json()["job"]).json()["state"] == "done"
     assert svc.stub.requests[-1].url.path == "/v1/images/generations"
-    assert "images" not in svc.stub.sent() and _used(svc) == 1
+    assert "images" not in svc.stub.sent()
 
 
 def test_a_look_sends_the_newest_line_and_returns_text_only(svc):
@@ -169,7 +169,7 @@ def test_a_look_sends_the_newest_line_and_returns_text_only(svc):
     assert sent["model"] == "MiniMax-M3.1-Flash" and sent["reasoning_split"] is True and "thinking" not in sent
     assert sent["messages"] == [{"role": "user", "content": [
         {"type": "text", "text": PROMPT}, {"type": "image_url", "image_url": {"url": data_url("jpeg")}}]}]
-    assert _used(svc, kind="looks") == 1 and _dollars(svc) == pytest.approx(bot_rigs_api.LOOK_COST_USD)
+    assert _looks(svc) == 1 and _dollars(svc) == pytest.approx(bot_rigs_api.LOOK_COST_USD)
 
 
 def test_every_shape_the_maker_sends_is_accepted(svc):
@@ -195,7 +195,7 @@ def test_bad_pictures_prompts_and_shapes_are_refused_before_anything_is_counted(
     big = svc.Max.post(url, content=b"{" + b" " * (8 * 1024 * 1024) + b"}",
                        headers={"Content-Type": "application/json"})
     assert big.status_code == 413
-    assert not svc.stub.requests and _used(svc) == 0
+    assert not svc.stub.requests and _dollars(svc) == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -209,7 +209,7 @@ def test_nothing_is_sent_until_this_very_key_is_confirmed(hh, stub, monkeypatch)
     state = hh.Max.get(f"/api/bots/{bot}/rig/service").json()
     assert (state["available"], state["reason"], state["may_confirm"]) == (False, "confirm_plan", False)
     assert state["message"].startswith("An Owner or Admin")
-    assert state["provider"] == "MiniMax" and state["price"] == 0.043 and state["left"] == {"pictures": 24, "looks": 60}
+    assert state["provider"] == "MiniMax" and state["price"] == 0.043 and "left" not in state
     for press in (_edit, _look):
         r = press(hh.Max, bot)
         assert (r.status_code, r.json()["error"]["code"]) == (409, "rig_confirm_plan"), r.text
@@ -272,7 +272,7 @@ def test_a_plan_refusal_is_passed_on_once_and_costs_nothing(svc, status, code, w
     state = _wait(svc.Max, svc.maxbot, job).json()
     assert state["state"] == "failed" and words in state["message"] and state["message"].endswith(".")
     assert len(svc.stub.requests) == 2                          # one each: no retry, no other model
-    assert _used(svc) == 0 and _used(svc, kind="looks") == 0 and _dollars(svc) == 0
+    assert _looks(svc) == 0 and _dollars(svc) == 0
 
 
 @pytest.mark.parametrize("fault", ["500", "timeout"])
@@ -285,18 +285,21 @@ def test_what_may_have_been_billed_stays_counted(svc, fault):
     job = _edit(svc.Max, svc.maxbot).json()["job"]
     assert _wait(svc.Max, svc.maxbot, job).json()["state"] == "failed"
     assert len(svc.stub.requests) == 2
-    assert _used(svc) == 1 and _used(svc, kind="looks") == 1 and _dollars(svc) == pytest.approx(0.045)
+    assert _looks(svc) == 1 and _dollars(svc) == pytest.approx(0.045)
 
 
-def test_each_person_has_a_daily_number_of_presses(svc, monkeypatch):
-    monkeypatch.setattr(bot_rigs_api, "DAILY", {"pictures": 1, "looks": 1})
-    _wait(svc.Max, svc.maxbot, _edit(svc.Max, svc.maxbot).json()["job"])
-    r = _edit(svc.Max, svc.maxbot)
-    assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_limit")
-    assert _look(svc.Max, svc.maxbot).status_code == 200 and _look(svc.Max, svc.maxbot).status_code == 429
+def test_drawings_have_no_daily_number_and_looks_have(svc, monkeypatch):
+    for _ in range(30):
+        r = _edit(svc.Max, svc.maxbot)
+        assert r.status_code == 202, r.text
+        assert _wait(svc.Max, svc.maxbot, r.json()["job"]).json()["state"] == "done"
     state = svc.Max.get(f"/api/bots/{svc.maxbot}/rig/service").json()
-    assert (state["available"], state["reason"], state["left"]) == (False, "limit", {"pictures": 0, "looks": 0})
-    assert _used(svc) == 1 and len(svc.stub.requests) == 2
+    assert (state["available"], state["reason"], "left" in state) == (True, "", False)
+    monkeypatch.setattr(bot_rigs_api, "LOOKS_A_DAY", 1)
+    assert _look(svc.Max, svc.maxbot).status_code == 200
+    r = _look(svc.Max, svc.maxbot)
+    assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_limit") and "looks" in r.json()["detail"]
+    assert len(svc.stub.requests) == 31
 
 
 def test_the_households_spending_limit_holds(svc):
@@ -304,7 +307,7 @@ def test_the_households_spending_limit_holds(svc):
     _wait(svc.Max, svc.maxbot, _edit(svc.Max, svc.maxbot).json()["job"])
     r = _edit(svc.Max, svc.maxbot)
     assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_spend_limit"), r.text
-    assert "limit" in r.json()["detail"] and _used(svc) == 1
+    assert "limit" in r.json()["detail"]
     assert len(svc.stub.requests) == 1
 
 
@@ -318,7 +321,7 @@ def test_six_drawings_asked_for_side_by_side_all_arrive(svc):
     for job in jobs:
         _wait(svc.Max, svc.maxbot, job)
         assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{job}").json()["state"] == "done"
-    assert _used(svc) == 6 and len(svc.stub.requests) == 6
+    assert len(svc.stub.requests) == 6
 
 
 def test_stop_ends_one_drawing_and_not_the_one_beside_it(svc):
@@ -331,20 +334,18 @@ def test_stop_ends_one_drawing_and_not_the_one_beside_it(svc):
 
 
 def test_a_drawing_stopped_before_it_left_is_given_back(svc):
-    given: list[int] = []
-
     async def go():
         res = image_providers.resolve({"provider": "minimax", "api_key": KEY})
         job = await image_providers.backend.enqueue_edit(
             res, [data_url()], PROMPT, "1:1", owner=svc.ids["Max"], bot_id=svc.maxbot,
-            cost=image_spend.Cost("usd", 0.043), give_back=lambda: given.append(1))
+            cost=image_spend.Cost("usd", 0.043))
         run = image_providers.backend.edit_run(job)
         run.task.cancel()
         await asyncio.sleep(0.01)
         return run
 
     run = asyncio.run(go())
-    assert run.finished and run.error == "cancelled" and given == [1]
+    assert run.finished and run.error == "cancelled"
     assert not svc.stub.requests and _dollars(svc) == 0
 
 
@@ -370,7 +371,7 @@ def test_a_look_counts_against_the_households_spending_limit(svc):
     assert _look(svc.Max, svc.maxbot).status_code == 200
     r = _look(svc.Max, svc.maxbot)
     assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_spend_limit"), r.text
-    assert _used(svc, kind="looks") == 1 and len(svc.stub.requests) == 1 and not bot_rigs_api._LOOKING
+    assert _looks(svc) == 1 and len(svc.stub.requests) == 1 and not bot_rigs_api._LOOKING
 
 
 def test_a_look_has_its_own_slot_and_never_holds_up_a_drawing(svc):

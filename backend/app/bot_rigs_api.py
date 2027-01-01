@@ -13,7 +13,8 @@
 A press is refused unless every one of these holds, in this order: ``use_images`` (the gate), the
 caller may change the bot, may use the picture service (Settings, Who may make pictures; never
 the shared default profile), the very key has been confirmed as a subscription's, the input is in
-bounds, one job at a time, the daily number and the household's spending limit. Prompts, pictures
+bounds and the household's spending limit is not reached. How many a person draws is not limited;
+one look at a time, and a daily number of looks. Prompts, pictures
 and keys are never logged.
 
 Access follows the bot's picture, route for route (``route_policy.py``), except that writing takes
@@ -169,7 +170,7 @@ PRICE = 0.043                     # dollars for one 1K picture made from another
 ASPECTS = ("1:1", "4:5", "3:4", "2:3", "5:4", "4:3", "3:2", "16:9", "9:16")   # ui-maker.js
 PROMPT_MAX = 6000
 PICTURE_SIDE = 4096
-DAILY = {"pictures": 24, "looks": 60}
+LOOKS_A_DAY = 60
 AT_ONCE = 4                       # looks at once
 #: What one look counts for against the household's spending limits. MiniMax gives no price per
 #: look, so this is a deliberately high guess.
@@ -180,12 +181,11 @@ _MESSAGES = {
     "no_service": "Drawing parts needs a MiniMax picture service with a key. You can still make the "
                   "character by hand.",
     "not_allowed": "Your profile may not use the picture service. You can still make the character by hand.",
-    "limit": "Today's drawings for talking characters are used up. They start again tomorrow.",
 }
 _CONFIRM = ("Confirm that the MiniMax key belongs to a subscription before pictures are drawn. Anything "
             "beyond the plan (credits, pay by use) is switched on or off in the MiniMax account.")
 _ASK = "An Owner or Admin has to confirm that the MiniMax key belongs to a subscription first."
-_STATUS = {"no_service": 409, "not_allowed": 403, "confirm_plan": 409, "limit": 429}
+_STATUS = {"no_service": 409, "not_allowed": 403, "confirm_plan": 409}
 
 #: One look at a time for each person: a look the page gave up on runs on here until the service
 #: answers, and must not hold up a drawing.
@@ -259,10 +259,6 @@ def _subject(request: Request) -> str:
     return caller(request).profile_id or "open"
 
 
-def _left(subject: str) -> dict[str, int]:
-    return {kind: max(0, limit - accounts.usage_get(subject, f"rig_{kind}")) for kind, limit in DAILY.items()}
-
-
 def _obstacle(request: Request) -> tuple[str, image_providers.Resolved | None]:
     """Why this caller cannot press now ("" = nothing), and the service."""
     pr = caller(request)
@@ -313,12 +309,13 @@ def _claim_look(subject: str) -> None:
     _LOOKING.add(subject)
 
 
-def _count(subject: str, kind: str) -> None:
-    """One more of today's ``kind``: added first and compared after, so two presses cannot both
-    take the last one."""
-    if accounts.usage_add(subject, f"rig_{kind}", 1) > DAILY[kind]:
-        accounts.usage_add(subject, f"rig_{kind}", -1)
-        raise fail(429, "rig_limit", _MESSAGES["limit"])
+def _count_look(subject: str) -> None:
+    """One more of today's looks: added first and compared after, so two presses cannot both take
+    the last one."""
+    if accounts.usage_add(subject, "rig_looks", 1) > LOOKS_A_DAY:
+        accounts.usage_add(subject, "rig_looks", -1)
+        raise fail(429, "rig_limit", "Today's looks at pictures for talking characters are used up. "
+                                     "They start again tomorrow.")
 
 
 def _sentence(text: str) -> str:
@@ -347,18 +344,15 @@ async def withdraw_plan_key(request: Request):
 async def rig_service(request: Request, bot_id: str):
     editable_bot(request, bot_id)
     reason, _res = _obstacle(request)
-    left = _left(_subject(request))
-    if not reason and not left["pictures"]:
-        reason = "limit"
     return {"available": not reason, "reason": reason, "message": _message(reason, request),
             "may_confirm": caller(request).can(Permission.MANAGE_CONNECTIONS.value),
-            "provider": "MiniMax", "price": PRICE, "left": left,
+            "provider": "MiniMax", "price": PRICE,
             "fill": bool(image_fill.base()) and image_access.allows_server(caller(request))}
 
 
 async def _look(res: image_providers.Resolved, subject: str, payload: LookIn) -> str:
     """One look, counted and reserved first; both are given back only when nothing was bought."""
-    _count(subject, "looks")
+    _count_look(subject)
     try:
         held = await asyncio.to_thread(image_spend.reserve, subject, image_spend.Cost("usd", LOOK_COST_USD))
     except image_spend.SpendRefused as e:
@@ -402,15 +396,12 @@ async def rig_edit(request: Request, bot_id: str, payload: EditIn):
     if payload.aspect not in ASPECTS:
         raise fail(422, "rig_aspect", "That picture shape is not one DisPatch draws.")
     subject = _subject(request)
-    _count(subject, "pictures")
     # As many at once as the page asks for: the maker has several faces drawn side by side.
     try:
         job = await image_providers.backend.enqueue_edit(
             res, payload.pictures, payload.prompt, payload.aspect, owner=subject, bot_id=bot.id,
-            cost=image_spend.Cost("usd", PRICE),
-            give_back=lambda: accounts.usage_add(subject, "rig_pictures", -1))
+            cost=image_spend.Cost("usd", PRICE))
     except image_jobs.ImageJobError as e:
-        accounts.usage_add(subject, "rig_pictures", -1)
         raise fail(429, "rig_spend_limit", e.message) from None
     audit(request, "character.rig_draw", bot.id)
     return {"job": job}

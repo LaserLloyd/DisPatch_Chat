@@ -1621,11 +1621,9 @@ class ApiImages:
     # -- drawing from a picture (a bot's talking character) -------------- #
 
     async def enqueue_edit(self, res: Resolved, pictures: list[str], prompt: str, aspect: str, *,
-                           owner: str, bot_id: str, cost: image_spend.Cost,
-                           give_back: Callable[[], None]) -> str:
+                           owner: str, bot_id: str, cost: image_spend.Cost) -> str:
         """Start one drawing and answer its id at once: it can take minutes, longer than a proxy
-        holds a request. The same run table and spend reservation as :meth:`enqueue`. ``give_back``
-        is called when nothing was bought."""
+        holds a request. The same run table and spend reservation as :meth:`enqueue`."""
         self._gc()
         try:
             held = await asyncio.to_thread(image_spend.reserve, owner, cost)
@@ -1639,7 +1637,6 @@ class ApiImages:
         def nothing_bought() -> None:
             if held is not None:
                 held.release()
-            give_back()
 
         def ended(task: asyncio.Task) -> None:
             if not sent:                # cancelled before its first step: nothing left this computer

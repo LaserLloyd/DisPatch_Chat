@@ -310,11 +310,11 @@ RFC 9457 `application/problem+json` document with the same `error` object.
 | [`reset_stale`](#reset_stale) | 409 | What would be deleted has changed. Look at the numbers again before confirming. |
 | [`retention_invalid`](#retention_invalid) | 422 | That retention setting is not valid. |
 | [`rig_aspect`](#rig_aspect) | 422 | That picture shape is not one DisPatch draws. |
-| [`rig_busy`](#rig_busy) | 429 | A drawing is already being made. Wait for it, or stop it. |
+| [`rig_busy`](#rig_busy) | 429 | The picture is still being looked at. |
 | [`rig_confirm_plan`](#rig_confirm_plan) | 409 | The MiniMax key has not been confirmed as a subscription's. |
 | [`rig_invalid`](#rig_invalid) | 422 | That file is not a talking character DisPatch can read. |
 | [`rig_job_not_found`](#rig_job_not_found) | 404 | That drawing is no longer here. |
-| [`rig_limit`](#rig_limit) | 429 | Today's drawings for talking characters are used up. |
+| [`rig_limit`](#rig_limit) | 429 | Today's looks at pictures for talking characters are used up. |
 | [`rig_no_service`](#rig_no_service) | 409 | Drawing parts needs a MiniMax picture service with a key. |
 | [`rig_not_allowed`](#rig_not_allowed) | 403 | Your profile may not use the picture service. |
 | [`rig_not_found`](#rig_not_found) | 404 | This bot has no talking character. |
@@ -2737,9 +2737,9 @@ HTTP **422** - That picture shape is not one DisPatch draws.
 
 <a id="rig_busy"></a>
 
-HTTP **429** - A drawing is already being made. Wait for it, or stop it.
+HTTP **429** - The picture is still being looked at.
 
-**Fix:** Wait for the running drawing, or press Stop.
+**Fix:** Try again in a minute.
 
 ## rig_confirm_plan
 
@@ -2769,7 +2769,7 @@ HTTP **404** - That drawing is no longer here.
 
 <a id="rig_limit"></a>
 
-HTTP **429** - Today's drawings for talking characters are used up.
+HTTP **429** - Today's looks at pictures for talking characters are used up.
 
 **Fix:** Try again tomorrow.
 
