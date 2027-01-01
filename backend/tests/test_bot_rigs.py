@@ -311,6 +311,16 @@ def test_a_chest_that_lost_its_pair_is_whole_again_when_it_is_read(scratch):
         assert json.loads(bot_rigs.load_own(mine.id)) == chest(True)
 
 
+def test_a_turned_mark_and_frames_set_by_hand_are_kept(scratch):
+    mine = config.upsert_bot(config.Bot(id="robin", name="Robin"))
+    doc = rig(views={"shoulders": {"x": 30, "y": 20.5, "w": 40}, "whole": {"x": 32, "y": 32, "w": 50}})
+    half = [{"kind": "bust", "name": f"chest-{n}", "group": "chest", "half": n, "at": [20 * n, 40], "size": [8, 9], "turn": 0, "anchor": -35,
+             "other": {"at": [60 - 20 * n, 40], "size": [8, 9], "turn": 0, "anchor": 12}} for n in (1, 2)]
+    doc["parts"][0]["arts"]["rest"]["face"] = {"soft": half}
+    bot_rigs.save(mine.id, raw(doc))
+    assert json.loads(bot_rigs.load_own(mine.id)) == doc
+
+
 def test_a_character_leaves_its_maker_without_the_picture_it_was_made_from(scratch):
     s = scratch
     s.connection()

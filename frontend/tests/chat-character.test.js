@@ -645,7 +645,7 @@ test('menu entries, the Appearance row, the voice hand-over and the words', () =
   assert.match(menu, /chatCharacter\.menu\(\) \? \[[\s\S]*'chat\.show_picture'[\s\S]*'chat\.character_show' : 'chat\.character_hide'/);
   assert.match(fnSource('threadAction'), /act === 'picture'[\s\S]*openLightbox[\s\S]*act === 'character'[\s\S]*chatCharacter\.toggle\(\)/);
   assert.match(MAIN, /label: t\('settings\.chat_character'\), hint: t\('settings\.chat_character_desc'\)/);
-  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=16'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
+  assert.match(MAIN, /rig: nimEnabled\(\) \? null : \(own \? own\.rig \|\| null : undefined\),\n\s*loadStage: \(\) => import\('\.\/bot-character\.js\?v=17'\)\.then\(\(m\) => m\.loadKit\('stage'\)\),/);
   assert.match(MAIN, /const own = bot \? botById\(bot\.id\) : null;/);
   const en = JSON.parse(read('locales/en.json'));
   const get = (o, k) => o[k] ?? k.split('.').reduce((x, p) => x?.[p], o);

@@ -486,10 +486,10 @@ test('maker: what lies under a chest goes to the image server with its mask and 
   assert.deepEqual([price, provider, under.price, under.can], [0.043, 'MiniMax', undefined, { edit: true, mask: true }]);
   const asked = under.edit({ name: 'under', image: PNG, mask: PNG, prompt: 'flat torso, a red top', worn: 'a red top', avoid: 'bust', strength: 1, signal: AbortSignal.abort() });
   await assert.rejects(asked, { name: 'AbortError' });
-  for (const worn of ['a red top', '']) under.edit({ image: PNG, mask: PNG, prompt: 'flat torso', worn, avoid: 'bust', strength: 1, signal: new AbortController().signal }).catch(() => {});
+  under.edit({ image: PNG, mask: PNG, prompt: 'flat torso, a red top', worn: 'a red top', avoid: 'bust', strength: 1, style: 'comic', signal: new AbortController().signal }).catch(() => {});
   await settle();
-  const sent = p.calls.filter((c) => c.key === 'POST /api/bots/robin/rig/fill').map((c) => c.json);
-  assert.deepEqual(sent, ['bust, bare midriff, navel, skin, crop top', 'bust'].map((avoid) => ({ picture: PNG, mask: PNG, prompt: 'flat torso', avoid, strength: 1 })), 'no word about skin where skin is meant');
+  const sent = p.calls.find((c) => c.key === 'POST /api/bots/robin/rig/fill');
+  assert.deepEqual(sent.json, { picture: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1, style: 'comic' }, 'as the maker says it');
 });
 
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
@@ -528,6 +528,8 @@ test('how much shows, and the mouth: one choice, here and in the maker', async (
   const K = await import('../static/js/character-kit.js');
   const old = { size: [800, 1000], shape: 'full', ...onePicture({ mouth: {}, speaks: 'still' }) };
   assert.deepEqual([K.viewOf(old), K.viewOf({}), K.narrowOf(old, ''), K.narrowOf(old, 'face')], ['whole', '', 0.8, 1]);
+  const own = { ...old, views: { whole: { x: 300, y: 300, w: 500 } } };
+  assert.deepEqual([K.narrowOf(own, ''), K.inRound(own, 'whole')], [1, { x: 300, y: 300, w: 500 }], 'a frame set by hand');
   assert.deepEqual(K.forMaker(K.withView(old, 'face')).maker, { version: 1, view: { name: 'face' } });
   const made = { ...old, maker: { version: 1, view: { name: 'whole', from: 1 }, set: { bends: false, shut: true } } };
   const face = K.withView(made, 'face');

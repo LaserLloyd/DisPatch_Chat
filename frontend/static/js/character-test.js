@@ -4,7 +4,7 @@
 // the stage reports nothing about soft parts and sizes, so those are for the eye. Nothing is changed.
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { facesOf, inRound, mouthOf, narrowOf, pause, shownAs, speak } from './character-kit.js?v=4';
+import { facesOf, inRound, mouthOf, narrowOf, pause, shownAs, speak } from './character-kit.js?v=5';
 
 const MOUTHS = ['open', 'wide', 'round', 'teeth', 'small', 'smile', 'frown'];     // what the stage can be told to show
 const LOOKS = ['happy', 'laugh', 'surprised', 'sad', 'angry'];

@@ -88,3 +88,50 @@ def test_a_job_that_was_started_is_waited_for_also_when_the_server_does_not_answ
     monkeypatch.setattr(image_server_api, "job", job)
     assert asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
     assert (len(asked), len(sent)) == (3, 1)
+
+
+@pytest.mark.parametrize("while_sending", [True, False])
+def test_stop_takes_the_job_off_the_server_also_while_it_is_being_sent(server, monkeypatch, while_sending):
+    taken_off = []
+
+    async def run():
+        sending, go = asyncio.Event(), asyncio.Event()
+
+        async def start(_base, _body):
+            sending.set()
+            if while_sending:
+                await go.wait()
+            return {"job_id": "j7", "state": "queued"}
+
+        async def job(_base, _id):
+            await asyncio.sleep(30)
+
+        async def cancel(_base, job_id):
+            taken_off.append(job_id)
+
+        for name, fn in (("start_job", start), ("job", job), ("cancel_job", cancel)):
+            monkeypatch.setattr(image_server_api, name, fn)
+        task = asyncio.ensure_future(image_fill.draw(PICTURE, _png(CLEAR), "a top"))
+        await sending.wait()
+        await asyncio.sleep(0.05)
+        task.cancel()
+        await asyncio.sleep(0.05)
+        go.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert taken_off == ["j7"]
+
+
+def test_the_look_like_a_photo_takes_the_way_for_photos(server, monkeypatch):
+    sent, _ = server
+
+    async def rows(_base):
+        return [ROW, {**ROW, "id": "a-photo-one", "display_name": "A masked part of a photo"}]
+
+    monkeypatch.setattr(image_server_api, "workflows", rows)
+    for style, way in (("film", "a-photo-one"), ("comic", "a-drawn-one"), ("drawn", "a-drawn-one"), ("", "a-drawn-one")):
+        sent.clear()
+        asyncio.run(image_fill.draw(PICTURE, _png(CLEAR), "a top", style=style))
+        assert sent[0]["workflow"] == way, style

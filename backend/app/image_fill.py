@@ -49,24 +49,32 @@ async def _ended(at: str, job_id: str) -> dict:
             return doc
 
 
-async def draw(picture: bytes, mask: bytes, prompt: str, *, avoid: str = "", strength: float = 1.0) -> bytes:
-    """``picture`` with the place of ``mask`` drawn anew, in its own size. Raises ImageJobError."""
+async def draw(picture: bytes, mask: bytes, prompt: str, *, avoid: str = "", strength: float = 1.0,
+               style: str = "") -> bytes:
+    """``picture`` with the place of ``mask`` drawn anew, in its own size. ``style``: the look the maker
+    gave it; "film" is the one like a photo. Raises ImageJobError."""
     at, job_id = base(), ""
     try:
         im, m = await asyncio.to_thread(_prepare, picture, mask)
         rows = await image_server_api.workflows(at) or []
         files = await image_server_api.model_files(at)
         ways = image_edits.ways(rows, await image_server_api.recent_jobs(at), files)
-        way = image_edits.choose([w for w in ways if w["kind"] == "inpaint"], "drawn")
+        way = image_edits.choose([w for w in ways if w["kind"] == "inpaint"], "photo" if style == "film" else "drawn")
         if way is None:
             raise image_jobs.ImageJobError("the image server cannot draw a part of a picture right now")
         row = next(r for r in rows if r.get("id") == way["id"])
         frame = image_edits.frame_for(row, m)
         inputs = await asyncio.to_thread(image_edits.job_inputs, row, frame, im, m, prompt, random.randrange(2**31),
                                          files, without=avoid, denoise=strength)
-        job_id = (await image_server_api.start_job(at, {
+        starting = asyncio.ensure_future(image_server_api.start_job(at, {
             "workflow": way["id"], "inputs": inputs, "priority": 1, "client": "dispatch", "when_busy": "queue",
-            "max_wait_s": MAX_WAIT_S, "idempotency_key": uuid.uuid4().hex}))["job_id"]
+            "max_wait_s": MAX_WAIT_S, "idempotency_key": uuid.uuid4().hex}))
+        try:
+            job_id = (await asyncio.shield(starting))["job_id"]
+        except asyncio.CancelledError:          # stopped while it was being sent: withdrawn below, once it has a number
+            with contextlib.suppress(image_server_api.ServerError):
+                job_id = (await starting)["job_id"]
+            raise
         doc = await _ended(at, job_id)
         job_id = ""
         out = next((o["files_rel"] for o in doc.get("outputs") or [] if isinstance(o, dict) and o.get("files_rel")), "")

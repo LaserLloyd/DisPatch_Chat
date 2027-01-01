@@ -1777,6 +1777,11 @@
             "default": 1.0,
             "title": "Strength",
             "type": "number"
+          },
+          "style": {
+            "default": "",
+            "title": "Style",
+            "type": "string"
           }
         },
         "required": [

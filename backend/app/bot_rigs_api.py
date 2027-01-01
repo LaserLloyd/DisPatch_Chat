@@ -209,6 +209,7 @@ class FillIn(BaseModel):
     prompt: str
     avoid: str = ""
     strength: float = 1.0
+    style: str = ""
 
 
 class EditIn(BaseModel):
@@ -444,7 +445,8 @@ async def rig_fill(request: Request, bot_id: str, payload: FillIn):
     _check_picture(payload.picture)
     _check_picture(payload.mask)
     picture, mask = (base64.b64decode(x.split(",", 1)[1]) for x in (payload.picture, payload.mask))
-    job = image_providers.backend.enqueue_own(image_fill.draw(picture, mask, payload.prompt, avoid=payload.avoid, strength=payload.strength), owner=_subject(request), bot_id=bot.id)
+    job = image_providers.backend.enqueue_own(image_fill.draw(picture, mask, payload.prompt, avoid=payload.avoid, strength=payload.strength,
+                                                                        style=payload.style), owner=_subject(request), bot_id=bot.id)
     audit(request, "character.rig_draw", bot.id)
     return {"job": job}
 

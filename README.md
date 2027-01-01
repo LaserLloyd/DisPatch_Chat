@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** In the character maker you drag the frame of each view yourself, and turn what each half of a chest hangs from.
 - **2027-01-01:** While a character that is shown as a whole picture thinks, its frame stands still and only the gap in it moves.
 - **2027-01-01:** What lies under a character's chest can be drawn by your own image server, from a few words for what is worn there.
 - **2027-01-01:** In the character maker the halves of a chest meet at a line or one lies in front of the other, each on a layer of its own, and "Try it" lets you press them right there.

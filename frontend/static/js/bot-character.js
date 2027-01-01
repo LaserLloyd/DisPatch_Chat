@@ -15,7 +15,7 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
-import { forMaker, fromMaker, mouthOf, narrowOf, playThrough, shownAs, viewOf, withMouth, withView } from './character-kit.js?v=4';
+import { forMaker, fromMaker, mouthOf, narrowOf, playThrough, shownAs, viewOf, withMouth, withView } from './character-kit.js?v=5';
 
 export { mouthOf, narrowOf, shownAs, withMouth };
 
@@ -72,7 +72,7 @@ export function loadKit(name, deps = {}) {
   return run;
 }
 
-export { openTest } from './character-test.js?v=4';
+export { openTest } from './character-test.js?v=5';
 
 // ------------------------------------------------------------------ which character
 
@@ -540,9 +540,7 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
       // What lies under a chest is drawn by the household's own image server where there is one, with a mask.
       ...(svc && svc.fill ? { under: { name: t('rig.image_server'), seconds: 20, can: { edit: true, mask: true },
-        // A top is often drawn too short, and skin shows at the fold: said here until the kit's own words say it.
-        edit: ({ image, mask, prompt, worn, avoid, strength, signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, strength,
-          avoid: worn ? `${avoid}, bare midriff, navel, skin, crop top` : avoid }] }) } } : {}),
+        edit: ({ image, mask, prompt, avoid, strength, style = '', signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, avoid, strength, style }] }) } } : {}),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,

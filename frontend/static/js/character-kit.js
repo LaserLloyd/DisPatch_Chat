@@ -40,8 +40,8 @@ export const viewOf = (stored) => (stored && (stored.view || (stored.shape === '
 /** The stage's options for a character that shows as `viewOf()` says. */
 export const shownAs = (view) => (view ? { view } : {});
 
-/** A tall whole picture is drawn narrower, so that it is no higher than a circle in the same place: 0 to 1. */
-export const narrowOf = (rig, view) => ((view || viewOf(rig)) === 'whole' && rig.size ? Math.min(1, rig.size[0] / rig.size[1]) : 1);
+/** A tall whole picture is drawn narrower, so that it is no higher than a circle in the same place: 0 to 1. One whose frame was set by hand is a square. */
+export const narrowOf = (rig, view) => ((view || viewOf(rig)) === 'whole' && rig.size && !rig.views?.whole ? Math.min(1, rig.size[0] / rig.size[1]) : 1);
 
 /**
  * The place of the circle that a voice chat shows, whose ring is always round (the Voice add-on's
@@ -49,6 +49,8 @@ export const narrowOf = (rig, view) => ((view || viewOf(rig)) === 'whole' && rig
  */
 export function inRound(rig, view) {
   if (view !== 'whole' && view !== 'waist') return view;
+  const own = rig.views?.[view];                      // its frame was set by hand in the maker
+  if (own) return { x: own.x, y: own.y, w: own.w };
   const [w, h] = rig.size;
   const art = rig.parts.flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art])).find((a) => a?.face?.head);
   const side = Math.min(w, h);
