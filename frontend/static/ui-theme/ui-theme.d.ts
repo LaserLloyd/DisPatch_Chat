@@ -659,6 +659,7 @@ declare global {
     /** Its soft parts, touched while it goes on. `place`: from a point of the window to a place of the package. The lists are the parts it landed on. */
     place(x: number, y: number): [number, number] | null; hit(blow: UIStageTouch): string[]; touch(name: 'poke' | 'pat' | 'slap' | 'squeeze', touch: UIStageTouch): string[];
     press(hand: { at: [number, number]; size?: number }): { readonly on: string[]; to(by: [number, number, number?]): void; free(): void };
+    /** How far each soft part is from how it was drawn, where it has gone furthest, in pixels of the screen. */ readonly swings: { on: string; name: string; x: number; y: number }[];
     /** Shows more or less of the same character. */ view(view: UIStageView): Promise<boolean>; /** The names this one has. */ readonly views: string[];
     avatar(next: UIRig | string | null): Promise<boolean>; audio(source: UIStageSound | null): boolean; mic(source: UIStageSound | null): boolean; lips(reader: UILipsReader | null): UIStage;
     /** A ready scene by its name, a scene package, a picture address, or an element of your own such as a video. Null takes it away. */

@@ -4,10 +4,10 @@ As soon as there is a character, the kit's save bar stands at the top of the mak
 while there is nothing to save.
 
 ```js
-UIComponents.maker(host, { name: 'Robin', app: 'DisPatch', onAccept: async ({ rig, face, shape }) => { await store(rig); } });
+UIComponents.maker(host, { name: 'Robin', app: 'My app', onAccept: async ({ rig, face, shape }) => { await store(rig); } });
 ```
 
-- **The button** says "Save to DisPatch", without `app` "Save character". "Save as a file" stands beside it; without `onAccept` it is the only one.
+- **The button** says "Save to My app", without `app` "Save character". "Save as a file" stands beside it; without `onAccept` it is the only one.
 - **`onAccept` may return a promise.** Until it is done the bar says so. When it fails (throw an `Error` whose message a person can read) the bar
   gives the reason, the character stays, and Save can be pressed again. `false`: not saved, and your app has said why. Do not show a message of your own.
 - **`shape`** is in the character too (`rig.shape`), so a stage needs no option for it: `'full'` when all of the picture shows, also when only that holds a chest ([maker.layers.md](maker.layers.md)).

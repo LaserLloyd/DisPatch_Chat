@@ -3,7 +3,7 @@
 Part of [maker](maker.md). The maker takes a character back in with everything it has, so one thing can be changed and saved over it.
 
 ```js
-const maker = UIComponents.maker(host, { finder, painter, app: 'DisPatch', onAccept: ({ rig }) => store(id, rig) });
+const maker = UIComponents.maker(host, { finder, painter, app: 'My app', onAccept: ({ rig }) => store(id, rig) });
 await maker.open(rig);      // the file as it was saved: an object, a File or Blob, or an address. false: it was not made from a picture, and the maker says so
 ```
 
