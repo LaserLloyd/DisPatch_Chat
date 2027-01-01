@@ -14,7 +14,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Test** goes through everything a talking character can do, one thing at a time: breathing, eyes, each mouth, talking, each face, head, ring, soft parts, and its size in each place. Each line says whether it
   plays, is not there and which step of Edit adds it, or failed and why; what the character cannot report is left to the eye. It changes nothing.
 - **Set what a view shows:** in the character maker's preview the frame of each view is dragged and resized by hand; the chat, Details and a voice chat show it so. The mark a half of a chest hangs from is turned round it.
-- **A chest in layers.** In the character maker: where its halves meet, on a line or one in front of the other, what is worn over it, what is underneath (also drawn, by your own image server where there is one, else by the picture service, with its price), and "Try it" at the picture itself.
+- **A chest in layers.** In the character maker: where its halves meet, on a line or one in front of the other, what is worn over it, what is underneath (also drawn, by your own image server where there is one, else by the picture service, with its price, and in the colour of the cloth around it), and "Try it" at the picture itself.
 - **Poke it.** A mouse or a finger on a soft part of a character moves it: beside the chat, in a bot's Details, in the Test and in the maker. On a phone that is the larger one under the header; a tap anywhere else on it makes it small
   again, as before. In the maker "How much it moves" sets how lively a chest is.
 - **Edit** opens the character maker with the character as it is, all of it: its picture, marks, drawn faces and the pictures between them, a chest, name and view.
