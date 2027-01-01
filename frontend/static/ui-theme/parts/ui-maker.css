@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b23055d77ef0ed84 */
+   body sha256: 26ddd251a63e2f7b */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -117,6 +117,7 @@
 .ui-maker__dot[data-ui-shape]::after { inset: 5px; }
 .ui-maker__dot[data-ui-shape="turn"]::after { inset: 6px; }
 .ui-maker__dot[data-ui-shape="move"] > svg { stroke: var(--on-accent); }
+.ui-maker__dot[data-ui-shape="hang"] { z-index: 1; }
 .ui-maker__dot[data-ui-shape="hang"]::after { border-color: var(--warning); border-radius: 6px; }
 .ui-maker__dot[data-ui-shape="hang"] > svg { stroke: var(--warning-text); }
 .ui-maker__dot[data-ui-shape="low"]::after { inset: 5px 8px; border-radius: 8px; }
@@ -135,6 +136,7 @@
 .ui-maker__lines path[data-ui-kind="behind"] { stroke-dasharray: 5 5; }
 .ui-maker__lines path[data-ui-kind="between"] { stroke: var(--warning); stroke-width: 2px; }
 .ui-maker__dot[data-ui-shape="meet"] { cursor: pointer; }
+.ui-maker__lines path[data-ui-kind="axis"] { stroke: var(--warning); stroke-width: 1.5px; stroke-dasharray: 6 4; }
 .ui-maker__lines path[data-ui-kind="stem"] { stroke-width: 1.5px; }
 .ui-maker__reset { max-inline-size: 100%; block-size: auto; min-block-size: var(--control-h-sm); white-space: normal; text-wrap: balance; }
 /* For the keyboard: where Enter would set the point. */
@@ -163,6 +165,8 @@
 .ui-maker__pick > .ui-select, .ui-maker__pick > .ui-input { flex: 1 1 10rem; }
 .ui-maker__pick[hidden], .ui-maker__under[hidden] { display: none; }
 .ui-maker__under { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-maker__under > progress { flex: 1 0 100%; }
+.ui-maker__under > [hidden] { display: none; }
 .ui-maker__under > .ui-maker__hint { flex: 1 1 10rem; margin: 0; }
 .ui-maker__extras li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ui-maker__extras .ui-select { flex: 1; min-inline-size: 0; }
@@ -238,6 +242,28 @@ html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 1
 .ui-maker__views { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); inline-size: 100%; }
 /* The character as the app will show it. */
 .ui-maker__preview[open] { display: grid; gap: var(--space-3); justify-items: center; align-content: start; }
+/* A view set by hand: all of the picture with room around it, the square that is seen, and the round cut in it. */
+.ui-maker__preview[data-ui-framing] :is(.ui-maker__shown, .ui-maker__says, .ui-maker__acts) { display: none; }
+.ui-maker__frames:not([hidden]) { display: grid; justify-items: center; gap: var(--space-2); inline-size: 100%; }
+.ui-maker__frames > .ui-maker__hint { margin: 0; text-align: center; }
+.ui-maker__framing { position: relative; display: grid; place-items: center; overflow: hidden; inline-size: min(100%, 48dvh); aspect-ratio: 1; border-radius: var(--radius-lg); background: var(--surface-2); touch-action: none; user-select: none; }
+.ui-maker__sheet { position: relative; }
+.ui-maker__framed { pointer-events: none; --ui-stage-size: 100%; }
+.ui-maker__framed .ui-stage { inline-size: 100%; max-inline-size: none; border-radius: 0; }
+.ui-maker__cut { position: absolute; aspect-ratio: 1; border: 2px solid var(--on-media); border-radius: 10%; box-shadow: 0 0 0 1px var(--scrim-strong), 0 0 0 200vmax var(--scrim); cursor: grab; outline: none; }
+.ui-maker__cut::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(closest-side, transparent calc(100% - 2px), var(--on-media) calc(100% - 1px), var(--scrim) 100%); pointer-events: none; }
+.ui-maker__cut[data-ui-held] { cursor: grabbing; }
+.ui-maker__cut:focus-visible { border-color: var(--focus-ring); }
+.ui-maker__corner { position: absolute; inline-size: 40px; block-size: 40px; padding: 0; border: 0; background: none; touch-action: none; }
+.ui-maker__corner::after { content: ""; position: absolute; inset: 12px; border: 2px solid var(--on-accent); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--scrim-strong); }
+.ui-maker__corner:focus-visible { outline: none; }
+.ui-maker__corner:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+.ui-maker__corner[data-ui-corner^="s"] { bottom: -20px; }
+.ui-maker__corner[data-ui-corner^="n"] { top: -20px; }
+.ui-maker__corner[data-ui-corner$="e"] { right: -20px; }
+.ui-maker__corner[data-ui-corner$="w"] { left: -20px; }
+.ui-maker__corner:is([data-ui-corner="se"], [data-ui-corner="nw"]) { cursor: nwse-resize; }
+.ui-maker__corner:is([data-ui-corner="sw"], [data-ui-corner="ne"]) { cursor: nesw-resize; }
 .ui-maker__preview > .ui-dialog__header { inline-size: 100%; }
 .ui-maker__preview .ui-maker__row, .ui-maker__preview .ui-maker__shut { justify-content: center; }
 .ui-maker__shown { --ui-stage-size: min(300px, 74vw, 42dvh); display: grid; place-items: center; max-inline-size: 100%; padding: var(--space-3); }

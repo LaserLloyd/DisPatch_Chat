@@ -11,6 +11,8 @@ This needs a service that can `edit`; without one a photo breathes and blinks wi
 | `style` | the picture you pass is a drawing in this look: every request then says how a drawn mouth and lid are made, the same each time |
 | `keep` | what belongs to this head and must not get lost, in words: `'a small mole left of the mouth, blue eyeshadow'`, or `{ always, open, lids }`: `open` is said with every open mouth (braces, fangs), `lids` with every lowered lid. The person sees it in one line, *Anything special about the face to keep?*, and has the last word; without it a connected `look` fills the line in. What is said of teeth, lips or a beard goes into every mouth and every mood: a service draws ordinary teeth where nobody mentions braces |
 
+What is painted under a chest (`edit` with `name: 'under'`) gets the look as `style`, when there is one: a name from above, or `drawn` for an older file. Without it the maker does not know: it may be a photo or a drawing.
+
 `tool.redraw('film')` draws it, `tool.style` is the look it has. The words are in `UIComponents.maker.sums.STYLES` and `drawnIn(style)`.
 
 **How a drawing is laid on:** as it is. It is moved and sized onto the resting picture, and what became another is cut out with a little around it; its colours
