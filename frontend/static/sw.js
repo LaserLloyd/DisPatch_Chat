@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v301';  // v301: preview, Adjust and how much shows for a talking character (new js/character-kit.js).
+const CACHE = 'local-chat-v301';  // v301: preview, Edit and how much shows for a talking character (new js/character-kit.js, js/character-carry.js).
 // v300: a talking character made from one picture moves its mouth (js/bot-character.js).
 // v299: the shared parts are refreshed; a character saved as a whole picture is shown whole.
 // v298: the shared parts are refreshed; the first turn of a head no longer stops the page.
@@ -427,7 +427,7 @@ const SHELL = [
   '/static/ui-theme/parts/ui-lists.css', '/static/ui-theme/parts/ui-lists.js',
   '/static/ui-theme/parts/ui-picker.css', '/static/ui-theme/parts/ui-picker.js', '/static/js/bot-rail.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
-  '/static/js/bot-character.js', '/static/js/character-kit.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
+  '/static/js/bot-character.js', '/static/js/character-carry.js', '/static/js/character-kit.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/ui-theme/parts/ui-finder.js',
@@ -579,6 +579,7 @@ const VERSIONS = {
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
+  '/static/js/character-carry.js': '1',
   '/static/js/character-kit.js': '1',
   '/static/js/characters-page.js': '35',
   '/static/js/chat-character-gate.js': '3',

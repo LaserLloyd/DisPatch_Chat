@@ -665,6 +665,7 @@ export function mountCharactersPage(host, opts = {}) {
   /** The maker, empty or with the character `from`, or (`file`) the page for a character from a file. */
   async function makeCharacter(row, key, base, { file, from } = {}) {
     if (rigMaker || nimOn()) return;
+    let told = '';
     try {
       await openStage(async (box) => {
         const m = await rigModule();
@@ -673,11 +674,14 @@ export function mountCharactersPage(host, opts = {}) {
           : m.openMaker({ host: box, row, base, call, say, from, sample: voiceOf(row), mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
+        told = saved?.told || '';
         return saved;
       });
     } catch (e) { say(errorText(e), true); }
     const entry = rigRows.get(key);
-    if (entry && !dead) entry.handle.focus();
+    if (!entry || dead) return;
+    entry.handle.tell(told);
+    entry.handle.focus();
   }
 
   /** The "Talking character" row of one Details panel, or null (not allowed, No-Image Mode). */

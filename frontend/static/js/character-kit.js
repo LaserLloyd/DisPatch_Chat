@@ -165,9 +165,9 @@ const picture = (src) => new Promise((ok, no) => {
 });
 
 /**
- * What the kit's maker can be given of a stored character: `{ picture, face, faces: [[name, picture]], lost }`.
+ * What the kit's maker can be given of a stored character: `{ picture, face, faces: [[name, picture]] }`.
  * The maker takes a picture, its marks and drawn faces as whole pictures; each stored face is a piece
- * of one, laid back on it here. `lost`: what it has no way to take.
+ * of one, laid back on it here. The rest it cannot take: js/character-carry.js.
  */
 export async function takeApart(rig) {
   const [w, h] = rig.size;
@@ -201,20 +201,12 @@ export async function takeApart(rig) {
       if (n !== undefined) faces.push([name, over(img[s.sheet], (n % across) * cw, Math.floor(n / across) * ch, cw, ch, ...s.at)]);
     }
   }
-  const has = (test) => rig.parts.some((p) => test(String(p.id)));
-  const lost = [
-    has((id) => /^(chest|top)/.test(id)) && 'chest',
-    (face.bones?.length || has((id) => /^(loose|by)-/.test(id))) && 'pieces',
-    has((id) => !/^(face|chest|top|loose|by|scene)/.test(id)) && 'extras',
-    Object.keys(strips).some((k) => k !== 'turn') && 'smooth',
-    strips.turn && 'turns',
-  ].filter(Boolean);
   const { head, neck, eyes, mouth } = face;
-  return { picture: base.toDataURL('image/png'), face: { head, neck, eyes: eyes || [], mouth: mouth || null }, faces, lost };
+  return { picture: base.toDataURL('image/png'), face: { head, neck, eyes: eyes || [], mouth: mouth || null }, faces };
 }
 
-/** Gives the maker, once its picture is there, the marks and the drawn faces. Resolves with what did not come back. */
-export async function bringBack(maker, { face, faces, lost }) {
+/** Gives the maker, once its picture is there, the marks and the drawn faces. */
+export async function bringBack(maker, { face, faces }) {
   // The maker looks for the face by itself first. The marks are known: they are there as soon as its picture is, and again after it has looked.
   let looked = false;
   const ready = Promise.resolve(maker.ready).finally(() => { looked = true; });
@@ -222,12 +214,7 @@ export async function bringBack(maker, { face, faces, lost }) {
   if (!looked) maker.face = face;
   await ready;
   maker.face = face;
-  let missing = 0;
   for (const [name, src] of faces) {
-    let ok = false;
-    try { ok = await maker.pieces.own(name, src); } catch { /* counted */ }
-    if (!ok) { try { maker.pieces.use(name, true); ok = maker.pieces.pieces.some((x) => x.name === name && x.used); } catch { /* counted */ } }
-    if (!ok) missing += 1;
+    try { if (!(await maker.pieces.own(name, src))) maker.pieces.use(name, true); } catch (e) { console.warn(`[character] ${name} did not come back: ${e.message}`); }
   }
-  return { lost, missing };
 }
