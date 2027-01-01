@@ -1594,6 +1594,7 @@
     "POST /api/avatar-pool/{bot_id}/refill",
     "POST /api/backups/recovery-key/reveal",
     "POST /api/bots/{bot_id}/rig/edit",
+    "POST /api/bots/{bot_id}/rig/fill",
     "POST /api/bots/{bot_id}/rig/look",
     "POST /api/characters/{bot_id}/clone",
     "POST /api/characters/{bot_id}/clone-to/{profile_id}",

@@ -1753,6 +1753,40 @@
         "title": "FamilyIn",
         "type": "object"
       },
+      "FillIn": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid": {
+            "default": "",
+            "title": "Avoid",
+            "type": "string"
+          },
+          "mask": {
+            "title": "Mask",
+            "type": "string"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "picture",
+          "mask",
+          "prompt"
+        ],
+        "title": "FillIn",
+        "type": "object"
+      },
       "FireReactionIn": {
         "description": "Fire a reaction overlay onto every connected device.\n\n`reaction` is an id, alias, or name. Target a thread (so the collapsed trace\nlands in the right conversation and its owner's sockets get it) or\nleave it off for an app-wide pop.",
         "properties": {
@@ -9020,6 +9054,54 @@
           }
         },
         "summary": "Rig Edit State"
+      }
+    },
+    "/api/bots/{bot_id}/rig/fill": {
+      "post": {
+        "description": "What lies under a moving part, drawn by the image server. Asked for like ``rig_edit``'s.",
+        "operationId": "rig_fill_api_bots__bot_id__rig_fill_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot_id",
+            "required": true,
+            "schema": {
+              "title": "Bot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rig Fill"
       }
     },
     "/api/bots/{bot_id}/rig/look": {

@@ -1104,6 +1104,15 @@
     },
     {
       "method": "POST",
+      "path": "/api/bots/{bot_id}/rig/fill",
+      "requirement": {
+        "note": "one drawing under a moving part by the image server, as a job; no machine",
+        "owner_scoped": "character",
+        "permission": "use_images"
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/bots/{bot_id}/rig/look",
       "requirement": {
         "note": "one look at a picture, for a bot the caller may change; no machine",
