@@ -3213,6 +3213,7 @@
     "test_payer": "Ein Testbild zählt zu deinen eigenen Tageslimits."
   },
   "rig": {
+    "is_drawing": "Das Bild ist eine Zeichnung, kein Foto",
     "image_server": "deinen eigenen Bildserver (kostenlos; das erste kann zwei Minuten dauern)",
     "title": "Sprechende Figur",
     "none": "Noch keine sprechende Figur.",

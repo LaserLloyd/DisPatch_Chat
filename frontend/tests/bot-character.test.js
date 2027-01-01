@@ -492,6 +492,22 @@ test('maker: what lies under a chest goes to the image server with its mask and 
   assert.deepEqual(sent.json, { picture: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1, style: 'comic' }, 'as the maker says it');
 });
 
+test('maker: faces under a mask are the image server\'s, as a drawing or as a photo', { ...dom }, async () => {
+  const p = await makerPage({ service: { ...AVAILABLE, fill: true } });
+  const { faces, style } = p.built[0].options;
+  assert.deepEqual([style, faces.can, faces.says], ['drawn', { edit: true, mask: true }, 'caption']);
+  const box = p.host.querySelector('.cp-rig-kind input');
+  box.checked = false;
+  box.dispatchEvent(new window.Event('change'));
+  assert.deepEqual([p.built[0].gone, p.built[1].options.style], [true, '']);
+  p.built[1].options.faces.edit({ name: 'shut', image: PNG, mask: PNG, prompt: 'closed eyes', avoid: 'iris', strength: 0.9, signal: new AbortController().signal }).catch(() => {});
+  await settle();
+  assert.deepEqual(p.calls.find((c) => c.key === 'POST /api/bots/robin/rig/fill').json,
+    { picture: PNG, mask: PNG, prompt: 'closed eyes', avoid: 'iris', strength: 0.9, style: 'film' });
+  const alone = await makerPage({ service: { available: false, fill: true } });
+  assert.equal(typeof alone.built[0].options.faces.edit, 'function', 'without a picture service too');
+});
+
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });
 
 test('a character talks from the start, with a service too; what the maker says about its mouth is kept', { ...dom }, async () => {

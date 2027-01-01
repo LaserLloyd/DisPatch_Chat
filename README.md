@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-02:** The character maker can draw a talking character's faces on your own image server, free; you pick the way, and a failed face has its own retry.
 - **2027-01-01:** The character maker says how long its pictures take, and says plainly when your image server is busy or was restarted.
 - **2027-01-01:** A view of a talking character that is framed past the edge of its picture no longer shows a dark strip.
 - **2027-01-01:** "Let it talk" in the character maker draws all of its pictures again, several at a time.

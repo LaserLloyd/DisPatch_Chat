@@ -3244,6 +3244,7 @@
     "test_payer": "Uma imagem de teste conta nos seus próprios limites diários."
   },
   "rig": {
+    "is_drawing": "A imagem é um desenho, não uma fotografia",
     "image_server": "o seu próprio servidor de imagens (grátis; a primeira pode demorar dois minutos)",
     "title": "Personagem que fala",
     "none": "Ainda não há personagem que fala.",

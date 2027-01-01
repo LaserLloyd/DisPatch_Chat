@@ -481,6 +481,7 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
   const url = `/api/bots/${enc(row.id)}/rig`;
   let maker = null;
   let ui = null;
+  let offered = null;                         // what the services said, for a maker built again
   let dead = false;
   let resolve;
   const done = new Promise((ok) => { resolve = ok; });
@@ -488,9 +489,17 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
   const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
   const service = el('div', { class: 'cp-rig-service' });
+  // The kit cannot see whether a picture is drawn, and draws a mouth differently for each: the person says it.
+  const drawn = el('input', { type: 'checkbox', class: 'ui-checkbox', checked: 'checked' });
+  const kind = el('label', { class: 'ui-check cp-rig-kind', hidden: 'hidden' }, [drawn, el('span', { text: t('rig.is_drawing') })]);
+  drawn.addEventListener('change', () => {
+    const made = maker?.made?.rig || from;
+    from = made && { ...forMaker(fromMaker(made)), maker: { ...forMaker(fromMaker(made)).maker, style: drawn.checked ? 'drawn' : '' } };
+    build(offered);
+  });
   const box = el('div', { class: 'cp-rig-maker' }, [el('p', { class: 'muted', text: t('chars.loading') })]);
   const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
-  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, box, problem]));
+  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, kind, box, problem]));
   try { heading.focus(); } catch { /* ignore */ }
 
   function finish(value) {
@@ -524,8 +533,11 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
   function build(svc) {
     if (maker) maker.destroy();
     box.replaceChildren();
+    offered = svc;
     const helped = !!(svc && svc.available);
+    kind.hidden = !helped && !(svc && svc.fill);
     const draw = (q) => editPicture({ call, url, wait: deps.wait, ...q });
+    const fill = ({ image, mask, prompt, avoid = '', strength, style = '', signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, avoid, strength, style }] });
     maker = ui.maker(box, {
       // without a picture of its own there is nothing to fetch: the person chooses one
       picture: from ? '' : String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
@@ -538,9 +550,14 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       // It talks from the start, with the mouth of its picture bent; with a service the maker offers to draw one.
       bends: true,
       frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
-      // What lies under a chest is drawn by the household's own image server where there is one, with a mask.
-      ...(svc && svc.fill ? { under: { name: t('rig.image_server'), seconds: 20, can: { edit: true, mask: true },
-        edit: ({ image, mask, prompt, avoid, strength, style = '', signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, avoid, strength, style }] }) } } : {}),
+      style: drawn.checked ? 'drawn' : '',
+      // The household's own image server, where there is one, draws under a mask: what lies under a chest, and mouth
+      // and eyes alone. The service below draws the whole picture again. With both, the person picks (the kit's panel).
+      ...(svc && svc.fill ? {
+        under: { name: t('rig.image_server'), seconds: 20, can: { edit: true, mask: true }, edit: fill },
+        faces: { name: t('rig.image_server'), seconds: 30, parallel: 1, says: 'caption', can: { edit: true, mask: true },
+          edit: (q) => fill({ ...q, style: drawn.checked ? 'drawn' : 'film' }) },
+      } : {}),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,
