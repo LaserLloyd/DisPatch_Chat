@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b7a640746e0d9de3 */
+   body sha256: c176d2286b2eb343 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1446,11 +1446,32 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { look: Object.assign({ worn: dressed }, lookOf(dots, w, h, alike, beside) || lookOf(dots, w, h, alike, around)), hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
   }
   /* paintedUnder({ d, alpha, hidden }, w, painted, [x0, y0]): what somebody else painted for the place under the halves, laid into it. Only what is hidden is taken, and its light and colours are led over to those around
-     it, so that no edge shows. Changes d. painted: { w, h, d }, as large as the picture; x0, y0: where it lies. */
-  function paintedUnder({ d, alpha, hidden }, wide, painted, [x0, y0]) {
+     it, so that no edge shows; then its cloth is given the colour of the cloth beside it (`look`), for a painter that keeps what is around and still paints its white too warm. Changes d. painted: { w, h, d }, as large as the picture; x0, y0: where it lies. */
+  /* clothLike(d, at, hides, free, w, h, look): the cloth in the fill gets the mean of each colour channel, and the spread, of the cloth in a ring around it. One spread for all three, or a white would take on a tint where it is light. Of two
+     colours each is measured by itself, so it does not matter how much of each there is. What is far from the colours of the cloth, such as the skin over a neckline, is not touched, nor is a fill that is meant to be of another colour. */
+  function clothLike(d, at, hides, free, w, h, look) {
+    const tones = look ? [look.base, look.second].filter(Boolean) : [], n = w * h, r = max(2, round(w * .07)); if (!tones.length) return;
+    const apart = (v, o, q) => hypot(v[o] - q[0], v[o + 1] - q[1], v[o + 2] - q[2]), nearest = (v, o) => (tones[1] && apart(v, o, tones[1]) < apart(v, o, tones[0]) ? 1 : 0);
+    /* How many hidden dots lie within r of each: some for one in the ring, not all for one at the rim of the fill. */
+    const count = (from, step, line, across) => { const out = new Float32Array(n); for (let j = 0; j < across; j++) { const o = j * line; let sum = 0; for (let i = 0; i < r; i++) sum += from[o + min(i, n / across - 1) * step]; for (let i = 0; i < n / across; i++) { if (i + r < n / across) sum += from[o + (i + r) * step]; out[o + i * step] = sum; if (i >= r) sum -= from[o + (i - r) * step]; } } return out; };
+    const firm = Float32Array.from(hides, (v) => (v > 0 ? 1 : 0)), near = count(count(firm, 1, w, h), w, 1, w), full = (2 * r + 1) ** 2, sums = tones.map(() => [0, 1].map(() => new Float64Array(7)));
+    for (let k = 0; k < n; k++) {
+      const o = at(k) * 4; if (o < 0) continue; let s = null; if (!hides[k]) { if (near[k] > .5) { const i = nearest(d, o); if (apart(d, o, tones[i]) < 45) s = sums[i][0]; } } else if (hides[k] > .9 && near[k] < full - .5 && apart(free, k * 3, tones[nearest(free, k * 3)]) < 45) { const i = nearest(d, o); if (apart(d, o, tones[i]) < 100) s = sums[i][1]; }
+      if (s) { s[6]++; for (let c = 0; c < 3; c++) { s[c] += d[o + c]; s[3 + c] += d[o + c] ** 2; } }
+    }
+    const fits = sums.filter(([ring, fill]) => min(ring[6], fill[6]) >= 40).map((two) => { const [a, b] = two.map((s) => { const m = [0, 1, 2].map((c) => s[c] / s[6]); return { m, wide: Math.sqrt(max(0, m.reduce((q, v, c) => q + s[3 + c] / s[6] - v * v, 0) / 3)) }; }); return { to: a.m, from: b.m, gain: clamp((a.wide + 2) / (b.wide + 2), .7, 1.2), much: 1 - eased(clamp((apart(a.m, 0, b.m) - 50) / 40)) }; }); if (!fits.length) return;
+    for (let k = 0; k < n; k++) {
+      const o = at(k) * 4; if (o < 0 || !hides[k]) continue; let sum = 0, far = 1e9; const is = [d[o], d[o + 1], d[o + 2]], v = [0, 0, 0];
+      for (const f of fits) { const q = apart(is, 0, f.from), part = 1 / (1 + q * q); far = min(far, q); sum += part; for (let c = 0; c < 3; c++) v[c] += part * f.much * (f.to[c] + (is[c] - f.from[c]) * f.gain - is[c]); }
+      const much = (1 - eased(clamp((far - 60) / 50))) * hides[k] / sum; for (let c = 0; c < 3; c++) d[o + c] = clamp(is[c] + v[c] * much, 0, 255);
+    }
+  }
+  function paintedUnder({ d, alpha, hidden, look }, wide, painted, [x0, y0]) {
     const { w, h } = painted, high = hidden.length / wide, n = w * h, off = new Float32Array(n * 3), known = new Float32Array(n), at = (k) => { const x = k % w + x0, y = floor(k / w) + y0; return x < 0 || y < 0 || x >= wide || y >= high ? -1 : y * wide + x; };
     for (let k = 0; k < n; k++) { const o = at(k); if (o < 0 || hidden[o] > 0 || alpha[o] < .97) continue; known[k] = 1; for (let c = 0; c < 3; c++) off[k * 3 + c] = d[o * 4 + c] - painted.d[k * 4 + c]; }
+    const free = new Float32Array(n * 3), hides = new Float32Array(n); for (let k = 0; k < n; k++) { const o = at(k); if (o < 0) continue; hides[k] = hidden[o]; for (let c = 0; c < 3; c++) free[k * 3 + c] = d[o * 4 + c]; }
     const led = poured(off, 3, known, w, h); for (let k = 0; k < n; k++) { const o = at(k); if (o < 0 || !hidden[o]) continue; const rim = eased(clamp(min(k % w, w - 1 - k % w, floor(k / w), h - 1 - floor(k / w)) / (w * .03))) * hidden[o]; for (let c = 0; c < 3; c++) d[o * 4 + c] += (clamp(painted.d[k * 4 + c] + led[k * 3 + c], 0, 255) - d[o * 4 + c]) * rim; }
+    clothLike(d, at, hides, free, w, h, look);
   }
   /* The edge of the cloth against the skin, seen from the middle of the neckline all round: lines of points that are to stay one curve. */
   function necklines(skin, body, w, h, [cx, cy], big) {

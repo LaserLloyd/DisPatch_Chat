@@ -20,7 +20,7 @@ in front, the right one in front. At a line what is worn is one piece over both:
 no fold to open. Or it *is firm* and hardly gives (`material` `stiff`). Guessed by whether a fold is drawn.
 
 **What is underneath** costs nothing: what is drawn below the fold goes on upwards, a pattern in its own step, anything else mirrored, over the colours around it. Where something else begins right below
-the fold, such as a belt, it goes only as far as the cloth does. A print or a hand in the way can still show. *Generate what is underneath*, there with a painter that edits, has one picture painted (`edit` with `name: 'under'`, and a `mask` where the painter takes one).
+the fold, such as a belt, it goes only as far as the cloth does. A print or a hand in the way can still show. *Generate what is underneath*, there with a painter that edits, has one picture painted, coloured as the cloth beside (`edit` with `name: 'under'`, and a `mask` where the painter takes one).
 *What it is, in words* names what is worn there: guessed from its colours, in English as the request is, until somebody types.
 The request has it as `worn` (`''` for skin), `strength: 1`, a `prompt` that says how it lies flat, and `avoid`, what must not come back. `under`, an option of the maker, is a painter for this alone:
 `{ name, price, plan, seconds, can: { edit: true, mask: true }, edit(q) }`. Without it the maker's `painter` does it. When nothing can be painted it says why. While it paints the seconds count up there, with *Stop* (`seconds` sets the pace of the bar). Its price stands beside it; nothing
