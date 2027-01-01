@@ -170,7 +170,7 @@ ASPECTS = ("1:1", "4:5", "3:4", "2:3", "5:4", "4:3", "3:2", "16:9", "9:16")   # 
 PROMPT_MAX = 6000
 PICTURE_SIDE = 4096
 DAILY = {"pictures": 24, "looks": 60}
-AT_ONCE = 4                       # drawings at once, and looks at once
+AT_ONCE = 4                       # looks at once
 #: What one look counts for against the household's spending limits. MiniMax gives no price per
 #: look, so this is a deliberately high guess.
 LOOK_COST_USD = 0.002
@@ -187,9 +187,7 @@ _CONFIRM = ("Confirm that the MiniMax key belongs to a subscription before pictu
 _ASK = "An Owner or Admin has to confirm that the MiniMax key belongs to a subscription first."
 _STATUS = {"no_service": 409, "not_allowed": 403, "confirm_plan": 409, "limit": 429}
 
-#: One drawing per person at a time: subject -> the job id (None while it is starting).
-_SLOTS: dict[str, str | None] = {}
-#: And one look, counted apart: a look the page gave up on runs on here until the service
+#: One look at a time for each person: a look the page gave up on runs on here until the service
 #: answers, and must not hold up a drawing.
 _LOOKING: set[str] = set()
 
@@ -315,19 +313,6 @@ def _claim_look(subject: str) -> None:
     _LOOKING.add(subject)
 
 
-def _claim(subject: str) -> None:
-    """Take the caller's one drawing slot. No await between looking and taking."""
-    for who, job in list(_SLOTS.items()):
-        run = image_providers.backend.edit_run(job) if job else None
-        if job and (run is None or run.finished):
-            del _SLOTS[who]
-    if subject in _SLOTS:
-        raise fail(429, "rig_busy", "A drawing is already being made. Wait for it, or stop it.")
-    if len(_SLOTS) >= AT_ONCE:
-        raise fail(429, "rig_busy", "Several drawings are being made already. Try again in a minute.")
-    _SLOTS[subject] = None
-
-
 def _count(subject: str, kind: str) -> None:
     """One more of today's ``kind``: added first and compared after, so two presses cannot both
     take the last one."""
@@ -417,21 +402,16 @@ async def rig_edit(request: Request, bot_id: str, payload: EditIn):
     if payload.aspect not in ASPECTS:
         raise fail(422, "rig_aspect", "That picture shape is not one DisPatch draws.")
     subject = _subject(request)
-    _claim(subject)
+    _count(subject, "pictures")
+    # As many at once as the page asks for: the maker has several faces drawn side by side.
     try:
-        _count(subject, "pictures")
-        try:
-            job = await image_providers.backend.enqueue_edit(
-                res, payload.pictures, payload.prompt, payload.aspect, owner=subject, bot_id=bot.id,
-                cost=image_spend.Cost("usd", PRICE),
-                give_back=lambda: accounts.usage_add(subject, "rig_pictures", -1))
-        except image_jobs.ImageJobError as e:
-            accounts.usage_add(subject, "rig_pictures", -1)
-            raise fail(429, "rig_spend_limit", e.message) from None
-    except BaseException:
-        _SLOTS.pop(subject, None)
-        raise
-    _SLOTS[subject] = job
+        job = await image_providers.backend.enqueue_edit(
+            res, payload.pictures, payload.prompt, payload.aspect, owner=subject, bot_id=bot.id,
+            cost=image_spend.Cost("usd", PRICE),
+            give_back=lambda: accounts.usage_add(subject, "rig_pictures", -1))
+    except image_jobs.ImageJobError as e:
+        accounts.usage_add(subject, "rig_pictures", -1)
+        raise fail(429, "rig_spend_limit", e.message) from None
     audit(request, "character.rig_draw", bot.id)
     return {"job": job}
 

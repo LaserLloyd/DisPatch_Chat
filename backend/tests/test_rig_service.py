@@ -79,12 +79,10 @@ def stub(monkeypatch):
     s = Stub()
     monkeypatch.setattr(image_providers, "transport", httpx.MockTransport(s))
     monkeypatch.setenv("MINIMAX_API_KEY", KEY)
-    bot_rigs_api._SLOTS.clear()
     bot_rigs_api._LOOKING.clear()
     image_providers.backend._runs.clear()
     image_spend.reset_for_tests()
     yield s
-    bot_rigs_api._SLOTS.clear()
     image_providers.backend._runs.clear()
 
 
@@ -197,7 +195,7 @@ def test_bad_pictures_prompts_and_shapes_are_refused_before_anything_is_counted(
     big = svc.Max.post(url, content=b"{" + b" " * (8 * 1024 * 1024) + b"}",
                        headers={"Content-Type": "application/json"})
     assert big.status_code == 413
-    assert not svc.stub.requests and _used(svc) == 0 and not bot_rigs_api._SLOTS
+    assert not svc.stub.requests and _used(svc) == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -298,7 +296,7 @@ def test_each_person_has_a_daily_number_of_presses(svc, monkeypatch):
     assert _look(svc.Max, svc.maxbot).status_code == 200 and _look(svc.Max, svc.maxbot).status_code == 429
     state = svc.Max.get(f"/api/bots/{svc.maxbot}/rig/service").json()
     assert (state["available"], state["reason"], state["left"]) == (False, "limit", {"pictures": 0, "looks": 0})
-    assert _used(svc) == 1 and not bot_rigs_api._SLOTS and len(svc.stub.requests) == 2
+    assert _used(svc) == 1 and len(svc.stub.requests) == 2
 
 
 def test_the_households_spending_limit_holds(svc):
@@ -306,38 +304,30 @@ def test_the_households_spending_limit_holds(svc):
     _wait(svc.Max, svc.maxbot, _edit(svc.Max, svc.maxbot).json()["job"])
     r = _edit(svc.Max, svc.maxbot)
     assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_spend_limit"), r.text
-    assert "limit" in r.json()["detail"] and _used(svc) == 1 and not bot_rigs_api._SLOTS
+    assert "limit" in r.json()["detail"] and _used(svc) == 1
     assert len(svc.stub.requests) == 1
 
 
-def test_one_drawing_at_a_time_each_and_four_in_all(svc):
+def test_six_drawings_asked_for_side_by_side_all_arrive(svc):
+    jobs = []
+    for _ in range(6):
+        r = _edit(svc.Max, svc.maxbot)
+        assert r.status_code == 202, r.text
+        jobs.append(r.json()["job"])
+    assert len(set(jobs)) == 6
+    for job in jobs:
+        _wait(svc.Max, svc.maxbot, job)
+        assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{job}").json()["state"] == "done"
+    assert _used(svc) == 6 and len(svc.stub.requests) == 6
+
+
+def test_stop_ends_one_drawing_and_not_the_one_beside_it(svc):
     svc.stub.hang = True
-    job = _edit(svc.Max, svc.maxbot).json()["job"]
-    r = _edit(svc.Max, svc.maxbot)
-    assert (r.status_code, r.json()["error"]["code"]) == (429, "rig_busy"), r.text
-    assert _used(svc) == 1
-    for n in range(3):
-        bot_rigs_api._SLOTS[f"other{n}"] = None
-    assert _edit(svc.Olive, "tmpl").json()["error"]["code"] == "rig_busy"
-    bot_rigs_api._SLOTS.pop("other0")
-    olive = _edit(svc.Olive, "tmpl")
-    assert olive.status_code == 202
-    svc.Olive.delete(f"/api/bots/tmpl/rig/edit/{olive.json()['job']}")
-    # Stop frees the slot; what was already sent stays counted
-    assert svc.Max.delete(f"/api/bots/{svc.maxbot}/rig/edit/{job}").json() == {"ok": True}
-    svc.stub.hang = False
-    for n in (1, 2):
-        bot_rigs_api._SLOTS.pop(f"other{n}")
-    again = _edit(svc.Max, svc.maxbot)
-    assert again.status_code == 202, again.text
-    assert _used(svc) == 2 and _dollars(svc) == pytest.approx(0.086)
-
-
-def test_a_finished_drawing_no_longer_holds_the_slot(svc):
-    first = _edit(svc.Max, svc.maxbot).json()["job"]
-    _wait(svc.Max, svc.maxbot, first)
-    assert _edit(svc.Max, svc.maxbot).status_code == 202
-    assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{first}").json()["state"] == "done"
+    one, two = (_edit(svc.Max, svc.maxbot).json()["job"] for _ in range(2))
+    assert svc.Max.delete(f"/api/bots/{svc.maxbot}/rig/edit/{one}").json() == {"ok": True}
+    assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{one}").status_code == 404
+    assert svc.Max.get(f"/api/bots/{svc.maxbot}/rig/edit/{two}").json()["state"] == "running"
+    svc.Max.delete(f"/api/bots/{svc.maxbot}/rig/edit/{two}")
 
 
 def test_a_drawing_stopped_before_it_left_is_given_back(svc):
@@ -393,7 +383,6 @@ def test_a_look_has_its_own_slot_and_never_holds_up_a_drawing(svc):
     assert _look(svc.Olive, "tmpl").json()["error"]["code"] == "rig_busy"
     # and a running drawing does not stop a look
     bot_rigs_api._LOOKING.clear()
-    bot_rigs_api._SLOTS.clear()
     svc.stub.hang = True
     assert _edit(svc.Max, svc.maxbot).status_code == 202
     svc.stub.hang = False
@@ -415,11 +404,8 @@ def _press_all(c, bot):
 def test_who_may_use_the_service(svc):
     ok = [200, 200, 202, 404, 404]
     assert _press_all(svc.Olive, "tmpl") == ok
-    bot_rigs_api._SLOTS.clear()
     assert _press_all(svc.Eve, "tmplb") == ok
-    bot_rigs_api._SLOTS.clear()
     assert _press_all(svc.Max, svc.maxbot) == ok
-    bot_rigs_api._SLOTS.clear()
     assert _press_all(svc.Max, _copy(svc.ids["Max"]).id) == ok
     sent = len(svc.stub.requests)
     assert _press_all(svc.Max, "tmpl") == [403] * 5                   # a household bot: Admins
