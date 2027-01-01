@@ -486,10 +486,10 @@ test('maker: what lies under a chest goes to the image server with its mask and 
   assert.deepEqual([price, provider, under.price, under.can], [0.043, 'MiniMax', undefined, { edit: true, mask: true }]);
   const asked = under.edit({ name: 'under', image: PNG, mask: PNG, prompt: 'flat torso, a red top', worn: 'a red top', avoid: 'bust', strength: 1, signal: AbortSignal.abort() });
   await assert.rejects(asked, { name: 'AbortError' });
-  under.edit({ image: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1, signal: new AbortController().signal }).catch(() => {});
+  for (const worn of ['a red top', '']) under.edit({ image: PNG, mask: PNG, prompt: 'flat torso', worn, avoid: 'bust', strength: 1, signal: new AbortController().signal }).catch(() => {});
   await settle();
-  const sent = p.calls.find((c) => c.key === 'POST /api/bots/robin/rig/fill');
-  assert.deepEqual(sent.json, { picture: PNG, mask: PNG, prompt: 'flat torso, a red top', avoid: 'bust', strength: 1 });
+  const sent = p.calls.filter((c) => c.key === 'POST /api/bots/robin/rig/fill').map((c) => c.json);
+  assert.deepEqual(sent, ['bust, bare midriff, navel, skin, crop top', 'bust'].map((avoid) => ({ picture: PNG, mask: PNG, prompt: 'flat torso', avoid, strength: 1 })), 'no word about skin where skin is meant');
 });
 
 const onePicture = (face) => ({ parts: [{ art: { image: 'picture', face } }] });

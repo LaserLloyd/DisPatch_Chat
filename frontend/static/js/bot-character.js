@@ -540,7 +540,9 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       frame: { size: parseFloat(window.getComputedStyle(document.body).getPropertyValue('--dp-dock-size')) || 168, personality: { sleep: false } },
       // What lies under a chest is drawn by the household's own image server where there is one, with a mask.
       ...(svc && svc.fill ? { under: { name: t('rig.image_server'), seconds: 20, can: { edit: true, mask: true },
-        edit: ({ image, mask, prompt, avoid, strength, signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, avoid, strength }] }) } } : {}),
+        // A top is often drawn too short, and skin shows at the fold: said here until the kit's own words say it.
+        edit: ({ image, mask, prompt, worn, avoid, strength, signal }) => draw({ signal, start: ['fill', { picture: image, mask, prompt, strength,
+          avoid: worn ? `${avoid}, bare midriff, navel, skin, crop top` : avoid }] }) } } : {}),
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,

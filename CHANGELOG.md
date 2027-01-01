@@ -32,6 +32,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
   talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
 - **Image Studio:** a workflow without a picture no longer covers the list and the form.
+- **A character shown as a whole picture thinks without its frame turning:** the frame stands still and the gap runs along it.
 - **A chest moves when the character talks, breathes, turns its head or changes its mood,** also in a character saved before.
 - **A chest moves as it was made, the cloth over it too.** One saved before is put right when it is read.
 

@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v306';  // v306: interface kit CoreForge ccff3e9; what lies under a chest is drawn by the image server (js/bot-character.js).
+const CACHE = 'local-chat-v307';  // v307: interface kit CoreForge 818d8db: the frame of a whole picture stands still while it thinks.
+// v306: interface kit CoreForge ccff3e9; what lies under a chest is drawn by the image server (js/bot-character.js).
 // v305: interface kit CoreForge ceefc8e: a chest in layers in the character maker.
 // v304: interface kit CoreForge a71953e; a character can be poked (js/chat-dock.js, js/character-test.js).
 // v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
@@ -578,7 +579,7 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '15',
+  '/static/js/bot-character.js': '16',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
@@ -586,9 +587,9 @@ const VERSIONS = {
   '/static/js/bots-edit.js': '13',
   '/static/js/character-kit.js': '4',
   '/static/js/character-test.js': '4',
-  '/static/js/characters-page.js': '40',
+  '/static/js/characters-page.js': '41',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '18',
+  '/static/js/chat-character.js': '19',
   '/static/js/chat-dock.js': '3',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -609,7 +610,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '263',
+  '/static/js/main.js': '264',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
