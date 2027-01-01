@@ -7,6 +7,18 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Preview of a talking character.** In a bot's Details, **Preview** plays it as it will look beside the chat, at the same size: at rest, talking a line in the bot's own voice, turning its head,
+  laughing, surprised. **Larger** shows it big.
+- **Adjust** opens the character maker with the character as it is: its picture, marks, drawn faces, name and view. What the maker cannot take back yet is named.
+- **How much shows:** face, head and shoulders, to the waist, or the whole picture, as far as the picture goes. It changes at once, everywhere the character is shown.
+- Add-ons can give a bot's voice for such a line (`bots.voiceSample`).
+
+### Changed
+
+- "Make again" is called **Make a new one**: it starts from the bare picture. Settings give the focus back to the button that opened them.
+
 ### Fixed
 
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
@@ -617,8 +629,8 @@ image prompt check.
 - **Image Studio and the image server.** The image server is an Image Studio provider with one searchable workflow
   picker. The Owner can always use it; everyone else only once the Owner ticks that person by name (a Basic profile
   and the shared default profile cannot be ticked).
-- **Image Studio: Civitai.** Pictures from Civitai (billed in Buzz) with SDXL checkpoints (Juggernaut XL default,
-  RealVisXL, Pony, WAI-Illustrious; any SDXL checkpoint link or AIR works), with Civitai's cost estimate before you
+- **Image Studio: Civitai.** Pictures from Civitai (billed in Buzz) with a
+  choice of SDXL checkpoints (any SDXL checkpoint link or AIR works), with Civitai's cost estimate before you
   submit. **Who may make pictures:** switches choose which profile types (Admin, User, Basic) may use the standard
   API generators and Civitai; they and the Civitai key are the Owner's alone, and the Owner's own access does not
   depend on them. The default picture provider can never be a Studio-only generator (invariant I13 in
@@ -1829,7 +1841,7 @@ exist for tests only.
   (`test: false` makes no calls).
 - **Works with DisPatch.** Settings → Plugins opens with a card per companion
   (AI providers, image API, MCP image server, StudioForge, OpenClaw, DisPatch
-  Voice, a GPU speech server, InfoForge, MailForge, lookups, CrucibleForge, ThemeForge):
+  Voice, a speech server, InfoForge, MailForge, lookups, a benchmark, the interface kit):
   what it adds, how it connects, a public repository link where there is one,
   and its live status. Data in `backend/app/catalog.yaml`;
   `GET /api/plugins/catalog`.
@@ -2479,7 +2491,7 @@ by palettes (a stored `data-theme` choice is not carried over).
   Mode.
 
   It serves **nothing** until you name a folder in Settings → Device, and then
-  only what resolves inside it. `~/.ssh`, `~/.config/secrets`, `/etc`, `/proc`,
+  only what resolves inside it. `~/.ssh`, a folder of secrets, `/etc`, `/proc`,
   the database, the security files, and anything matching `*.env *.pem *.key
   id_* known_hosts …` are refused whatever the roots say; dotfiles below a root
   are refused unless you turn them on. Safe Mode never sees any of it — the

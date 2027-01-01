@@ -15,6 +15,9 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
+import { bringBack, mouthOf, narrowOf, playThrough, shapeOf, takeApart, viewOf, viewsOf, withMouth, withView } from './character-kit.js?v=1';
+
+export { mouthOf, narrowOf, shapeOf, withMouth };
 
 const enc = encodeURIComponent;
 const APP = 'DisPatch';
@@ -77,9 +80,6 @@ async function fetchRig(url) {
   return res.json();
 }
 
-/** The stage's option `shape` for a character: 'full' shows all of its picture, in a frame; else a circle. */
-export const shapeOf = (stored) => (stored && stored.shape === 'full' ? { shape: 'full' } : {});
-
 /**
  * The ONE answer to "what character does this bot have?": `{ rig, source, shape?, stored? }` ready for
  * UIComponents.stage (`stored`: the file as it is kept), or null. `bot` is anything with the server's `rig` field (a roster record or
@@ -114,116 +114,160 @@ export async function characterFor(bot, deps = {}) {
   }
 }
 
-// ------------------------------------------------------------------ how it speaks
-
-/** The faces of a character that are one bent picture (the kit's docs/RIGS.md, "How it speaks"). */
-const facesOf = (rig) => ((rig && rig.parts) || []).flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art]))
-  .map((a) => a && a.face).filter(Boolean);
-/** How many pictures of its mouth were drawn. */
-const drawnMouths = (face) => face.strips?.mouth?.count || Object.keys(face.takes?.mouth || {}).length;
-
-/** `{ how, count }`: 'drawn', 'bent' (out of its one picture), 'still', 'none' (no mouth is marked); null: not such a character. */
-export function mouthOf(rig) {
-  const [face] = facesOf(rig);
-  if (!face) return null;
-  const count = drawnMouths(face);
-  if (count) return { how: 'drawn', count };
-  if (!face.mouth) return { how: 'none', count };
-  return { how: face.speaks === 'still' ? 'still' : 'bent', count };
-}
-
-/** The same character with its one picture's mouth moving ('bent') or staying shut ('still'). */
-export function withMouth(rig, how) {
-  const next = structuredClone(rig);
-  for (const face of facesOf(next)) if (face.mouth && !drawnMouths(face)) face.speaks = how;
-  return next;
-}
-
 // ------------------------------------------------------------------ the row
 
 /**
- * The "Talking character" row of a bot's Details. `call(method, url, opts)` is profileReq,
- * `confirm(o)` answers true / false. `onMake()` opens the maker, `onFile(row, file)` the page for a
- * character from a file; `onChanged()` follows a removal. The page calls `update(row)` with each newer row and `destroy()` when the row goes.
+ * The "Talking character" row of a bot's Details: the character at the size it has beside a chat, with
+ * Preview, Larger and Adjust, how much of it shows and how it speaks. `call(method, url, opts)` is
+ * profileReq, `confirm(o)` answers true / false. `onMake()` opens the maker, `onAdjust(row, stored)`
+ * the maker with this character, `onFile(row, file)` the page for a character from a file;
+ * `onChanged()` follows a change or a removal. `sample(line, signal)`: its voice as a Blob, or null.
+ * The page calls `update(row)` with each newer row and `destroy()` when the row goes.
  */
-export function characterRow({ row, base, call, say, confirm, onMake, onFile, onChanged, deps = {} }) {
+export function characterRow({ row, base, call, say, confirm, onMake, onAdjust, onFile, onChanged, sample = null, mayUseImages = false, deps = {} }) {
   let current = row;
   let shown;              // the `rig` the circle was last drawn for
   let bot = null;         // the live stage
+  let drawn = null;       // what characterFor() gave for it
+  let playing = null;     // the preview that runs: an AbortController
   let turn = 0;
   let gone = false;
   let pressed = '';       // the choice just made: the focus stays on it
 
   const id = `cpr-${String(row.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true', hidden: 'hidden' });
+  const button = (name, attrs = {}) => el('button', { type: 'button', class: `ui-btn cp-rig-${name}`, ...attrs });
+  const holder = el('div', { class: 'cp-rig-stage', 'aria-hidden': 'true' });
   const line = el('p', { class: 'ui-setting__desc', role: 'status' });
+  const doing = el('p', { class: 'cp-rig-doing', role: 'status' });
   const note = el('p', { class: 'ui-setting__desc cp-rig-stale', text: t('rig.stale'), hidden: 'hidden' });
-  const make = el('button', { type: 'button', class: 'ui-btn cp-rig-make', onclick: () => onMake(current) });
-  const remove = el('button', { type: 'button', class: 'ui-btn cp-rig-remove', text: t('rig.remove') });
+  const play = button('preview', { onclick: () => preview() });
+  const size = button('larger', { 'aria-pressed': 'false', text: t('rig.larger'), onclick: () => {
+    const large = main.classList.toggle('is-large');
+    size.setAttribute('aria-pressed', String(large));
+  } });
+  const adjust = button('adjust', { text: t('rig.adjust'), onclick: () => onAdjust(current, drawn.stored) });
+  const main = el('div', { class: 'cp-rig-main', hidden: 'hidden' }, [holder, el('div', { class: 'cp-rig-side' }, [el('div', { class: 'set-actions' }, [play, size, adjust]), doing])]);
+  const choices = el('div', { class: 'cp-rig-choices', hidden: 'hidden' });
+  const make = button('make', { onclick: () => onMake(current) });
+  const remove = button('remove', { text: t('rig.remove') });
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: 'hidden', tabindex: '-1', 'aria-label': t('rig.choose_file') });
-  const choose = el('button', { type: 'button', class: 'ui-btn cp-rig-choose', text: t('rig.choose_file'), onclick: () => file.click() });
-  const speaks = el('div', { class: 'cp-rig-mouth', hidden: 'hidden' });
+  const choose = button('choose', { text: t('rig.choose_file'), onclick: () => file.click() });
   const node = el('div', { class: 'ui-setting cp-block cp-rig', role: 'group', 'aria-labelledby': id }, [
     el('div', { class: 'ui-setting__label', id, text: t('rig.title') }),
-    holder, line, speaks, note,
+    line, main, choices, note,
     el('div', { class: 'set-actions' }, [make, choose, remove, file])]);
 
-  const stop = () => {
-    turn += 1;
-    if (bot) { try { bot.destroy(); } catch { /* already gone */ } bot = null; }
-    holder.replaceChildren();
-    holder.hidden = true;
-    speaks.hidden = true;
-  };
+  // ---- the preview
 
-  /** How it speaks, in words, and for a character of one picture the choice. */
-  function paintMouth({ rig, source, stored }) {
+  const quiet = () => { if (playing) playing.abort(); playing = null; play.textContent = t('rig.preview'); doing.textContent = ''; };
+  async function preview() {
+    if (playing) { quiet(); return; }
+    const mine = playing = new AbortController();
+    play.textContent = t('rig.preview_stop');
+    try {
+      await playThrough({ ui: window.UIComponents, bot, rig: drawn.rig, line: t('rig.sample_line'), sample, signal: mine.signal,
+        step: (name) => { doing.textContent = t(`rig.step_${name}`); } });
+    } catch (e) {
+      if (!mine.signal.aborted) console.warn(`[character] the preview stopped: ${e.message}`);
+    }
+    if (playing === mine) quiet();
+  }
+
+  // ---- the choices
+
+  /** One choice: what it is about, its possible answers as buttons, and a line of its own. */
+  const choice = (name, label, answers, now, next, says) => el('div', { class: 'cp-rig-choice', role: 'group', 'aria-label': label }, [
+    el('span', { class: 'cp-rig-choice__label', text: label }),
+    answers.length ? el('div', { class: 'ui-segmented' }, answers.map(([value, text]) => el('button', {
+      type: 'button', 'aria-pressed': String(value === now), dataset: { [name]: value }, text,
+      onclick: () => { if (value !== now) { pressed = `[data-${name}="${value}"]`; change(next(value)); } } }))) : null,
+    says ? el('p', { class: 'ui-setting__desc', text: says }) : null].filter(Boolean));
+
+  function paintChoices({ rig, source, stored }) {
     const mouth = mouthOf(rig);
-    speaks.hidden = !mouth;
-    if (!mouth) return;
-    const says = el('p', { class: 'ui-setting__desc', role: 'status', text: t(`rig.mouth_${mouth.how}`, { count: mouth.count }) });
-    const choice = source === 'own' && (mouth.how === 'bent' || mouth.how === 'still') && el('div', { class: 'ui-segmented', role: 'group', 'aria-label': t('rig.mouth_label') },
-      [['bent', 'rig.mouth_moves'], ['still', 'rig.mouth_shut']].map(([how, key]) => el('button', {
-        type: 'button', 'aria-pressed': String(mouth.how === how), dataset: { mouth: how }, text: t(key), onclick: () => { pressed = how; change(withMouth(stored, how)); } })));
-    speaks.replaceChildren(...[says, choice].filter(Boolean));
-    if (pressed === mouth.how && choice) choice.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    const own = source === 'own' && !!stored;
+    const views = own ? viewsOf(stored) : [];
+    const rows = [];
+    if (views.length) rows.push(choice('view', t('rig.view_label'), views.map((v) => [v.name, t(`rig.view_${v.name}`)]), viewOf(stored), (v) => withView(stored, v)));
+    if (mouth) {
+      const mayChoose = own && (mouth.how === 'bent' || mouth.how === 'still');
+      rows.push(choice('mouth', t('rig.mouth_label'), mayChoose ? [['bent', t('rig.mouth_moves')], ['still', t('rig.mouth_shut')]] : [], mouth.how,
+        (how) => withMouth(stored, how), t(`rig.mouth_${mouth.how}`, { count: mouth.count })));
+      if (mayChoose && mayUseImages) offerDrawn(rows.at(-1), turn);
+    }
+    choices.replaceChildren(...rows);
+    choices.hidden = !rows.length;
+    const at = pressed && choices.querySelector(pressed);
+    if (at) at.focus({ preventScroll: true });
     pressed = '';
+  }
+
+  /** Drawn mouths are better than a bent one: the step to them, or why there is none. */
+  async function offerDrawn(to, mine) {
+    const svc = await call('GET', `/api/bots/${enc(current.id)}/rig/service`).catch(() => null);
+    if (gone || mine !== turn || !svc) return;
+    to.append(svc.available
+      ? el('div', { class: 'cp-rig-offer' }, [button('draw', { text: t('rig.draw_mouth'), onclick: () => onAdjust(current, drawn.stored) }), el('p', { class: 'ui-setting__desc', text: t('rig.draw_hint') })])
+      : el('p', { class: 'ui-setting__desc', text: svc.message }));
   }
 
   /** One thing of a stored character changed here: kept at once, like every choice in Settings. */
   async function change(next) {
-    for (const b of speaks.querySelectorAll('button')) b.disabled = true;
+    for (const b of choices.querySelectorAll('button')) b.disabled = true;
     try {
       await keep({ call, base, rig: next });
-      say(t('rig.saved'));
-      if (onChanged) await onChanged();
+      if (onChanged) await onChanged({ quiet: true });
     } catch (e) {
       say(e.message, true);
-      for (const b of speaks.querySelectorAll('button')) b.disabled = false;
+      for (const b of choices.querySelectorAll('button')) b.disabled = false;
     }
   }
 
+  // ---- drawing it
+
+  const clear = (which) => { if (which) { try { which.destroy(); } catch { /* already gone */ } } };
+  const stop = () => {
+    turn += 1;
+    quiet();
+    clear(bot);
+    bot = drawn = null;
+    holder.replaceChildren();
+    main.hidden = choices.hidden = true;
+  };
+
   async function show() {
-    stop();
-    const mine = turn;
+    const mine = turn += 1;
+    quiet();
     const spec = current.rig;
     const from = () => (spec.source === 'template' ? t('rig.from_template') : spec.source === 'pack' ? t('rig.from_pack') : '');
     line.textContent = spec ? from() : t('rig.none');
     line.hidden = !line.textContent;
-    if (!spec) return;
+    if (!spec) { stop(); return; }
     const got = await (deps.characterFor || characterFor)(current, deps);
     if (gone || mine !== turn) return;
     if (got) {
+      let next = null;
       try {
         const ui = await (deps.loadKit || loadKit)('stage');
         if (gone || mine !== turn) return;
-        holder.hidden = false;
-        paintMouth(got);
-        bot = ui.stage(holder, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shapeOf(got) });
+        // The one before stays until the new one has drawn.
+        const place = el('div', { class: 'cp-rig-place' });
+        place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.shape)));
+        holder.append(place);
+        next = ui.stage(place, { avatar: got.rig, name: current.name, personality: { sleep: false }, ...shapeOf(got) });
+        main.hidden = false;
+        if (next.ready) await next.ready;
+        if (gone || mine !== turn) { clear(next); place.remove(); return; }
+        clear(bot);
+        holder.replaceChildren(place);
+        bot = next;
+        drawn = got;
+        adjust.hidden = !(got.source === 'own' && got.stored && mouthOf(got.rig) && onAdjust);
+        paintChoices(got);
         return;
-      } catch { /* said below */ }
+      } catch { clear(next); /* said below */ }
     }
-    holder.hidden = true;
+    stop();
     line.textContent = t('rig.broken');
     line.hidden = false;
   }
@@ -258,11 +302,12 @@ export function characterRow({ row, base, call, say, confirm, onMake, onFile, on
     }
   });
 
+  quiet();
   paint();
   return {
     node,
     update(next) { if (!gone && next) { current = next; paint(); } },
-    focus() { try { make.focus(); } catch { /* ignore */ } },
+    focus() { try { (main.hidden ? make : play).focus(); } catch { /* ignore */ } },
     destroy() { gone = true; stop(); },
   };
 }
@@ -417,22 +462,26 @@ export function openImport({ host, row, base, file, call, say, deps = {} }) {
 /**
  * The maker, filling `host`. `done` resolves with the server's answer after "Save to DisPatch" kept
  * it, or null after Back / `destroy()`. Nothing is stored before that press; the kit's bar says why a save failed. `destroy()` (a lock,
- * No-Image Mode, leaving Settings) also stops whatever the service is doing.
+ * No-Image Mode, leaving Settings) also stops whatever the service is doing. `from`: a stored
+ * character to go on with. `sample(line, signal)`: the bot's voice as a Blob, or null.
  */
-export function openMaker({ host, row, base, call, say, mayUseImages = false, deps = {} }) {
+export function openMaker({ host, row, base, call, say, from = null, sample = null, mayUseImages = false, deps = {} }) {
   const url = `/api/bots/${enc(row.id)}/rig`;
   let maker = null;
   let ui = null;
   let dead = false;
+  let parts = null;          // `from`, as the maker can take it
+  let brought = '';          // the view `from` had when the maker had it back
   let resolve;
   const done = new Promise((ok) => { resolve = ok; });
 
   const back = el('button', { type: 'button', class: 'ui-btn ui-btn--ghost cp-rig-back', text: t('common.back'), onclick: () => finish(null) });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.page_title', { name: row.name }) });
   const service = el('div', { class: 'cp-rig-service' });
+  const back2 = el('p', { class: 'ui-setting__desc cp-rig-brought', role: 'status', hidden: 'hidden' });
   const box = el('div', { class: 'cp-rig-maker' }, [el('p', { class: 'muted', text: t('chars.loading') })]);
   const problem = el('p', { class: 'ui-error', role: 'alert', hidden: 'hidden' });
-  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, box, problem]));
+  host.replaceChildren(el('div', { class: 'cp-rig-page' }, [el('div', {}, [back]), heading, service, back2, box, problem]));
   try { heading.focus(); } catch { /* ignore */ }
 
   function finish(value) {
@@ -448,7 +497,10 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
     ui.stage.check(rig, { dataOnly: true });
     // Kept as the maker made it: reading it again may leave something out. How it is shown is kept with it: the kit's own file has no place for that.
     // Without drawn mouths it talks with the one of its picture, bent; Details has the choice to keep it shut.
-    const out = await keep({ call, base, rig: { ...withMouth(rig, 'bent'), ...shapeOf({ shape }) } });
+    let next = { ...withMouth(rig, from && mouthOf(from)?.how === 'still' ? 'still' : 'bent'), ...shapeOf({ shape }) };
+    // How much shows was chosen in Details: it stays, unless it was changed in the maker.
+    if (from && viewOf(from) && JSON.stringify(rig.focus) === brought) next = withView(next, viewOf(from));
+    const out = await keep({ call, base, rig: next });
     if (dead) return;
     say(t('rig.saved'));
     finish(out);
@@ -461,8 +513,9 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
     const draw = (q) => editPicture({ call, url, wait: deps.wait, ...q });
     maker = ui.maker(box, {
       // without a picture of its own there is nothing to fetch: the person chooses one
-      picture: String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
-      name: row.name,
+      picture: parts ? parts.picture : String(row.avatar || '').startsWith('/') ? `/api/bots/${enc(row.id)}/avatar/full` : '',
+      name: (from && from.name) || row.name,
+      voice: sample ? ({ text, signal }) => sample(text, signal) : null,
       app: APP,
       finder: ui.finder({ from: `${MODELS}face-finder/`, pets: `${MODELS}pet-finder/` }),
       ...kitWords(ui.maker),
@@ -478,6 +531,18 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
         create: draw,
       } : {}),
     });
+    if (parts) bring(maker);
+  }
+
+  /** The character as it was, in the maker; then what has to be done again is said. */
+  async function bring(to) {
+    const tell = (text) => { back2.textContent = text; back2.hidden = !text; };
+    tell(t('rig.back_busy'));
+    const { lost, missing } = await bringBack(to, parts);
+    if (dead || maker !== to) return;
+    brought = JSON.stringify(to.made?.rig.focus);
+    const what = [...lost.map((k) => t(`rig.lost_${k}`)), ...(missing ? [t('rig.lost_faces', { count: missing })] : [])];
+    tell(what.length ? t('rig.back_lost', { what: what.join(', ') }) : '');
   }
 
   const askService = async () => {
@@ -519,6 +584,7 @@ export function openMaker({ host, row, base, call, say, mayUseImages = false, de
       await kit('finder');
       ui = await kit('maker');
       const svc = await askService();
+      if (from) parts = await takeApart(from);
       if (dead) return;
       explain(svc);
       build(svc);

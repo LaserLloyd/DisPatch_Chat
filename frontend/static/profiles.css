@@ -401,10 +401,21 @@
 .cp-detail-body .ui-settings > .cp-block { flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .cp-detail-body .cp-block > p { margin: 0; }
 /* The talking character: a small live circle in Details, and the page that makes one. */
-.cp-rig-stage { --ui-stage-size: 96px; align-self: flex-start; padding: var(--space-1); }
-.cp-rig-stage[hidden], .cp-rig-mouth[hidden] { display: none; }
-.cp-rig-mouth { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.cp-rig-mouth > p { margin: 0; }
+.cp-rig-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.cp-rig-main[hidden], .cp-rig-choices[hidden] { display: none; }
+/* The size it has beside a chat (app.css, --dp-dock-size), so that it is judged as it will be seen. */
+.cp-rig-stage { --cp-rig-size: var(--dp-dock-size); display: grid; place-items: center; flex: none; min-width: var(--cp-rig-size); min-height: var(--cp-rig-size); padding: var(--space-1); }
+.cp-rig-main.is-large .cp-rig-stage { --cp-rig-size: min(360px, 70vw); }
+.cp-rig-place { --ui-stage-size: calc(var(--cp-rig-size) * var(--dp-narrow, 1)); grid-area: 1 / 1; }
+.cp-rig-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; flex: 1 1 12rem; }
+.cp-rig-doing { margin: 0; min-height: 1.5em; color: var(--text-primary); font-size: var(--fs-control); }
+.cp-rig-choices { display: flex; flex-direction: column; gap: var(--space-4); }
+.cp-rig-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.cp-rig-choice p { margin: 0; }
+.cp-rig-choice__label { color: var(--text-primary); font-size: var(--fs-control); font-weight: var(--fw-medium); }
+.cp-rig-choice .ui-segmented { flex-wrap: wrap; max-width: 100%; }
+.cp-rig-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cp-rig-offer > p { flex: 1 1 14rem; }
 .cp-rig-page { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .cp-rig-page > * { margin: 0; min-width: 0; }
 .cp-rig-shown { --ui-stage-size: min(320px, 70vw); align-self: center; padding-block: var(--space-3); }

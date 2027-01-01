@@ -89,7 +89,7 @@ test('the voice add-on\'s settings.open(\'voice\') and shell.settings.pane(\'voi
   assert.match(MAIN, /openSettings: \(id\) => openSettingsTab\(id\)/);
   // The add-on's per-character control lives in the Characters page's Details (4.3 F1b): main.js
   // hands botRowExtrasFor to the page, which PATCHes voice / voice_rp at once.
-  assert.match(MAIN, /deps: \{ openTab: \(tab\) => setSettingsTab\(tab\), botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar,/);
+  assert.match(MAIN, /deps: \{ openTab: \(tab\) => setSettingsTab\(tab\), botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar,/);
 });
 
 test('every static search row names a section, an anchor that exists in the markup or a module, and a real label', () => {

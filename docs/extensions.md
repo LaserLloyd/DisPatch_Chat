@@ -547,7 +547,7 @@ string. It reuses `app/agents/secrets.py`: the OS keyring when one is usable
 `<data>/ext/<id>/secrets.json`, which is on the data volume in a container and so
 survives an image update and works with a read-only root. Every stored value is
 registered with the log redactor. No HTTP route returns one. The voice add-on
-keeps its GPU-rig token here (`speechforge_token`) and still reads
+keeps its speech server's token here (`speechforge_token`) and still reads
 `SPEECHFORGE_TOKEN`, then its own file, as fallbacks; `speechforge.env` is no
 longer written.
 
@@ -732,6 +732,7 @@ see [Settings pane kit](#settings-pane-kit)), and the slots:
 | `settings.pane(id, {render, onShow, onHide, title, titleKey, glyph, public})` | `'voice'` takes over Settings → Voice (`dispose()` gives it back to the install page); any other id makes a **new Settings tab** (see [Settings panes](#settings-panes)) → `dispose()` removes it |
 | `settings.open(id)` / `settings.close()` | opens Settings on a tab / closes it (asking first when it has unsaved edits) |
 | `bots.rowExtra(fn(bot, onChange, ctx))` | a control in each bot's Details on the Characters page; `onChange({voice})` saves that field; `ctx = {surface: 'character-details'}` (see [Settings pane kit](#settings-pane-kit)) |
+| `bots.voiceSample(fn(bot, line, signal))` | answers with that bot's voice saying the line, as an audio Blob: the preview of its talking character and the character maker use it → `dispose()`. A rejection means no voice: the mouth moves without sound |
 | `tools.register([{id, feature, iconPaths, nameKey, ariaKey, open(id)}])` | the rail tile for a tool row your backend registered |
 | `tools.openPane({id, title, subtitle, iconPaths, render(root), onClose})` | the shell's native full-page tool pane → `close()`; `onClose()` runs whenever the shell closes it (Back, ✕, another tool, lock) |
 | `history.push(tag, onBack)` | a Back-button entry (Back calls `onBack`) → `pop()`. Entries stack: Settings opened over your overlay takes its own entry, so Back closes Settings first and your overlay only on the next Back |

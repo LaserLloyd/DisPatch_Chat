@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v300';  // v300: a talking character made from one picture moves its mouth (js/bot-character.js).
+const CACHE = 'local-chat-v301';  // v301: preview, Adjust and how much shows for a talking character (new js/character-kit.js).
+// v300: a talking character made from one picture moves its mouth (js/bot-character.js).
 // v299: the shared parts are refreshed; a character saved as a whole picture is shown whole.
 // v298: the shared parts are refreshed; the first turn of a head no longer stops the page.
 // v297: the character maker saves by the kit's bar at its top.
@@ -426,7 +427,7 @@ const SHELL = [
   '/static/ui-theme/parts/ui-lists.css', '/static/ui-theme/parts/ui-lists.js',
   '/static/ui-theme/parts/ui-picker.css', '/static/ui-theme/parts/ui-picker.js', '/static/js/bot-rail.js',
   // The talking character: loaded when first needed (never at start), cached so it works offline.
-  '/static/js/bot-character.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
+  '/static/js/bot-character.js', '/static/js/character-kit.js', '/static/js/chat-character-gate.js', '/static/js/chat-character.js', '/static/js/chat-dock.js',
   '/static/ui-theme/parts/ui-stage.css', '/static/ui-theme/parts/ui-stage.js', '/static/ui-theme/parts/ui-rigs.js',
   '/static/ui-theme/parts/ui-animals.js', '/static/ui-theme/parts/ui-maker.css', '/static/ui-theme/parts/ui-maker.js',
   '/static/ui-theme/parts/ui-finder.js',
@@ -558,7 +559,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '176',
+  '/static/app.css': '177',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -572,15 +573,16 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '9',
+  '/static/js/bot-character.js': '10',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/characters-page.js': '34',
+  '/static/js/character-kit.js': '1',
+  '/static/js/characters-page.js': '35',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '12',
+  '/static/js/chat-character.js': '13',
   '/static/js/chat-dock.js': '2',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
@@ -588,7 +590,7 @@ const VERSIONS = {
   '/static/js/connections.js': '15',
   '/static/js/cxn-overview.js': '4',
   '/static/js/dashboard.js': '16',
-  '/static/js/ext-sdk.js': '41',
+  '/static/js/ext-sdk.js': '42',
   '/static/js/extensions.js': '5',
   '/static/js/gallery.js': '3',
   '/static/js/give-to.js': '3',
@@ -601,7 +603,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '257',
+  '/static/js/main.js': '258',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -652,7 +654,7 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '16',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '27',
+  '/static/profiles.css': '28',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
   '/static/theme.css': '16',

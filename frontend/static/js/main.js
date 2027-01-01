@@ -45,7 +45,7 @@ import { renderPinnedRail, pinToggle } from './pins.js?v=42';
 import { createLoader, createPaneHost, createAddinTabs } from './extensions.js?v=5';
 import {
   EXT_API, installShell, createShell, disposeExtension, emitLocale, emitLocked, emitThreadChange, emitReply,
-} from './ext-sdk.js?v=41';
+} from './ext-sdk.js?v=42';
 import { renderVoiceHeard } from './voice-heard.js?v=3';
 import {
   maybeShowSignInNotice, armSignInNotice, paintDisclosure, showLandingBanner, landingText, maybeShowPasswordCard,
@@ -123,7 +123,7 @@ import { createCharacterGate, settingOn, setSetting, switchHidden } from './chat
 import { openMenu, closeMenu, menuOpen, afterMenu, setScreenTest as setMenuScreenTest } from './menu.js?v=4';
 import { createBotRail, reorderRoster } from './bot-rail.js?v=1';
 import { initMyBots, copyMenuItem } from './my-bots.js?v=16';
-import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=34';
+import { initCharactersPage, mountCharactersPage, refreshCharactersPage, unmountCharactersPage, charactersMe, railDragAllowed, saveRailOrder } from './characters-page.js?v=35';
 import { packDialog } from './pack-dialog.js?v=4';
 import { initBotEditor } from './bot-editor.js?v=9';
 import { initAccountReset } from './account-reset.js?v=11';
@@ -2859,7 +2859,7 @@ const chatCharacter = createCharacterGate({
   signedIn: () => !gateActive(),
   room: (on) => setCharacterRoom(on),
   // A browser remembers a failed import() by its address: another try gets another one.
-  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=12')).then((m) => m.createChatCharacter({
+  make: (tries) => (tries ? import(`./chat-character.js?retry=${tries}`) : import('./chat-character.js?v=13')).then((m) => m.createChatCharacter({
     app: dom.app, list: document.getElementById('threadlist'), messages: dom['messages'], header: dom['messages'].parentElement.querySelector('.chat-header'),
     input: dom['input'], picture: () => dom['ch-avatar'], isMobile: () => isMobile(),
     wait: () => turnLine.current(), aloud: () => repliesAloud, onAway: (away) => chatCharacter.putAway(away), onFail: () => chatCharacter.fail(),
@@ -5117,7 +5117,10 @@ function wireSettingsTabs() {
   }).observe(dom['botmanager-backdrop'], { attributes: true, attributeFilter: ['class'] });
 }
 
+/** What had the focus when Settings opened: it gets it back. */
+let settingsOpener = null;
 async function openBotManager(tab = null) {
+  settingsOpener = document.activeElement;
   // 4.3: no roster fetch on open. The Characters page (js/characters-page.js) loads its own
   // rows when it mounts, for every profile; Appearance, Account and Voice need none.
   paintSettingsSummaries();
@@ -5150,6 +5153,8 @@ let overlayGen = 0;
 async function closeBotManager() {
   overlayGen += 1;
   dom['botmanager-backdrop'].classList.add('hidden');   // observer deactivates
+  if (settingsOpener?.isConnected) settingsOpener.focus({ preventScroll: true });
+  settingsOpener = null;
 }
 /** Open Settings straight onto a section (or an old tab id). This is what the
  *  modules' legacy entry points (openManager / openDashboard / openLlmPanel),
@@ -5189,7 +5194,7 @@ function mountCharactersSection(pane, anchor = '') {
   refreshCharactersPage();
   // 4.2: the rows are js/characters-page.js's (Mine | Household tabs). Reactions, avatar pools and
   // the schema rows below are the household manager's.
-  mountCharactersPage(document.getElementById('chars-page-host'), { anchor, deps: { openTab: (tab) => setSettingsTab(tab), botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar,
+  mountCharactersPage(document.getElementById('chars-page-host'), { anchor, deps: { openTab: (tab) => setSettingsTab(tab), botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar,
     isShared: () => !!(state.auth && state.auth.profile && state.auth.profile.shared),
     // The reaction images live in a character's Details (characters-page.js); the manager is still reactions.js's.
     mountReactions: (h) => mountReactionManager(h), unmountReactions: () => unmountReactionManager(),
@@ -5947,7 +5952,7 @@ async function ensureFeatures() {
 
 // ===================== DeepSeek Harness (dsh) =====================
 // dsh ships no TUI, so this pane is not a PTY: it embeds the
-// `dsh web` UI (loopback :3080, controlled as a systemd --user unit), offers the
+// `dsh web` UI (its own local web page, started and stopped here), offers the
 // default-model switch (settings.yaml, hot-reloaded by dsh) and runs one-shot
 // headless jobs whose final answer is shown in a short history. Full-session
 // only — the pseudo-bot renders for Admins and every route 403s for anyone else.
@@ -8695,6 +8700,16 @@ function botRowExtrasFor(bot, onChange) {
   return out;
 }
 
+const botVoiceSamples = [];
+/** An add-on's voices: `fn(bot, line, signal)` answers with that bot saying the line, as a Blob. */
+function botVoiceSample(owner, fn) {
+  if (typeof fn !== 'function') return () => {};
+  const entry = { owner, fn };
+  botVoiceSamples.push(entry);
+  return () => { const i = botVoiceSamples.indexOf(entry); if (i >= 0) botVoiceSamples.splice(i, 1); };
+}
+const voiceSampleFor = (bot) => (botVoiceSamples.length ? async (line, signal) => botVoiceSamples[0].fn({ ...bot }, line, signal) : null);
+
 function registerTools(owner, tiles) {
   const dispose = registerExtTiles(owner, tiles);
   const ids = (Array.isArray(tiles) ? tiles : []).map((x) => x.id);
@@ -8929,7 +8944,7 @@ installShell({
       letter: botLetter(bot),
       // The bot's talking character and this page's one stage (the add-on draws it in a voice chat).
       rig: nimEnabled() ? null : (own ? own.rig || null : undefined),
-      loadStage: () => import('./bot-character.js?v=9').then((m) => m.loadKit('stage')),
+      loadStage: () => import('./bot-character.js?v=10').then((m) => m.loadKit('stage')),
     };
   },
   toast: (text, isError) => toast(text, isError),
@@ -8942,7 +8957,7 @@ installShell({
   addReplyControl,
   repliesAloud: (on) => { repliesAloud = !!on; },
   replyCharacter: (name, ...args) => chatCharacter.call(name, ...args),
-  settingsPane: extSettingsPane, botRowExtra, registerTools, openToolPane,
+  settingsPane: extSettingsPane, botRowExtra, botVoiceSample, registerTools, openToolPane,
   historyPush,
   // An extension whose use makes no touches (a voice chat) keeps the idle
   // auto-lock from firing mid-conversation; bumpIdle's own rules apply (only
@@ -11362,7 +11377,7 @@ async function init() {
   };
   for (const init of [initMyBots, initCharactersPage, initBotEditor, initAccountReset, initPeoplePerms, initProfilePicture]) {
     // 4.3: the Characters page also gets the add-on slot and the Tools & more toggle.
-    const deps = init === initCharactersPage ? { ...profileDeps, botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar } : profileDeps;
+    const deps = init === initCharactersPage ? { ...profileDeps, botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar } : profileDeps;
     try { init(deps); } catch (e) { console.warn('profiles module init failed', e); }
   }
   await refreshAuthAndBoot();

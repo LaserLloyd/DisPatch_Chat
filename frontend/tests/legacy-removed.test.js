@@ -86,7 +86,7 @@ test('every former renderBotManager call site keeps the summaries + page refresh
 });
 
 test('the ported capabilities stay wired through the page deps (F1b)', () => {
-  const deps = /botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar/g;
+  const deps = /botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar/g;
   assert.ok((MAIN.match(deps) || []).length >= 2, 'mountCharactersPage and initCharactersPage both get them');
   assert.match(MAIN, /import \{[^}]*\bisMenuBot\b[^}]*\btoggleMenuBot\b[^}]*\} from '\.\/menubots\.js/);
   assert.match(MAIN, /function botRowExtrasFor\(bot, onChange\)/);

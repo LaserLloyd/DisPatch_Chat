@@ -137,8 +137,8 @@ test('main.js wiring: the rail uses railDragAllowed + saveRailOrder; the page ge
   const code = persist.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
   assert.equal((code.match(/api\.saveOrder/g) || []).length, 1, 'api.saveOrder only as the unclaimed fallback');
   assert.match(code, /saveOrder: \(payload\) => api\.saveOrder\(payload\)/);
-  assert.match(MAIN, /mountCharactersPage\(document\.getElementById\('chars-page-host'\), \{ anchor, deps: \{ openTab: \(tab\) => setSettingsTab\(tab\), botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar,\s+isShared: /);
-  assert.match(MAIN, /init === initCharactersPage \? \{ \.\.\.profileDeps, botRowExtrasFor, isMenuBot, toggleMenuBot, renderSidebar \}/);
+  assert.match(MAIN, /mountCharactersPage\(document\.getElementById\('chars-page-host'\), \{ anchor, deps: \{ openTab: \(tab\) => setSettingsTab\(tab\), botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar,\s+isShared: /);
+  assert.match(MAIN, /init === initCharactersPage \? \{ \.\.\.profileDeps, botRowExtrasFor, voiceSampleFor, isMenuBot, toggleMenuBot, renderSidebar \}/);
   const hook = MAIN.slice(MAIN.indexOf('function botRowExtra('), MAIN.indexOf('function botRowExtrasFor('));
   assert.equal((hook.match(/refreshCharactersPage\(\{ extras: true \}\);/g) || []).length, 2, 'register and dispose both redraw the page');
 });

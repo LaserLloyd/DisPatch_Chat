@@ -368,7 +368,7 @@ export function mountCharactersPage(host, opts = {}) {
   let dead = false;
   const nimOn = () => { try { return nimEnabled(); } catch { return false; } };
   let nimWas = nimOn();
-  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=9'));
+  const rigModule = () => (opts.rigModule ? Promise.resolve(opts.rigModule) : import('./bot-character.js?v=10'));
   /** A lock, No-Image Mode, leaving the page: stop every circle, the maker and its calls. */
   function closeRigs() {
     for (const { handle } of rigRows.values()) handle.destroy();
@@ -659,15 +659,18 @@ export function mountCharactersPage(host, opts = {}) {
   }
 
   // -------------------------------------------------------------- the talking character
-  /** The maker, or (`file`) the page for a character from a file. */
-  async function makeCharacter(row, key, base, file) {
+  /** The bot's own voice for a line, where an add-on gives it one. */
+  const voiceOf = (row) => (typeof d.voiceSampleFor === 'function' ? d.voiceSampleFor(row) : null);
+
+  /** The maker, empty or with the character `from`, or (`file`) the page for a character from a file. */
+  async function makeCharacter(row, key, base, { file, from } = {}) {
     if (rigMaker || nimOn()) return;
     try {
       await openStage(async (box) => {
         const m = await rigModule();
         if (dead || nimOn()) return null;
         rigMaker = file ? m.openImport({ host: box, row, base, file, call, say })
-          : m.openMaker({ host: box, row, base, call, say, mayUseImages: can('use_images', d) });
+          : m.openMaker({ host: box, row, base, call, say, from, sample: voiceOf(row), mayUseImages: can('use_images', d) });
         const saved = await rigMaker.done;
         rigMaker = null;
         return saved;
@@ -685,11 +688,12 @@ export function mountCharactersPage(host, opts = {}) {
     // by the list it is in, not its kind: an unclaimed or old install has household rows of kind
     // `agent` / `own`, which the personal address does not know
     const base = key.startsWith('household:') ? `/api/bots/${enc(row.id)}/rig` : `/api/me/characters/${enc(row.id)}/rig`;
-    const handle = m.characterRow({ row, base, call, say,
+    const handle = m.characterRow({ row, base, call, say, sample: voiceOf(row), mayUseImages: can('use_images', d),
       confirm: (o) => confirmBox(o),
       onMake: (cur) => makeCharacter(cur, key, base),
-      onFile: (cur, file) => makeCharacter(cur, key, base, file),
-      onChanged: async () => { await load(); const e = rigRows.get(key); if (e) e.handle.focus(); } });
+      onAdjust: (cur, from) => makeCharacter(cur, key, base, { from }),
+      onFile: (cur, file) => makeCharacter(cur, key, base, { file }),
+      onChanged: async ({ quiet } = {}) => { await load(); const e = rigRows.get(key); if (e && !quiet) e.handle.focus(); } });
     if (rigRows.has(key)) rigRows.get(key).handle.destroy();
     rigRows.set(key, { handle, panel });
     return handle.node;

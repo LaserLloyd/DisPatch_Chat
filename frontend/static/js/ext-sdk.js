@@ -45,6 +45,8 @@
 //       dispose() removes the tab again.
 //   settings.open(id) / settings.close()
 //   bots.rowExtra(fn(bot, onChange, ctx) → Node|null)   → dispose()
+//   bots.voiceSample(fn(bot, line, signal) → Promise<Blob>)   → dispose(). The bot's voice saying a line,
+//                                       for the preview of its talking character
 //       ctx = { surface: 'character-details' }: a returned .ui-setting row is
 //       placed in the bot's Details card as is.
 //   ui                                  the Settings builders (js/settings-ui.js: section,
@@ -165,6 +167,7 @@ export function createShell(owner = null) {
   const listen = (set) => (fn) => track(owner, subscribe(set, fn));
   const bots = () => call('bots');
   bots.rowExtra = own('botRowExtra');
+  bots.voiceSample = own('botVoiceSample');
   Object.freeze(bots);
   return Object.freeze({
     EXT_API,

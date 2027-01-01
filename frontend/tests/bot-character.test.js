@@ -286,7 +286,7 @@ test('row: none, own, the household bot\'s, a ready animal and a broken one', { 
   const own = rowFor(ownRig);
   await settle();
   assert.equal(own.kit.stages.length, 1, 'a live circle');
-  assert.equal(own.q('.cp-rig-make').textContent, 'Make again');
+  assert.equal(own.q('.cp-rig-make').textContent, 'Make a new one');
   assert.equal(own.q('.cp-rig-remove').hidden, false);
   assert.equal(own.text(), '', 'its own character needs no line about where it comes from');
   own.h.destroy();
@@ -303,7 +303,7 @@ test('row: none, own, the household bot\'s, a ready animal and a broken one', { 
   const bad = rowFor(ownRig, { broken: true });
   await settle();
   assert.match(bad.text(), /could not be shown/);
-  assert.equal(bad.q('.cp-rig-stage').hidden, true);
+  assert.equal(bad.q('.cp-rig-main').hidden, true);
 });
 
 test('row: Remove asks first; a new picture is said in one line, for an own character only', { ...dom }, async () => {
@@ -508,6 +508,52 @@ test('row: how it speaks is said, and a mouth that stays shut is set moving with
   assert.deepEqual(sent, [['PUT', '/api/me/characters/robin/rig', onePicture({ mouth: {}, speaks: 'bent' })]]);
   assert.equal(stored.parts[0].art.face.speaks, 'still', 'the one on the screen is not touched');
   assert.equal(changed, 1);
+});
+
+test('how much shows: what the picture can give, kept beside the character, the whole of it in a frame', async () => {
+  const K = await import('../static/js/character-kit.js');
+  const stored = { size: [1024, 1024], focus: { x: 1, y: 1, w: 1 }, parts: [{ art: { face: { head: { x: 500, y: 400, w: 200, h: 240 } } } }] };
+  assert.deepEqual(K.viewsOf(stored).map((v) => v.name), ['face', 'shoulders', 'waist', 'whole']);
+  const near = { ...stored, parts: [{ art: { face: { head: { x: 500, y: 460, w: 400, h: 600 } } } }] };
+  assert.deepEqual(K.viewsOf(near).map((v) => v.name), ['face', 'shoulders', 'whole'], 'the picture ends before the waist');
+  for (const { focus: { x, y, w } } of K.viewsOf(stored)) assert.ok(x - w / 2 >= 0 && x + w / 2 <= 1024 && y - w / 2 >= 0 && y + w / 2 <= 1024);
+  assert.deepEqual(K.viewsOf({ size: [10, 10], parts: [{ art: { draw: [] } }] }), [], 'a drawn animal has no such views');
+  const whole = K.withView(stored, 'whole');
+  assert.deepEqual([whole.shape, whole.view, K.viewOf(whole)], ['full', 'whole', 'whole']);
+  const face = K.withView(whole, 'face');
+  assert.equal('shape' in face, false);
+  assert.equal(face.parts, stored.parts, 'nothing else of it changes');
+});
+
+test('row: Adjust opens the maker with this character; a choice is kept at once', { ...dom }, async () => {
+  await english();
+  const stored = { size: [1024, 1024], ...onePicture({ mouth: {}, head: { x: 500, y: 400, w: 200, h: 240 } }) };
+  const sent = [];
+  const adjusted = [];
+  const r = rowFor(ownRig, { args: {
+    call: async (method, url, o) => { if (method === 'PUT') sent.push(o.json); return { ok: true }; }, onAdjust: (row, from) => adjusted.push([row.id, from]),
+    deps: { loadKit: fakeKit().load, characterFor: async () => ({ rig: stored, source: 'own', stored }) } } });
+  await settle();
+  r.q('.cp-rig-adjust').click();
+  assert.deepEqual(adjusted, [['robin', stored]]);
+  r.q('[data-view="face"]').click();
+  await settle();
+  assert.equal(sent[0].view, 'face');
+  const household = rowFor({ ...ownRig, source: 'template' }, { args: { onAdjust: () => {}, deps: { loadKit: fakeKit().load, characterFor: async () => ({ rig: stored, source: 'template', stored }) } } });
+  await settle();
+  assert.equal(household.q('.cp-rig-adjust').hidden, true, 'not this profile\'s to change');
+  assert.equal(household.q('[data-view]'), null);
+  assert.equal(household.q('.cp-rig-preview').disabled, false, 'but it can be looked at');
+});
+
+test('maker with a stored character: its marks and drawn faces go in, a shut mouth and the chosen view stay', async () => {
+  const K = await import('../static/js/character-kit.js');
+  const given = [];
+  const maker = { ready: Promise.resolve(), from: null, set face(v) { given.push(v); },
+    pieces: { pieces: [], own: async (name) => { given.push(name); return name !== 'open'; }, use: () => false } };
+  const back = await K.bringBack(maker, { face: { head: 1 }, faces: [['wide', PNG], ['open', PNG]], lost: ['chest'] });
+  assert.deepEqual(given, [{ head: 1 }, 'wide', 'open']);
+  assert.deepEqual(back, { lost: ['chest'], missing: 1 });
 });
 
 test('maker: a refused save rejects with the reason for the bar; Back and destroy() end it and the maker', { ...dom }, async () => {

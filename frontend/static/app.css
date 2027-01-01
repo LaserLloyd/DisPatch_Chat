@@ -1473,9 +1473,9 @@ img.tl-avatar:not([src]), img.ch-avatar:not([src]) { visibility: hidden; }
 /* ---- The bot's talking character beside its chat (js/chat-dock.js) ----
    One fixed place outside the messages: at the foot of the chat list, or, where that list is not on
    the screen, in the chat's header (small, in the picture's place) or in a band under it (large). */
-.app { --dp-dock-size: 168px; }
-@media (max-width: 1023px) { .app { --dp-dock-size: 136px; } }
-@media (max-width: 599px), (max-height: 640px) { .app { --dp-dock-size: 104px; } }
+body { --dp-dock-size: 168px; }
+@media (max-width: 1023px) { body { --dp-dock-size: 136px; } }
+@media (max-width: 599px), (max-height: 640px) { body { --dp-dock-size: 104px; } }
 .chat-dock { position: relative; flex: none; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); }
 .chat-dock[data-place="column"] { border-block-start: 1px solid var(--border-strong); padding: 14px 52px; }
 .chat-dock[data-place="band"] { border-block-end: 1px solid var(--border-strong); padding: 10px 52px; }
