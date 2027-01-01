@@ -10,7 +10,7 @@ UIComponents.maker(host, { name: 'Robin', app: 'DisPatch', onAccept: async ({ ri
 - **The button** says "Save to DisPatch", without `app` "Save character". "Save as a file" stands beside it; without `onAccept` it is the only one.
 - **`onAccept` may return a promise.** Until it is done the bar says so. When it fails (throw an `Error` whose message a person can read) the bar
   gives the reason, the character stays, and Save can be pressed again. `false`: not saved, and your app has said why. Do not show a message of your own.
-- **`shape`** is for the option `shape` of the stage: `'full'` when all of the picture shows, also when only that holds a chest ([maker.layers.md](maker.layers.md)).
+- **`shape`** is in the character too (`rig.shape`), so a stage needs no option for it: `'full'` when all of the picture shows, also when only that holds a chest ([maker.layers.md](maker.layers.md)).
 - **After saving** a line under the character says where it went. Any change, also one made while it was being saved, brings the bar back.
 - **Start again** puts the character aside; "Bring it back" is there until another picture has been opened. A picture that cannot be opened takes nothing away.
 - **From a script:** `maker.unsaved`, and `await maker.save()` (true when it is kept).

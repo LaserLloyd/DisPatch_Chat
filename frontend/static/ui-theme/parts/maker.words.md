@@ -1,7 +1,8 @@
 # maker: its words
 
 Every text [maker](maker.md) shows or says aloud is in `UIComponents.maker.words`, English. Pass your own as `words`; keys you leave out
-stay English. Six of them are among the kit's own words too and come in the language of the page (`locales/`): `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`.
+stay English. The newer ones are among the kit's own words too and come in the language of the page (`locales/`): `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`
+and all under *Close up*, *How much is seen*, *Preview*, *A shut mouth*, *A half of a chest* and *Changing one*.
 
 | for | keys |
 |---|---|
@@ -11,14 +12,20 @@ stay English. Six of them are among the kit's own words too and come in the lang
 | Ways to a face | `whichFace` `oneFace` `stillLooking` `canAsk` `notSeen` `again` `find` `ask` `front` `adjust` |
 | The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` `hear` `hearStop` `hearLine` |
-| The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` `whole` |
-| What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `addChest` `chest` `half` `halfSize` `noChest` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+| The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
+| What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `addChest` `chest` `noChest` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
 | Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
 | Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `special` `specialHint` `thenSmooth` `onlyNew` `noService` `drawingFaces` `stopped` `someOff` `retryOff` |
 | The last step | `smoothing` `smoothOffer` `smoothAgain` `smoothFailed` `smoothNone` `fetchNets` `fetching` `lookAgain` |
 | Before sending | `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | Saving | `naming` `nameHint` `allDone` `use` `useIn` `save` `fileName` `named` `unnamed` `unsaved` `unsavedIn` `unsavedFile` `unsavedAgain` `unsavedEarly` `filedOnly` `saving` `savedIn` `savedHere` `savedFile` `notSaved` `noAnswer` `startAgain` `startAgainMore` `aside` `bringBack` |
+| Close up | `zoomFace` `zoomAll` `zoomIn` `zoomOut` `eyeTurn` |
+| How much is seen | `viewed` `view_face` `view_shoulders` `view_waist` `view_whole` |
+| Preview | `preview` `shutIt` `atRest` `talking` `turning` `moving` |
+| A shut mouth | `willShut` `staysShut` `bendIt` `keepShut` `bentTalk` |
+| A half of a chest | `half` `halfTop` `halfLow` `halfWide` `halfReset` |
+| Changing one | `startOver` `startOverMore` `startedOver` `notOpen` |
 | Putting it right | `fix` `wrong` |
 | What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
 

@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5eec71e41124fc00 */
+   body sha256: baa1c5fb8b838117 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -9,12 +9,15 @@
 .ui-maker [hidden], .ui-maker:not([data-ui-phase="empty"]) .ui-maker__start, .ui-maker:not([data-ui-picture]) .ui-maker__work { display: none; }
 /* The standard save bar, first in the tool: it stays at the top of what scrolls. (In a grid it would stay in its own row.) */
 .ui-maker > .ui-savebar { margin: 0; }
-.ui-maker[data-ui-savebar] :is(.ui-maker__bill, .ui-maker__service) { scroll-margin-block-start: var(--ui-savebar-room, 7rem); }
+.ui-maker[data-ui-savebar] :is(.ui-maker__bill, .ui-maker__service, .ui-maker__board) { scroll-margin-block-start: var(--ui-savebar-room, 7rem); }
 @container (max-width: 480px) {
   .ui-maker > .ui-savebar { gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   .ui-maker > .ui-savebar > .ui-savebar__text { flex-basis: max(8rem, 100% - 9rem); }
   .ui-maker > .ui-savebar > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); }
   .ui-maker > .ui-savebar > .ui-btn--ghost { flex: 0 0 auto; }
+  .ui-maker > .ui-savebar > .ui-maker__shut { gap: var(--space-1); }
+  .ui-maker > .ui-savebar > .ui-maker__shut > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); font-size: var(--fs-xs); }
+  .ui-maker > .ui-savebar:has(> .ui-maker__shut:not([hidden])) > .ui-savebar__text { flex-basis: 100%; font-size: var(--fs-sm); }
 }
 /* Its name stands over all of it, so that the bar can come and go beneath while somebody types. */
 .ui-maker__name { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; font-weight: var(--fw-medium); }
@@ -56,7 +59,7 @@
 .ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
 
 /* The character is what this is about: large, first, and it talks. */
-.ui-maker__stage { --ui-stage-size: min(320px, 78cqi); position: relative; padding: var(--space-3); }
+.ui-maker__stage { --ui-stage-size: min(320px, 78cqi); position: relative; overflow-anchor: none; padding: var(--space-3); }
 .ui-maker__stage > .ui-stage[data-ui-shape="full"] { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
 /* A frame of another shape, until it has drawn. */
 .ui-maker__stage > .ui-maker__next { position: absolute; opacity: 0; pointer-events: none; }
@@ -64,8 +67,21 @@
 .ui-maker__says [data-ui-now] { color: var(--text-primary); }
 .ui-maker__end { margin-block-start: var(--space-2); }
 
-/* The picture with its dots. */
-.ui-maker__field { position: relative; direction: ltr; inline-size: min(100%, 420px, 70vh * var(--ui-maker-ratio, 1)); aspect-ratio: var(--ui-maker-ratio, 1); overflow: hidden; border-radius: var(--radius-container); background: var(--surface-3); touch-action: manipulation; user-select: none; }
+/* The picture with its dots, and over it what makes it larger. */
+.ui-maker__board { display: grid; justify-items: center; gap: var(--space-2); inline-size: 100%; min-inline-size: 0; }
+.ui-maker__close { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); inline-size: min(100%, 420px); }
+.ui-maker__steps { display: inline-flex; align-items: center; margin-inline-start: auto; }
+.ui-maker__zoom { min-inline-size: 3.4em; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ui-maker__field { position: relative; direction: ltr; inline-size: min(100%, 420px, 70vh * var(--ui-maker-ratio, 1)); aspect-ratio: var(--ui-maker-ratio, 1); overflow: hidden; border-radius: var(--radius-container); background: var(--surface-3); touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@supports (overflow: clip) { .ui-maker__field { overflow: clip; } }
+.ui-maker__field[data-ui-zoomed] { touch-action: none; cursor: grab; }
+.ui-maker__field[data-ui-held] { cursor: grabbing; }
+.ui-maker__field:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+/* The picture is made larger; what lies over it is laid out larger, so that dots and lines keep their size. */
+.ui-maker__page, .ui-maker__over { position: absolute; top: 0; left: 0; inline-size: 100%; block-size: 100%; }
+.ui-maker__page { will-change: transform; }
+.ui-maker__over { transform-origin: 0 0; pointer-events: none; }
+.ui-maker__swing { position: absolute; }
 .ui-maker[data-ui-phase="tap"] .ui-maker__field { cursor: crosshair; box-shadow: 0 0 0 3px var(--accent); }
 .ui-maker__picture { display: block; inline-size: 100%; block-size: 100%; }
 .ui-maker__lines, .ui-maker__dots, .ui-maker__scan { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -82,6 +98,27 @@
 .ui-maker__dot:active { cursor: grabbing; }
 .ui-maker__dot:focus-visible { outline: none; }
 .ui-maker__dot:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+/* A dot that shows what it does: a small drawing in it. What a half hangs from has a colour of its own, as its edge has. */
+.ui-maker__dot > svg { position: absolute; inset: 9px; z-index: 1; inline-size: 14px; block-size: 14px; fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ui-maker__dot[data-ui-shape]::after { inset: 5px; }
+.ui-maker__dot[data-ui-shape="turn"]::after { inset: 6px; }
+.ui-maker__dot[data-ui-shape="move"] > svg { stroke: var(--on-accent); }
+.ui-maker__dot[data-ui-shape="hang"]::after { border-color: var(--warning); border-radius: 6px; }
+.ui-maker__dot[data-ui-shape="hang"] > svg { stroke: var(--warning-text); }
+.ui-maker__dot[data-ui-shape="low"]::after { inset: 5px 8px; border-radius: 8px; }
+.ui-maker__dot[data-ui-shape="wide"]::after { inset: 8px 5px; border-radius: 8px; }
+.ui-maker__dot[data-ui-held] { cursor: grabbing; z-index: 2; }
+/* Their names. */
+.ui-maker__tip, .ui-maker__named { position: absolute; z-index: 3; inline-size: max-content; max-inline-size: 200px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--scrim-strong); color: var(--on-media); font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: 1.5; text-align: center; pointer-events: none; }
+.ui-maker__tip { z-index: 4; }
+.ui-maker__named { inset-inline-start: 50%; transform: translateX(-50%); white-space: nowrap; }
+.ui-maker__named[data-ui-side="up"] { bottom: 100%; }
+.ui-maker__named[data-ui-side="down"] { top: 100%; margin-top: -3px; }
+.ui-maker__lines path[data-ui-kind="half"] { fill: color-mix(in oklab, var(--accent) 12%, transparent); }
+.ui-maker__lines path[data-ui-kind="hang"] { stroke: var(--warning); stroke-width: 5px; stroke-linecap: round; }
+.ui-maker__lines path[data-ui-kind="neck"] { stroke: var(--surface-0); stroke-dasharray: 2 5; stroke-linecap: round; stroke-width: 2.5px; }
+.ui-maker__lines path[data-ui-kind="stem"] { stroke-width: 1.5px; }
+.ui-maker__reset { max-inline-size: 100%; block-size: auto; min-block-size: var(--control-h-sm); white-space: normal; text-wrap: balance; }
 /* For the keyboard: where Enter would set the point. */
 .ui-maker__aim { display: none; position: absolute; inline-size: 28px; block-size: 28px; margin: -14px 0 0 -14px; pointer-events: none; background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat, linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat; }
 .ui-maker[data-ui-phase="tap"] .ui-maker__field:focus-visible .ui-maker__aim { display: block; }
@@ -164,5 +201,20 @@ html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 1
 .ui-maker__head { inline-size: 48px; block-size: 48px; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
 .ui-maker__head canvas { display: block; inline-size: 100%; block-size: 100%; }
 .ui-maker__head[aria-pressed="true"] { border-color: var(--accent); }
+
+/* A mouth that will stay shut: the ways out, on a line of their own in the bar and in the preview. */
+.ui-maker__shut { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-maker__shut > p { flex: 1 0 100%; margin: 0; text-align: center; }
+.ui-maker__over-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.ui-maker__over-row[hidden] { display: none; }
+.ui-maker__over-row > .ui-maker__hint { margin: 0; text-align: center; }
+.ui-maker__shut[hidden] { display: none; }
+/* How much is seen, in words. */
+.ui-maker__views { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); inline-size: 100%; }
+/* The character as the app will show it. */
+.ui-maker__preview[open] { display: grid; gap: var(--space-3); justify-items: center; align-content: start; }
+.ui-maker__preview > .ui-dialog__header { inline-size: 100%; }
+.ui-maker__preview .ui-maker__row, .ui-maker__preview .ui-maker__shut { justify-content: center; }
+.ui-maker__shown { --ui-stage-size: min(300px, 74vw, 42dvh); display: grid; place-items: center; max-inline-size: 100%; padding: var(--space-3); }
 
 :root { --ui-file-maker: "3.0.0"; }

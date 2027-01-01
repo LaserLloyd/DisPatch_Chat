@@ -12,14 +12,15 @@ UIComponents.maker(host, {
 
 **A whole page to begin with**, the order of the scripts and where the models lie: [maker.page.md](maker.page.md).
 
-**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, or after three seconds of looking, three taps show it:
-an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves; so do pointed ears on a drawn head.
-**Something is off? Put it right:** all else is in this fold: the picture with its dots to drag, the face looked for again, shown with taps or as an animal's, the switches. It opens by itself when the finder is not sure.
-**Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
+**What the person does:** drops in a picture, or pastes one. The face is found, and the character says hello. Of several faces the main one is taken; the others can be pressed. Where no face is found, or after three seconds, three taps show it:
+an eye, the other, the mouth, each with "there is none". Cats, foxes and rabbits are known too; pointed ears twitch by themselves.
+**Something is off? Put it right:** all else is in this fold: the picture with its dots, the face looked for again or shown with taps, the switches. It opens by itself when the finder is unsure.
+**Nothing leaves the browser**; only what a painter draws goes to its service, and that is said first.
 
 **What it makes:** the picture itself, bent: the lids come down, the eyes turn, the head tilts, it breathes.
-Its mouth stays shut until an image service has drawn it open ([maker.build.md](maker.build.md)); `bends: true` drops the jaw of the one picture instead.
-It needs WebGL 2; a browser without it shows the still picture with the ring.
+Its mouth stays shut until an image service has drawn it open ([maker.build.md](maker.build.md)); `bends: true` bends the one picture instead.
+**To change one that is there:** `open(rig)`, [maker.adjust.md](maker.adjust.md). **Close up, how much is seen, the preview** (`frame`): [maker.view.md](maker.view.md).
+Without WebGL 2 the still picture with the ring shows.
 
 | What else moves | |
 |---|---|
@@ -43,15 +44,15 @@ It needs WebGL 2; a browser without it shows the still picture with the ring.
 | `words` | your translations: [maker.words.md](maker.words.md) |
 | `onAccept({ rig, face, shape })`, `app`, `onChange({ rig })` | Save was pressed ([maker.save.md](maker.save.md)); the name of your app, for "Save to …"; something changed |
 
-**It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `invent()`, `build()`, `pieces`, `extras.list`, `face`, `made`, `stage`,
+**It gives back** `picture(next)`, `open(rig)`, `look(view)`, `preview()`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `invent()`, `build()`, `pieces`, `extras.list`, `face`, `made`, `stage`,
 `unsaved`, `save()`, `busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
 
 **To measure it:** `python tools/measure_finder.py FOLDER` counts how many of your pictures work by themselves.
 
-**A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
+**A scene behind it** ([scenes](scenes.md)) shows once the background is taken away, with a switch.
 
-**What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side it works with one eye. An open mouth
-stays as it is while the character is quiet. A busy background bends a little with the head unless a painter takes it apart ([maker.layers.md](maker.layers.md)).
+**What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side one eye is enough. An open mouth
+stays open while it is quiet. A busy background bends a little with the head unless a painter takes it apart ([maker.layers.md](maker.layers.md)).
 
 **Do not** publish characters made from pictures of people who did not agree to it.
 
