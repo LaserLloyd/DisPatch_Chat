@@ -734,3 +734,14 @@ test('a check joins what the file has with what the stage reports', async () => 
   assert.deepEqual(await run('round', ['round']), { state: 'none', why: 'no_mouth_picture' }, 'the stage says round although there is no such picture');
   assert.deepEqual(await run('sad', ['sad']), { state: 'plays', why: 'bent_face' });
 });
+
+test('the poke of a test is a real one: what it landed on is said, and nothing is a fault', async () => {
+  const { checksOf } = await import('../static/js/character-test.js');
+  const soft = [{ kind: 'bust', name: 'chest-1', at: [30, 90] }];
+  const check = checksOf({ parts: [{ id: 'face', art: { at: [5, 7, 9, 9], face: { eyes: [{}], soft } } }] }).find((c) => c.key === 'soft_poke');
+  const at = [];
+  const run = (on) => check.run({ go: async () => {}, bot: { touch: (name, o) => { at.push([name, o.at]); return on; } } });
+  assert.deepEqual(await run(['chest']), { state: 'plays', why: 'poked', hit: ['chest'] });
+  assert.deepEqual(at[0], ['poke', [35, 97]], 'in the units of the whole picture');
+  assert.equal((await run([])).state, 'failed');
+});

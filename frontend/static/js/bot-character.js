@@ -15,7 +15,7 @@
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
 import { nimEnabled } from './nim.js?v=10';
-import { forMaker, fromMaker, mouthOf, narrowOf, playThrough, shownAs, viewOf, withMouth, withView } from './character-kit.js?v=3';
+import { forMaker, fromMaker, mouthOf, narrowOf, playThrough, shownAs, viewOf, withMouth, withView } from './character-kit.js?v=4';
 
 export { mouthOf, narrowOf, shownAs, withMouth };
 
@@ -72,7 +72,7 @@ export function loadKit(name, deps = {}) {
   return run;
 }
 
-export { openTest } from './character-test.js?v=2';
+export { openTest } from './character-test.js?v=3';
 
 // ------------------------------------------------------------------ which character
 

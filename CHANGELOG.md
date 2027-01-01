@@ -13,6 +13,8 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   laughing, surprised. **Larger** shows it big.
 - **Test** goes through everything a talking character can do, one thing at a time: breathing, eyes, each mouth, talking, each face, head, ring, soft parts, and its size in each place. Each line says whether it
   plays, is not there and which step of Edit adds it, or failed and why; what the character cannot report is left to the eye. It changes nothing.
+- **Poke it.** A mouse or a finger on a soft part of a character moves it: beside the chat, in a bot's Details, in the Test and in the maker. On a phone that is the larger one under the header; a tap anywhere else on it makes it small
+  again, as before. In the maker "How much it moves" sets how lively a chest is.
 - **Edit** opens the character maker with the character as it is, all of it: its picture, marks, drawn faces and the pictures between them, a chest, name and view.
 - **In the character maker:** a close look at the face, a handle that turns each eye, a clearer chest step, a preview of its own in the frame the chat has, and three ways for a mouth that is not drawn: have it drawn, bend the
   one of the picture, or keep it shut. The same choice stands in the bot's Details.
@@ -29,6 +31,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A talking character made from one picture moves its mouth.** It was saved with its mouth shut unless a picture service had drawn one, and nothing said so. It
   talks with the mouth of its picture now. A bot's Details say how its character speaks, and a character of one picture has the choice: mouth moves, or stays shut.
 - **Image Studio:** a workflow without a picture no longer covers the list and the form.
+- **A chest moves when the character talks, breathes, turns its head or changes its mood,** also in a character saved before.
 - **A chest moves as it was made, the cloth over it too.** One saved before is put right when it is read.
 
 ### Changed (the talking character)

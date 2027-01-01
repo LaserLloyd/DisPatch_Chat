@@ -429,7 +429,7 @@
 .cp-test-stage { --cp-rig-size: min(280px, 50vw, 34vh); min-height: min(280px, 50vw, 34vh); }
 .cp-test-stage[data-place="dock"] { --cp-rig-size: 168px; }
 .cp-test-stage[data-place="phone"] { --cp-rig-size: 104px; }
-.cp-test-stage[data-place="voice"] { --cp-rig-size: 184px; }
+.cp-test-stage[data-place="voice"] { --cp-rig-size: 174px; }
 .cp-test-stage[data-muted] .ui-stage { --ui-stage-ring: var(--text-disabled); }
 .cp-test-now { margin: 0; text-align: center; color: var(--text-primary); font-size: var(--fs-control); }
 .cp-test-sum { scroll-margin-top: calc(var(--cp-test-top, 0px) + var(--space-2)); margin-bottom: var(--space-3); font-size: var(--fs-control); padding: var(--space-3); border: 1px solid var(--divider); border-radius: var(--radius-md, 10px); }

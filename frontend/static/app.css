@@ -1490,7 +1490,8 @@ body { --dp-dock-size: 168px; }
 /* its room before it is there: the list does not jump when it comes */
 .threadlist.has-dock:not(:has(> .chat-dock))::after { content: ""; flex: none; height: calc(var(--dp-dock-size) + 29px); }
 
-.chat-dock[data-place="band"] .chat-dock__size { display: block; position: absolute; width: var(--dp-dock-size); height: var(--dp-dock-size); }
+.chat-dock[data-place="band"] .chat-dock__size { display: block; position: absolute; width: var(--dp-dock-size); height: var(--dp-dock-size); pointer-events: none; }
+.chat-dock[data-place="band"] .chat-dock__face { cursor: pointer; }
 
 .chat-dock[data-place="header"] { background: none; margin: -4px 0; }
 .chat-dock[data-place="header"] .chat-dock__face { --ui-stage-size: calc(46px * var(--dp-narrow, 1)); width: 46px; height: 46px; }

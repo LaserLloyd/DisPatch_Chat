@@ -2,7 +2,8 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v303';  // v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
+const CACHE = 'local-chat-v304';  // v304: interface kit CoreForge a6619b6; a character can be poked (js/chat-dock.js, js/character-test.js).
+// v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
 // v302: Test for a talking character (new js/character-test.js).
 // v301: preview, Edit and how much shows for a talking character (new js/character-kit.js, js/character-carry.js).
 // v300: a talking character made from one picture moves its mouth (js/bot-character.js).
@@ -561,7 +562,7 @@ const KEPT = ['temml.min.js', 'Temml-STIX2.css', 'STIXTwoMath.woff2'].map((f) =>
 // ?v= bump; tests/startup-graph.test.js fails until you do).
 // startup-versions:begin
 const VERSIONS = {
-  '/static/app.css': '177',
+  '/static/app.css': '178',
   '/static/apple-touch-icon.png': '3',
   '/static/dashboard.css': '9',
   '/static/favicon.svg': '3',
@@ -575,18 +576,18 @@ const VERSIONS = {
   '/static/js/appwin-state.js': '2',
   '/static/js/appwin.js': '10',
   '/static/js/backup.js': '12',
-  '/static/js/bot-character.js': '12',
+  '/static/js/bot-character.js': '13',
   '/static/js/bot-editor.js': '9',
   '/static/js/bot-ids.js': '1',
   '/static/js/bot-kits.js': '17',
   '/static/js/bot-rail.js': '1',
   '/static/js/bots-edit.js': '13',
-  '/static/js/character-kit.js': '3',
-  '/static/js/character-test.js': '2',
-  '/static/js/characters-page.js': '37',
+  '/static/js/character-kit.js': '4',
+  '/static/js/character-test.js': '3',
+  '/static/js/characters-page.js': '38',
   '/static/js/chat-character-gate.js': '3',
-  '/static/js/chat-character.js': '15',
-  '/static/js/chat-dock.js': '2',
+  '/static/js/chat-character.js': '16',
+  '/static/js/chat-dock.js': '3',
   '/static/js/chatdrop.js': '11',
   '/static/js/checklist.js': '28',
   '/static/js/clients.js': '22',
@@ -606,7 +607,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '260',
+  '/static/js/main.js': '261',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -657,7 +658,7 @@ const VERSIONS = {
   '/static/js/wake-cover.js': '1',
   '/static/js/wizard.js': '16',
   '/static/js/ws.js': '11',
-  '/static/profiles.css': '29',
+  '/static/profiles.css': '30',
   '/static/settings.css': '4',
   '/static/tasks.css': '6',
   '/static/theme.css': '16',

@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** A talking character's chest moves when it talks, breathes and turns, and reacts when it is poked with a finger or the mouse.
 - **2027-01-01:** The character maker shows the face close up, turns an eye, has a preview of its own, and Edit opens everything a character has. A chest moves with the cloth over it.
 - **2027-01-01:** A talking character has a Test in its bot's Details: everything it can do, one thing at a time, with a result for each and a summary.
 - **2027-01-01:** A talking character has a Preview in its bot's Details, an Edit button that opens it in the maker again, and a choice of how much of the figure shows.

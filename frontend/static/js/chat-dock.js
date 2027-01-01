@@ -3,7 +3,8 @@
 //
 //   column   at the foot of the chat list, wherever that list is on the screen
 //   header   on a phone, or with the list folded away: where the chat's picture is; a press makes it
-//   band     a larger one under the header, another press small again
+//   band     a larger one under the header, another press small again; a press on a soft part of the
+//            character pokes it instead (the stage does that, and says so: `poked()`)
 //
 // It can be put away; the same place then offers it back. This file knows only places and buttons:
 // what is drawn in `face` and what the character does is js/chat-character.js.
@@ -34,7 +35,12 @@ export function createChatDock({ list, header, picture, phone, onAway, onControl
   const node = el('div', { class: 'chat-dock', role: 'group' }, [face, size, controls, back]);
   let place = '';
   let away = false;
-  size.addEventListener('click', () => { write(LARGE_KEY, place !== 'band'); api.update(); });
+  let poke = false;
+  const other = () => { write(LARGE_KEY, place !== 'band'); api.update(); };
+  size.addEventListener('click', other);
+  // In the band the button lets the pointer through to the character (app.css); the keyboard still has it.
+  face.addEventListener('pointerdown', () => { poke = false; }, true);
+  face.addEventListener('click', () => { if (place === 'band' && !poke) other(); });
 
   function words() {
     node.setAttribute('aria-label', t('chat.character'));
@@ -49,6 +55,8 @@ export function createChatDock({ list, header, picture, phone, onAway, onControl
     node,
     face,
     get place() { return place; },
+    /** The press that is going on landed on a soft part. */
+    poked() { poke = true; },
     /** Put away or not: which of its buttons has the keyboard goes along. */
     setAway(on) {
       const focused = node.contains(node.ownerDocument.activeElement);

@@ -3,8 +3,8 @@
 // js/chat-character-gate.js, which decides whether there is one. The drawing itself is ThemeForge's
 // stage (ui-theme/parts/stage.chat.md).
 
-import { createChatDock } from './chat-dock.js?v=2';
-import { characterFor, loadKit, narrowOf, shownAs } from './bot-character.js?v=12';
+import { createChatDock } from './chat-dock.js?v=3';
+import { characterFor, loadKit, narrowOf, shownAs } from './bot-character.js?v=13';
 
 // ------------------------------------------------------------------ pure decisions
 
@@ -244,6 +244,7 @@ export function createChatCharacter({
       bot = made;
       // A drawing that gives up later (not its ears): the header picture and the room go back.
       made.on?.('error', ({ where }) => { if (where !== 'audio' && mine === turn) fail(made.problem); });
+      made.on?.('touch', ({ phase }) => { if (phase === 'press' && dock) dock.poked(); });
       const ready = made.ready ? await made.ready : true;
       if (mine !== turn) return;
       if (ready === false) { fail(made.problem); return; }

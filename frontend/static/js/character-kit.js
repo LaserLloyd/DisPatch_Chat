@@ -43,6 +43,25 @@ export const shownAs = (view) => (view ? { view } : {});
 /** A tall whole picture is drawn narrower, so that it is no higher than a circle in the same place: 0 to 1. */
 export const narrowOf = (rig, view) => ((view || viewOf(rig)) === 'whole' && rig.size ? Math.min(1, rig.size[0] / rig.size[1]) : 1);
 
+/**
+ * The place of the circle that a voice chat shows, whose ring is always round (the Voice add-on's
+ * own drive-stage.js, inRound): 'whole' is the widest circle of the picture, and it and 'waist' have the head and the chest in it.
+ */
+export function inRound(rig, view) {
+  if (view !== 'whole' && view !== 'waist') return view;
+  const [w, h] = rig.size;
+  const art = rig.parts.flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art])).find((a) => a?.face?.head);
+  const side = Math.min(w, h);
+  if (!art) return view === 'whole' ? { x: w / 2, y: h / 2, w: side } : view;
+  const { head } = art.face;
+  const [left, top] = art.at || [0, 0];
+  const tall = Math.max(head.w, head.h);
+  const across = view === 'whole' ? side : Math.min(side, tall * 5.2);
+  const inside = (at, size) => Math.max(across / 2, Math.min(size - across / 2, at));
+  const low = Math.max(0, Math.min(tall * 1.5, across / 2 - tall * 0.8));
+  return { x: inside(left + head.x, w), y: inside(top + head.y + low, h), w: across };
+}
+
 /** The same character showing that much, also when the maker opens it. */
 export function withView(stored, name) {
   const next = { ...stored, view: name };

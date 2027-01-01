@@ -4,7 +4,7 @@
 // the stage reports nothing about soft parts and sizes, so those are for the eye. Nothing is changed.
 import { t } from './i18n.js?v=5';
 import { el } from './util.js?v=25';
-import { facesOf, mouthOf, narrowOf, pause, shownAs, speak } from './character-kit.js?v=3';
+import { facesOf, inRound, mouthOf, narrowOf, pause, shownAs, speak } from './character-kit.js?v=4';
 
 const MOUTHS = ['open', 'wide', 'round', 'teeth', 'small', 'smile', 'frown'];     // what the stage can be told to show
 const LOOKS = ['happy', 'laugh', 'surprised', 'sad', 'angry'];
@@ -88,12 +88,18 @@ export function checksOf(rig) {
 
   // ---- what moves by its own weight, and every other part
   const hop = async ({ bot, go }) => { for (let i = 0; i < 2; i += 1) { bot.play('hop'); await go(1100); } return eye(); };
+  const offset = rig.parts.flatMap((p) => (p.arts ? Object.values(p.arts) : [p.art])).find((a) => a?.face === face)?.at || [0, 0];
   for (const part of soft) {
     const what = part.name || part.kind;
     if (part.cloth) { add('cloth', hop, what); continue; }
     add('soft_hop', hop, what);
     add('soft_talk', async ({ go, say }) => { await say(go); return eye(); }, what);
-    add('soft_poke', missing('no_poke'), what);
+    add('soft_poke', async ({ bot, go }) => {
+      const [x, y] = offset;
+      const hit = new Set();
+      for (let i = 0; i < 3; i += 1) { for (const on of bot.touch('poke', { at: [x + part.at[0], y + part.at[1]] })) hit.add(on); await go(900); }
+      return hit.size ? { state: 'plays', why: 'poked', hit: [...hit] } : told(false);
+    }, what);
   }
   if (!soft.length && facesOf(rig).length) add('soft', missing('no_soft'));
   const known = new Set(soft.map((s) => s.name));
@@ -101,13 +107,13 @@ export function checksOf(rig) {
     const art = part.art || Object.values(part.arts || {})[0];
     if (facesOf(rig).length && !art?.face && !known.has(part.id)) add('part', hop, part.id);
   }
-  for (const where of PLACES) add(`place_${where}`, async ({ go, place }) => { place(where); await go(2000); return eye(); });
+  for (const where of PLACES) add(`place_${where}`, async ({ go, place }) => { await place(where); await go(2000); return eye(); });
   return list;
 }
 
 const nameOf = ({ what }) => {
   if (!what) return '';
-  const word = MOUTHS.concat(LOOKS, 'left', 'right').includes(what) ? t(`rig.maker.face_${what}`) : /^chest-[12]$/.test(what) ? t('rig.test_half', { n: what.slice(-1) }) : what;
+  const word = MOUTHS.concat(LOOKS, 'left', 'right').includes(what) ? t(`rig.maker.face_${what}`) : what === 'chest' ? t('rig.test_chest') : /^chest-[12]$/.test(what) ? t('rig.test_half', { n: what.slice(-1) }) : what;
   return word;
 };
 const titleOf = (check) => t(`rig.check_${check.key}`, { what: nameOf(check) });
@@ -125,7 +131,8 @@ export function openTest({ host, row, got, sample = null, ui }) {
   const button = (name, text, onclick, more = '') => el('button', { type: 'button', class: `ui-btn ${more} cp-test-${name}`, text, onclick });
   const heading = el('h4', { class: 'set-card-title cp-rig-heading', tabindex: '-1', text: t('rig.test_title', { name: row.name }) });
   const place = el('div', { class: 'cp-rig-place' });
-  place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, got.view)));
+  const narrow = (view) => place.style.setProperty('--dp-narrow', String(narrowOf(got.rig, view)));
+  narrow(got.view);
   const holder = el('div', { class: 'cp-rig-stage cp-test-stage', 'aria-hidden': 'true' }, [place]);
   const now = el('p', { class: 'cp-test-now', role: 'status', text: t('rig.test_hint') });
   const all = button('all', t('rig.test_all'), () => (running ? halt() : run(checks.map((_, i) => i))), 'ui-btn--primary');
@@ -156,7 +163,7 @@ export function openTest({ host, row, got, sample = null, ui }) {
     next.disabled = at >= checks.length - 1;
     all.textContent = t(running ? 'rig.preview_stop' : 'rig.test_all');
   }
-  const reason = ({ why, word }) => (word ? t('rig.why_fault', { why: word }) : why ? t(`rig.why_${why}`) : '');
+  const reason = ({ why, word, hit }) => (word ? t('rig.why_fault', { why: word }) : why ? t(`rig.why_${why}`, { what: (hit || []).map((w) => nameOf({ what: w })).join(', ') }) : '');
   function paint(i) {
     const got2 = results.get(i);
     const { item, result } = rows[i];
@@ -174,6 +181,17 @@ export function openTest({ host, row, got, sample = null, ui }) {
     const over = window.innerWidth < 1024 ? top.offsetHeight : 0;   // on a phone the character stays above the list
     sum.style.setProperty('--cp-test-top', `${over}px`);
     sum.scrollIntoView({ block: 'start' });
+  }
+
+  /** Shows it as it stands in one of its places; '' = large, for the other checks. */
+  async function stand(where) {
+    const was = holder.dataset.place || '';
+    if (where === was) return;
+    if (where) holder.dataset.place = where; else delete holder.dataset.place;
+    if (where !== 'voice' && was !== 'voice') return;
+    const view = where === 'voice' ? inRound(got.rig, got.view) : got.view;
+    narrow(where === 'voice' ? 'round' : view);
+    await bot.view(view);
   }
 
   /** One check: what the stage reports is asked for 20 times a second while it plays. */
@@ -199,10 +217,10 @@ export function openTest({ host, row, got, sample = null, ui }) {
     bot.mood('neutral');
     bot.look(null);
     bot.state('auto');
-    delete holder.dataset.place;
+    await stand('');
     holder.removeAttribute('data-muted');
     try {
-      const result = await check.run({ bot, go, seen, say, place: (where) => { holder.dataset.place = where; }, mute: (on) => holder.toggleAttribute('data-muted', on) });
+      const result = await check.run({ bot, go, seen, say, place: stand, mute: (on) => holder.toggleAttribute('data-muted', on) });
       const fault = bot.problem?.word || faults[0];
       return fault ? { state: 'failed', word: fault } : result;
     } catch (e) {
