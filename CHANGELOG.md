@@ -37,7 +37,7 @@ this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed (the talking character)
 
-- **Opening a chat with a talking character no longer stops the page** for a moment: the graphics card is woken once, when DisPatch has started and nobody waits for it.
+- **Opening a chat with a talking character no longer stops the page** for a moment: the graphics card is woken once, when DisPatch has started and nobody waits for it, and the character is worked out in pieces.
 - **The first turn of a head no longer stops the page** for a moment.
 - **Soft parts of a character** move a little further in a laugh than before at the same setting, and go on moving while the head turns.
 - **A character can be shown whole.** Where a circle would cut off what moves, the character maker takes the whole picture in a frame, and it is shown so in its settings and beside its chat.

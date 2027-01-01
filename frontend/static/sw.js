@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v306';  // v306: interface kit CoreForge 5f6f04a; what lies under a chest is drawn by the image server (js/bot-character.js).
+const CACHE = 'local-chat-v306';  // v306: interface kit CoreForge ccff3e9; what lies under a chest is drawn by the image server (js/bot-character.js).
 // v305: interface kit CoreForge ceefc8e: a chest in layers in the character maker.
 // v304: interface kit CoreForge a71953e; a character can be poked (js/chat-dock.js, js/character-test.js).
 // v303: interface kit CoreForge 28db62d; Edit opens a character whole, views by the kit's names (js/character-carry.js is gone).
