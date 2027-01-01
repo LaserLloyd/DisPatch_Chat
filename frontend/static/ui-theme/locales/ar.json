@@ -812,6 +812,8 @@
   "makerWayPartFor": "يبقى كل شيء آخر كما هو. مناسب لفم مغلق أو صغير.",
   "makerWayWhole": "إعادة رسم الصورة كلها ومطابقتها",
   "makerWayWholeFor": "مناسب لابتسامة عريضة تُظهر الأسنان: لا يبقى منها شيء.",
+  "makerMouthAsk": "هل في الفم شيء مميز؟ مثلاً أنياب أو تقويم أو فراغ بين الأسنان",
+  "makerShutHere": "رُسم هنا من دون خدمة الصور.",
   "makerWaySuggested": "مقترح",
   "makerStopped": "توقف: اكتمل {done} من {count}.",
   "makerSomeOff": "لم ينجح: {names}. يستغني عنه.",

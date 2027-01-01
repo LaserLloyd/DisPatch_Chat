@@ -812,6 +812,8 @@
   "makerWayPartFor": "Alles andere bleibt, wie es ist. Gut bei geschlossenem oder kleinem Mund.",
   "makerWayWhole": "Das ganze Bild neu zeichnen und einpassen",
   "makerWayWholeFor": "Gut bei einem breiten Grinsen mit Zähnen: Davon bleibt nichts stehen.",
+  "makerMouthAsk": "Ist am Mund etwas Besonderes? Zum Beispiel Fangzähne, eine Zahnspange, eine Lücke",
+  "makerShutHere": "Hier gezeichnet, ohne den Bilddienst.",
   "makerWaySuggested": "Vorschlag",
   "makerStopped": "Angehalten: {done} von {count} sind da.",
   "makerSomeOff": "Nicht geklappt: {names}. Es geht auch ohne.",

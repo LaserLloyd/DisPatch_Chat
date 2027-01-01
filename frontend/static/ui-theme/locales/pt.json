@@ -812,6 +812,8 @@
   "makerWayPartFor": "O resto fica como está. Bom para uma boca fechada ou pequena.",
   "makerWayWhole": "Redesenhar a imagem toda e encaixá-la",
   "makerWayWholeFor": "Bom para um sorriso largo com dentes: não sobra nada dele.",
+  "makerMouthAsk": "Há algo especial na boca? Por exemplo presas, aparelho, um espaço",
+  "makerShutHere": "Desenhado aqui, sem o serviço de imagens.",
   "makerWaySuggested": "Sugerido",
   "makerStopped": "Parado: {done} de {count} estão prontos.",
   "makerSomeOff": "Não deu certo: {names}. Fica sem isso.",

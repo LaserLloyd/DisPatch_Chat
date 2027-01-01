@@ -812,6 +812,8 @@
   "makerWayPartFor": "Everything else stays as it is. Good for a closed or small mouth.",
   "makerWayWhole": "Redraw the whole picture and fit it back",
   "makerWayWholeFor": "Good for a wide grin with teeth: nothing of it is left.",
+  "makerMouthAsk": "Anything special about the mouth? For example fangs, braces, a gap",
+  "makerShutHere": "Drawn here, without the picture service.",
   "makerWaySuggested": "Suggested",
   "makerStopped": "Stopped: {done} of {count} are there.",
   "makerSomeOff": "Did not work: {names}. It does without.",

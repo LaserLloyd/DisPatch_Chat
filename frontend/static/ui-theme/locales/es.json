@@ -812,6 +812,8 @@
   "makerWayPartFor": "Todo lo demás queda igual. Va bien con una boca cerrada o pequeña.",
   "makerWayWhole": "Redibujar toda la imagen y encajarla",
   "makerWayWholeFor": "Va bien con una sonrisa ancha con dientes: no queda nada de ella.",
+  "makerMouthAsk": "¿Hay algo especial en la boca? Por ejemplo colmillos, aparato dental, un hueco",
+  "makerShutHere": "Dibujado aquí, sin el servicio de imágenes.",
   "makerWaySuggested": "Sugerido",
   "makerStopped": "Detenido: hay {done} de {count}.",
   "makerSomeOff": "No ha salido: {names}. Se las arregla sin ello.",

@@ -812,6 +812,8 @@
   "makerWayPartFor": "ほかはそのまま。閉じた口や小さな口に向いています。",
   "makerWayWhole": "絵全体を描き直して合わせる",
   "makerWayWholeFor": "歯の見える大きな笑顔に向いています。元の口が残りません。",
+  "makerMouthAsk": "口元に特徴はありますか？例：牙、歯の矯正器具、すきっ歯",
+  "makerShutHere": "画像サービスを使わず、ここで描きました。",
   "makerWaySuggested": "おすすめ",
   "makerStopped": "停止しました：{count}枚中{done}枚できています。",
   "makerSomeOff": "うまくいかなかったもの：{names}。なくても動きます。",

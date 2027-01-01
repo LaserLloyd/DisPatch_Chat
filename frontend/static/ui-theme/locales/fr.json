@@ -812,6 +812,8 @@
   "makerWayPartFor": "Tout le reste ne change pas. Convient à une bouche fermée ou petite.",
   "makerWayWhole": "Redessiner toute l’image et la recaler",
   "makerWayWholeFor": "Convient à un large sourire avec les dents : il n’en reste rien.",
+  "makerMouthAsk": "La bouche a-t-elle quelque chose de particulier ? Par exemple des crocs, un appareil, un espace",
+  "makerShutHere": "Dessiné ici, sans le service d’images.",
   "makerWaySuggested": "Conseillé",
   "makerStopped": "Arrêté : {done} sur {count} sont là.",
   "makerSomeOff": "Sans succès : {names}. Il s’en passe.",

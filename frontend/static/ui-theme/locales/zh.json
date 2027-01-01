@@ -812,6 +812,8 @@
   "makerWayPartFor": "其余保持不变。适合闭着的嘴或小嘴。",
   "makerWayWhole": "重画整张图再对齐",
   "makerWayWholeFor": "适合露齿大笑：原来的嘴不会残留。",
+  "makerMouthAsk": "嘴部有什么特别之处吗？例如尖牙、牙套、牙缝",
+  "makerShutHere": "在这里绘制，未使用图片服务。",
   "makerWaySuggested": "推荐",
   "makerStopped": "已停止：完成了 {done}/{count}。",
   "makerSomeOff": "没成功的：{names}。没有它们也能用。",
