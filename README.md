@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-01:** The character maker says how long its pictures take, and says plainly when your image server is busy or was restarted.
 - **2027-01-01:** A view of a talking character that is framed past the edge of its picture no longer shows a dark strip.
 - **2027-01-01:** "Let it talk" in the character maker draws all of its pictures again, several at a time.
 - **2027-01-01:** In the character maker you drag the frame of each view yourself, and turn what each half of a chest hangs from.

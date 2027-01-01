@@ -147,8 +147,10 @@ def _refusal(status: int, doc: Any, headers: httpx.Headers) -> ServerError:
     """The server's own error answer (``{"error": {message, code}}``) as a ServerError."""
     err = doc.get("error") if isinstance(doc, dict) else None
     err = err if isinstance(err, dict) else {}
-    code = _text(err.get("code"), 40)
-    message = _CODE_PREFIX.sub("", _text(err.get("message"), 500))
+    said = _text(err.get("message"), 500)
+    prefix = _CODE_PREFIX.match(said)
+    code = _text(err.get("code"), 40) or (prefix[0].strip(" []\n") if prefix else "")
+    message = _CODE_PREFIX.sub("", said)
     try:
         retry = max(0.0, min(float(headers.get("retry-after") or 0), 3600.0))
     except ValueError:

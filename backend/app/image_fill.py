@@ -79,10 +79,15 @@ async def draw(picture: bytes, mask: bytes, prompt: str, *, avoid: str = "", str
         job_id = ""
         out = next((o["files_rel"] for o in doc.get("outputs") or [] if isinstance(o, dict) and o.get("files_rel")), "")
         if doc["state"] != "done" or not out:
-            raise image_jobs.ImageJobError(image_server_api.plain_error(doc.get("error")) or "no picture came back")
+            why = str(doc.get("error") or "")
+            if "was lost" in why:               # its engine was restarted under the job
+                raise image_jobs.ImageJobError("the image server was restarted while it was drawing. Press again.")
+            raise image_jobs.ImageJobError(image_server_api.plain_error(why) or "no picture came back")
         from .main import _image_server
         return await asyncio.to_thread(frame.put_back, im, m, await _image_server().fetch(out))
     except (image_server_api.ServerError, image_edits.EditError, OSError) as e:
+        if getattr(e, "code", "") == "vacating":        # its card is booked by other work
+            raise image_jobs.ImageJobError("the image server is busy with other work. Try again later.") from None
         raise image_jobs.ImageJobError(str(e)) from None
     except asyncio.CancelledError:
         if job_id:

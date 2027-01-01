@@ -544,6 +544,7 @@ export function openMaker({ host, row, base, call, say, from = null, sample = nu
       ...(helped ? {
         price: typeof svc.price === 'number' ? svc.price : 0.043,
         plan: true,
+        seconds: 35,
         provider: svc.provider || 'MiniMax',
         look: (q) => lookAtPicture({ call, url, ...q }),
         edit: draw,
