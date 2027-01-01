@@ -13,6 +13,12 @@ and nothing counts as unsaved. Saved again unchanged, every value in the file is
 **Drawn faces stay** when a mark is moved: they lie on the picture, which did not move. One that was drawn for a mark that was wrong is drawn again on its own ("Draw it again" under *Its faces*), or all of them:
 **Start over from the picture** takes the drawn faces off and keeps the marks, the name, the view and the chest; the line beside it says so, and the same button brings them back until another picture or character is opened.
 
+**A character from an earlier version**, opened again:
+
+- When this maker builds a drawing better from the same pictures (a wide mouth covered whole), Save is offered at once and the bar says what it gains. Nothing is drawn or sent.
+- Two mouths when it talks are in the pictures drawn for it then, so saving again does not help: the maker says so, with **Start over from the picture** beside it.
+- A file that does not say whether it is a drawing is asked about. The answer is kept in the file (`maker.style`, `maker.photo`), so it is asked once.
+
 **A mouth** can change its kind at any time, and nothing else in the file changes with it:
 
 | The character | In its face | Then |

@@ -17,7 +17,7 @@ What is painted under a chest (`edit` with `name: 'under'`) gets the look as `st
 
 **An app that knows it has a drawing** passes `style: 'drawn'`, with or without `bends`. With `styles: false` and no `style` nobody is asked, and it is treated as a photo: no whole mouth, no drawn lids.
 
-**Eyes shut** are drawn by the maker itself on a drawing, from its skin and its lashes: at once and for nothing. *Draw it again* on that picture asks the service instead.
+**Eyes shut** are drawn by the maker itself on a drawing, from its skin and its lashes: at once and for nothing. *Draw it again* on that picture asks the service instead. Dark hair that hangs over an eye stays in front of the lid.
 
 **The mouth** has a line of its own, *Anything special about the mouth?*, before anything is sent: small fangs, braces or a gap cannot be read from a picture with any certainty. Empty changes nothing. It is `keep.open`. Black lips are seen and said.
 
