@@ -307,6 +307,13 @@ function markThreadRead(id) {
   if (had) { renderSidebar(); renderThreads(); }
 }
 
+/** The open chat got something: it is read when the page is looked at, now or the next time. */
+let unreadOwed = '';
+function readIfSeen(id) {
+  if (document.visibilityState === 'visible') markThreadRead(id);
+  else unreadOwed = id;
+}
+
 // Pull the cross-bot unread map (sidebar dots need threads we haven't loaded).
 async function refreshUnread() {
   try {
@@ -3989,7 +3996,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
   if (unreadSince && !keptCachedView) placeUnreadDivider(unreadSince);
   renderChatHeader();        // refresh model pill now that messages are loaded
   reflectComposerState();
-  markThreadRead(id);        // opening a thread clears its unread indicator
+  if (background) readIfSeen(id); else markThreadRead(id);        // opening a thread clears its unread indicator
   if (!background) {
     if (isMobile()) navigate('chat');
     setTimeout(() => dom['input'].focus(), 50);
@@ -7573,9 +7580,7 @@ function handleWs(data) {
           replyEvent('reply', data.message);
         }
         // Reading it live — keep the server's read marker current.
-        if (data.message.role !== 'user' && document.visibilityState === 'visible') {
-          api.markRead(data.thread_id).catch(() => {});
-        }
+        if (data.message.role !== 'user') readIfSeen(data.thread_id);
       } else if (data.message.role !== 'user') {
         // Background-bot reply: remember which bot owns this thread so the
         // sidebar unread dot can resolve (oldestUnreadByBot needs threadBot).
@@ -7818,7 +7823,7 @@ function handleWs(data) {
           replyEvent('reply', fullMsg, streamId);
         }
         // Read as it came in, like a reply that arrives whole.
-        if (document.visibilityState === 'visible') api.markRead(data.thread_id).catch(() => {});
+        readIfSeen(data.thread_id);
         paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
         // Streamed reply landed in a background thread — mark it unread, same
@@ -10498,7 +10503,12 @@ function wireWake() {
   const wake = () => { if (state.started && socket) socket.wake(); };
   window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
   window.addEventListener('online', wake);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    wake();
+    if (unreadOwed && unreadOwed === state.activeThreadId && dom['lock-screen'].classList.contains('hidden')) markThreadRead(unreadOwed);
+    unreadOwed = '';
+  });
 }
 
 // ===================== Boot =====================

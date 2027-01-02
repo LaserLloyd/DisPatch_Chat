@@ -56,10 +56,26 @@ test('a failed fetch keeps the chat that is on screen, and lets a chat opened ag
 
 test('a reply that streamed in before your eyes is read on the server too', () => {
   for (const visible of [true, false]) {
-    const w = world(['handleWs'], { visible });
+    const w = world(['handleWs', 'readIfSeen'], { visible });
     w.handleWs({ type: 'stream_done', thread_id: 'a', message_id: '1', message: msg('1', '1') });
     assert.deepEqual(w.read, visible ? ['a'] : [], visible ? 'seen' : 'nobody is looking');
     w.handleWs({ type: 'stream_done', thread_id: 'b', message_id: '2', message: msg('2', '2', { thread_id: 'b' }) });
     assert.equal(w.state.unread.b, '2', 'another chat stays unread');
   }
+});
+
+test('a hidden page marks nothing read until it is looked at again', async () => {
+  const w = world(['openThread', 'releaseScrollSave', 'readIfSeen', 'handleWs', 'wireWake'], { visible: false, messages: [msg('1', '1')], fetch: async () => ({ messages: [msg('1', '1'), msg('2', '2')] }) });
+  w.wireWake();
+  const look = () => { w.document.visibilityState = 'visible'; w.document.listeners.forEach(([, fn]) => fn()); };
+  await w.openThread('a', { background: true });          // the line came back while the page was in the background
+  assert.deepEqual(w.read, []);
+  look();
+  assert.deepEqual(w.read, ['a'], 'now it is on a screen somebody sees');
+  w.document.visibilityState = 'hidden';
+  w.handleWs({ type: 'message', thread_id: 'a', message: msg('3', '3') });
+  assert.deepEqual(w.read, ['a']);
+  look();
+  look();
+  assert.deepEqual(w.read, ['a', 'a'], 'once for each time something came');
 });
