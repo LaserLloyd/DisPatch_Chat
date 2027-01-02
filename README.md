@@ -114,6 +114,7 @@ MIT No Attribution ([MIT-0](LICENSE)). Vendored libraries keep their own licence
 
 ## Recent updates
 
+- **2027-01-02:** A chest with one half in front moves as two layers; the maker shows whether a picture is a drawing or a photo, and it can be changed there.
 - **2027-01-02:** Talking characters keep braces and fangs while they talk and move through a head turn; older ones say when saving again or starting over helps.
 - **2027-01-02:** The character maker no longer stops at 24 pictures a day.
 - **2027-01-02:** Talking characters: a wide grin talks with one mouth, shut eyes are drawn on the spot, and the maker asks about fangs or braces first.

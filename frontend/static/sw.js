@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v314';  // v314: an older character says itself what it gains by saving again (CoreForge 954ed25).
+const CACHE = 'local-chat-v315';  // v315: of a chest with one half in front each half is a layer of its own (CoreForge ca86030).
 // v308: interface kit CoreForge 20589fa: frames of the views set by hand, a turnable mark for a chest.
 // v307: interface kit CoreForge 818d8db: the frame of a whole picture stands still while it thinks.
 // v306: interface kit CoreForge ccff3e9; what lies under a chest is drawn by the image server (js/bot-character.js).
