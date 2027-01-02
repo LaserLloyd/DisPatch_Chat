@@ -53,3 +53,13 @@ test('a failed fetch keeps the chat that is on screen, and lets a chat opened ag
   await back.openThread('a');
   assert.deepEqual([back.state.messages, back.drawn], [[], ['cached']], 'the other chat is gone, the copy is up');
 });
+
+test('a reply that streamed in before your eyes is read on the server too', () => {
+  for (const visible of [true, false]) {
+    const w = world(['handleWs'], { visible });
+    w.handleWs({ type: 'stream_done', thread_id: 'a', message_id: '1', message: msg('1', '1') });
+    assert.deepEqual(w.read, visible ? ['a'] : [], visible ? 'seen' : 'nobody is looking');
+    w.handleWs({ type: 'stream_done', thread_id: 'b', message_id: '2', message: msg('2', '2', { thread_id: 'b' }) });
+    assert.equal(w.state.unread.b, '2', 'another chat stays unread');
+  }
+});

@@ -7817,6 +7817,8 @@ function handleWs(data) {
           maybeFlashMoodFace(fullMsg, rowEl);
           replyEvent('reply', fullMsg, streamId);
         }
+        // Read as it came in, like a reply that arrives whole.
+        if (document.visibilityState === 'visible') api.markRead(data.thread_id).catch(() => {});
         paintFailure();
       } else if (fullMsg && fullMsg.role !== 'user' && !state.unread[data.thread_id]) {
         // Streamed reply landed in a background thread — mark it unread, same
