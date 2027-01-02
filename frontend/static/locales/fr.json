@@ -3344,6 +3344,7 @@
     "draw_mouth": "Dessiner sa bouche",
     "draw_hint": "Des bouches dessinées sont plus belles qu’une bouche déformée. Le nombre d’images et leur prix sont indiqués avant tout envoi.",
     "maker": {
+      "gainsMore": "{name} vient d’une version antérieure. Enregistré de nouveau, le personnage profite des améliorations de cette version.",
       "drawnOrPhoto": "Est-ce un dessin ou une photo ? Une bouche dessinée se fait autrement.",
       "gainsNow": "{name} vient d’une version précédente. Enregistré à nouveau, sa bouche se ferme proprement.",
       "seenDouble": "Deux bouches quand il parle ? Cela vient des images dessinées auparavant. Recommencez depuis l’image pour les refaire.",
