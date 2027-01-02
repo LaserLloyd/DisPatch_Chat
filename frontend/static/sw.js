@@ -2,7 +2,7 @@
 // Only registers on secure contexts (https / localhost); over plain LAN http
 // the app still works fully — this just enables PWA install + cold-start
 // resilience where the context allows it.
-const CACHE = 'local-chat-v315';  // v315: of a chest with one half in front each half is a layer of its own (CoreForge ca86030).
+const CACHE = 'local-chat-v316';  // v316: a dropped line no longer empties a chat, and what you read is read everywhere
 // v308: interface kit CoreForge 20589fa: frames of the views set by hand, a turnable mark for a chest.
 // v307: interface kit CoreForge 818d8db: the frame of a whole picture stands still while it thinks.
 // v306: interface kit CoreForge ccff3e9; what lies under a chest is drawn by the image server (js/bot-character.js).
@@ -612,7 +612,7 @@ const VERSIONS = {
   '/static/js/llm.js': '25',
   '/static/js/lock-split.js': '4',
   '/static/js/machine-access.js': '6',
-  '/static/js/main.js': '269',
+  '/static/js/main.js': '270',
   '/static/js/markdown.js': '47',
   '/static/js/media-expired.js': '2',
   '/static/js/menu.js': '4',
@@ -645,7 +645,7 @@ const VERSIONS = {
   '/static/js/settings_schema.js': '17',
   '/static/js/signin.js': '23',
   '/static/js/storage-card.js': '4',
-  '/static/js/store.js': '3',
+  '/static/js/store.js': '4',
   '/static/js/task_card.js': '8',
   '/static/js/tasks.js': '14',
   '/static/js/text-style.js': '2',

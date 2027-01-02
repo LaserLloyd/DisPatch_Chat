@@ -139,7 +139,7 @@ import {
 } from './modelchip.js?v=3';
 import {
   createStore, createCachePainter, TIER_FULL, MESSAGE_CACHE_ROWS,
-} from './store.js?v=3';
+} from './store.js?v=4';
 
 // ===================== Popout mode =====================
 // /?popout=1&thread=<id>&bot=<botId> boots straight into ONE conversation with
