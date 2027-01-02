@@ -3958,7 +3958,9 @@ async function openThread(id, { background = false, botId = null } = {}) {
     // The thread's state is emptied either way: leaving the PREVIOUS thread's
     // messages in state.messages while showing this one is how a cached row
     // and a live row end up disagreeing about which conversation you are in.
-    state.messages = []; state.hasMoreOlder = false;
+    // The chat that is on screen already stays as it is.
+    if (!switching && state.messages.some((m) => m.thread_id === id)) keptCachedView = true;
+    else { state.messages = []; state.hasMoreOlder = false; cachePainter?.forget(id); }
     // A failed fetch is NOT fresh data — it is NO data, which is the one
     // moment the cache is allowed to be the answer rather than a preview. So
     // markThreadFresh is deliberately NOT called here: the door stays open for
@@ -3966,7 +3968,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
     // properly. Awaited, unlike the optimistic paint above, because nothing is
     // waiting on us any more and an offline open should land on a readable
     // thread rather than an empty state.
-    if (cachedPainted.has(id) || await paintCachedIfUseful(id)) keptCachedView = true;
+    if (keptCachedView || cachedPainted.has(id) || await paintCachedIfUseful(id)) keptCachedView = true;
   }
   // Bug 1: Don't scroll to bottom if we have a saved position for the target
   // thread — restore that instead.

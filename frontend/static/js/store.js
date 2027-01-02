@@ -365,6 +365,9 @@ export function createCachePainter({ store, paint, isEmpty = () => true }) {
      *  now behind and must not paint for this thread again. */
     markFresh(threadId) { if (threadId) fresh.add(threadId); },
 
+    /** The network no longer answers for this thread: its copy may be shown again. */
+    forget(threadId) { fresh.delete(threadId); },
+
     /** Has the network spoken for this thread yet? */
     isFresh(threadId) { return fresh.has(threadId); },
 
