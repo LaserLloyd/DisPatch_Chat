@@ -817,6 +817,7 @@
   "makerDrawnOrPhoto": "これは絵ですか、写真ですか？絵の口は別の方法で作ります。",
   "makerGainsNow": "{name}は以前のバージョンで作られました。もう一度保存すると、口がきれいに閉じます。",
   "makerSeenDouble": "話すと口が二つ見えますか？以前に描かれた画像が原因です。元の画像からやり直すと描き直されます。",
+  "makerGainsMore": "{name}は以前のバージョンで作られました。保存し直すと、このバージョンの改善が反映されます。",
   "makerWaySuggested": "おすすめ",
   "makerStopped": "停止しました：{count}枚中{done}枚できています。",
   "makerSomeOff": "うまくいかなかったもの：{names}。なくても動きます。",

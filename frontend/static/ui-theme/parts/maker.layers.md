@@ -10,11 +10,11 @@ tail from the side, as a part `loose-0` on its carrier `by-0`, which sways. What
 **A chest** moves with its own weight once somebody asks for it: *A chest* under *What else moves*, then a tap on the middle of each half; the dots for each set
 its middle, its width, where it hangs from and its lowest point ([maker.view.md](maker.view.md)). It is off until then, because a picture does not say whether it is wanted. The maker then tells skin from cloth by their colours and edges and makes the parts
 `chest-1`, `chest-2` and `top` ([stage.cloth.md](stage.cloth.md)), with the neckline as `lines`. Bare skin gets no `top`. No service is asked: what was hidden
-gets the plain colours of what is seen beside it, since only the strip a moving edge uncovers shows. It takes about a second, again after each change of the dots.
+gets the colours of what is seen beside it. It takes about a second, again after each change of the dots.
 
 **How the halves meet** is guessed from where they lie and changed by a tap on the dot between them, or on the place where both are: a line between them (a drag moves it), the left one
-in front, the right one in front. At a line what is worn is one piece over both: a poke on one tugs the other and the cloth between (`tied`). With one in front each has its own piece, `worn-1` and
-`worn-2` instead of `top`, and the other one hardly moves (`front`). The cut follows the drawn outline where there is one near the dots.
+in front, the right one in front. At a line what is worn is one piece over both: a poke on one tugs the other and the cloth between (`tied`). With one in front (`front`) they are two
+sheets, skin and cloth in one (`worn-1`, `worn-2`), the back one drawn on under the front, and neither moves the other. The cut follows the drawn outline where there is one near the dots.
 
 **What is worn** *follows the shape*: it ends in the fold under each half, which opens when the half lifts, and the drawn shadow goes up with it. Or it *hangs straight*, as a thick sweater does: one sheet with
 no fold to open. Or it *is firm* and hardly gives (`material` `stiff`). Guessed by whether a fold is drawn.

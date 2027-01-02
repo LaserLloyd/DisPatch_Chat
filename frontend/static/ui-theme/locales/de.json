@@ -817,6 +817,7 @@
   "makerDrawnOrPhoto": "Ist es eine Zeichnung oder ein Foto? Ein gezeichneter Mund wird anders gemacht.",
   "makerGainsNow": "{name} stammt aus einer früheren Version. Neu gespeichert schließt sich der Mund sauber.",
   "makerSeenDouble": "Zwei Münder beim Sprechen? Das liegt an den früher gezeichneten Bildern. Beginne neu vom Bild, dann werden sie neu gezeichnet.",
+  "makerGainsMore": "{name} stammt aus einer früheren Version. Neu gespeichert bekommt die Figur, was diese Version besser macht.",
   "makerWaySuggested": "Vorschlag",
   "makerStopped": "Angehalten: {done} von {count} sind da.",
   "makerSomeOff": "Nicht geklappt: {names}. Es geht auch ohne.",

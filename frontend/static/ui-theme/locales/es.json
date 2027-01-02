@@ -817,6 +817,7 @@
   "makerDrawnOrPhoto": "¿Es un dibujo o una foto? Una boca dibujada se hace de otra manera.",
   "makerGainsNow": "{name} se hizo con una versión anterior. Si lo guardas otra vez, la boca se cierra limpiamente.",
   "makerSeenDouble": "¿Dos bocas al hablar? Está en las imágenes dibujadas antes. Empieza de nuevo desde la imagen para volver a dibujarlas.",
+  "makerGainsMore": "{name} se hizo con una versión anterior. Si se guarda de nuevo, recibe las mejoras de esta versión.",
   "makerWaySuggested": "Sugerido",
   "makerStopped": "Detenido: hay {done} de {count}.",
   "makerSomeOff": "No ha salido: {names}. Se las arregla sin ello.",

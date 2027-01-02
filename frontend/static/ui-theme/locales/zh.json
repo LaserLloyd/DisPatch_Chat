@@ -817,6 +817,7 @@
   "makerDrawnOrPhoto": "这是图画还是照片？画出来的嘴要用另一种方式制作。",
   "makerGainsNow": "{name}是用早期版本制作的。重新保存后，嘴会干净地闭合。",
   "makerSeenDouble": "说话时出现两张嘴？问题在之前绘制的图片里。从图片重新开始即可重新绘制。",
+  "makerGainsMore": "{name}是用较早的版本制作的。重新保存后，就能用上此版本的改进。",
   "makerWaySuggested": "推荐",
   "makerStopped": "已停止：完成了 {done}/{count}。",
   "makerSomeOff": "没成功的：{names}。没有它们也能用。",
