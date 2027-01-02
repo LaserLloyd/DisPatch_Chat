@@ -79,3 +79,16 @@ test('a hidden page marks nothing read until it is looked at again', async () =>
   look();
   assert.deepEqual(w.read, ['a', 'a'], 'once for each time something came');
 });
+
+test('messages deleted elsewhere leave after a reconnect; what came meanwhile and older pages stay', async () => {
+  const held = [msg('old', '1'), msg('gone', '3'), msg('kept', '4'), msg('last-gone', '9')];
+  const answer = (more) => async () => ({ has_more: more, messages: [msg('first', '2'), msg('kept', '4'), msg('new', '8')] });
+  const after = async (more, fetch = answer(more)) => {
+    const w = world(['openThread', 'releaseScrollSave'], { messages: [...held], fetch: async () => { const r = await fetch(); w.state.messages.push(msg('live', '7')); return r; } });
+    await w.openThread('a', { background: true });
+    return w.state.messages.map((m) => m.id);
+  };
+  assert.deepEqual(await after(true), ['old', 'first', 'kept', 'live', 'new'], 'the live one is older than the newest and stays');
+  assert.deepEqual(await after(false), ['first', 'kept', 'live', 'new'], 'the answer goes back to the beginning: the old one is gone as well');
+  assert.deepEqual(await after(false, async () => ({ messages: [] })), ['live'], 'all of them deleted');
+});

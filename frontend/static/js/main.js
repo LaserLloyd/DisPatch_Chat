@@ -3935,6 +3935,7 @@ async function openThread(id, { background = false, botId = null } = {}) {
   const savedTop = box.scrollTop;
 
   let keptCachedView = false;
+  const before = new Set(state.messages.map((m) => m.id));
   const profileAtFetch = profileKey();
   let streams = null;
   const since = (sinceFetch = {});
@@ -3952,7 +3953,10 @@ async function openThread(id, { background = false, botId = null } = {}) {
     // Merge, don't replace: keep any live WS messages that landed while the
     // fetch was in flight (they may post-date the HTTP snapshot).
     const ids = new Set(fetched.map((m) => m.id));
-    const extras = state.messages.filter((m) => m.thread_id === id && !ids.has(m.id));
+    // What was here before and is not in the answer was deleted meanwhile, unless it lies further back than the answer goes.
+    const first = (fetched[0] && fetched[0].created_at) || '';
+    const extras = state.messages.filter((m) => m.thread_id === id && !ids.has(m.id)
+      && (!before.has(m.id) || (r.has_more && (m.created_at || '') < first)));
     state.messages = fetched.concat(extras)
       .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     state.hasMoreOlder = !!r.has_more;
